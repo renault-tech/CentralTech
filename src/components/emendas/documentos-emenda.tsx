@@ -20,7 +20,7 @@ export type LinhaDocumento = { tipo: TipoDrive; rotulo: string; base?: string; d
 
 type Executar = (acao: () => Promise<Resultado>) => Promise<Resultado>;
 
-const BOTAO_ENVIAR = "inline-flex min-h-8 cursor-pointer items-center gap-1 rounded-md border border-slate-300 bg-white px-2.5 py-0.5 text-xs font-medium text-[#5B3FA8] hover:bg-slate-50 focus-within:ring-2 focus-within:ring-[#6B4FBB]";
+const BOTAO_ENVIAR = "inline-flex min-h-8 min-w-8 cursor-pointer items-center justify-center gap-1 rounded-md border border-slate-300 bg-white px-1.5 py-0.5 text-xs font-medium text-[#5B3FA8] hover:bg-slate-50 focus-within:ring-2 focus-within:ring-[#6B4FBB]";
 const NOME = "max-w-[16rem] truncate text-[0.6875rem] text-slate-400";
 
 /**
@@ -93,6 +93,7 @@ export function DocumentosEmenda({
         type="file"
         accept="application/pdf"
         className="sr-only"
+        aria-label={`Enviar ${ROTULO_DRIVE[tipo].toLowerCase()}`}
         disabled={enviando !== null}
         onChange={(e) => {
           const f = e.target.files?.[0];
@@ -100,8 +101,8 @@ export function DocumentosEmenda({
           if (f) void enviar(tipo, f);
         }}
       />
-      <FileUp className="h-3.5 w-3.5" aria-hidden />
-      {enviando?.tipo === tipo ? `Enviando ${enviando.pct}%` : "+ Enviar"}
+      <FileUp className="h-4 w-4" aria-hidden />
+      {enviando?.tipo === tipo && <span className="tabular-nums">{enviando.pct}%</span>}
     </label>
   );
 
