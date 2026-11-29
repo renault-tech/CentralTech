@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { buscarTexto, caixaDeDoisPontos, caixaUtil, cpfValido, faltaConferir, sugerirTarjas, type LinhaOcr } from "@/lib/documentos/tarja";
+import { acrescentarSugestoes, buscarTexto, caixaDeDoisPontos, mesclarSugestoes, sobrepoe, caixaUtil, cpfValido, faltaConferir, sugerirTarjas, type LinhaOcr, type Tarja } from "@/lib/documentos/tarja";
 
 const linha = (texto: string, y0 = 100): LinhaOcr => ({
   palavras: texto.split(" ").map((t, i) => ({ texto: t, x0: 50 + i * 100, y0, x1: 140 + i * 100, y1: y0 + 20 })),
@@ -73,6 +73,45 @@ describe("CPF parcial, nome e busca de texto", () => {
     expect(buscarTexto(1, l, 1000, 1400, "joão")).toHaveLength(0);
     expect(buscarTexto(1, l, 1000, 1400, "  ")).toHaveLength(0);
     expect(buscarTexto(1, l, 1000, 1400, "Renault")[0].revisar).toBeUndefined();
+  });
+});
+
+describe("nome sem rótulo, CPF aproximado e mesclar", () => {
+  it("acha nome de pessoa mesmo sem rótulo (primeiro nome comum + sobrenomes)", () => {
+    const s = sugerirTarjas(1, [linha("Emitido para Daniel Renault de Castro em 12/11/2026")], 1000, 1400);
+    expect(s.find((t) => t.tipo === "nome")?.texto).toBe("Daniel Renault de Castro");
+  });
+  it("acha nome em MAIÚSCULAS e ignora palavra solta", () => {
+    expect(sugerirTarjas(1, [linha("CLIENTE LEANDRA OLIVEIRA DELGADO")], 1000, 1400).some((t) => t.tipo === "nome")).toBe(true);
+    expect(sugerirTarjas(1, [linha("Rua Maria s/n centro")], 1000, 1400).some((t) => t.tipo === "nome")).toBe(false);
+  });
+  it("pega o valor da linha de baixo quando o rótulo está sozinho na linha", () => {
+    const s = sugerirTarjas(1, [linha("NOME / RAZÃO SOCIAL", 100), linha("Zenóbio Pimenta Alves", 200)], 1000, 1400);
+    expect(s.find((t) => t.tipo === "nome")?.texto).toBe("Zenóbio Pimenta Alves");
+  });
+  it("sugere CPF formatado mesmo com dígito verificador errado ou letra no lugar do número", () => {
+    expect(sugerirTarjas(1, [linha("CPF 529.982.247-26")], 1000, 1400).some((t) => t.tipo === "cpf")).toBe(true);
+    expect(sugerirTarjas(1, [linha("CPF 529.982.247-2S")], 1000, 1400).some((t) => t.tipo === "cpf")).toBe(true);
+  });
+  const t = (id: string, x: number, o: Partial<Tarja> = {}): Tarja => ({ id, pagina: 1, caixa: { x, y: 0.1, w: 0.2, h: 0.02 }, tipo: "cpf", ativa: false, ...o });
+  it("sobrepoe reconhece a mesma área", () => {
+    expect(sobrepoe(t("a", 0.1).caixa, t("b", 0.12).caixa)).toBe(true);
+    expect(sobrepoe(t("a", 0.1).caixa, t("b", 0.6).caixa)).toBe(false);
+  });
+  it("acrescentar mantém as pendentes e descarta só o que cai em área já marcada", () => {
+    const r = acrescentarSugestoes([t("a", 0.1, { revisar: true }), t("b", 0.5, { ativa: true })], [t("n1", 0.1, { revisar: true }), t("n2", 0.8, { revisar: true })]);
+    expect(r.map((x) => x.id)).toEqual(["a", "b", "n2"]);
+  });
+  it("procurar de novo não desfaz o que já foi decidido", () => {
+    const atuais = [t("s-1", 0.1, { ativa: true }), t("s-2", 0.5, { revisar: true }), t("m-1", 0.8, { tipo: null, ativa: true })];
+    const novas = [t("n-1", 0.1, { revisar: true, ativa: false }), t("n-2", 0.5, { revisar: true }), t("n-3", 0.3, { revisar: true })];
+    const r = mesclarSugestoes(atuais, novas);
+    expect(r.find((x) => x.id === "s-1")?.ativa).toBe(true); // decidida: continua preta
+    expect(r.some((x) => x.id === "n-1")).toBe(false); // em cima de uma decidida: descartada
+    expect(r.some((x) => x.id === "s-2")).toBe(false); // pendente antiga: substituída
+    expect(r.some((x) => x.id === "n-2")).toBe(true);
+    expect(r.some((x) => x.id === "n-3")).toBe(true);
+    expect(r.some((x) => x.id === "m-1")).toBe(true);
   });
 });
 

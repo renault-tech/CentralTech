@@ -7,13 +7,13 @@ import { useDialogos } from "@/components/ui/dialogos";
 import { enviarParaGoogle } from "@/lib/documentos/enviar-navegador";
 import { criarOcr, type LeituraPagina } from "@/lib/documentos/ocr-cliente";
 import { abrirPdf, gerarPdfTratado, renderizarPagina, type PdfAberto } from "@/lib/documentos/pdf-cliente";
-import { ROTULO_DADO, buscarTexto, caixaDeDoisPontos, caixaUtil, faltaConferir, sugerirTarjas, type Caixa, type Tarja } from "@/lib/documentos/tarja";
+import { ROTULO_DADO, acrescentarSugestoes, buscarTexto, caixaDeDoisPontos, caixaUtil, faltaConferir, mesclarSugestoes, sugerirTarjas, type Caixa, type Tarja } from "@/lib/documentos/tarja";
 import { concluirPublicacao, iniciarPublicacao, publicarOriginal } from "@/lib/emendas/actions-publicacao";
 
 const BOTAO = "inline-flex min-h-10 items-center justify-center rounded-lg bg-[#6B4FBB] px-4 py-1 text-sm font-medium text-white hover:bg-[#5B3FA8] disabled:opacity-50";
 const BOTAO_2 = "inline-flex min-h-10 items-center justify-center rounded-lg border border-slate-300 bg-white px-4 py-1 text-sm text-cataguases-marinho hover:bg-slate-50 disabled:opacity-50";
 const DPI_TELA = 110;
-const DPI_OCR = 200;
+const DPI_OCR = 250;
 
 type Props = {
   envioId: string;
@@ -149,7 +149,8 @@ export function AnaliseDocumento({ envioId, rotuloTipo, emendaNumero, extrato, n
     const lidas = await lerPaginas();
     if (!lidas) return;
     const achadas = [...lidas.entries()].flatMap(([n, l]) => sugerirTarjas(n, l.linhas, l.largura, l.altura)).map(comoSugestao);
-    alterarTarjas((atuais) => [...atuais.filter((t) => t.id.startsWith("m-") || t.id.startsWith("t-")), ...achadas]);
+    // Não desfaz o que já foi decidido: só troca as sugestões ainda sem decisão.
+    alterarTarjas((atuais) => mesclarSugestoes(atuais, achadas));
     definirOcrFeito(true);
   }
 
@@ -159,16 +160,24 @@ export function AnaliseDocumento({ envioId, rotuloTipo, emendaNumero, extrato, n
     const lidas = await lerPaginas();
     if (!lidas) return;
     const achadas = [...lidas.entries()].flatMap(([n, l]) => buscarTexto(n, l.linhas, l.largura, l.altura, alvo)).map(comoSugestao);
-    const novas = achadas.filter((n) => !tarjas.some((t) => t.pagina === n.pagina && Math.abs(t.caixa.x - n.caixa.x) < 0.003 && Math.abs(t.caixa.y - n.caixa.y) < 0.003));
-    if (novas.length === 0) {
+    if (acrescentarSugestoes(tarjas, achadas).length === tarjas.length) {
       await avisar({ titulo: "Nada encontrado", mensagem: achadas.length > 0 ? `“${alvo}” já está marcado.` : `Não encontrei “${alvo}” no texto lido. Se o documento é uma foto ou está pouco nítido, desenhe a tarja à mão.` });
       return;
     }
-    alterarTarjas((atuais) => [...atuais, ...novas]);
+    alterarTarjas((atuais) => acrescentarSugestoes(atuais, achadas));
     definirTermo("");
   }
 
-  const decidir = (id: string, tarjar: boolean) => alterarTarjas((l) => l.map((t) => (t.id === id ? { ...t, ativa: tarjar, revisar: false } : t)));
+  const decidir = (id: string, tarjar: boolean) => {
+    const alvo = tarjas.find((t) => t.id === id);
+    alterarTarjas((l) => {
+      const decidida = l.map((t) => (t.id === id ? { ...t, ativa: tarjar, revisar: false } : t));
+      // Ao tarjar um dado, propõe o MESMO texto nas outras ocorrências (outras linhas e páginas) para o gestor decidir também.
+      if (!tarjar || !alvo?.texto || !alvo.tipo || leituras.size === 0) return decidida;
+      const outras = [...leituras.entries()].flatMap(([n, lei]) => buscarTexto(n, lei.linhas, lei.largura, lei.altura, alvo.texto ?? "")).map(comoSugestao);
+      return acrescentarSugestoes(decidida, outras);
+    });
+  };
   const decidirTodas = (modo: "recomendadas" | "ignorar") =>
     alterarTarjas((l) => l.map((t) => (t.revisar ? { ...t, ativa: modo === "recomendadas" ? t.recomendada !== false : false, revisar: false } : t)));
 
