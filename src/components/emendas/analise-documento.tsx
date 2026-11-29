@@ -21,8 +21,10 @@ type Props = {
   emendaNumero: number;
   /** Extrato já saiu no jornal oficial: não leva tarja, mas a publicação é uma ação explícita do gestor. */
   extrato: boolean;
-  /** Quantos documentos públicos do mesmo tipo a emenda já tem. */
-  existentes: number;
+  /** Nome do arquivo que está sendo tratado (o enviado pela secretaria). */
+  nomeArquivo: string;
+  /** Documentos públicos do mesmo tipo que a emenda já tem (id e nome do arquivo). */
+  existentes: { id: string; titulo: string }[];
   podeSubstituir: boolean;
   voltarHref: string;
 };
@@ -36,7 +38,7 @@ function mb(bytes: number) {
  * (CPF, RG, telefone e e-mail, por OCR no próprio navegador) e a pessoa ajusta. A tarja é gravada nos pixels, então o PDF
  * publicado não guarda o texto escondido. O arquivo nunca passa pelo servidor da plataforma: vai do navegador ao Drive.
  */
-export function AnaliseDocumento({ envioId, rotuloTipo, emendaNumero, extrato, existentes, podeSubstituir, voltarHref }: Props) {
+export function AnaliseDocumento({ envioId, rotuloTipo, emendaNumero, extrato, nomeArquivo, existentes, podeSubstituir, voltarHref }: Props) {
   const { confirmar, avisar } = useDialogos();
   const [original, definirOriginal] = React.useState<Uint8Array | null>(null);
   const [pdf, definirPdf] = React.useState<PdfAberto | null>(null);
@@ -47,7 +49,7 @@ export function AnaliseDocumento({ envioId, rotuloTipo, emendaNumero, extrato, e
   const [ocrAndamento, definirOcrAndamento] = React.useState<string | null>(null);
   const [ocrFeito, definirOcrFeito] = React.useState(false);
   const [semDadosPessoais, definirSemDadosPessoais] = React.useState(false);
-  const [substituir, definirSubstituir] = React.useState(existentes > 0 && podeSubstituir);
+  const [substituirIds, definirSubstituirIds] = React.useState<ReadonlySet<string>>(() => new Set(podeSubstituir ? existentes.map((d) => d.id) : []));
   const [trabalhando, definirTrabalhando] = React.useState<string | null>(null);
   const [final, definirFinal] = React.useState<{ bytes: Uint8Array; url: string; aviso: string | null; tratado: boolean } | null>(null);
   const [publicado, definirPublicado] = React.useState<string | null>(null);
@@ -199,7 +201,13 @@ export function AnaliseDocumento({ envioId, rotuloTipo, emendaNumero, extrato, e
       titulo: "Publicar este documento?",
       mensagem: (
         <>
-          O {rotuloTipo.toLowerCase()} da emenda nº {emendaNumero} ({mb(final.bytes.length)}) ficará disponível no portal da transparência, {final.tratado ? `com ${ativas.length} tarja(s) aplicada(s)` : "sem nenhuma tarja"}. O original continua guardado em Originais, sem acesso público.
+          O {rotuloTipo.toLowerCase()} da emenda nº {emendaNumero} ({mb(final.bytes.length)}), a partir do arquivo “{nomeArquivo}”, ficará disponível no portal da transparência, {final.tratado ? `com ${ativas.length} tarja(s) aplicada(s)` : "sem nenhuma tarja"}. O original continua guardado em Originais, sem acesso público.
+          {substituirIds.size > 0 && (
+            <>
+              {" "}
+              Será removido o vínculo de: {existentes.filter((d) => substituirIds.has(d.id)).map((d) => `“${d.titulo}”`).join(", ")}.
+            </>
+          )}
         </>
       ),
       rotuloConfirmar: "Publicar",
@@ -210,7 +218,7 @@ export function AnaliseDocumento({ envioId, rotuloTipo, emendaNumero, extrato, e
       const inicio = await iniciarPublicacao({ envioId, tamanho: final.bytes.length });
       if (!inicio.sucesso) throw new Error(inicio.erro);
       const driveFileId = await enviarParaGoogle(inicio.urlEnvio, new Blob([final.bytes as BlobPart], { type: "application/pdf" }), (pct) => definirTrabalhando(`Enviando ao Drive… ${pct}%`));
-      const fim = await concluirPublicacao({ envioId, driveFileId, nome: inicio.nome, tarjas: ativas.length, semTarjaConfirmado: semDadosPessoais, substituir });
+      const fim = await concluirPublicacao({ envioId, driveFileId, nome: inicio.nome, tarjas: ativas.length, semTarjaConfirmado: semDadosPessoais, substituirIds: [...substituirIds] });
       if (!fim.sucesso) throw new Error(fim.erro);
       definirPublicado(fim.aviso ?? "Documento publicado.");
     } catch (e) {
@@ -313,13 +321,34 @@ export function AnaliseDocumento({ envioId, rotuloTipo, emendaNumero, extrato, e
           </label>
         )}
 
-        {existentes > 0 && podeSubstituir && (
-          <label className="flex items-start gap-2 text-xs text-slate-700">
-            <input type="checkbox" className="mt-0.5" checked={substituir} onChange={(e) => definirSubstituir(e.target.checked)} />
-            <span>Substituir o documento público atual deste tipo ({existentes}). O arquivo antigo continua no Drive.</span>
-          </label>
+        {existentes.length > 0 && (
+          <div className="rounded-xl border border-slate-200 bg-white p-3 text-xs">
+            <p className="font-medium text-cataguases-marinho">Já publicado nesta emenda ({existentes.length})</p>
+            <ul className="mt-1.5 flex flex-col gap-1">
+              {existentes.map((d) => (
+                <li key={d.id}>
+                  {podeSubstituir ? (
+                    <label className="flex items-start gap-1.5 text-slate-700">
+                      <input
+                        type="checkbox"
+                        className="mt-0.5"
+                        checked={substituirIds.has(d.id)}
+                        onChange={(e) => definirSubstituirIds((atual) => { const n = new Set(atual); if (e.target.checked) n.add(d.id); else n.delete(d.id); return n; })}
+                      />
+                      <span className="min-w-0 break-words">
+                        <span className="text-slate-500">Substituir: </span>
+                        {d.titulo}
+                      </span>
+                    </label>
+                  ) : (
+                    <span className="break-words text-slate-700">{d.titulo}</span>
+                  )}
+                </li>
+              ))}
+            </ul>
+            <p className="mt-1.5 text-slate-500">{podeSubstituir ? "Os marcados perdem o vínculo com a emenda; o arquivo antigo continua no Drive." : "O novo será somado a eles. O administrador da Central pode remover o antigo."}</p>
+          </div>
         )}
-        {existentes > 0 && !podeSubstituir && <p className="text-xs text-amber-800">Esta emenda já tem {existentes} documento(s) público(s) deste tipo. O novo será somado; o administrador da Central pode remover o antigo.</p>}
 
         <div className="rounded-xl border border-slate-200 bg-white p-3">
           <button type="button" className={`${BOTAO_2} w-full`} disabled={!podeGerar} onClick={gerar}>

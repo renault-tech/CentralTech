@@ -362,12 +362,15 @@ export function AbaDocumentacao({
                       <a href={urlDocumento(d)} target="_blank" rel="noopener noreferrer" className="text-xs font-medium text-[#5B3FA8] hover:underline">
                         Ver original
                       </a>
+                      <span className="max-w-[16rem] truncate text-[0.6875rem] text-slate-400" title={d.titulo}>
+                        {d.titulo}
+                      </span>
                       {gestor && (
                         <button
                           type="button"
                           className="text-xs text-slate-500 hover:text-red-700 hover:underline"
                           onClick={async () => {
-                            if (await confirmar({ titulo: "Remover o vínculo com este documento?", mensagem: "O arquivo continua no Drive.", rotuloConfirmar: "Remover", tom: "perigo" })) void executar(() => removerDocumentoDrive(d.id, emendaId));
+                            if (await confirmar({ titulo: "Remover o vínculo com este documento?", mensagem: `“${d.titulo}”. O arquivo continua no Drive.`, rotuloConfirmar: "Remover", tom: "perigo" })) void executar(() => removerDocumentoDrive(d.id, emendaId));
                           }}
                         >
                           Remover
@@ -408,12 +411,15 @@ function ComprovacaoCumprimento({ docsDrive, gestor, emendaId, executar }: { doc
             <a href={urlDocumento(d)} target="_blank" rel="noopener noreferrer" className="font-medium text-[#5B3FA8] hover:underline">
               Ver original
             </a>
+            <span className="max-w-[16rem] truncate text-[0.6875rem] text-slate-400" title={d.titulo}>
+              {d.titulo}
+            </span>
             {gestor && (
               <button
                 type="button"
                 className="text-slate-500 hover:text-red-700 hover:underline"
                 onClick={async () => {
-                  if (await confirmar({ titulo: "Remover o vínculo com este documento?", mensagem: "O arquivo continua no Drive.", rotuloConfirmar: "Remover", tom: "perigo" })) void executar(() => removerDocumentoDrive(d.id, emendaId));
+                  if (await confirmar({ titulo: "Remover o vínculo com este documento?", mensagem: `“${d.titulo}”. O arquivo continua no Drive.`, rotuloConfirmar: "Remover", tom: "perigo" })) void executar(() => removerDocumentoDrive(d.id, emendaId));
                 }}
               >
                 Remover
