@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { caixaDeDoisPontos, caixaUtil, cpfValido, faltaConferir, sugerirTarjas, type LinhaOcr } from "@/lib/documentos/tarja";
+import { buscarTexto, caixaDeDoisPontos, caixaUtil, cpfValido, faltaConferir, sugerirTarjas, type LinhaOcr } from "@/lib/documentos/tarja";
 
 const linha = (texto: string, y0 = 100): LinhaOcr => ({
   palavras: texto.split(" ").map((t, i) => ({ texto: t, x0: 50 + i * 100, y0, x1: 140 + i * 100, y1: y0 + 20 })),
@@ -50,6 +50,29 @@ describe("sugerirTarjas", () => {
       expect(t.caixa.x + t.caixa.w).toBeLessThanOrEqual(1.0000001);
       expect(t.caixa.y + t.caixa.h).toBeLessThanOrEqual(1.0000001);
     }
+  });
+});
+
+describe("CPF parcial, nome e busca de texto", () => {
+  it("acha CPF mascarado com asterisco, mas não um número comum", () => {
+    const s = sugerirTarjas(1, [linha("CPF ***.456.789-** do tomador"), linha("123.456.***-** outro", 300), linha("processo 123.456.789-00 aberto", 500)], 1000, 1400);
+    expect(s.filter((t) => t.tipo === "cpf_parcial")).toHaveLength(2);
+  });
+  it("acha o nome depois do rótulo e corta no CPF", () => {
+    const s = sugerirTarjas(1, [linha("Destinatário: Daniel Renault de Castro CPF ***.456.789-**")], 1000, 1400);
+    const n = s.find((t) => t.tipo === "nome");
+    expect(n?.texto).toBe("Daniel Renault de Castro");
+  });
+  it("não trata como nome uma palavra solta depois do rótulo", () => {
+    expect(sugerirTarjas(1, [linha("Nome: Cataguases")], 1000, 1400).some((t) => t.tipo === "nome")).toBe(false);
+  });
+  it("procura o texto digitado sem diferenciar acento, caixa e pontuação", () => {
+    const l = [linha("Emitido para DANIEL, Renault e família")];
+    expect(buscarTexto(1, l, 1000, 1400, "daniel renault")).toHaveLength(1);
+    expect(buscarTexto(1, l, 1000, 1400, "Renault")).toHaveLength(1);
+    expect(buscarTexto(1, l, 1000, 1400, "joão")).toHaveLength(0);
+    expect(buscarTexto(1, l, 1000, 1400, "  ")).toHaveLength(0);
+    expect(buscarTexto(1, l, 1000, 1400, "Renault")[0].revisar).toBeUndefined();
   });
 });
 

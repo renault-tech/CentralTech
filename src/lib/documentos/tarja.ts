@@ -3,17 +3,21 @@
  * devolve SUGESTÕES de caixas; quem decide o que fica tarjado é o gestor, página a página.
  * Coordenadas das caixas em FRAÇÃO da página (0 a 1), para valer em qualquer resolução de renderização.
  */
-export type TipoDado = "cpf" | "rg" | "telefone" | "email";
+export type TipoDado = "cpf" | "rg" | "telefone" | "email" | "cpf_parcial" | "nome" | "texto";
 
 export type Caixa = { x: number; y: number; w: number; h: number };
 
-/** Uma sugestão (ou uma tarja desenhada à mão, com `tipo` nulo). `ativa` = vai ser aplicada. */
-export type Tarja = { id: string; pagina: number; caixa: Caixa; tipo: TipoDado | null; texto?: string; ativa: boolean };
+/**
+ * Uma sugestão (ou uma tarja desenhada à mão, com `tipo` nulo). `ativa` = vai ser aplicada. `revisar` = sugestão ainda sem decisão
+ * do gestor (aparece transparente, com ✓ para tarjar e ✗ para ignorar). `recomendada` = o leitor recomenda tarjar (telefone e
+ * e-mail do rodapé, que costumam ser da Secretaria, vêm sem recomendação).
+ */
+export type Tarja = { id: string; pagina: number; caixa: Caixa; tipo: TipoDado | null; texto?: string; ativa: boolean; revisar?: boolean; recomendada?: boolean };
 
 export type PalavraOcr = { texto: string; x0: number; y0: number; x1: number; y1: number };
 export type LinhaOcr = { palavras: PalavraOcr[] };
 
-export const ROTULO_DADO: Record<TipoDado, string> = { cpf: "CPF", rg: "RG", telefone: "Telefone", email: "E-mail" };
+export const ROTULO_DADO: Record<TipoDado, string> = { cpf: "CPF", rg: "RG", telefone: "Telefone", email: "E-mail", cpf_parcial: "CPF parcial", nome: "Nome", texto: "Texto" };
 
 /** Dígitos verificadores do CPF (evita tarjar qualquer número de 11 dígitos). */
 export function cpfValido(valor: string): boolean {
@@ -28,7 +32,7 @@ export function cpfValido(valor: string): boolean {
   return dig(9) === Number(d[9]) && dig(10) === Number(d[10]);
 }
 
-type Padrao = { tipo: TipoDado; re: RegExp; grupo?: number; valida?: (m: RegExpExecArray) => boolean };
+type Padrao = { tipo: TipoDado; re: RegExp; grupo?: number; valida?: (m: RegExpExecArray) => boolean; corta?: (alvo: string) => string };
 
 const PADROES: Padrao[] = [
   // CPF formatado, tolerando espaço e vírgula no lugar de ponto (erros comuns do OCR). Só vale com os dígitos corretos.
@@ -42,6 +46,16 @@ const PADROES: Padrao[] = [
   { tipo: "telefone", re: /(?<!\d)\d{2}\s9\d{4}\s?[-.\s]?\s?\d{4}(?!\d)/g },
   { tipo: "telefone", re: /(?<![\d.])9?\d{4}-\d{4}(?!\d)/g },
   { tipo: "email", re: /[\w.+-]+@[\w-]+(?:\.[\w-]+)+/g },
+  // CPF mascarado (ex.: ***.456.789-** ou 123.456.***-**): a parte que sobra ainda identifica a pessoa; o gestor decide.
+  { tipo: "cpf_parcial", re: /(?<![\d*•])[\d*•]{3}\s?[.,]?\s?[\d*•]{3}\s?[.,]?\s?[\d*•]{3}\s?[-–]?\s?[\d*•]{2}(?![\d*•])/g, valida: (m) => /[*•]/.test(m[0]) && (m[0].match(/\d/g) ?? []).length >= 3 },
+  // Nome depois de um rótulo de pessoa (não pega presidente/prefeito: o nome de dirigente fica público).
+  {
+    tipo: "nome",
+    re: /\b(?:nome(?:\s+completo)?|destinat[áa]rio|tomador|cliente|favorecido|consumidor|contribuinte|raz[ãa]o\s+social)\b\s*(?:\/\s*raz[ãa]o\s+social)?\s*[:\-–]\s*([A-Za-zÀ-ÿ][A-Za-zÀ-ÿ'.\s]{2,70})/gi,
+    grupo: 1,
+    corta: (a) => a.replace(/\s+(?:CPF|CNPJ|RG|Telefone|Fone|E-?mail|Endere[çc]o|Data|Inscri[çc][ãa]o)\b.*$/i, "").trim(),
+    valida: (m) => (m[1] ?? "").trim().split(/\s+/).filter((w) => w.replace(/\W/g, "").length >= 2).length >= 2,
+  },
 ];
 
 const FOLGA = 0.004; // margem em volta da palavra, em fração da página
@@ -81,8 +95,10 @@ export function sugerirTarjas(pagina: number, linhas: LinhaOcr[], largura: numbe
       while ((m = padrao.re.exec(texto))) {
         if (m[0].length === 0) padrao.re.lastIndex++;
         if (padrao.valida && !padrao.valida(m)) continue;
-        const alvo = padrao.grupo ? m[padrao.grupo] : m[0];
+        const bruto = padrao.grupo ? m[padrao.grupo] : m[0];
+        const alvo = bruto && padrao.corta ? padrao.corta(bruto) : bruto;
         if (!alvo) continue;
+        if (padrao.corta && alvo.split(/\s+/).length < 2) continue;
         const ini = padrao.grupo ? m.index + m[0].indexOf(alvo) : m.index;
         const fim = ini + alvo.length;
         const idx = linha.palavras.map((_, i) => i).filter((i) => trechos[i].fim > ini && trechos[i].ini < fim);
@@ -103,6 +119,7 @@ export function sugerirTarjas(pagina: number, linhas: LinhaOcr[], largura: numbe
           tipo: padrao.tipo,
           texto: alvo.trim(),
           ativa: !(noRodape && (padrao.tipo === "telefone" || padrao.tipo === "email")),
+          recomendada: !(noRodape && (padrao.tipo === "telefone" || padrao.tipo === "email")),
         });
       }
     }
@@ -142,4 +159,25 @@ export function faltaConferir(totalPaginas: number, vistas: ReadonlySet<number>)
   const f: number[] = [];
   for (let p = 1; p <= totalPaginas; p++) if (!vistas.has(p)) f.push(p);
   return f;
+}
+
+const normalizar = (t: string) => t.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase().replace(/[^\p{L}\p{N}*]/gu, "");
+
+/**
+ * Procura um texto digitado pelo gestor (nome, número…) nas linhas lidas de UMA página, sem diferenciar maiúsculas, acentos nem
+ * pontuação. Cada ocorrência vira uma sugestão para o gestor decidir. Uma palavra só (com 4+ letras) também casa dentro de outra.
+ */
+export function buscarTexto(pagina: number, linhas: LinhaOcr[], largura: number, altura: number, termo: string): Tarja[] {
+  const alvo = termo.trim().split(/\s+/).map(normalizar).filter(Boolean);
+  if (alvo.length === 0) return [];
+  const saida: Tarja[] = [];
+  for (const linha of linhas) {
+    const ps = linha.palavras.map((p) => normalizar(p.texto));
+    for (let i = 0; i + alvo.length <= ps.length; i++) {
+      const casa = alvo.every((t, j) => ps[i + j] === t || (alvo.length === 1 && t.length >= 4 && ps[i + j].includes(t)));
+      if (!casa) continue;
+      saida.push({ id: `t-${pagina}-${saida.length}-${Math.round(linha.palavras[i].y0)}`, pagina, caixa: uniao(linha.palavras.slice(i, i + alvo.length), largura, altura), tipo: "texto", texto: termo.trim(), ativa: false, recomendada: true });
+    }
+  }
+  return saida;
 }
