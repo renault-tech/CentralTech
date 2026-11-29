@@ -6,7 +6,7 @@ import { CheckCircle2, FolderOpen, HardDrive, Plug, ShieldCheck } from "lucide-r
 import { ImportarBackup, TrocaDeConta } from "@/components/hub/troca-de-conta";
 import { useDialogos } from "@/components/ui/dialogos";
 import { escolherPastaNoGoogle } from "@/components/hub/seletor-pasta-google";
-import { apontarPasta, definirPermissaoDocumentos, desconectarDrive, dadosDoSeletor, prepararPastas, renomearPasta, testarConexao } from "@/lib/documentos/actions";
+import { apontarPasta, definirPermissaoDocumentos, desconectarDrive, dadosDoSeletor, prepararPastas, prepararPastasDosDocumentos, renomearPasta, testarConexao } from "@/lib/documentos/actions";
 import type { PastaStatus, StatusArmazenamento } from "@/lib/documentos/config";
 import type { LinhaPermissaoDocumentos } from "@/lib/dados/documentos-config";
 
@@ -159,6 +159,11 @@ export function PainelDocumentos({
               <button type="button" className={BOTAO_2} disabled={pendente || nomeNova.trim().length < 2} onClick={() => rodar(() => prepararPastas({ pastaId: null, nomeNovaPasta: nomeNova }))}>
                 Criar pasta nova
               </button>
+              {status.pastasProntas && (
+                <button type="button" className={BOTAO_2} disabled={pendente} onClick={() => rodar(prepararPastasDosDocumentos)} title="Cria Publicada/<ano>/<secretaria> para os documentos já ligados, antes de movê-los do Legado">
+                  Criar pastas por secretaria
+                </button>
+              )}
               {status.pastasProntas && (
                 <button type="button" className={BOTAO_2} disabled={pendente} onClick={() => rodar(testarConexao)}>
                   <ShieldCheck className="h-4 w-4" aria-hidden /> Testar conexão
