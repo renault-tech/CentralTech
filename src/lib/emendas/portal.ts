@@ -65,12 +65,12 @@ async function carregar(ano: number): Promise<LinhaPortal[]> {
       db.from("movimentos_financeiros").select("emenda_id,tipo,data,valor,numero").in("emenda_id", lote).in("tipo", ["empenho", "liquidacao", "pagamento", "anulacao"]).order("data"),
       db.from("documentos").select("id,emenda_id,tipo,competencia,nome_arquivo").in("emenda_id", lote).in("tipo", [...TIPOS_DOCUMENTO_PUBLICO]).order("criado_em"),
       // Lista fechada de tipos e só o que a gestão marcou como público; certidão, RG etc. nunca estão nesta tabela como público.
-      db.from("documentos_drive").select("id,emenda_id,tipo,titulo,drive_file_id,drive_versao").in("emenda_id", lote).eq("publico", true).in("tipo", [...TIPOS_DRIVE_PUBLICOS]).order("titulo"),
+      db.from("documentos_drive").select("id,emenda_id,tipo,titulo,drive_file_id,drive_versao,no_app").in("emenda_id", lote).eq("publico", true).in("tipo", [...TIPOS_DRIVE_PUBLICOS]).order("titulo"),
     ]);
     for (const r of drv.data ?? []) {
       if (!idDriveValido(r.drive_file_id as string)) continue;
       const k = r.emenda_id as string;
-      docsDrive.set(k, [...(docsDrive.get(k) ?? []), { id: r.id as string, tipo: r.tipo as DocDrivePortal["tipo"], titulo: r.titulo as string, fileId: r.drive_file_id as string, versao: (r.drive_versao as string | null) ?? null }]);
+      docsDrive.set(k, [...(docsDrive.get(k) ?? []), { id: r.id as string, tipo: r.tipo as DocDrivePortal["tipo"], titulo: r.titulo as string, fileId: r.drive_file_id as string, versao: (r.drive_versao as string | null) ?? null, noApp: Boolean(r.no_app) }]);
     }
     for (const r of x.data ?? []) execucao.set(r.id as string, r as Record<string, string | number | null>);
     for (const r of imp.data ?? []) impedimentos.set(r.emenda_id as string, String(r.tipo));

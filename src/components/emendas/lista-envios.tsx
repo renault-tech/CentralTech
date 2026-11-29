@@ -50,7 +50,9 @@ export function ListaEnvios({ envios, gestor }: { envios: EnvioListado[]; gestor
               {gestor && (
                 <>
                   {publico ? (
-                    <span className="max-w-[16rem] text-xs text-slate-500">Análise com compressão e tarja: próxima etapa.</span>
+                    <Link href={`/emendas/aprovacoes/analisar/${e.id}`} className={BOTAO}>
+                      Tratar e publicar
+                    </Link>
                   ) : (
                     <button type="button" className={BOTAO} disabled={pendente} onClick={() => decidir(e.id, "aprovar")}>
                       Aprovar

@@ -4,7 +4,7 @@ import { INFO_CATEGORIA } from "@/lib/emendas/categorias";
 import { Check, FileText, Minus } from "lucide-react";
 
 import { JanelaFicha } from "@/components/modulo/janela-ficha";
-import { ROTULO_DRIVE, montarFicha, urlOriginal } from "@/lib/emendas/documentos-drive";
+import { ROTULO_DRIVE, montarFicha, urlDocumento } from "@/lib/emendas/documentos-drive";
 import { TIPOS_EXECUCAO } from "@/lib/emendas/fases";
 import { partes, situacaoPublica } from "@/lib/emendas/portal-agregados";
 import type { LinhaPortal } from "@/lib/emendas/portal-tipos";
@@ -169,8 +169,8 @@ export function DetalheEmenda({ l, nomeEtapa }: { l: LinhaPortal; nomeEtapa: (c:
                   <p className="text-[0.875rem] font-semibold">{ROTULO_DRIVE[d.tipo]}</p>
                   <p className="text-[0.75rem] text-[var(--p-tinta-3)]">{montarFicha(d, l).titulo}</p>
                 </div>
-                <JanelaFicha rotuloTipo={ROTULO_DRIVE[d.tipo]} ficha={montarFicha(d, l)} driveFileId={d.fileId} versao={d.versao} rotuloBotao="Ver ficha" classeBotao="portal-botao-sec !min-h-9 !px-3 !text-[0.8125rem]" />
-                <a href={urlOriginal(d.fileId)} target="_blank" rel="noopener noreferrer" className="portal-botao-sec !min-h-9 !px-3 !text-[0.8125rem]">
+                <JanelaFicha rotuloTipo={ROTULO_DRIVE[d.tipo]} ficha={montarFicha(d, l)} driveFileId={d.fileId} urlArquivo={urlDocumento({ id: d.id, drive_file_id: d.fileId, no_app: d.noApp }, true)} versao={d.versao} rotuloBotao="Ver ficha" classeBotao="portal-botao-sec !min-h-9 !px-3 !text-[0.8125rem]" />
+                <a href={urlDocumento({ id: d.id, drive_file_id: d.fileId, no_app: d.noApp }, true)} target="_blank" rel="noopener noreferrer" className="portal-botao-sec !min-h-9 !px-3 !text-[0.8125rem]">
                   Ver original
                 </a>
               </li>

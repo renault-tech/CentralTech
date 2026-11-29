@@ -14,6 +14,12 @@ export type Novidade = {
 export const NOVIDADES: Novidade[] = [
   {
     data: "2026-11-29",
+    titulo: "Emendas: tratar e publicar documentos na plataforma",
+    descricao:
+      "Quando a secretaria envia um termo, plano ou extrato, o gestor abre Aprovações → “Tratar e publicar”: confere todas as páginas, a plataforma sugere as tarjas de CPF, RG, telefone e e-mail, o gestor ajusta, confere o PDF final e publica. A cópia tratada vai para a pasta Publicada do Drive e o portal da transparência a abre pela plataforma; o original continua guardado, sem acesso público. Extrato do jornal oficial pode ser publicado sem tarja, mediante confirmação.",
+  },
+  {
+    data: "2026-11-29",
     titulo: "Documentos: pastas por módulo e troca de conta do Drive com backup",
     descricao:
       "O Drive agora tem uma pasta para cada módulo (Emendas, Frotas, Imóveis), que o administrador pode renomear ou trocar em Configurações → Documentos. Ao conectar outra conta do Google, a plataforma pergunta se é para manter os dados (baixa um backup em ZIP e depois importa na conta nova, nas pastas certas) ou recomeçar do zero (os envios antigos ficam no histórico como “Conta anterior”).",

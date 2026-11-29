@@ -361,7 +361,7 @@ export async function obterDetalheEmenda(id: string): Promise<DetalheEmenda | nu
     emendas.from("pendencias_justificadas").select("*").eq("emenda_id", id),
     emendas
       .from("documentos_drive")
-      .select("id,tipo,titulo,drive_file_id,drive_versao,publico,conferido_em,leitura_aviso")
+      .select("id,tipo,titulo,drive_file_id,drive_versao,publico,no_app,conferido_em,leitura_aviso")
       .eq("emenda_id", id)
       .order("tipo")
       .order("titulo"),

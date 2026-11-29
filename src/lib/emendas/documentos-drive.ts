@@ -42,6 +42,8 @@ export type DocumentoDrive = {
   drive_file_id: string;
   drive_versao: string | null;
   publico: boolean;
+  /** Cópia publicada guardada pela plataforma: abre pelo app (sem link público do Google). */
+  no_app?: boolean;
   conferido_em: string | null;
   /** Resultado da leitura automática do PDF (quando houve problema). */
   leitura_aviso?: string | null;
@@ -52,6 +54,12 @@ export type DocumentoDrive = {
 /** Endereço do arquivo no Drive. Só o arquivo (nunca a pasta): quem abre não vê os outros. */
 export function urlOriginal(driveFileId: string): string {
   return `https://drive.google.com/file/d/${encodeURIComponent(driveFileId)}/view`;
+}
+
+/** Endereço para abrir um documento ligado: cópia da plataforma abre pelo app; os antigos, pelo link do Drive. */
+export function urlDocumento(d: { id: string; drive_file_id: string; no_app?: boolean }, portal = false): string {
+  if (!d.no_app) return urlOriginal(d.drive_file_id);
+  return portal ? `/transparencia/emendas/arquivo/${d.id}` : `/api/documentos/publicado/${d.id}`;
 }
 
 /**
