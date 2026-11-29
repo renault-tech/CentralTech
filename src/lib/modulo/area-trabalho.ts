@@ -106,6 +106,7 @@ export function contarFiltros<T>(dims: Dimensao<T>[], ler: LerParametro, q: stri
  * altura e dividem por igual o espaço disponível, qualquer que seja o número de opções de cada um (a lista de quem tem mais opções
  * rola por dentro). O mínimo de cada gráfico é fixado no CSS (`min-h-[9rem]`). O parâmetro fica só para não mudar quem chama.
  */
+// eslint-disable-next-line @typescript-eslint/no-unused-vars -- assinatura mantida para quem chama
 export function pesoDoGrafico(_linhas: number): number {
   return 1;
 }

@@ -60,6 +60,46 @@ function Esqueleto() {
  */
 export type AtualizacaoEmenda = { emenda: EmendaResumo; resumo: ResumoLinha };
 
+/**
+ * Memória do navegador para os dados completos das emendas abertas: voltar a uma emenda já vista aparece na hora e
+ * revalida em segundo plano. Também evita pedir duas vezes a mesma emenda (a pré-carga ao passar o mouse e o clique
+ * reaproveitam o mesmo pedido). Server Actions rodam uma de cada vez no navegador, então a pré-carga só sai quando
+ * não há outro pedido em andamento, para nunca atrasar o clique.
+ */
+type RespostaPacote = Awaited<ReturnType<typeof carregarPacoteDetalhe>>;
+const PACOTES = new Map<string, { pacote: PacoteDetalhe; em: number }>();
+const EM_VOO = new Map<string, Promise<RespostaPacote>>();
+const LIMITE_PACOTES = 40;
+const FRESCO_MS = 15_000;
+
+function buscarPacote(id: string, forcar = false): Promise<RespostaPacote> {
+  const emAndamento = EM_VOO.get(id);
+  if (emAndamento && !forcar) return emAndamento;
+  const pedido = carregarPacoteDetalhe(id)
+    .then((r) => {
+      if (r.ok) {
+        PACOTES.delete(id);
+        PACOTES.set(id, { pacote: r.pacote, em: Date.now() });
+        if (PACOTES.size > LIMITE_PACOTES) PACOTES.delete(PACOTES.keys().next().value as string);
+      }
+      return r;
+    })
+    .catch((): RespostaPacote => ({ ok: false, erro: "Não foi possível carregar os detalhes agora." }))
+    .finally(() => {
+      if (EM_VOO.get(id) === pedido) EM_VOO.delete(id);
+    });
+  EM_VOO.set(id, pedido);
+  return pedido;
+}
+
+/** Pré-carga (passar o mouse numa linha): só se não houver outro pedido em andamento e se a emenda não estiver fresca. */
+export function preCarregarEmenda(id: string) {
+  if (EM_VOO.size > 0) return;
+  const c = PACOTES.get(id);
+  if (c && Date.now() - c.em < FRESCO_MS) return;
+  void buscarPacote(id);
+}
+
 export function PainelDetalheEmenda({
   emendaId,
   emenda,
@@ -83,34 +123,38 @@ export function PainelDetalheEmenda({
 }) {
   const router = useRouter();
   const [, iniciarTransicao] = React.useTransition();
-  const [pacote, setPacote] = React.useState<PacoteDetalhe | null>(null);
-  const [erro, setErro] = React.useState<string | null>(null);
-  const carregando = React.useRef(false);
+  // O estado guarda DE QUAL emenda é o pacote: ao trocar de emenda nunca se mostra o pacote da anterior.
+  const [estado, setEstado] = React.useState<{ id: string; pacote: PacoteDetalhe | null; erro: string | null }>({ id: emendaId, pacote: null, erro: null });
+  const idAtual = React.useRef(emendaId);
+  const doCache = PACOTES.get(emendaId)?.pacote ?? null;
+  const pacote = estado.id === emendaId && estado.pacote ? estado.pacote : doCache;
+  const erro = estado.id === emendaId ? estado.erro : null;
 
   const carregar = React.useCallback(
-    async (notificar = false) => {
-      if (carregando.current) return;
-      carregando.current = true;
-      setErro(null);
-      const r = await carregarPacoteDetalhe(emendaId);
-      carregando.current = false;
-      if (!r.ok) return setErro(r.erro);
-      setPacote(r.pacote);
-      if (notificar) aoAtualizar?.(emendaId, { emenda: r.pacote.detalhe.emenda, resumo: r.pacote.resumo });
+    async (notificar = false, forcar = false) => {
+      const id = emendaId;
+      const r = await buscarPacote(id, forcar);
+      if (idAtual.current !== id) return; // a pessoa já trocou de emenda: resposta antiga não entra na tela
+      if (!r.ok) return setEstado((v) => ({ id, pacote: v.id === id ? v.pacote : null, erro: r.erro }));
+      setEstado({ id, pacote: r.pacote, erro: null });
+      if (notificar) aoAtualizar?.(id, { emenda: r.pacote.detalhe.emenda, resumo: r.pacote.resumo });
     },
     [emendaId, aoAtualizar]
   );
 
-  // Os dados completos vêm logo depois de a emenda abrir (com uma pausa, para quem navega pela lista com as setas; sem pausa
-  // quando a tela de origem não tem nada da emenda para mostrar).
+  // Já visto e fresco: aparece na hora, sem pedido. Visto há mais tempo: aparece na hora e relê em segundo plano.
+  // Nunca visto: uma pausa curta (quem navega pela lista com as setas não dispara um pedido por linha).
   React.useEffect(() => {
-    const t = setTimeout(() => void carregar(), emenda ? 350 : 0);
+    idAtual.current = emendaId;
+    const c = PACOTES.get(emendaId);
+    if (c && Date.now() - c.em < FRESCO_MS) return;
+    const t = setTimeout(() => void carregar(), c || !emenda ? 0 : 120);
     return () => clearTimeout(t);
-  }, [carregar, emenda]);
+  }, [carregar, emenda, emendaId]);
 
   // Depois de gravar: a emenda recalculada aparece na hora (aqui e na linha da lista) e o restante da tela se revalida em segundo plano.
   const aoSucesso = React.useCallback(() => {
-    void carregar(true);
+    void carregar(true, true);
     iniciarTransicao(() => router.refresh());
   }, [carregar, router]);
 

@@ -90,12 +90,15 @@ export function podeEditarSecretaria(ctx: Extract<ContextoEmendas, { situacao: "
   return ctx.editaveis === "todas" || ctx.editaveis.includes(secretariaId);
 }
 
-export const listarExercicios = cache(async (): Promise<Exercicio[]> => {
-  const emendas = await criarClienteEmendas();
-  const { data, error } = await emendas.from("exercicios").select("*").order("ano", { ascending: false });
-  if (error) falhou("exercicios", error);
-  return data ?? [];
-});
+export const listarExercicios = cache(
+  async (): Promise<Exercicio[]> =>
+    lerComCache("exercicios", "ref", async () => {
+      const emendas = await criarClienteEmendas();
+      const { data, error } = await emendas.from("exercicios").select("*").order("ano", { ascending: false });
+      if (error) falhou("exercicios", error);
+      return data ?? [];
+    })
+);
 
 /** Exercício pedido na URL, senão o mais recente aberto, senão o mais recente. */
 export async function resolverExercicio(anoParam?: string | null): Promise<{ exercicio: Exercicio | null; exercicios: Exercicio[] }> {
@@ -221,12 +224,16 @@ export async function listarEncerramentos(idsEmendas: string[]): Promise<Encerra
   return lotes.flat() as Encerramento[];
 }
 
-export const listarVereadores = cache(async (): Promise<Vereador[]> => {
+export const listarVereadores = cache(
+  async (): Promise<Vereador[]> =>
+    // Tabela de referência pequena: em cache curto por pessoa (toda gravação do módulo invalida).
+    lerComCache("vereadores", "ref", async () => {
   const emendas = await criarClienteEmendas();
   const { data, error } = await emendas.from("vereadores").select("*").order("numero");
   if (error) falhou("vereadores", error);
   return data ?? [];
-});
+})
+);
 
 export const listarSecretarias = cache(async (): Promise<Secretaria[]> => {
   const emendas = await criarClienteEmendas();
@@ -235,27 +242,39 @@ export const listarSecretarias = cache(async (): Promise<Secretaria[]> => {
   return data ?? [];
 });
 
-export const listarUnidades = cache(async (): Promise<UnidadeOrcamentaria[]> => {
+export const listarUnidades = cache(
+  async (): Promise<UnidadeOrcamentaria[]> =>
+    // Tabela de referência pequena: em cache curto por pessoa (toda gravação do módulo invalida).
+    lerComCache("unidades", "ref", async () => {
   const emendas = await criarClienteEmendas();
   const { data, error } = await emendas.from("unidades_orcamentarias").select("*").order("codigo");
   if (error) falhou("unidades", error);
   return data ?? [];
-});
+})
+);
 
-export const listarBeneficiarios = cache(async (): Promise<Beneficiario[]> => {
+export const listarBeneficiarios = cache(
+  async (): Promise<Beneficiario[]> =>
+    // Tabela de referência pequena: em cache curto por pessoa (toda gravação do módulo invalida).
+    lerComCache("beneficiarios", "ref", async () => {
   const emendas = await criarClienteEmendas();
   const { data, error } = await emendas.from("beneficiarios").select("*").order("nome");
   if (error) falhou("beneficiarios", error);
   return data ?? [];
-});
+})
+);
 
 /** Catálogo de fases por tipo de execução (Configurações → Fases). */
-export const listarFasesCatalogo = cache(async (): Promise<FaseFluxo[]> => {
+export const listarFasesCatalogo = cache(
+  async (): Promise<FaseFluxo[]> =>
+    // Tabela de referência pequena: em cache curto por pessoa (toda gravação do módulo invalida).
+    lerComCache("fluxo_fases", "ref", async () => {
   const emendas = await criarClienteEmendas();
   const { data, error } = await emendas.from("fluxo_fases").select("*").order("ordem");
   if (error) falhou("fluxo_fases", error);
   return data ?? [];
-});
+})
+);
 
 export const listarItensChecklist = cache(async (): Promise<ItemChecklist[]> => {
   const emendas = await criarClienteEmendas();
@@ -328,11 +347,9 @@ export type DetalheEmenda = {
 
 export async function obterDetalheEmenda(id: string): Promise<DetalheEmenda | null> {
   const emendas = await criarClienteEmendas();
-  const { data: emenda, error } = await emendas.from("v_emendas").select("*").eq("id", id).maybeSingle();
-  if (error) falhou("detalhe", error);
-  if (!emenda) return null;
-
-  const [andamentos, movimentos, impedimentos, remanejamentos, documentos, execucao, fasesManuais, checklist, justificadas, docsDrive, conciliacao, encerramento] = await Promise.all([
+  // Cadastro e registros filhos numa rodada só (antes: o cadastro primeiro e só depois os 12 filhos).
+  const [{ data: emenda, error }, andamentos, movimentos, impedimentos, remanejamentos, documentos, execucao, fasesManuais, checklist, justificadas, docsDrive, conciliacao, encerramento] = await Promise.all([
+    emendas.from("v_emendas").select("*").eq("id", id).maybeSingle(),
     emendas.from("andamentos").select("*").eq("emenda_id", id).order("data", { ascending: false }).order("criado_em", { ascending: false }),
     emendas.from("movimentos_financeiros").select("*").eq("emenda_id", id).order("criado_em"),
     emendas.from("impedimentos").select("*").eq("emenda_id", id).order("criado_em", { ascending: false }),
@@ -351,6 +368,8 @@ export async function obterDetalheEmenda(id: string): Promise<DetalheEmenda | nu
     emendas.from("conciliacoes").select("*").eq("id", id).maybeSingle(),
     emendas.from("encerramentos").select("*").eq("id", id).maybeSingle(),
   ]);
+  if (error) falhou("detalhe", error);
+  if (!emenda) return null;
   for (const r of [andamentos, movimentos, impedimentos, remanejamentos, documentos, execucao, fasesManuais, checklist, justificadas]) {
     if (r.error) falhou("detalhe-filhos", r.error);
   }
@@ -358,12 +377,17 @@ export async function obterDetalheEmenda(id: string): Promise<DetalheEmenda | nu
   const docsLista = ((docsDrive.error ? [] : docsDrive.data) ?? []) as DocumentoDrive[];
   // Mesmo arquivo ligado a outras emendas? (só sinaliza; pode ser legítimo, ex.: um extrato com várias emendas)
   if (docsLista.length) {
-    const { data: outros } = await emendas.from("documentos_drive").select("emenda_id,drive_file_id").in("drive_file_id", docsLista.map((d) => d.drive_file_id)).neq("emenda_id", id);
-    if (outros?.length) {
-      const { data: nums } = await emendas.from("emendas").select("id,numero").in("id", [...new Set(outros.map((o) => o.emenda_id))]);
-      const numero = new Map((nums ?? []).map((n) => [n.id, n.numero as number]));
+    // Uma consulta só (antes eram duas em sequência): o número vem junto, pela chave estrangeira.
+    const { data } = await emendas
+      .from("documentos_drive")
+      .select("drive_file_id, emendas!inner(numero)")
+      .in("drive_file_id", docsLista.map((d) => d.drive_file_id))
+      .neq("emenda_id", id);
+    const outros = (data ?? []) as unknown as { drive_file_id: string; emendas: { numero: number } | { numero: number }[] | null }[];
+    if (outros.length) {
+      const numeroDe = (o: (typeof outros)[number]) => (Array.isArray(o.emendas) ? o.emendas[0]?.numero : o.emendas?.numero) ?? null;
       for (const d of docsLista) {
-        const lista = outros.filter((o) => o.drive_file_id === d.drive_file_id).map((o) => numero.get(o.emenda_id)).filter((n): n is number => n != null);
+        const lista = outros.filter((o) => o.drive_file_id === d.drive_file_id).map(numeroDe).filter((n): n is number => n != null);
         if (lista.length) d.tambem_em = [...new Set(lista)].sort((x, y) => x - y);
       }
     }

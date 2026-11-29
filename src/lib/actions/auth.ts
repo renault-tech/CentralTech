@@ -118,7 +118,8 @@ export async function entrar(
   }
 
   if (error || !data.user) {
-    console.error("[entrar] erro do Supabase Auth:", error);
+    // Senha errada é o caso comum: fica como aviso (só erro inesperado do Auth vai como erro).
+    (error?.code === "invalid_credentials" ? console.warn : console.error)("[entrar] erro do Supabase Auth:", error?.code ?? error?.message);
     return { erro: "E-mail ou senha incorretos." };
   }
 
@@ -213,7 +214,8 @@ export async function solicitarRecuperacao(
       const tokenHash = data?.properties?.hashed_token;
       if (error || !tokenHash) {
         // Inclui o caso "e-mail sem conta" — não pode vazar para fora.
-        if (error) console.error("[solicitarRecuperacao] generateLink:", error.message);
+        // E-mail sem conta é o caso comum (resposta é genérica de propósito): aviso, não erro.
+        if (error) (/not found/i.test(error.message) ? console.info : console.error)("[solicitarRecuperacao] generateLink:", error.message);
         return;
       }
       const link = `${origem}/auth/confirm?token_hash=${encodeURIComponent(tokenHash)}&type=recovery&next=%2Fredefinir-senha`;

@@ -33,6 +33,7 @@ export async function lerConfig(): Promise<ConfigArmazenamento | null> {
 }
 
 export async function gravarConfig(campos: Partial<ConfigArmazenamento> & { conectado_por?: string | null }): Promise<void> {
+  prontoMemo = null;
   const hub = criarClienteAdminBruto().schema("hub");
   const { error } = await hub.from("armazenamento_config").upsert({ id: "principal", ...campos, atualizado_em: new Date().toISOString() });
   if (error) {
@@ -87,9 +88,17 @@ export async function tokenDeAcesso(): Promise<{ token: string; cfg: ConfigArmaz
   }
 }
 
-/** Só um sim/não: o detalhe da emenda usa para mostrar ou esconder o envio. Não expõe conta nem pastas. */
+let prontoMemo: { valor: boolean; ate: number } | null = null;
+
+/**
+ * Só um sim/não: o detalhe da emenda usa para mostrar ou esconder o envio. Não expõe conta nem pastas.
+ * Guardado por 60 s na memória da instância (o detalhe é aberto muitas vezes seguidas; a conexão quase nunca muda).
+ */
 export async function armazenamentoPronto(): Promise<boolean> {
   if (!envGoogle()) return false;
+  if (prontoMemo && prontoMemo.ate > Date.now()) return prontoMemo.valor;
   const cfg = await lerConfig().catch(() => null);
-  return !!(cfg?.token_cifrado && cfg.pasta_originais_id && cfg.pasta_internos_id);
+  const valor = !!(cfg?.token_cifrado && cfg.pasta_originais_id && cfg.pasta_internos_id);
+  prontoMemo = { valor, ate: Date.now() + 60_000 };
+  return valor;
 }

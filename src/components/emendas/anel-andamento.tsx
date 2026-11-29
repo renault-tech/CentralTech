@@ -62,9 +62,3 @@ export function AnelAndamento({
     </span>
   );
 }
-
-/** Percentual como número (para ordenar e para os indicadores). */
-export function percentualAndamento(r?: { concluidas: number; total: number }): number | null {
-  if (!r || r.total <= 0) return null;
-  return Math.round((r.concluidas / r.total) * 100);
-}

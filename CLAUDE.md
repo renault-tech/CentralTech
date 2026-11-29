@@ -2402,3 +2402,38 @@ Pedido do dono: anexar o próprio documento na plataforma, com o arquivo indo pa
 - **Banco** (`20261128000000`, aplicada por MCP em partes): `hub.armazenamento_config`, `hub.permissoes_documentos` (service_role apenas), `emendas.documentos_enviados` (RLS: gestor lê tudo, autor lê os próprios, insere só quem edita a emenda, só gestor decide; testado em transação desfeita) e gatilhos de aviso (envio → gestores/admins; decisão → quem enviou).
 - **Permissões**: padrão — admin e gestor enviam e analisam; secretaria (admin_secretaria/operador) só envia; ajuste por pessoa em Configurações → Documentos (`null` = padrão; admin nunca perde). RLS continua mandando.
 - **Limites conhecidos**: só PDF até 25 MB; não testado contra o Google real (o sandbox não alcança): primeiro uso = conectar, criar pastas, "Testar conexão" e enviar um PDF de teste. `drive.file` exige que o app OAuth esteja "Em produção" no Google Cloud para o refresh token não vencer em 7 dias.
+
+
+## Auditoria de velocidade e segurança (29/11/2026)
+
+Pedido do dono: varredura completa (lentidão ao abrir/trocar de emenda, segurança, dados, código morto, Supabase e Vercel).
+- **Bug real (causa da lentidão percebida)**: `PainelDetalheEmenda` guardava o pacote sem saber de qual emenda era. Ao trocar de emenda
+  mostrava os dados da ANTERIOR até a nova chegar, e se a troca acontecia com um pedido em andamento a nova nem era pedida (a trava
+  `carregando` barrava). Agora o estado é `{id, pacote, erro}`, resposta antiga é descartada, e há memória no navegador (`PACOTES`,
+  40 emendas, frescas por 15 s, revalidadas em segundo plano depois) com pedido único por emenda (`buscarPacote`). Pré-carga ao parar o
+  mouse 180 ms sobre a linha (`preCarregarEmenda`), **só se não houver outro pedido em andamento**: Server Actions rodam uma de cada vez
+  no navegador, e uma pré-carga nunca pode atrasar o clique.
+- **Servidor do detalhe** (`carregarDetalheCompleto`): de 5 rodadas em sequência para o caminho cadastro → exercício. `obterDetalheEmenda`
+  lê o cadastro junto com os 12 filhos; "mesmo arquivo em outra emenda" virou 1 consulta (embed `emendas!inner(numero)`); processo do
+  Compras, exercício/pareceres, documentos enviados e auditoria+nomes saem em paralelo. Tabelas de referência (vereadores, unidades,
+  beneficiários, fases do catálogo, exercícios) passaram a `lerComCache` (60 s, por pessoa, invalidadas por toda gravação).
+  `armazenamentoPronto` guarda o sim/não 60 s na memória da instância.
+- **Middleware dos 3 apps** (Hub, Compras, Requerimentos): `getUser()` → `getClaims()`. O `pg_stat_statements` mostrou ~450 mil leituras
+  de `auth.users`: era a ida ao servidor de login em TODA requisição. `getClaims` confere a assinatura localmente quando o projeto usa
+  chaves assimétricas (JWT Signing Keys) e cai para `getUser` com chave HS256 (nunca fica menos seguro). **Para o ganho completo o dono
+  deve migrar o projeto para "JWT Signing Keys" no painel do Supabase (Settings → JWT Keys)** — não conferido daqui (sandbox sem acesso).
+- **Segurança (real, corrigida)**: a versão antiga `public.parecer_emitir(uuid, text)` seguia executável e tinha o defeito de NULL
+  (`perfil <> 'procuradoria'` não barra conta sem cadastro no Compras): qualquer conta logada da Central podia emitir parecer pela API.
+  EXECUTE revogado (migration `20261129000000` no repo App-Compras). Varredura de todas as funções `security definer` com o padrão
+  `perfil <>`/`not in`: só essa estava sem a checagem de nulo.
+- **Banco**: 4 políticas sem `(select …)` corrigidas (`emendas.propostas.le_propostas`, `frotas.preferencias_exportacao` ×3; migration
+  `20261129000000_auditoria_rls_initplan.sql`). Banco = 39 MB. Mantidos de propósito: 47 índices "nunca usados" (cobrem chaves
+  estrangeiras; apagar deixaria exclusões lentas), 55 políticas permissivas duplicadas em `hub`/`requerimentos` (decisão anterior: tabelas
+  pequenas, risco de trancar o login) e os avisos de `security definer` (RPCs que se protegem por dentro). Sobra 1 tabela de backup
+  (`requerimentos.backup_reset_20261026`, 88 kB) aguardando o dono autorizar a exclusão.
+- **Erros da Vercel**: "JWT issued at future" (PGRST303, relógio do banco milissegundos atrás do Auth logo após entrar) → `obterUsuarioAtual`
+  tenta de novo em 600 ms. Senha errada e e-mail sem conta deixaram de ser registrados como erro.
+- **Código morto removido**: `url-filtros.ts`, `imoveis/filtros.ts` (+ teste), `percentualAndamento`, `SeloSituacaoVeiculo`, `CartaoNumero`,
+  `GraficoLinhas` e a Server Action `salvarItemChecklist` (sem tela; continuava publicada como endpoint). `npm audit`: só as 2 moderadas
+  conhecidas do `uuid` dentro do `exceljs`.
+- **Não medido em produção** (sandbox sem acesso à Vercel/Supabase pelo navegador): conferir no deploy a troca de emenda e os logs `[tempo]`.

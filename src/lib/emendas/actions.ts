@@ -7,7 +7,7 @@ import { z } from "zod";
 import { TAG_PORTAL } from "@/lib/emendas/portal-tag";
 
 import { criarClienteEmendas } from "@/lib/supabase/emendas-cliente";
-import { listarFasesCatalogo, listarItensChecklist, obterCatalogoEtapas, obterContextoEmendas, podeEditarSecretaria } from "@/lib/emendas/dados";
+import { listarFasesCatalogo, obterCatalogoEtapas, obterContextoEmendas, podeEditarSecretaria } from "@/lib/emendas/dados";
 import { avancarEtapaPorLancamentos, avancarEtapaPorProcesso } from "@/lib/emendas/etapa-financeira";
 import { proporAlteracoes } from "@/lib/emendas/actions-propostas";
 import { buscarProcessoPorNumero, sugerirProcessos, type SugestaoProcesso } from "@/lib/emendas/compras";
@@ -256,54 +256,6 @@ export async function desfazerFase(dados: { emendaId: string; chave: string }): 
   const { data: removidos } = await emendas.from("andamentos").delete().eq("emenda_id", dados.emendaId).eq("etapa", fase.etapa).eq("observacao", `Fase "${fase.nome}" concluída`).select("id");
   revalidar(dados.emendaId);
   return { sucesso: true, aviso: removidos?.length ? "Fase voltou para pendente e a etapa da emenda foi recalculada." : "Fase voltou para pendente." };
-}
-
-const esquemaItemChecklist = z.object({
-  emendaId: z.uuid(),
-  itemChave: chave,
-  estado: z.enum(["conferido", "presumido", "pendente", "nao_se_aplica"]),
-  observacao: textoOpcional(1000),
-});
-
-export async function salvarItemChecklist(dados: z.input<typeof esquemaItemChecklist>): Promise<Resultado> {
-  const a = esquemaItemChecklist.safeParse(dados);
-  if (!a.success) return { sucesso: false, erro: a.error.issues[0]?.message ?? "Dados inválidos" };
-  const ctx = await exigirAcesso();
-  if (!ctx) return { sucesso: false, erro: "Sem acesso ao módulo." };
-  // "Presumido" só nasce de importação; na tela a pessoa confere ou deixa pendente.
-  if (a.data.estado === "presumido") return { sucesso: false, erro: "Estado inválido." };
-
-  const emendas = await criarClienteEmendas();
-  const { data: emendaAlvo } = await emendas.from("v_emendas").select("tipo_execucao,modalidade").eq("id", a.data.emendaId).maybeSingle();
-  if (!emendaAlvo) return { sucesso: false, erro: "Emenda não encontrada." };
-  const itemValido = (await listarItensChecklist()).some((i) => i.tipo === tipoDaEmenda(emendaAlvo) && i.chave === a.data.itemChave && i.ativo);
-  if (!itemValido) return { sucesso: false, erro: "Item de documentação inválido para este tipo de emenda." };
-  const conferido = a.data.estado === "conferido";
-  if (!ehGestor(ctx.perfil)) {
-    const { data: atual } = await emendas.from("emenda_checklist").select("estado").eq("emenda_id", a.data.emendaId).eq("item_chave", a.data.itemChave).maybeSingle();
-    if (atual && atual.estado !== "pendente" && atual.estado !== a.data.estado) {
-      const falha = await proporAlteracoes(a.data.emendaId, [
-        { alvo: "emenda_checklist", chave: a.data.itemChave, campo: null, valorAtual: { estado: atual.estado }, valorProposto: { estado: a.data.estado } },
-      ]);
-      if (falha) return { sucesso: false, erro: falha };
-      revalidar(a.data.emendaId);
-      return { sucesso: true, aviso: "Alteração enviada para aprovação do gestor." };
-    }
-  }
-  const { error } = await emendas.from("emenda_checklist").upsert({
-    emenda_id: a.data.emendaId,
-    item_chave: a.data.itemChave,
-    estado: a.data.estado,
-    observacao: a.data.observacao,
-    conferido_por: conferido ? ctx.usuario.id : null,
-    conferido_em: conferido ? new Date().toISOString() : null,
-  });
-  if (error) {
-    console.error("[salvarItemChecklist]", error);
-    return { sucesso: false, erro: traduzir(error) };
-  }
-  revalidar(a.data.emendaId);
-  return { sucesso: true };
 }
 
 const esquemaJustificativa = z.object({
