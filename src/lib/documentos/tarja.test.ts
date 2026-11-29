@@ -25,6 +25,12 @@ describe("sugerirTarjas", () => {
     const s = sugerirTarjas(1, [linha("RG 12.345.678 SSP/MG", 200), linha("identidade MG-12.345.678", 400)], 1000, 1400);
     expect(s.filter((t) => t.tipo === "rg").length).toBeGreaterThanOrEqual(2);
   });
+  it("acha RG com prefixo MG depois do rótulo e com o último caractere mal lido pelo OCR", () => {
+    const s = sugerirTarjas(1, [linha("CPF 529.982.247-25, RG MG-12.345.67é", 200)], 1000, 1400);
+    const rgs = s.filter((t) => t.tipo === "rg");
+    expect(rgs.length).toBeGreaterThan(0);
+    expect(rgs.some((t) => /12\.345\.67/.test(t.texto ?? ""))).toBe(true);
+  });
   it("acha telefone e e-mail, e desmarca os do rodapé", () => {
     const s = sugerirTarjas(2, [linha("telefone (32) 99999-1234 e-mail fulano@exemplo.com", 200), linha("contato (32) 3421-0000 saude@cataguases.mg.gov.br", 1360)], 1000, 1400);
     const corpo = s.filter((t) => t.caixa.y < 0.5);

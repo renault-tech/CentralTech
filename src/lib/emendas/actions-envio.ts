@@ -170,7 +170,7 @@ export async function decidirDocumentoEnviado(dados: z.input<typeof esquemaDecis
   if (env.status !== "aguardando") return { sucesso: false, erro: "Este envio já foi decidido." };
 
   if (a.data.decisao === "devolver" && (a.data.motivo?.length ?? 0) < 5) return { sucesso: false, erro: "Diga o motivo da devolução (pelo menos 5 letras)." };
-  if (a.data.decisao === "aprovar" && env.pasta === "originais") return { sucesso: false, erro: "A análise com compressão e tarja dos documentos públicos chega na próxima etapa." };
+  if (a.data.decisao === "aprovar" && env.pasta === "originais") return { sucesso: false, erro: "Documento público não se aprova direto: use “Tratar e publicar” para tarjar, comprimir e publicar a cópia." };
 
   const { error } = await emendas
     .from("documentos_enviados")

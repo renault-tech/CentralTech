@@ -400,6 +400,8 @@ export type DocumentoDriveRow = {
   drive_file_id: string;
   drive_versao: string | null;
   publico: boolean;
+  /** true = cópia guardada na pasta Publicada criada pela plataforma; abre pelo app, não por link do Drive. */
+  no_app: boolean;
   leitura_aviso: string | null;
   ficha: Record<string, unknown>;
   conferido_em: string | null;
@@ -425,6 +427,12 @@ export type DocumentoEnviadoRow = {
   motivo: string | null;
   /** Conta do Google onde o arquivo foi guardado. Diferente da conta conectada agora = arquivo na conta anterior. */
   conta_email: string | null;
+  /** Cópia tratada (tarjada e comprimida) na pasta Publicada; o original segue em Originais. */
+  publicado_drive_file_id: string | null;
+  publicado_em: string | null;
+  publicado_por: string | null;
+  publicado_tamanho: number | null;
+  tarjas: number | null;
 };
 
 type Tabela<Row, Obrigatorios extends keyof Row, Gerados extends keyof Row> = {

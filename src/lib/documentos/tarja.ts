@@ -35,8 +35,9 @@ const PADROES: Padrao[] = [
   { tipo: "cpf", re: /(?<!\d)\d{3}\s?[.,]\s?\d{3}\s?[.,]\s?\d{3}\s?[-–]\s?\d{2}(?!\d)/g, valida: (m) => cpfValido(m[0]) },
   { tipo: "cpf", re: /(?<!\d)\d{11}(?!\d)/g, valida: (m) => cpfValido(m[0]) },
   // RG depois do rótulo ("RG", "Identidade", "CI") e no formato MG-00.000.000.
-  { tipo: "rg", re: /(?:\bR\.?\s?G\.?|IDENTIDADE|\bC\.?\s?I\.?)\s*(?:N[º°o.]?|:)?\s*([0-9][0-9.\-\sA-Za-z]{4,14}[0-9A-Za-z])/gi, grupo: 1, valida: (m) => /\d{5,}/.test((m[1] ?? "").replace(/\D/g, "")) },
-  { tipo: "rg", re: /(?<![A-Za-z])MG[-\s]?\d{1,2}\.?\d{3}\.?\d{3}(?!\d)/gi },
+  { tipo: "rg", re: /(?:\bR\.?\s?G\.?|IDENTIDADE|\bC\.?\s?I\.?)\s*(?:N[º°o.]?|:)?\s*((?:[A-Z]{2}[-\s]?)?[0-9][0-9.\-\sA-Za-z]{4,14}[0-9A-Za-z])/gi, grupo: 1, valida: (m) => /\d{5,}/.test((m[1] ?? "").replace(/\D/g, "")) },
+  // Formato MG-00.000.000; aceita um último caractere mal lido pelo OCR (ex.: "67é" no lugar de "678").
+  { tipo: "rg", re: /(?<![A-Za-z])MG[-\s]?\d{1,2}[.,]?\d{3}[.,]?\d{2}[0-9A-Za-zé]?(?!\d)/gi },
   { tipo: "telefone", re: /\(\s?\d{2}\s?\)\s?9?\d{4}\s?[-.\s]?\s?\d{4}(?!\d)/g },
   { tipo: "telefone", re: /(?<!\d)\d{2}\s9\d{4}\s?[-.\s]?\s?\d{4}(?!\d)/g },
   { tipo: "telefone", re: /(?<![\d.])9?\d{4}-\d{4}(?!\d)/g },

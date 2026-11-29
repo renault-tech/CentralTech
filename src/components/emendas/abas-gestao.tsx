@@ -13,7 +13,7 @@ import { DicaAjuda } from "@/components/emendas/dica-ajuda";
 import { dataBr } from "@/lib/emendas/regras";
 import { cn } from "@/lib/utils";
 import { JanelaFicha } from "@/components/modulo/janela-ficha";
-import { ROTULO_DRIVE, TIPOS_DRIVE, avisosDoDocumento, montarFicha, urlOriginal, type ContextoFicha, type DocumentoDrive, type DocumentoExigido } from "@/lib/emendas/documentos-drive";
+import { ROTULO_DRIVE, TIPOS_DRIVE, avisosDoDocumento, montarFicha, urlDocumento, type ContextoFicha, type DocumentoDrive, type DocumentoExigido } from "@/lib/emendas/documentos-drive";
 import type { SituacaoFase } from "@/types/emendas";
 import { useDialogos } from "@/components/ui/dialogos";
 import { EnvioDocumentos } from "@/components/emendas/envio-documentos";
@@ -358,8 +358,8 @@ export function AbaDocumentacao({
                 <div className="flex flex-wrap items-center gap-2">
                   {docs.map((d) => (
                     <div key={d.id} className="flex flex-wrap items-center gap-1.5">
-                      <JanelaFicha rotuloTipo={e.rotulo} ficha={montarFicha(d, contexto)} driveFileId={d.drive_file_id} versao={d.drive_versao} />
-                      <a href={urlOriginal(d.drive_file_id)} target="_blank" rel="noopener noreferrer" className="text-xs font-medium text-[#5B3FA8] hover:underline">
+                      <JanelaFicha rotuloTipo={e.rotulo} ficha={montarFicha(d, contexto)} driveFileId={d.drive_file_id} urlArquivo={urlDocumento(d)} versao={d.drive_versao} />
+                      <a href={urlDocumento(d)} target="_blank" rel="noopener noreferrer" className="text-xs font-medium text-[#5B3FA8] hover:underline">
                         Ver original
                       </a>
                       {gestor && (
@@ -405,7 +405,7 @@ function ComprovacaoCumprimento({ docsDrive, gestor, emendaId, executar }: { doc
         {docs.map((d) => (
           <li key={d.id} className="flex flex-wrap items-center gap-2 text-xs">
             <span className="text-slate-700">{ROTULO_DRIVE[d.tipo]}</span>
-            <a href={urlOriginal(d.drive_file_id)} target="_blank" rel="noopener noreferrer" className="font-medium text-[#5B3FA8] hover:underline">
+            <a href={urlDocumento(d)} target="_blank" rel="noopener noreferrer" className="font-medium text-[#5B3FA8] hover:underline">
               Ver original
             </a>
             {gestor && (
