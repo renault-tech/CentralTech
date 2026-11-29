@@ -6,7 +6,9 @@ import type { LinhaOcr } from "@/lib/documentos/tarja";
 
 export type LeituraPagina = { linhas: LinhaOcr[]; largura: number; altura: number };
 
-export type Ocr = { lerPagina: (canvas: HTMLCanvasElement) => Promise<LeituraPagina>; encerrar: () => Promise<void> };
+/** "auto" = leitura normal de página; "esparso" = acha texto solto (formulários em grade e tabelas, onde a leitura normal perde campos). */
+export type ModoOcr = "auto" | "esparso";
+export type Ocr = { lerPagina: (canvas: HTMLCanvasElement, modo?: ModoOcr) => Promise<LeituraPagina>; encerrar: () => Promise<void> };
 
 type PalavraTess = { text?: string; bbox?: { x0: number; y0: number; x1: number; y1: number } };
 type LinhaTess = { words?: PalavraTess[] };
@@ -17,7 +19,8 @@ export async function criarOcr(): Promise<Ocr> {
   const { createWorker } = await import("tesseract.js");
   const worker = await createWorker("por", 1, { workerPath: "/ocr/worker.min.js", corePath: "/ocr", langPath: "/ocr/lang", gzip: true });
   return {
-    async lerPagina(canvas) {
+    async lerPagina(canvas, modo = "auto") {
+      await worker.setParameters({ tessedit_pageseg_mode: (modo === "esparso" ? "11" : "3") as never });
       const r = await worker.recognize(canvas, {}, { blocks: true });
       const blocos = ((r.data as unknown as { blocks?: BlocoTess[] }).blocks ?? []) as BlocoTess[];
       const linhas: LinhaOcr[] = [];

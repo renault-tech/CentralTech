@@ -32,6 +32,8 @@ export type EntradaPainel = {
   execucoes: { emenda_id: string; vigencia_fim: string | null }[];
   contagens: {
     propostasPendentes: number;
+    /** Documentos enviados esperando análise (tarja e publicação). */
+    documentosAguardando?: number;
     /** Emendas já empenhadas ou pagas com algum item do art. 7º ainda sem divulgação. */
     executadasIncompletas: number;
     relatoriosGestao: number;
@@ -198,6 +200,7 @@ export function montarPainel(e: EntradaPainel): Painel {
   add({ chave: "altas", titulo: "Pendências de gravidade alta", detalhe: "emendas que pedem providência já", quantidade: altas, gravidade: "alta", href: `/emendas/pendencias?g=alta&${anoQ}` });
   add({ chave: "publicidade", titulo: "Executadas sem a divulgação completa", detalhe: "art. 7º da IN TCE-MG 05/2025", quantidade: e.contagens.executadasIncompletas, gravidade: "alta", href: `/emendas/conformidade?x=1&${anoQ}` });
   add({ chave: "propostas", titulo: e.gestor ? "Propostas aguardando a sua aprovação" : "Suas propostas aguardam aprovação", detalhe: "alterações em dado já preenchido", quantidade: e.contagens.propostasPendentes, gravidade: "media", href: `/emendas/aprovacoes` });
+  add({ chave: "documentos", titulo: e.gestor ? "Documentos aguardando a sua análise" : "Documentos enviados aguardando análise", detalhe: "tarja e publicação no portal", quantidade: e.contagens.documentosAguardando ?? 0, gravidade: "media", href: `/emendas/aprovacoes` });
   add({ chave: "paradas", titulo: "Emendas paradas há muito tempo", detalhe: "sem andamento nem lançamento", quantidade: e.contagens.paradas, gravidade: "media", href: `/emendas/lista?ordem=parada&${anoQ}` });
   add({ chave: "situacao", titulo: "Empenhos sem situação de encerramento", detalhe: "restos a pagar a decidir até 31/12", quantidade: e.contagens.semSituacao, gravidade: "media", href: `/emendas/panorama?c=sem_situacao&${anoQ}` });
   add({ chave: "relatorios", titulo: "Relatórios de gestão a vencer ou vencidos", detalhe: "prazo próprio, depois do pagamento", quantidade: e.contagens.relatoriosGestao, gravidade: "info", href: `/emendas/pendencias?a=relatorio_gestao&${anoQ}` });

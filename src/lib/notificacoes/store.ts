@@ -89,6 +89,13 @@ async function iniciar(usuarioId: string) {
       () => agendarReleitura()
     )
     .on(
+      // Aviso removido (ex.: o documento já foi decidido por outra pessoa). O Realtime não filtra eventos de exclusão por coluna:
+      // qualquer exclusão faz uma releitura curta, e a lista de quem não era destinatário não muda.
+      "postgres_changes",
+      { event: "DELETE", schema: "hub", table: "notificacoes" },
+      () => agendarReleitura()
+    )
+    .on(
       "postgres_changes",
       { event: "*", schema: "public", table: "notificacoes", filter: `destinatario_id=eq.${usuarioId}` },
       () => agendarReleitura()

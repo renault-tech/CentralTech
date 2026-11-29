@@ -48,7 +48,7 @@ export function AnaliseDocumento({ envioId, rotuloTipo, emendaNumero, extrato, n
   const [tarjas, definirTarjas] = React.useState<Tarja[]>([]);
   const [ocrAndamento, definirOcrAndamento] = React.useState<string | null>(null);
   const [ocrFeito, definirOcrFeito] = React.useState(false);
-  const [leituras, definirLeituras] = React.useState<ReadonlyMap<number, LeituraPagina>>(new Map());
+  const [leituras, definirLeituras] = React.useState<ReadonlyMap<number, LeituraPagina[]>>(new Map());
   const [termo, definirTermo] = React.useState("");
   const [semDadosPessoais, definirSemDadosPessoais] = React.useState(false);
   const [substituirIds, definirSubstituirIds] = React.useState<ReadonlySet<string>>(() => new Set(podeSubstituir ? existentes.map((d) => d.id) : []));
@@ -113,7 +113,7 @@ export function AnaliseDocumento({ envioId, rotuloTipo, emendaNumero, extrato, n
   };
 
   /** Lê todas as páginas (OCR no navegador) e guarda o resultado; devolve null se o leitor não carregou. */
-  async function lerPaginas(): Promise<ReadonlyMap<number, LeituraPagina> | null> {
+  async function lerPaginas(): Promise<ReadonlyMap<number, LeituraPagina[]> | null> {
     if (!pdf) return null;
     if (leituras.size === pdf.paginas) return leituras;
     const ocr = await criarOcr().catch(() => null);
@@ -122,11 +122,14 @@ export function AnaliseDocumento({ envioId, rotuloTipo, emendaNumero, extrato, n
       return null;
     }
     try {
-      const lidas = new Map<number, LeituraPagina>();
+      const lidas = new Map<number, LeituraPagina[]>();
       for (let n = 1; n <= pdf.paginas; n++) {
         definirOcrAndamento(`Lendo a página ${n} de ${pdf.paginas}…`);
         const canvas = await renderizarPagina(pdf.doc, n, DPI_OCR);
-        lidas.set(n, await ocr.lerPagina(canvas));
+        // Duas leituras: a normal e a de texto solto (formulários em grade e tabelas, onde a normal perde campos).
+        const normal = await ocr.lerPagina(canvas, "auto");
+        const esparsa = await ocr.lerPagina(canvas, "esparso");
+        lidas.set(n, [normal, esparsa]);
         canvas.width = 0;
         canvas.height = 0;
       }
@@ -148,7 +151,7 @@ export function AnaliseDocumento({ envioId, rotuloTipo, emendaNumero, extrato, n
   async function procurarDados() {
     const lidas = await lerPaginas();
     if (!lidas) return;
-    const achadas = [...lidas.entries()].flatMap(([n, l]) => sugerirTarjas(n, l.linhas, l.largura, l.altura)).map(comoSugestao);
+    const achadas = acrescentarSugestoes([], [...lidas.entries()].flatMap(([n, ls]) => ls.flatMap((l) => sugerirTarjas(n, l.linhas, l.largura, l.altura)))).map(comoSugestao);
     // Não desfaz o que já foi decidido: só troca as sugestões ainda sem decisão.
     alterarTarjas((atuais) => mesclarSugestoes(atuais, achadas));
     definirOcrFeito(true);
@@ -159,7 +162,7 @@ export function AnaliseDocumento({ envioId, rotuloTipo, emendaNumero, extrato, n
     if (!alvo) return;
     const lidas = await lerPaginas();
     if (!lidas) return;
-    const achadas = [...lidas.entries()].flatMap(([n, l]) => buscarTexto(n, l.linhas, l.largura, l.altura, alvo)).map(comoSugestao);
+    const achadas = acrescentarSugestoes([], [...lidas.entries()].flatMap(([n, ls]) => ls.flatMap((l) => buscarTexto(n, l.linhas, l.largura, l.altura, alvo)))).map(comoSugestao);
     if (acrescentarSugestoes(tarjas, achadas).length === tarjas.length) {
       await avisar({ titulo: "Nada encontrado", mensagem: achadas.length > 0 ? `“${alvo}” já está marcado.` : `Não encontrei “${alvo}” no texto lido. Se o documento é uma foto ou está pouco nítido, desenhe a tarja à mão.` });
       return;
@@ -174,7 +177,7 @@ export function AnaliseDocumento({ envioId, rotuloTipo, emendaNumero, extrato, n
       const decidida = l.map((t) => (t.id === id ? { ...t, ativa: tarjar, revisar: false } : t));
       // Ao tarjar um dado, propõe o MESMO texto nas outras ocorrências (outras linhas e páginas) para o gestor decidir também.
       if (!tarjar || !alvo?.texto || !alvo.tipo || leituras.size === 0) return decidida;
-      const outras = [...leituras.entries()].flatMap(([n, lei]) => buscarTexto(n, lei.linhas, lei.largura, lei.altura, alvo.texto ?? "")).map(comoSugestao);
+      const outras = acrescentarSugestoes([], [...leituras.entries()].flatMap(([n, ls]) => ls.flatMap((lei) => buscarTexto(n, lei.linhas, lei.largura, lei.altura, alvo.texto ?? "")))).map(comoSugestao);
       return acrescentarSugestoes(decidida, outras);
     });
   };
@@ -223,25 +226,25 @@ export function AnaliseDocumento({ envioId, rotuloTipo, emendaNumero, extrato, n
   const confirmadoSemTarja = semDadosPessoais;
   const podeGerar = Boolean(pdf && original) && faltam.length === 0 && semDecisao === 0 && (!semTarja || confirmadoSemTarja) && !trabalhando;
 
+  /** Monta o que será publicado: o original (sem tarja) ou o PDF tratado (com tarja). Não abre nada na tela. */
+  async function montarFinal(): Promise<{ bytes: Uint8Array; aviso: string | null; tratado: boolean }> {
+    if (!pdf || !original) throw new Error("O documento ainda não foi aberto.");
+    // Sem tarja o próprio arquivo enviado é o documento público: nada é regravado (e o texto continua pesquisável).
+    if (semTarja) return { bytes: original, aviso: null, tratado: false };
+    const r = await gerarPdfTratado(pdf, tarjas, { aoProgresso: definirTrabalhando });
+    return { bytes: r.bytes, aviso: r.acimaDoAlvo ? `O PDF ficou com ${mb(r.tamanho)}, acima de 3 MB, mesmo na menor qualidade.` : null, tratado: true };
+  }
+
   async function gerar() {
     if (!pdf || !original) return;
     // A aba precisa ser aberta já no clique (antes de qualquer espera), senão o navegador bloqueia a janela.
     const aba = window.open("", "_blank");
     definirTrabalhando(semTarja ? "Preparando…" : "Gerando o PDF…");
     try {
-      let bytes: Uint8Array;
-      let aviso: string | null = null;
-      if (semTarja) {
-        // Sem tarja o próprio arquivo enviado é o documento público: nada é regravado (e o texto continua pesquisável).
-        bytes = original;
-      } else {
-        const r = await gerarPdfTratado(pdf, tarjas, { aoProgresso: definirTrabalhando });
-        bytes = r.bytes;
-        if (r.acimaDoAlvo) aviso = `O PDF ficou com ${mb(r.tamanho)}, acima de 3 MB, mesmo na menor qualidade.`;
-      }
+      const f = await montarFinal();
       apagarFinal();
-      const url = URL.createObjectURL(new Blob([bytes as BlobPart], { type: "application/pdf" }));
-      definirFinal({ bytes, url, aviso, tratado: !semTarja });
+      const url = URL.createObjectURL(new Blob([f.bytes as BlobPart], { type: "application/pdf" }));
+      definirFinal({ ...f, url });
       if (aba && !aba.closed) aba.location.href = url;
     } catch (e) {
       aba?.close();
@@ -252,13 +255,15 @@ export function AnaliseDocumento({ envioId, rotuloTipo, emendaNumero, extrato, n
     }
   }
 
+  /** Publica com o PDF já conferido (`final`) ou, sem conferir, gera na hora a partir das tarjas atuais. */
   async function publicar() {
-    if (!final) return;
+    if (!pdf || !original) return;
+    const tratado = final ? final.tratado : !semTarja;
     const ok = await confirmar({
-      titulo: "Publicar este documento?",
+      titulo: final ? "Publicar este documento?" : "Publicar sem conferir o PDF final?",
       mensagem: (
         <>
-          O {rotuloTipo.toLowerCase()} da emenda nº {emendaNumero} ({mb(final.bytes.length)}), a partir do arquivo “{nomeArquivo}”, ficará disponível no portal da transparência, {final.tratado ? `com ${ativas.length} tarja(s) aplicada(s)` : "sem nenhuma tarja"}. {final.tratado ? "O original continua guardado em Originais, sem acesso público." : "Como não há tarja, o próprio arquivo enviado será o documento público (não é gravada outra cópia)."}
+          O {rotuloTipo.toLowerCase()} da emenda nº {emendaNumero}, a partir do arquivo “{nomeArquivo}”, ficará disponível no portal da transparência, {tratado ? `com ${ativas.length} tarja(s) aplicada(s)` : "sem nenhuma tarja"}. {tratado ? "O original continua guardado em Originais, sem acesso público." : "Como não há tarja, o próprio arquivo enviado será o documento público (não é gravada outra cópia)."}
           {substituirIds.size > 0 && (
             <>
               {" "}
@@ -270,21 +275,23 @@ export function AnaliseDocumento({ envioId, rotuloTipo, emendaNumero, extrato, n
       rotuloConfirmar: "Publicar",
     });
     if (!ok) return;
-    definirTrabalhando("Enviando ao Drive…");
+    definirTrabalhando(tratado ? "Gerando o PDF…" : "Publicando…");
     try {
-      if (!final.tratado) {
+      if (!tratado) {
         // Sem tarja: nada é enviado de novo; o arquivo original passa a ser o documento público.
         const r = await publicarOriginal({ envioId, semTarjaConfirmado: true, substituirIds: [...substituirIds] });
         if (!r.sucesso) throw new Error(r.erro);
         definirPublicado(r.aviso ?? "Documento publicado.");
         return;
       }
-      const inicio = await iniciarPublicacao({ envioId, tamanho: final.bytes.length });
+      const f = final ?? (await montarFinal());
+      definirTrabalhando("Enviando ao Drive…");
+      const inicio = await iniciarPublicacao({ envioId, tamanho: f.bytes.length });
       if (!inicio.sucesso) throw new Error(inicio.erro);
-      const driveFileId = await enviarParaGoogle(inicio.urlEnvio, new Blob([final.bytes as BlobPart], { type: "application/pdf" }), (pct) => definirTrabalhando(`Enviando ao Drive… ${pct}%`));
+      const driveFileId = await enviarParaGoogle(inicio.urlEnvio, new Blob([f.bytes as BlobPart], { type: "application/pdf" }), (pct) => definirTrabalhando(`Enviando ao Drive… ${pct}%`));
       const fim = await concluirPublicacao({ envioId, driveFileId, nome: inicio.nome, tarjas: ativas.length, semTarjaConfirmado: semDadosPessoais, substituirIds: [...substituirIds] });
       if (!fim.sucesso) throw new Error(fim.erro);
-      definirPublicado(fim.aviso ?? "Documento publicado.");
+      definirPublicado(`${fim.aviso ?? "Documento publicado."}${f.aviso ? ` ${f.aviso}` : ""}`);
     } catch (e) {
       await avisar({ titulo: "Não foi possível publicar", mensagem: e instanceof Error ? e.message : "Tente de novo.", tom: "erro" });
     } finally {
@@ -460,10 +467,8 @@ export function AnaliseDocumento({ envioId, rotuloTipo, emendaNumero, extrato, n
           <button type="button" className={`${BOTAO_2} w-full`} disabled={!podeGerar} onClick={gerar}>
             {trabalhando && !final ? trabalhando : final ? "Gerar de novo e conferir" : semTarja ? "Conferir o documento" : "Gerar PDF e conferir"}
           </button>
-          {faltam.length > 0 && <p className="mt-1.5 text-xs text-amber-700">Veja todas as páginas antes de gerar.</p>}
-          {semDecisao > 0 && <p className="mt-1.5 text-xs text-amber-700">Decida as {semDecisao} sugestão(ões) pendente(s) (✓ ou ✕) antes de gerar.</p>}
           {final && (
-            <div className="mt-3 flex flex-col gap-2">
+            <div className="mt-2 flex flex-col gap-1.5">
               <p className="text-xs text-slate-600">
                 {final.tratado ? "PDF tratado" : "Arquivo original (sem alteração)"}: {mb(final.bytes.length)}. Ele abriu em outra aba.
               </p>
@@ -471,11 +476,13 @@ export function AnaliseDocumento({ envioId, rotuloTipo, emendaNumero, extrato, n
               <a href={final.url} target="_blank" rel="noopener noreferrer" className="text-xs font-medium text-[#5B3FA8] hover:underline">
                 Não abriu? Abrir de novo
               </a>
-              <button type="button" className={BOTAO} disabled={Boolean(trabalhando)} onClick={publicar}>
-                {trabalhando ?? "Publicar"}
-              </button>
             </div>
           )}
+          <button type="button" className={`${BOTAO} mt-3 w-full`} disabled={!podeGerar} onClick={publicar}>
+            {trabalhando ?? (final ? "Publicar" : "Publicar sem conferir o PDF")}
+          </button>
+          {faltam.length > 0 && <p className="mt-1.5 text-xs text-amber-700">Veja todas as páginas antes de publicar.</p>}
+          {semDecisao > 0 && <p className="mt-1.5 text-xs text-amber-700">Decida as {semDecisao} sugestão(ões) pendente(s) (✓ ou ✕) antes de publicar.</p>}
         </div>
       </aside>
     </div>
