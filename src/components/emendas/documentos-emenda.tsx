@@ -144,9 +144,10 @@ export function DocumentosEmenda({
           )}
         </div>
         <div className="flex min-w-0 flex-col items-end gap-1.5">
-          {docs.map((d) => (
+          {docs.map((d, i) => (
             <div key={d.id} className="flex flex-wrap items-center justify-end gap-1.5">
               {publicoTipo && <JanelaFicha rotuloTipo={l.rotulo} ficha={montarFicha(d, contexto)} driveFileId={d.drive_file_id} urlArquivo={urlDocumento(d)} versao={d.drive_versao} />}
+              {i === 0 && podeEnviar && botaoEnviar(l.tipo)}
               <a href={urlDocumento(d)} target="_blank" rel="noopener noreferrer" className="text-xs font-medium text-[#5B3FA8] hover:underline">
                 Ver original
               </a>
@@ -161,8 +162,9 @@ export function DocumentosEmenda({
               ))}
             </div>
           ))}
-          {pendentes.map((e) => (
+          {pendentes.map((e, i) => (
             <div key={e.id} className="flex flex-wrap items-center justify-end gap-1.5 text-xs">
+              {docs.length === 0 && i === 0 && podeEnviar && botaoEnviar(l.tipo)}
               <span className="rounded-full bg-amber-50 px-2 py-0.5 font-medium text-amber-900">Aguardando análise</span>
               {e.conta_email && contaAtual && e.conta_email !== contaAtual ? (
                 <span className="rounded-full bg-slate-100 px-2 py-0.5 font-medium text-slate-700" title={`Guardado na conta ${e.conta_email}.`}>
@@ -189,7 +191,7 @@ export function DocumentosEmenda({
               <Undo2 className="mt-0.5 h-3.5 w-3.5 flex-none" aria-hidden /> Devolvido: {devolvido.motivo ?? "sem motivo informado"}
             </p>
           )}
-          {podeEnviar ? botaoEnviar(l.tipo) : !pronto && pendentes.length === 0 && <span className="text-xs text-slate-600">Pendente</span>}
+          {docs.length === 0 && pendentes.length === 0 && (podeEnviar ? botaoEnviar(l.tipo) : <span className="text-xs text-slate-600">Pendente</span>)}
         </div>
       </li>
     );
