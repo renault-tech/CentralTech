@@ -121,6 +121,7 @@ export function DocumentosEmenda({
     );
 
   const tiposDasLinhas = new Set<TipoDrive>(linhas.map((l) => l.tipo));
+  const outrosDisponiveis = outrosTipos.filter((t) => !docsDrive.some((d) => d.tipo === t) && !enviados.some((e) => e.tipo === t && e.status === "aguardando"));
   const outrosLigados = docsDrive.filter((d) => !tiposDasLinhas.has(d.tipo));
 
   const ehPublico = (t: TipoDrive) => (TIPOS_DRIVE_PUBLICOS as readonly string[]).includes(t);
@@ -131,6 +132,10 @@ export function DocumentosEmenda({
     const devolvido = enviados.filter((e) => e.tipo === l.tipo && e.status === "devolvido").at(-1);
     const publicoTipo = (TIPOS_DRIVE_PUBLICOS as readonly string[]).includes(l.tipo);
     const pronto = docs.length > 0;
+    // Um documento por linha: o botão de enviar só volta depois de remover o anterior (ou se o envio foi devolvido). Nota fiscal e
+    // relatório de gestão podem ser vários numa mesma emenda, então mantêm o botão.
+    const varios = l.tipo === "nota_fiscal" || l.tipo === "relatorio_gestao";
+    const mostrarEnviar = podeEnviar && !l.bloqueio && (varios || (docs.length === 0 && pendentes.length === 0));
     return (
       <li key={l.tipo} className="flex flex-wrap items-start gap-x-3 gap-y-2 px-3 py-3">
         <span className="grid h-6 w-6 shrink-0 place-items-center">
@@ -155,7 +160,7 @@ export function DocumentosEmenda({
             <div key={d.id} className="flex min-w-0 max-w-full flex-col items-end gap-1">
               <div className={LINHA_ACOES}>
                 {publicoTipo && <JanelaFicha rotuloTipo={l.rotulo} ficha={montarFicha(d, contexto)} driveFileId={d.drive_file_id} urlArquivo={urlDocumento(d)} versao={d.drive_versao} />}
-                {i === 0 && podeEnviar && !l.bloqueio && botaoEnviar(l.tipo)}
+                {i === 0 && varios && mostrarEnviar && botaoEnviar(l.tipo)}
                 <a href={urlDocumento(d)} target="_blank" rel="noopener noreferrer" className="text-xs font-medium text-[#5B3FA8] hover:underline">
                   Ver original
                 </a>
@@ -173,7 +178,7 @@ export function DocumentosEmenda({
           ))}
           {pendentes.map((e, i) => (
             <div key={e.id} className={`${LINHA_ACOES} text-xs`}>
-              {docs.length === 0 && i === 0 && podeEnviar && !l.bloqueio && botaoEnviar(l.tipo)}
+              {docs.length === 0 && i === 0 && varios && mostrarEnviar && botaoEnviar(l.tipo)}
               <span className="rounded-full bg-amber-50 px-2 py-0.5 font-medium text-amber-900" title="Aguardando análise do gestor">Aguardando</span>
               {e.conta_email && contaAtual && e.conta_email !== contaAtual ? (
                 <span className="rounded-full bg-slate-100 px-2 py-0.5 font-medium text-slate-700" title={`Guardado na conta ${e.conta_email}.`}>
@@ -199,7 +204,7 @@ export function DocumentosEmenda({
               <Undo2 className="mt-0.5 h-3.5 w-3.5 flex-none" aria-hidden /> Devolvido: {devolvido.motivo ?? "sem motivo informado"}
             </p>
           )}
-          {docs.length === 0 && pendentes.length === 0 && (podeEnviar && !l.bloqueio ? botaoEnviar(l.tipo) : <span className="text-xs text-slate-600">{l.bloqueio ? "Bloqueado" : "Pendente"}</span>)}
+          {docs.length === 0 && pendentes.length === 0 && (mostrarEnviar ? botaoEnviar(l.tipo) : <span className="text-xs text-slate-600">{l.bloqueio ? "Bloqueado" : "Pendente"}</span>)}
         </div>
       </li>
     );
@@ -258,7 +263,7 @@ export function DocumentosEmenda({
         </div>
       )}
 
-      {podeEnviar && outrosTipos.length > 0 && (
+      {podeEnviar && outrosDisponiveis.length > 0 && (
         <div className="text-xs">
           {!outroAberto ? (
             <button type="button" className="text-slate-500 hover:text-[#5B3FA8] hover:underline" onClick={() => definirOutroAberto(true)}>
@@ -268,7 +273,7 @@ export function DocumentosEmenda({
             <div className="flex flex-wrap items-center gap-2 rounded-lg border border-slate-200 p-2">
               <select value={outroTipo} onChange={(e) => definirOutroTipo(e.target.value as TipoDrive | "")} className="h-8 max-w-full rounded-md border border-slate-300 bg-white px-2 text-xs text-slate-800">
                 <option value="">Escolha o tipo…</option>
-                {outrosTipos.map((t) => (
+                {outrosDisponiveis.map((t) => (
                   <option key={t} value={t}>
                     {ROTULO_DRIVE[t]}
                   </option>
