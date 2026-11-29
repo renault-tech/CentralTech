@@ -4,7 +4,6 @@ import * as React from "react";
 import { CaixaInfo, CaixaNota, CaixaTitulo } from "@/components/modulo/caixa-info";
 import { ChevronDown, CircleDashed, Minus } from "lucide-react";
 
-import { preencherPeloPdf, vincularDocumentoDrive } from "@/lib/emendas/actions-drive";
 import { desfazerFase, justificarPendencia, removerJustificativa, salvarFase, type Resultado } from "@/lib/emendas/actions";
 import { motivoBloqueioConclusao, type FaseCalculada } from "@/lib/emendas/fases";
 import { NOME_GRAVIDADE, type Pendencia } from "@/lib/emendas/pendencias";
@@ -12,7 +11,7 @@ import { MarcaEstado } from "@/components/emendas/ui";
 import { DicaAjuda } from "@/components/emendas/dica-ajuda";
 import { dataBr } from "@/lib/emendas/regras";
 import { cn } from "@/lib/utils";
-import { ROTULO_DRIVE, TIPOS_DRIVE, type ContextoFicha, type DocumentoDrive, type DocumentoExigido, type TipoDrive } from "@/lib/emendas/documentos-drive";
+import { TIPOS_DRIVE, type ContextoFicha, type DocumentoDrive, type DocumentoExigido, type TipoDrive } from "@/lib/emendas/documentos-drive";
 import type { SituacaoFase } from "@/types/emendas";
 import { useDialogos } from "@/components/ui/dialogos";
 import { DocumentosEmenda, type LinhaDocumento } from "@/components/emendas/documentos-emenda";
@@ -363,92 +362,7 @@ export function AbaDocumentacao({
         outrosTipos={TIPOS_ENVIO.filter((t) => !nasLinhas.has(t))}
         executar={executar}
       />
-      {gestor && <CadastroDocumentoDrive emendaId={emendaId} tipos={[...exigidos.map((e) => e.tipo), ...comprovacao.map((c) => c.tipo)]} executar={executar} />}
     </div>
-  );
-}
-
-/** Cola o link do arquivo no Drive; só o ID é guardado (o arquivo nunca vai para o banco). */
-function CadastroDocumentoDrive({
-  emendaId,
-  tipos,
-  executar,
-}: {
-  emendaId: string;
-  tipos: readonly (typeof TIPOS_DRIVE)[number][];
-  executar: (acao: () => Promise<Resultado>) => Promise<Resultado>;
-}) {
-  const [tipo, setTipo] = React.useState<(typeof TIPOS_DRIVE)[number]>(tipos[0] ?? "termo");
-  const [link, setLink] = React.useState("");
-  const [titulo, setTitulo] = React.useState("");
-  const [erro, setErro] = React.useState<string | null>(null);
-  const [nota, setNota] = React.useState<string | null>(null);
-  const [pendente, iniciar] = React.useTransition();
-  const arquivoRef = React.useRef<HTMLInputElement>(null);
-  const lePdf = tipo === "termo" || tipo === "extrato" || tipo === "convenio";
-
-  function cadastrar(ev: React.FormEvent) {
-    ev.preventDefault();
-    setErro(null);
-    setNota(null);
-    const pdf = arquivoRef.current?.files?.[0];
-    iniciar(async () => {
-      const r = await executar(() => vincularDocumentoDrive({ emendaId, tipo, link, titulo }));
-      if (!r.sucesso) return setErro(r.erro);
-      if (pdf && lePdf) {
-        const form = new FormData();
-        form.set("emendaId", emendaId);
-        form.set("tipo", tipo);
-        form.set("link", link);
-        form.set("arquivo", pdf);
-        const l = await executar(() => preencherPeloPdf(form));
-        if (!l.sucesso) setErro(l.erro);
-        else {
-          const lido = l as { preenchidos?: string[]; motivo?: string };
-          setNota(lido.preenchidos?.length ? `Preenchido pelo PDF: ${lido.preenchidos.join(" e ")}.` : (lido.motivo ?? null));
-        }
-      }
-      setLink("");
-      setTitulo("");
-      if (arquivoRef.current) arquivoRef.current.value = "";
-    });
-  }
-
-  return (
-    <form onSubmit={cadastrar} className="flex flex-col gap-2 rounded-lg border border-dashed border-slate-300 p-3">
-      <p className="text-xs font-medium text-slate-600">Ligar documento do Drive</p>
-      <div className="flex flex-wrap gap-2">
-        <select value={tipo} onChange={(e) => setTipo(e.target.value as (typeof TIPOS_DRIVE)[number])} className={cn(CAMPO, "w-auto")} aria-label="Tipo de documento">
-          {TIPOS_DRIVE.map((t) => (
-            <option key={t} value={t}>
-              {ROTULO_DRIVE[t]}
-            </option>
-          ))}
-        </select>
-        <input value={link} onChange={(e) => setLink(e.target.value)} placeholder="Cole o link do arquivo no Drive" className={cn(CAMPO, "min-w-0 flex-1")} aria-label="Link do arquivo no Drive" />
-        <input value={titulo} onChange={(e) => setTitulo(e.target.value)} placeholder="Nome (opcional)" className={cn(CAMPO, "w-48")} aria-label="Nome do documento" />
-        <button type="submit" disabled={pendente || !link.trim()} className={BOTAO_PRIMARIO}>
-          {pendente ? "Ligando…" : "Ligar"}
-        </button>
-      </div>
-      {lePdf && (
-        <label className="flex flex-wrap items-center gap-2 text-xs text-slate-600">
-          Opcional: escolha o mesmo PDF para o sistema ler e preencher o nº do termo{tipo !== "termo" ? " e a data de publicação" : ""} (o arquivo não é guardado)
-          <input ref={arquivoRef} type="file" accept="application/pdf" className="max-w-[16rem] text-xs" />
-        </label>
-      )}
-      {erro && (
-        <p role="alert" className="text-xs text-red-700">
-          {erro}
-        </p>
-      )}
-      {nota && (
-        <p role="status" className="text-xs text-slate-700">
-          {nota}
-        </p>
-      )}
-      <p className="text-xs text-slate-500">Só o endereço do arquivo é guardado. A ficha (o olho) é montada com os dados desta emenda; só termo, plano, extrato, anuência e relatório vão ao portal.</p>
-    </form>
   );
 }
 
