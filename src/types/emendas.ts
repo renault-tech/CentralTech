@@ -423,6 +423,8 @@ export type DocumentoEnviadoRow = {
   decidido_por: string | null;
   decidido_em: string | null;
   motivo: string | null;
+  /** Conta do Google onde o arquivo foi guardado. Diferente da conta conectada agora = arquivo na conta anterior. */
+  conta_email: string | null;
 };
 
 type Tabela<Row, Obrigatorios extends keyof Row, Gerados extends keyof Row> = {

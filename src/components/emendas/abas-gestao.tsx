@@ -309,7 +309,7 @@ export function AbaDocumentacao({
   envio = null,
   nomes = {},
 }: {
-  envio?: { pronto: boolean; pode: boolean; enviados: DocumentoEnviadoRow[] } | null;
+  envio?: { pronto: boolean; pode: boolean; enviados: DocumentoEnviadoRow[]; contaAtual: string | null } | null;
   nomes?: Record<string, string>;
   execucao?: { numero_termo?: string | null; data_publicacao_extrato?: string | null } | null;
   exigidos: DocumentoExigido[];
@@ -328,7 +328,7 @@ export function AbaDocumentacao({
           {tipoRotulo}: a lei não exige termo de fomento, plano de trabalho ou extrato para este tipo de execução. Os documentos próprios da compra ficam no processo ligado na aba Fases.
         </p>
         <ComprovacaoCumprimento docsDrive={docsDrive} gestor={gestor} emendaId={emendaId} executar={executar} />
-        {envio?.pronto && <EnvioDocumentos emendaId={emendaId} tipos={TIPOS_ENVIO} enviados={envio.enviados} nomes={nomes} pode={envio.pode} executar={executar} />}
+        {envio?.pronto && <EnvioDocumentos emendaId={emendaId} tipos={TIPOS_ENVIO} enviados={envio.enviados} nomes={nomes} pode={envio.pode} contaAtual={envio.contaAtual} executar={executar} />}
         {gestor && <CadastroDocumentoDrive emendaId={emendaId} tipos={["nota_fiscal", "atesto"]} executar={executar} />}
       </div>
     );
@@ -387,7 +387,7 @@ export function AbaDocumentacao({
         })}
       </ul>
       <ComprovacaoCumprimento docsDrive={docsDrive} gestor={gestor} emendaId={emendaId} executar={executar} />
-      {envio?.pronto && <EnvioDocumentos emendaId={emendaId} tipos={TIPOS_ENVIO} enviados={envio.enviados} nomes={nomes} pode={envio.pode} executar={executar} />}
+      {envio?.pronto && <EnvioDocumentos emendaId={emendaId} tipos={TIPOS_ENVIO} enviados={envio.enviados} nomes={nomes} pode={envio.pode} contaAtual={envio.contaAtual} executar={executar} />}
       {gestor && <CadastroDocumentoDrive emendaId={emendaId} tipos={exigidos.map((e) => e.tipo)} executar={executar} />}
     </div>
   );

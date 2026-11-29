@@ -18,6 +18,9 @@ export type ConfigArmazenamento = {
   pasta_raiz_nome: string | null;
   conectado_em: string | null;
   ultimo_erro: string | null;
+  /** Escolha feita antes de trocar de conta: `manter` (com backup) ou `nova` (recomeçar). Zerada depois da troca. */
+  troca_modo: "manter" | "nova" | null;
+  backup_em: string | null;
 };
 
 export async function lerConfig(): Promise<ConfigArmazenamento | null> {
@@ -50,7 +53,22 @@ export type StatusArmazenamento = {
   pastas: PastaStatus[];
   conectadoEm: string | null;
   ultimoErro: string | null;
+  /** Envios registrados e quantos ainda apontam para uma conta anterior (aguardando importação do backup). */
+  totalEnvios: number;
+  foraDaContaAtual: number;
+  trocaModo: "manter" | "nova" | null;
+  backupEm: string | null;
 };
+
+/** Conta os envios (chave de serviço; só números). */
+export async function contarEnvios(contaAtual: string | null): Promise<{ total: number; foraDaContaAtual: number }> {
+  const em = criarClienteAdminBruto().schema("emendas");
+  const [todos, fora] = await Promise.all([
+    em.from("documentos_enviados").select("id", { count: "exact", head: true }),
+    contaAtual ? em.from("documentos_enviados").select("id", { count: "exact", head: true }).neq("conta_email", contaAtual) : Promise.resolve({ count: 0 }),
+  ]);
+  return { total: todos.count ?? 0, foraDaContaAtual: fora.count ?? 0 };
+}
 
 export type PastaStatus = { modulo: ModuloArmazenamento; nomeModulo: string; categoria: string; nome: string; nomePadrao: string; criada: boolean };
 
@@ -99,7 +117,12 @@ export async function statusArmazenamento(): Promise<StatusArmazenamento> {
     const g = gravadas.find((x) => x.modulo === p.modulo && x.categoria === p.categoria);
     return { modulo: p.modulo, nomeModulo: MODULOS_ARMAZENAMENTO[p.modulo].nome, categoria: p.categoria, nome: g?.nome ?? p.nomePadrao, nomePadrao: p.nomePadrao, criada: !!g };
   });
+  const envios = await contarEnvios(cfg?.conta_email ?? null).catch(() => ({ total: 0, foraDaContaAtual: 0 }));
   return {
+    totalEnvios: envios.total,
+    foraDaContaAtual: envios.foraDaContaAtual,
+    trocaModo: cfg?.troca_modo ?? null,
+    backupEm: cfg?.backup_em ?? null,
     configuradoNoServidor: !!google,
     conectado: !!cfg?.token_cifrado,
     email: cfg?.conta_email ?? null,
@@ -133,19 +156,25 @@ export async function tokenDeAcesso(): Promise<{ token: string; cfg: ConfigArmaz
   }
 }
 
-let prontoMemo: { valor: boolean; ate: number } | null = null;
+let prontoMemo: { valor: boolean; conta: string | null; ate: number } | null = null;
 
 /**
- * Só um sim/não: o detalhe da emenda usa para mostrar ou esconder o envio. Não expõe conta nem pastas.
- * Guardado por 60 s na memória da instância (o detalhe é aberto muitas vezes seguidas; a conexão quase nunca muda).
+ * Só um sim/não (e o e-mail da conta, para marcar arquivos da conta anterior): o detalhe da emenda usa para mostrar ou
+ * esconder o envio. Não expõe pastas nem token. Guardado por 60 s na memória da instância (o detalhe é aberto muitas
+ * vezes seguidas; a conexão quase nunca muda).
  */
-export async function armazenamentoPronto(): Promise<boolean> {
-  if (!envGoogle()) return false;
-  if (prontoMemo && prontoMemo.ate > Date.now()) return prontoMemo.valor;
+export async function estadoDoArmazenamento(): Promise<{ pronto: boolean; conta: string | null }> {
+  if (!envGoogle()) return { pronto: false, conta: null };
+  if (prontoMemo && prontoMemo.ate > Date.now()) return { pronto: prontoMemo.valor, conta: prontoMemo.conta };
   const cfg = await lerConfig().catch(() => null);
   const pastas = cfg?.token_cifrado ? await lerPastas().catch(() => []) : [];
   const tem = (c: string) => pastas.some((p) => p.modulo === "emendas" && p.categoria === c);
   const valor = !!(cfg?.token_cifrado && tem("originais") && tem("internos"));
-  prontoMemo = { valor, ate: Date.now() + 60_000 };
-  return valor;
+  const conta = cfg?.token_cifrado ? (cfg.conta_email ?? null) : null;
+  prontoMemo = { valor, conta, ate: Date.now() + 60_000 };
+  return { pronto: valor, conta };
+}
+
+export async function armazenamentoPronto(): Promise<boolean> {
+  return (await estadoDoArmazenamento()).pronto;
 }

@@ -16,11 +16,14 @@ export async function GET(_req: NextRequest, { params }: { params: Promise<{ id:
   if (!usuario?.ativo) return new NextResponse("Entre na plataforma para abrir o documento.", { status: 401 });
 
   const emendas = await criarClienteEmendas();
-  const { data: env } = await emendas.from("documentos_enviados").select("drive_file_id,nome").eq("id", id).maybeSingle();
+  const { data: env } = await emendas.from("documentos_enviados").select("drive_file_id,nome,conta_email").eq("id", id).maybeSingle();
   if (!env) return new NextResponse("Documento não encontrado.", { status: 404 });
 
   try {
-    const { token } = await tokenDeAcesso();
+    const { token, cfg } = await tokenDeAcesso();
+    if (env.conta_email && cfg.conta_email && env.conta_email !== cfg.conta_email) {
+      return new NextResponse(`Este arquivo está na conta anterior do Drive (${env.conta_email}). Peça ao administrador para importar o backup em Configurações → Documentos.`, { status: 409 });
+    }
     const r = await baixar(token, env.drive_file_id);
     return new NextResponse(r.body, {
       headers: {

@@ -6,9 +6,10 @@ import { revalidarCaminho as revalidatePath } from "@/lib/emendas/invalidar";
 import { obterContextoEmendas } from "@/lib/emendas/dados";
 import { TIPOS_DRIVE, TIPOS_DRIVE_PUBLICOS, ROTULO_DRIVE, type TipoDrive } from "@/lib/emendas/documentos-drive";
 import { ehGestor } from "@/lib/emendas/regras";
-import { pastaDoModulo, tokenDeAcesso } from "@/lib/documentos/config";
-import { garantirSubpasta, iniciarEnvio, lerArquivo, mensagemDoErro } from "@/lib/documentos/google";
-import { limparNome, nomeComData, nomeDocumento } from "@/lib/documentos/nomes";
+import { tokenDeAcesso } from "@/lib/documentos/config";
+import { pastaDestinoEmendas } from "@/lib/documentos/destino";
+import { iniciarEnvio, lerArquivo, mensagemDoErro } from "@/lib/documentos/google";
+import { nomeComData, nomeDocumento } from "@/lib/documentos/nomes";
 import { permissoesDocumentos } from "@/lib/documentos/permissoes";
 import { origemDaRequisicao } from "@/lib/origem";
 import { criarClienteEmendas } from "@/lib/supabase/emendas-cliente";
@@ -56,10 +57,8 @@ export async function iniciarEnvioDocumento(dados: z.input<typeof esquemaInicio>
   try {
     const { token } = await tokenDeAcesso();
     const publico = (TIPOS_DRIVE_PUBLICOS as readonly string[]).includes(a.data.tipo);
-    const base = await pastaDoModulo("emendas", publico ? "originais" : "internos");
-    if (!base) return { sucesso: false, erro: "As pastas do Drive ainda não foram preparadas. Peça ao administrador." };
-    const pastaAno = await garantirSubpasta(token, base, String(emenda.ano));
-    const pastaSecretaria = await garantirSubpasta(token, pastaAno, limparNome(emenda.secretaria_nome));
+    const pastaSecretaria = await pastaDestinoEmendas(token, { pasta: publico ? "originais" : "internos", ano: emenda.ano, secretaria: emenda.secretaria_nome });
+    if (!pastaSecretaria) return { sucesso: false, erro: "As pastas do Drive ainda não foram preparadas. Peça ao administrador." };
 
     let nome = nomeDocumento({ tipo: a.data.tipo, numeroEmenda: emenda.numero, ano: emenda.ano, numeroTermo: exec?.numero_termo ?? null, sufixo: publico ? "original" : null });
     const { count } = await p.emendas.from("documentos_enviados").select("id", { count: "exact", head: true }).eq("emenda_id", emenda.id).eq("nome", nome);
@@ -87,8 +86,10 @@ export async function concluirEnvioDocumento(dados: z.input<typeof esquemaFim>):
   if (!p.ok) return { sucesso: false, erro: p.erro };
 
   let tamanho: number | null = null;
+  let contaEmail: string | null = null;
   try {
-    const { token } = await tokenDeAcesso();
+    const { token, cfg } = await tokenDeAcesso();
+    contaEmail = cfg.conta_email;
     const arquivo = await lerArquivo(token, a.data.driveFileId);
     if (arquivo.trashed || arquivo.mimeType !== "application/pdf") return { sucesso: false, erro: "O arquivo enviado não é um PDF válido." };
     if (arquivo.name !== a.data.nome) return { sucesso: false, erro: "O nome do arquivo no Drive não bate com o envio." };
@@ -108,6 +109,7 @@ export async function concluirEnvioDocumento(dados: z.input<typeof esquemaFim>):
     drive_file_id: a.data.driveFileId,
     pasta: publico ? "originais" : "internos",
     tamanho,
+    conta_email: contaEmail,
     enviado_por: p.ctx.usuario.id,
     ...(direto ? { status: "aprovado" as const, decidido_por: p.ctx.usuario.id, decidido_em: agora } : {}),
   });

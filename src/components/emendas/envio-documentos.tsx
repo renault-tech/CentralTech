@@ -4,6 +4,7 @@ import * as React from "react";
 import { CheckCircle2, Clock3, FileUp, Undo2 } from "lucide-react";
 
 import { DicaAjuda } from "@/components/emendas/dica-ajuda";
+import { enviarParaGoogle } from "@/lib/documentos/enviar-navegador";
 import { concluirEnvioDocumento, iniciarEnvioDocumento } from "@/lib/emendas/actions-envio";
 import { ROTULO_DRIVE, TIPOS_DRIVE_PUBLICOS, type TipoDrive } from "@/lib/emendas/documentos-drive";
 import { dataBr } from "@/lib/emendas/regras";
@@ -19,34 +20,13 @@ const SELO: Record<DocumentoEnviadoRow["status"], { texto: string; classe: strin
   devolvido: { texto: "Devolvido", classe: "bg-red-50 text-red-800" },
 };
 
-/** Envia o PDF direto do navegador para o Drive (com barra de progresso) e depois registra o envio. */
-function enviarParaGoogle(url: string, arquivo: File, aoProgresso: (pct: number) => void): Promise<string> {
-  return new Promise((ok, erro) => {
-    const x = new XMLHttpRequest();
-    x.open("PUT", url);
-    x.setRequestHeader("Content-Type", arquivo.type || "application/pdf");
-    x.upload.onprogress = (e) => e.lengthComputable && aoProgresso(Math.round((e.loaded / e.total) * 100));
-    x.onerror = () => erro(new Error("A conexão com o Drive falhou durante o envio."));
-    x.onload = () => {
-      if (x.status < 200 || x.status >= 300) return erro(new Error("O Drive não aceitou o arquivo."));
-      try {
-        const id = (JSON.parse(x.responseText) as { id?: string }).id;
-        if (id) ok(id);
-        else erro(new Error("O Drive não devolveu o arquivo enviado."));
-      } catch {
-        erro(new Error("Resposta inesperada do Drive."));
-      }
-    };
-    x.send(arquivo);
-  });
-}
-
 export function EnvioDocumentos({
   emendaId,
   tipos,
   enviados,
   nomes,
   pode,
+  contaAtual,
   executar,
 }: {
   emendaId: string;
@@ -54,6 +34,8 @@ export function EnvioDocumentos({
   enviados: DocumentoEnviadoRow[];
   nomes: Record<string, string>;
   pode: boolean;
+  /** Conta do Drive conectada agora. Arquivo de outra conta = conta anterior (não abre até importar o backup). */
+  contaAtual: string | null;
   executar: (acao: () => Promise<Resultado>) => Promise<Resultado>;
 }) {
   const [tipo, setTipo] = React.useState<TipoDrive>(tipos[0] ?? "nota_fiscal");
@@ -123,9 +105,15 @@ export function EnvioDocumentos({
                   {s.texto}
                 </span>
                 <span className="min-w-0 break-words text-slate-700">{ROTULO_DRIVE[d.tipo]}</span>
-                <a href={`/api/documentos/arquivo/${d.id}`} target="_blank" rel="noopener noreferrer" className="font-medium text-[#5B3FA8] hover:underline">
-                  Abrir
-                </a>
+                {d.conta_email && contaAtual && d.conta_email !== contaAtual ? (
+                  <span className="rounded-full bg-slate-100 px-2 py-0.5 font-medium text-slate-700" title={`Guardado na conta ${d.conta_email}. O administrador pode importar o backup em Configurações → Documentos.`}>
+                    Conta anterior
+                  </span>
+                ) : (
+                  <a href={`/api/documentos/arquivo/${d.id}`} target="_blank" rel="noopener noreferrer" className="font-medium text-[#5B3FA8] hover:underline">
+                    Abrir
+                  </a>
+                )}
                 <span className="text-slate-500">
                   {nomes[d.enviado_por] ?? "—"} · {dataBr(d.enviado_em.slice(0, 10))}
                 </span>
