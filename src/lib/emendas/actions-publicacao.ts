@@ -5,7 +5,7 @@ import { z } from "zod";
 
 import { tokenDeAcesso } from "@/lib/documentos/config";
 import { pastaDestinoEmendas } from "@/lib/documentos/destino";
-import { iniciarEnvio, lerArquivo, mensagemDoErro } from "@/lib/documentos/google";
+import { iniciarEnvio, lerArquivo, mensagemDoErro, renomearArquivo } from "@/lib/documentos/google";
 import { nomeComData, nomeDocumento } from "@/lib/documentos/nomes";
 import { permissoesDocumentos } from "@/lib/documentos/permissoes";
 import { obterContextoEmendas } from "@/lib/emendas/dados";
@@ -103,38 +103,92 @@ export async function concluirPublicacao(dados: z.input<typeof esquemaFim>): Pro
     return { sucesso: false, erro: mensagemDoErro(e) };
   }
 
+  return registrarPublicacao(p, c.env, { driveFileId: a.data.driveFileId, nome: a.data.nome, tamanho, tarjas: a.data.tarjas, substituirIds: a.data.substituirIds, original: false });
+}
+
+type Contexto = Extract<Awaited<ReturnType<typeof podePublicar>>, { ok: true }>;
+type EnvioPublicavel = NonNullable<Awaited<ReturnType<typeof carregarEnvio>>["env"]>;
+
+/** Grava a publicação: liga o arquivo público à emenda e marca o envio como decidido. Serve para a cópia tratada e para o original. */
+async function registrarPublicacao(
+  p: Contexto,
+  env: EnvioPublicavel,
+  d: { driveFileId: string; nome: string; tamanho: number | null; tarjas: number; substituirIds: string[]; original: boolean }
+): Promise<Resultado> {
   const agora = new Date().toISOString();
-  // Primeiro a cópia pública (se falhar, o envio segue "aguardando" e dá para tentar de novo); depois a decisão do envio.
+  // Primeiro o vínculo público (se falhar, o envio segue "aguardando" e dá para tentar de novo); depois a decisão do envio.
   const { data: novo, error: erroLink } = await p.emendas
     .from("documentos_drive")
-    .insert({ emenda_id: c.env.emenda_id, tipo: c.env.tipo, titulo: a.data.nome, drive_file_id: a.data.driveFileId, publico: true, no_app: true, conferido_em: agora, conferido_por: p.ctx.usuario.id })
+    .insert({ emenda_id: env.emenda_id, tipo: env.tipo, titulo: d.nome, drive_file_id: d.driveFileId, publico: true, no_app: true, conferido_em: agora, conferido_por: p.ctx.usuario.id })
     .select("id")
     .maybeSingle();
   if (erroLink && erroLink.code !== "23505") {
-    console.error("[concluirPublicacao] link", erroLink);
-    return { sucesso: false, erro: "O arquivo foi para o Drive, mas não foi possível ligá-lo à emenda. Tente publicar de novo." };
+    console.error("[registrarPublicacao] link", erroLink);
+    return { sucesso: false, erro: "Não foi possível ligar o documento à emenda. Tente publicar de novo." };
   }
   const { data: decidido, error: erroEnvio } = await p.emendas
     .from("documentos_enviados")
-    .update({ status: "aprovado", decidido_por: p.ctx.usuario.id, decidido_em: agora, publicado_drive_file_id: a.data.driveFileId, publicado_em: agora, publicado_por: p.ctx.usuario.id, publicado_tamanho: tamanho, tarjas: a.data.tarjas })
-    .eq("id", c.env.id)
+    .update({ status: "aprovado", decidido_por: p.ctx.usuario.id, decidido_em: agora, publicado_drive_file_id: d.driveFileId, publicado_em: agora, publicado_por: p.ctx.usuario.id, publicado_tamanho: d.tamanho, tarjas: d.tarjas, ...(d.original ? { nome: d.nome } : {}) })
+    .eq("id", env.id)
     .eq("status", "aguardando")
     .select("id");
   if (erroEnvio || !decidido?.length) {
-    console.error("[concluirPublicacao] envio", erroEnvio);
+    console.error("[registrarPublicacao] envio", erroEnvio);
     return { sucesso: false, erro: "O documento foi ligado, mas o envio não foi marcado como decidido. Atualize a página." };
   }
 
-  let aviso = "Documento publicado. O original continua guardado em Originais.";
-  if (a.data.substituirIds.length > 0 && p.ctx.usuario.admin_hub && novo?.id) {
-    const { error: erroTroca } = await p.emendas.from("documentos_drive").delete().in("id", a.data.substituirIds).eq("emenda_id", c.env.emenda_id).eq("tipo", c.env.tipo).eq("publico", true).neq("id", novo.id);
+  let aviso = d.original ? "Documento publicado. Sem tarja, o próprio arquivo enviado é o documento público (não foi gravada outra cópia)." : "Documento publicado. O original continua guardado em Originais.";
+  if (d.substituirIds.length > 0 && p.ctx.usuario.admin_hub && novo?.id) {
+    const { error: erroTroca } = await p.emendas.from("documentos_drive").delete().in("id", d.substituirIds).eq("emenda_id", env.emenda_id).eq("tipo", env.tipo).eq("publico", true).neq("id", novo.id);
     if (erroTroca) {
-      console.error("[concluirPublicacao] substituir", erroTroca);
+      console.error("[registrarPublicacao] substituir", erroTroca);
       aviso += " Não foi possível remover o vínculo do documento anterior; remova-o na aba Documentação.";
     }
   }
   revalidateTag(TAG_PORTAL, "max");
-  revalidatePath(`/emendas/${c.env.emenda_id}`, "page");
+  revalidatePath(`/emendas/${env.emenda_id}`, "page");
   revalidatePath("/emendas/aprovacoes", "page");
   return { sucesso: true, aviso };
+}
+
+const esquemaOriginal = z.object({ envioId: z.uuid(), semTarjaConfirmado: z.literal(true, { error: "Confirme que o documento não tem dado pessoal." }), substituirIds: z.array(z.uuid()).max(20).default([]) });
+
+/**
+ * Publica o PRÓPRIO arquivo enviado, sem gravar outra cópia (decisão do dono: documento sem tarja, como o extrato, não precisa
+ * existir duas vezes). O arquivo fica em Originais e passa a ser o documento público; a tabela é que o libera ao portal.
+ * Ganha o nome padrão sem o sufixo "(original)".
+ */
+export async function publicarOriginal(dados: z.input<typeof esquemaOriginal>): Promise<Resultado> {
+  const a = esquemaOriginal.safeParse(dados);
+  if (!a.success) return { sucesso: false, erro: a.error.issues[0]?.message ?? "Dados inválidos." };
+  const p = await podePublicar();
+  if (!p.ok) return { sucesso: false, erro: p.erro };
+  const c = await carregarEnvio(p.emendas, a.data.envioId);
+  if (!c.env) return { sucesso: false, erro: c.erro ?? "Envio não encontrado." };
+
+  let nome = c.env.nome;
+  let tamanho: number | null = c.env.tamanho;
+  try {
+    const { token } = await tokenDeAcesso();
+    const arquivo = await lerArquivo(token, c.env.drive_file_id);
+    if (arquivo.trashed || arquivo.mimeType !== "application/pdf") return { sucesso: false, erro: "O arquivo enviado não está mais disponível no Drive." };
+    tamanho = arquivo.size ? Number(arquivo.size) : tamanho;
+    const [{ data: emenda }, { data: exec }] = await Promise.all([
+      p.emendas.from("v_emendas").select("numero,ano").eq("id", c.env.emenda_id).maybeSingle(),
+      p.emendas.from("execucao").select("numero_termo").eq("id", c.env.emenda_id).maybeSingle(),
+    ]);
+    if (emenda) {
+      let novo = nomeDocumento({ tipo: c.env.tipo, numeroEmenda: emenda.numero, ano: emenda.ano, numeroTermo: exec?.numero_termo ?? null, sufixo: null });
+      const { count } = await p.emendas.from("documentos_drive").select("id", { count: "exact", head: true }).eq("emenda_id", c.env.emenda_id).eq("titulo", novo);
+      if ((count ?? 0) > 0) novo = nomeComData(novo, new Date());
+      // Se não conseguir renomear, publica com o nome que o arquivo já tem.
+      if (novo !== arquivo.name && (await renomearArquivo(token, c.env.drive_file_id, novo).then(() => true).catch(() => false))) nome = novo;
+      else if (novo === arquivo.name) nome = novo;
+      else nome = arquivo.name;
+    }
+  } catch (e) {
+    console.error("[publicarOriginal]", e);
+    return { sucesso: false, erro: mensagemDoErro(e) };
+  }
+  return registrarPublicacao(p, c.env, { driveFileId: c.env.drive_file_id, nome, tamanho, tarjas: 0, substituirIds: a.data.substituirIds, original: true });
 }

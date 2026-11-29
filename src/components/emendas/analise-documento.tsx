@@ -8,7 +8,7 @@ import { enviarParaGoogle } from "@/lib/documentos/enviar-navegador";
 import { criarOcr, type LeituraPagina } from "@/lib/documentos/ocr-cliente";
 import { abrirPdf, gerarPdfTratado, renderizarPagina, type PdfAberto } from "@/lib/documentos/pdf-cliente";
 import { ROTULO_DADO, buscarTexto, caixaDeDoisPontos, caixaUtil, faltaConferir, sugerirTarjas, type Caixa, type Tarja } from "@/lib/documentos/tarja";
-import { concluirPublicacao, iniciarPublicacao } from "@/lib/emendas/actions-publicacao";
+import { concluirPublicacao, iniciarPublicacao, publicarOriginal } from "@/lib/emendas/actions-publicacao";
 
 const BOTAO = "inline-flex min-h-10 items-center justify-center rounded-lg bg-[#6B4FBB] px-4 py-1 text-sm font-medium text-white hover:bg-[#5B3FA8] disabled:opacity-50";
 const BOTAO_2 = "inline-flex min-h-10 items-center justify-center rounded-lg border border-slate-300 bg-white px-4 py-1 text-sm text-cataguases-marinho hover:bg-slate-50 disabled:opacity-50";
@@ -207,12 +207,14 @@ export function AnaliseDocumento({ envioId, rotuloTipo, emendaNumero, extrato, n
 
   async function gerar() {
     if (!pdf || !original) return;
-    definirTrabalhando("Gerando o PDF…");
+    // A aba precisa ser aberta já no clique (antes de qualquer espera), senão o navegador bloqueia a janela.
+    const aba = window.open("", "_blank");
+    definirTrabalhando(semTarja ? "Preparando…" : "Gerando o PDF…");
     try {
       let bytes: Uint8Array;
       let aviso: string | null = null;
       if (semTarja) {
-        // Sem tarja o arquivo segue como veio (o texto continua pesquisável, bom para o cidadão que consulta o portal).
+        // Sem tarja o próprio arquivo enviado é o documento público: nada é regravado (e o texto continua pesquisável).
         bytes = original;
       } else {
         const r = await gerarPdfTratado(pdf, tarjas, { aoProgresso: definirTrabalhando });
@@ -222,7 +224,9 @@ export function AnaliseDocumento({ envioId, rotuloTipo, emendaNumero, extrato, n
       apagarFinal();
       const url = URL.createObjectURL(new Blob([bytes as BlobPart], { type: "application/pdf" }));
       definirFinal({ bytes, url, aviso, tratado: !semTarja });
+      if (aba && !aba.closed) aba.location.href = url;
     } catch (e) {
+      aba?.close();
       console.error("[analise:gerar]", e);
       await avisar({ titulo: "Não foi possível gerar o PDF", mensagem: e instanceof Error ? e.message : "Tente de novo.", tom: "erro" });
     } finally {
@@ -236,7 +240,7 @@ export function AnaliseDocumento({ envioId, rotuloTipo, emendaNumero, extrato, n
       titulo: "Publicar este documento?",
       mensagem: (
         <>
-          O {rotuloTipo.toLowerCase()} da emenda nº {emendaNumero} ({mb(final.bytes.length)}), a partir do arquivo “{nomeArquivo}”, ficará disponível no portal da transparência, {final.tratado ? `com ${ativas.length} tarja(s) aplicada(s)` : "sem nenhuma tarja"}. O original continua guardado em Originais, sem acesso público.
+          O {rotuloTipo.toLowerCase()} da emenda nº {emendaNumero} ({mb(final.bytes.length)}), a partir do arquivo “{nomeArquivo}”, ficará disponível no portal da transparência, {final.tratado ? `com ${ativas.length} tarja(s) aplicada(s)` : "sem nenhuma tarja"}. {final.tratado ? "O original continua guardado em Originais, sem acesso público." : "Como não há tarja, o próprio arquivo enviado será o documento público (não é gravada outra cópia)."}
           {substituirIds.size > 0 && (
             <>
               {" "}
@@ -250,6 +254,13 @@ export function AnaliseDocumento({ envioId, rotuloTipo, emendaNumero, extrato, n
     if (!ok) return;
     definirTrabalhando("Enviando ao Drive…");
     try {
+      if (!final.tratado) {
+        // Sem tarja: nada é enviado de novo; o arquivo original passa a ser o documento público.
+        const r = await publicarOriginal({ envioId, semTarjaConfirmado: true, substituirIds: [...substituirIds] });
+        if (!r.sucesso) throw new Error(r.erro);
+        definirPublicado(r.aviso ?? "Documento publicado.");
+        return;
+      }
       const inicio = await iniciarPublicacao({ envioId, tamanho: final.bytes.length });
       if (!inicio.sucesso) throw new Error(inicio.erro);
       const driveFileId = await enviarParaGoogle(inicio.urlEnvio, new Blob([final.bytes as BlobPart], { type: "application/pdf" }), (pct) => definirTrabalhando(`Enviando ao Drive… ${pct}%`));
@@ -429,18 +440,18 @@ export function AnaliseDocumento({ envioId, rotuloTipo, emendaNumero, extrato, n
 
         <div className="rounded-xl border border-slate-200 bg-white p-3">
           <button type="button" className={`${BOTAO_2} w-full`} disabled={!podeGerar} onClick={gerar}>
-            {trabalhando && !final ? trabalhando : "Gerar PDF para conferir"}
+            {trabalhando && !final ? trabalhando : final ? "Gerar de novo e conferir" : semTarja ? "Conferir o documento" : "Gerar PDF e conferir"}
           </button>
           {faltam.length > 0 && <p className="mt-1.5 text-xs text-amber-700">Veja todas as páginas antes de gerar.</p>}
           {semDecisao > 0 && <p className="mt-1.5 text-xs text-amber-700">Decida as {semDecisao} sugestão(ões) pendente(s) (✓ ou ✕) antes de gerar.</p>}
           {final && (
             <div className="mt-3 flex flex-col gap-2">
               <p className="text-xs text-slate-600">
-                {final.tratado ? "PDF tratado" : "PDF sem alteração"}: {mb(final.bytes.length)}
+                {final.tratado ? "PDF tratado" : "Arquivo original (sem alteração)"}: {mb(final.bytes.length)}. Ele abriu em outra aba.
               </p>
               {final.aviso && <p className="rounded-md bg-amber-50 px-2 py-1 text-xs text-amber-900">{final.aviso}</p>}
               <a href={final.url} target="_blank" rel="noopener noreferrer" className="text-xs font-medium text-[#5B3FA8] hover:underline">
-                Abrir o PDF final para conferir
+                Não abriu? Abrir de novo
               </a>
               <button type="button" className={BOTAO} disabled={Boolean(trabalhando)} onClick={publicar}>
                 {trabalhando ?? "Publicar"}
