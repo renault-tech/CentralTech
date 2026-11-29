@@ -72,10 +72,14 @@ export async function gerarPdfTratado(
   const ativas = tarjas.filter((t) => t.ativa);
   let menor: ResultadoPdf | null = null;
 
-  for (const passo of PASSOS_COMPRESSAO) {
+  // Cada passo refaz todas as páginas (o que demora). Em vez de tentar um por um, depois do primeiro resultado estima-se o tamanho dos
+  // próximos (proporcional a dpi² × qualidade) e pula direto para o primeiro que deve caber.
+  let i = 0;
+  while (i < PASSOS_COMPRESSAO.length) {
+    const passo = PASSOS_COMPRESSAO[i];
     let saida: InstanceType<typeof jsPDF> | null = null;
     for (let n = 1; n <= pdf.paginas; n++) {
-      opcoes.aoProgresso?.(`Gerando página ${n} de ${pdf.paginas} (${passo.dpi} dpi)…`);
+      opcoes.aoProgresso?.(`Gerando página ${n} de ${pdf.paginas}${i > 0 ? " (reduzindo o tamanho)" : ""}…`);
       const { largura, altura } = await tamanhoDaPagina(pdf.doc, n);
       const canvas = await renderizarPagina(pdf.doc, n, passo.dpi);
       aplicarTarjas(canvas, ativas.filter((t) => t.pagina === n));
@@ -91,7 +95,16 @@ export async function gerarPdfTratado(
     const bytes = new Uint8Array(saida.output("arraybuffer"));
     const r: ResultadoPdf = { bytes, tamanho: bytes.length, dpi: passo.dpi, qualidade: passo.qualidade, acimaDoAlvo: bytes.length > alvo };
     if (!menor || r.tamanho < menor.tamanho) menor = r;
-    if (!r.acimaDoAlvo) return r;
+    if (!r.acimaDoAlvo || i === PASSOS_COMPRESSAO.length - 1) break;
+    let proximo = PASSOS_COMPRESSAO.length - 1;
+    for (let k = i + 1; k < PASSOS_COMPRESSAO.length; k++) {
+      const estimado = r.tamanho * (PASSOS_COMPRESSAO[k].dpi / passo.dpi) ** 2 * (PASSOS_COMPRESSAO[k].qualidade / passo.qualidade);
+      if (estimado <= alvo * 0.95) {
+        proximo = k;
+        break;
+      }
+    }
+    i = proximo;
   }
   return menor as ResultadoPdf;
 }

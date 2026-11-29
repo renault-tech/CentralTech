@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { acrescentarSugestoes, buscarTexto, caixaDeDoisPontos, mesclarSugestoes, sobrepoe, caixaUtil, cpfValido, faltaConferir, sugerirTarjas, type LinhaOcr, type Tarja } from "@/lib/documentos/tarja";
+import { acrescentarSugestoes, buscarTexto, chaveDoTexto, sugerirIdenticos, caixaDeDoisPontos, mesclarSugestoes, sobrepoe, caixaUtil, cpfValido, faltaConferir, sugerirTarjas, type LinhaOcr, type Tarja } from "@/lib/documentos/tarja";
 
 const linha = (texto: string, y0 = 100): LinhaOcr => ({
   palavras: texto.split(" ").map((t, i) => ({ texto: t, x0: 50 + i * 100, y0, x1: 140 + i * 100, y1: y0 + 20 })),
@@ -131,6 +131,27 @@ describe("CPF por rótulo e rótulos de formulário", () => {
   it("rótulo de formulário abaixo de “Nome” não vira nome de pessoa", () => {
     const s = sugerirTarjas(1, [linha("NOME", 100), linha("Número do Documento", 200)], 1000, 1400);
     expect(s.some((t) => t.tipo === "nome")).toBe(false);
+  });
+});
+
+describe("coisas idênticas valem da mesma forma", () => {
+  const leit = (linhas: LinhaOcr[]) => ({ linhas, largura: 1000, altura: 1400 });
+  it("o mesmo nome em outras linhas e páginas é encontrado, mesmo com um erro de OCR", () => {
+    const p1 = [linha("Destinatário: Daniel Renault de Castro", 100), linha("Serviço prestado a Daniel Renault de Castro hoje", 300)];
+    const p2 = [linha("Responsavel Daniel Renaut de Castro", 100)];
+    const achadas = sugerirTarjas(1, p1, 1000, 1400);
+    const iguais = sugerirIdenticos(achadas, new Map([[1, [leit(p1)]], [2, [leit(p2)]]]));
+    expect(iguais.filter((t) => t.pagina === 1).length).toBeGreaterThanOrEqual(2);
+    expect(iguais.some((t) => t.pagina === 2)).toBe(true);
+  });
+  it("nome abreviado (só as duas primeiras palavras) também entra", () => {
+    const p1 = [linha("Nome: Daniel Renault de Castro", 100)];
+    const p2 = [linha("assinado por Daniel Renault", 100)];
+    const iguais = sugerirIdenticos(sugerirTarjas(1, p1, 1000, 1400), new Map([[1, [leit(p1)]], [2, [leit(p2)]]]));
+    expect(iguais.some((t) => t.pagina === 2)).toBe(true);
+  });
+  it("chave ignora acento, caixa e pontuação", () => {
+    expect(chaveDoTexto("João  DA Silva,")).toBe(chaveDoTexto("joao da silva"));
   });
 });
 

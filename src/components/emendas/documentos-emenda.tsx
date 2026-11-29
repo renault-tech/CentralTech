@@ -132,10 +132,8 @@ export function DocumentosEmenda({
     const devolvido = enviados.filter((e) => e.tipo === l.tipo && e.status === "devolvido").at(-1);
     const publicoTipo = (TIPOS_DRIVE_PUBLICOS as readonly string[]).includes(l.tipo);
     const pronto = docs.length > 0;
-    // Um documento por linha: o botão de enviar só volta depois de remover o anterior (ou se o envio foi devolvido). Nota fiscal e
-    // relatório de gestão podem ser vários numa mesma emenda, então mantêm o botão.
-    const varios = l.tipo === "nota_fiscal" || l.tipo === "relatorio_gestao";
-    const mostrarEnviar = podeEnviar && !l.bloqueio && (varios || (docs.length === 0 && pendentes.length === 0));
+    // Um documento por linha: o botão de enviar só volta depois de remover o anterior (ou se o envio foi devolvido).
+    const mostrarEnviar = podeEnviar && !l.bloqueio && docs.length === 0 && pendentes.length === 0;
     return (
       <li key={l.tipo} className="flex flex-wrap items-start gap-x-3 gap-y-2 px-3 py-3">
         <span className="grid h-6 w-6 shrink-0 place-items-center">
@@ -156,11 +154,10 @@ export function DocumentosEmenda({
           )}
         </div>
         <div className="flex min-w-0 max-w-full flex-col items-end gap-1">
-          {docs.map((d, i) => (
+          {docs.map((d) => (
             <div key={d.id} className="flex min-w-0 max-w-full flex-col items-end gap-1">
               <div className={LINHA_ACOES}>
                 {publicoTipo && <JanelaFicha rotuloTipo={l.rotulo} ficha={montarFicha(d, contexto)} driveFileId={d.drive_file_id} urlArquivo={urlDocumento(d)} versao={d.drive_versao} />}
-                {i === 0 && varios && mostrarEnviar && botaoEnviar(l.tipo)}
                 <a href={urlDocumento(d)} target="_blank" rel="noopener noreferrer" className="text-xs font-medium text-[#5B3FA8] hover:underline">
                   Ver original
                 </a>
@@ -176,9 +173,8 @@ export function DocumentosEmenda({
               ))}
             </div>
           ))}
-          {pendentes.map((e, i) => (
+          {pendentes.map((e) => (
             <div key={e.id} className={`${LINHA_ACOES} text-xs`}>
-              {docs.length === 0 && i === 0 && varios && mostrarEnviar && botaoEnviar(l.tipo)}
               <span className="rounded-full bg-amber-50 px-2 py-0.5 font-medium text-amber-900" title="Aguardando análise do gestor">Aguardando</span>
               {e.conta_email && contaAtual && e.conta_email !== contaAtual ? (
                 <span className="rounded-full bg-slate-100 px-2 py-0.5 font-medium text-slate-700" title={`Guardado na conta ${e.conta_email}.`}>
