@@ -22,6 +22,7 @@ const ERROS: Record<string, string> = {
   sem_refresh: "O Google não deu a autorização permanente. Retire o acesso do app em myaccount.google.com/permissions e conecte de novo.",
   escolher_troca: "Você tentou trocar de conta, mas há documentos enviados. Escolha antes “Manter os dados” ou “Conta nova” em “Trocar de conta do Google”.",
   backup_pendente: "Você escolheu manter os dados, mas o backup ainda não foi feito. Faça o backup (ZIP) e conecte a nova conta de novo.",
+  sem_escopo: "A permissão de usar o Drive não foi concedida. Na tela do Google, deixe MARCADA a caixa do Drive (“ver, editar, criar e excluir apenas os arquivos do Google Drive específicos que você usa com este app”) e conecte de novo. Se não aparecer, retire o acesso do app em myaccount.google.com/permissions antes.",
   segredo: "O Google recusou o segredo do aplicativo (GOOGLE_OAUTH_CLIENT_SECRET na Vercel está errado ou é de outro app). Copie o segredo atual no Google Cloud, grave na Vercel e faça um novo deploy.",
   falha: "Não foi possível concluir a conexão. Tente de novo.",
 };

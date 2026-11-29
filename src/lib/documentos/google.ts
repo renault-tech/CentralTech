@@ -59,7 +59,7 @@ export function urlAutorizacao(p: { clientId: string; redirectUri: string; state
 
 type Credenciais = { clientId: string; clientSecret: string };
 
-export async function trocarCodigo(c: Credenciais, codigo: string, redirectUri: string): Promise<{ refreshToken: string | null; accessToken: string }> {
+export async function trocarCodigo(c: Credenciais, codigo: string, redirectUri: string): Promise<{ refreshToken: string | null; accessToken: string; escopo: string }> {
   const r = await fetch(TOKEN, {
     method: "POST",
     headers: { "Content-Type": "application/x-www-form-urlencoded" },
@@ -67,8 +67,8 @@ export async function trocarCodigo(c: Credenciais, codigo: string, redirectUri: 
     cache: "no-store",
   });
   if (!r.ok) return falhar(r, "trocar código");
-  const j = (await r.json()) as { access_token: string; refresh_token?: string };
-  return { accessToken: j.access_token, refreshToken: j.refresh_token ?? null };
+  const j = (await r.json()) as { access_token: string; refresh_token?: string; scope?: string };
+  return { accessToken: j.access_token, refreshToken: j.refresh_token ?? null, escopo: j.scope ?? "" };
 }
 
 export async function renovarToken(c: Credenciais, refreshToken: string): Promise<{ accessToken: string; expiraEm: number }> {

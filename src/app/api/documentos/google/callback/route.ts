@@ -25,6 +25,8 @@ export async function GET(req: NextRequest) {
 
   try {
     const t = await trocarCodigo({ clientId: google.GOOGLE_OAUTH_CLIENT_ID, clientSecret: google.GOOGLE_OAUTH_CLIENT_SECRET }, codigo, `${origem}/api/documentos/google/callback`);
+    // O Google deixa a pessoa desmarcar a permissão do Drive na tela de consentimento: sem ela nada funciona depois.
+    if (!t.escopo.split(" ").includes("https://www.googleapis.com/auth/drive.file")) return voltar("erro=sem_escopo");
     const atual = await lerConfig();
     // Sem refresh token novo e sem um antigo, não há como continuar conectado.
     if (!t.refreshToken && !atual?.token_cifrado) return voltar("erro=sem_refresh");
