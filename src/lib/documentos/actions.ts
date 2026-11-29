@@ -131,7 +131,8 @@ export async function desconectarDrive(): Promise<Resultado> {
   const cfg = await lerConfig();
   if (!cfg) return { sucesso: true };
   await limparPastas();
-  await gravarConfig({ token_cifrado: null, conta_email: null, pasta_raiz_id: null, pasta_raiz_nome: null, conectado_em: null, ultimo_erro: null });
+  // Mantém `conta_email` (a última conta usada): sem ela, conectar OUTRA conta depois passaria sem a escolha de manter/recomeçar.
+  await gravarConfig({ token_cifrado: null, pasta_raiz_id: null, pasta_raiz_nome: null, conectado_em: null, ultimo_erro: null });
   revalidatePath("/configuracoes/documentos");
   return { sucesso: true, mensagem: "Drive desconectado." };
 }

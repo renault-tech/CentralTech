@@ -3,6 +3,7 @@
 import * as React from "react";
 import { CheckCircle2, FolderOpen, HardDrive, Plug, ShieldCheck } from "lucide-react";
 
+import { ImportarBackup, TrocaDeConta } from "@/components/hub/troca-de-conta";
 import { useDialogos } from "@/components/ui/dialogos";
 import { escolherPastaNoGoogle } from "@/components/hub/seletor-pasta-google";
 import { apontarPasta, definirPermissaoDocumentos, desconectarDrive, dadosDoSeletor, prepararPastas, renomearPasta, testarConexao } from "@/lib/documentos/actions";
@@ -19,6 +20,8 @@ const ERROS: Record<string, string> = {
   state: "A volta do Google não bateu com o pedido. Tente conectar de novo.",
   codigo: "O Google não devolveu o código. Tente conectar de novo.",
   sem_refresh: "O Google não deu a autorização permanente. Retire o acesso do app em myaccount.google.com/permissions e conecte de novo.",
+  escolher_troca: "Você tentou trocar de conta, mas há documentos enviados. Escolha antes “Manter os dados” ou “Conta nova” em “Trocar de conta do Google”.",
+  backup_pendente: "Você escolheu manter os dados, mas o backup ainda não foi feito. Faça o backup (ZIP) e conecte a nova conta de novo.",
   falha: "Não foi possível concluir a conexão. Tente de novo.",
 };
 
@@ -96,7 +99,7 @@ export function PainelDocumentos({
             <span className="inline-flex items-center gap-1.5 text-emerald-800">
               <CheckCircle2 className="h-4 w-4" aria-hidden /> Conectado como <b>{status.email ?? "conta do Google"}</b>
             </span>
-            <a href="/api/documentos/google/conectar" className={BOTAO_2}>Trocar conta</a>
+            {status.totalEnvios === 0 && <a href="/api/documentos/google/conectar" className={BOTAO_2}>Trocar conta</a>}
             <button
               type="button"
               className="text-xs text-slate-500 hover:text-red-700 hover:underline"
@@ -107,6 +110,7 @@ export function PainelDocumentos({
               Desconectar
             </button>
             {status.ultimoErro && <p className="basis-full rounded-md bg-amber-50 px-2 py-1 text-xs text-amber-900">{status.ultimoErro}</p>}
+            {status.totalEnvios > 0 && <div className="basis-full"><TrocaDeConta status={status} /></div>}
           </div>
         ) : (
           <div className="mt-2 flex flex-col items-start gap-2 text-sm text-slate-700">
@@ -114,6 +118,7 @@ export function PainelDocumentos({
             <a href="/api/documentos/google/conectar" className={BOTAO}>
               <HardDrive className="h-4 w-4" aria-hidden /> Conectar Google Drive
             </a>
+            {status.totalEnvios > 0 && <TrocaDeConta status={status} />}
           </div>
         )}
       </section>
@@ -153,6 +158,7 @@ export function PainelDocumentos({
                 </button>
               )}
             </div>
+            <ImportarBackup status={status} />
             {!seletorDisponivel && <p className="text-xs text-slate-500">Para usar uma pasta que já existe, falta a chave do seletor do Google (veja o passo a passo acima).</p>}
           </div>
         )}

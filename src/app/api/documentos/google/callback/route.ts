@@ -3,7 +3,7 @@ import { NextResponse, type NextRequest } from "next/server";
 import { obterUsuarioAtual } from "@/lib/auth/perfil";
 import { envGoogle } from "@/lib/env";
 import { cifrar } from "@/lib/documentos/cripto";
-import { gravarConfig, lerConfig, limparPastas } from "@/lib/documentos/config";
+import { contarEnvios, gravarConfig, lerConfig, limparPastas } from "@/lib/documentos/config";
 import { emailDaConta, trocarCodigo } from "@/lib/documentos/google";
 import { origemDaRequisicao } from "@/lib/origem";
 
@@ -30,7 +30,15 @@ export async function GET(req: NextRequest) {
     if (!t.refreshToken && !atual?.token_cifrado) return voltar("erro=sem_refresh");
     const email = await emailDaConta(t.accessToken);
     const mudouConta = !!atual?.conta_email && !!email && atual.conta_email !== email;
-    if (mudouConta) await limparPastas();
+    if (mudouConta) {
+      // Troca de conta com envios feitos: exige a escolha (e o backup, se for manter os dados) ANTES de gravar a conta nova.
+      const envios = await contarEnvios(atual?.conta_email ?? null);
+      if (envios.total > 0) {
+        if (!atual?.troca_modo) return voltar("erro=escolher_troca");
+        if (atual.troca_modo === "manter" && !atual.backup_em) return voltar("erro=backup_pendente");
+      }
+      await limparPastas();
+    }
     await gravarConfig({
       provedor: "google_drive",
       conta_email: email,
@@ -38,6 +46,7 @@ export async function GET(req: NextRequest) {
       conectado_em: new Date().toISOString(),
       conectado_por: usuario.id,
       ultimo_erro: null,
+      ...(mudouConta ? { troca_modo: null, backup_em: null } : {}),
       // Outra conta não enxerga as pastas da anterior: as pastas precisam ser escolhidas de novo.
       ...(mudouConta ? { pasta_raiz_id: null, pasta_raiz_nome: null } : {}),
     });

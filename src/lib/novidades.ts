@@ -14,6 +14,12 @@ export type Novidade = {
 export const NOVIDADES: Novidade[] = [
   {
     data: "2026-11-29",
+    titulo: "Documentos: pastas por módulo e troca de conta do Drive com backup",
+    descricao:
+      "O Drive agora tem uma pasta para cada módulo (Emendas, Frotas, Imóveis), que o administrador pode renomear ou trocar em Configurações → Documentos. Ao conectar outra conta do Google, a plataforma pergunta se é para manter os dados (baixa um backup em ZIP e depois importa na conta nova, nas pastas certas) ou recomeçar do zero (os envios antigos ficam no histórico como “Conta anterior”).",
+  },
+  {
+    data: "2026-11-29",
     titulo: "Emendas: abrir e trocar de emenda ficou mais rápido",
     descricao:
       "O painel da emenda não mostra mais, por um instante, os dados da emenda anterior, e uma emenda já aberta volta na hora. Passar o mouse sobre uma linha já adianta a leitura. A plataforma toda também ficou mais leve a cada clique: a conferência do login deixou de consultar o servidor em toda navegação.",

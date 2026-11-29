@@ -17,7 +17,7 @@ import {
 import { tipoDaEmenda } from "@/lib/emendas/fases";
 import { calcularEmendas, type CalculoEmenda } from "@/lib/emendas/resumo";
 import { ehGestor, type CatalogoEtapas } from "@/lib/emendas/regras";
-import { armazenamentoPronto } from "@/lib/documentos/config";
+import { estadoDoArmazenamento } from "@/lib/documentos/config";
 import { permissoesDocumentos } from "@/lib/documentos/permissoes";
 import { criarClienteEmendas } from "@/lib/supabase/emendas-cliente";
 import { criarClienteServidor } from "@/lib/supabase/server";
@@ -42,7 +42,7 @@ export type DetalheCompleto = {
   gestor: boolean;
   tipo: TipoExecucao;
   /** Envio de documentos pela plataforma: `pronto` = Drive conectado e pastas criadas; `pode` = esta pessoa envia nesta emenda. */
-  envio: { pronto: boolean; pode: boolean; enviados: DocumentoEnviadoRow[] };
+  envio: { pronto: boolean; pode: boolean; enviados: DocumentoEnviadoRow[]; contaAtual: string | null };
 };
 
 export type ResultadoDetalheCompleto = { situacao: "sem_acesso" } | { situacao: "nao_encontrada" } | ({ situacao: "ok" } & DetalheCompleto);
@@ -61,7 +61,7 @@ export async function carregarDetalheCompleto(id: string): Promise<ResultadoDeta
   );
   const promessaEnvio = silencio(
     Promise.all([
-      armazenamentoPronto(),
+      estadoDoArmazenamento(),
       criarClienteEmendas().then((c) => c.from("documentos_enviados").select("*").eq("emenda_id", id).order("enviado_em", { ascending: false }).limit(50)),
     ])
   );
@@ -97,7 +97,7 @@ export async function carregarDetalheCompleto(id: string): Promise<ResultadoDeta
       })
     : Promise.resolve({ registros: [] as LinhaAuditoria[], exclusoes: [] as ExclusaoJustificada[], nomes: {} as Record<string, string> });
 
-  const [detalhe, [catalogo, beneficiarios, unidades, fasesCatalogo, vereadores], ano, processoCompras, [pronto, enviadosRes], perms, hist] = await Promise.all([
+  const [detalhe, [catalogo, beneficiarios, unidades, fasesCatalogo, vereadores], ano, processoCompras, [estadoDrive, enviadosRes], perms, hist] = await Promise.all([
     promessaDetalhe,
     promessaRef,
     promessaAno,
@@ -145,6 +145,6 @@ export async function carregarDetalheCompleto(id: string): Promise<ResultadoDeta
     podeEditar: podeEditarSecretaria(ctx, emenda.secretaria_id),
     gestor,
     tipo,
-    envio: { pronto, pode: pronto && perms.enviar && podeEditarSecretaria(ctx, emenda.secretaria_id), enviados: (enviadosRes.data ?? []) as DocumentoEnviadoRow[] },
+    envio: { pronto: estadoDrive.pronto, contaAtual: estadoDrive.conta, pode: estadoDrive.pronto && perms.enviar && podeEditarSecretaria(ctx, emenda.secretaria_id), enviados: (enviadosRes.data ?? []) as DocumentoEnviadoRow[] },
   };
 }
