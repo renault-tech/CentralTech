@@ -299,6 +299,7 @@ const TIPOS_ENVIO = TIPOS_DRIVE.filter((t) => t !== "jornal_edicao");
 export function AbaDocumentacao({
   exigidos,
   comprovacao = [],
+  bloqueioPrestacao = null,
   docsDrive,
   contexto,
   tipoRotulo,
@@ -313,7 +314,9 @@ export function AbaDocumentacao({
   execucao?: { numero_termo?: string | null; data_publicacao_extrato?: string | null } | null;
   exigidos: DocumentoExigido[];
   /** O que comprova o cumprimento: nota fiscal e atesto (execução direta) ou prestação de contas (repasse). */
-  comprovacao?: { tipo: TipoDrive; rotulo: string; dica: string }[];
+  comprovacao?: { tipo: TipoDrive; rotulo: string; dica: string; obrigatorio: boolean }[];
+  /** Motivo para a prestação de contas ainda não poder ser anexada (fases anteriores incompletas), ou null. */
+  bloqueioPrestacao?: string | null;
   docsDrive: DocumentoDrive[];
   contexto: ContextoFicha;
   tipoRotulo: string;
@@ -323,7 +326,12 @@ export function AbaDocumentacao({
 }) {
   const linhas: LinhaDocumento[] = [
     ...exigidos.map((e) => ({ tipo: e.tipo, rotulo: e.rotulo, base: e.base })),
-    ...comprovacao.map((c) => ({ tipo: c.tipo, rotulo: c.rotulo, detalhe: `Comprova o cumprimento da emenda · ${c.dica}` })),
+    ...comprovacao.map((c) => ({
+      tipo: c.tipo,
+      rotulo: c.rotulo,
+      detalhe: `${c.obrigatorio ? "Exigido para concluir a emenda" : "Apoio (opcional neste tipo de execução)"} · ${c.dica}`,
+      bloqueio: c.tipo === "prestacao_contas" ? (bloqueioPrestacao ?? undefined) : undefined,
+    })),
   ];
   const nasLinhas = new Set(linhas.map((l) => l.tipo));
   const disponiveis = exigidos.filter((e) => docsDrive.some((d) => d.tipo === e.tipo)).length;

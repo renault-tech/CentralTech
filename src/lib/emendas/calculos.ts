@@ -69,6 +69,11 @@ export async function calcularEmendasDoExercicio(
 
 /** Fases calculadas de UMA emenda (para validar, no servidor, o que a tela só mostra). */
 export async function calcularFasesDaEmenda(emendaId: string) {
+  return (await calcularDaEmenda(emendaId))?.fases ?? null;
+}
+
+/** Cálculo completo de UMA emenda (fases, pendências e documentos que faltam), sempre fresco, para as travas do servidor. */
+export async function calcularDaEmenda(emendaId: string) {
   const detalhe = await obterDetalheEmenda(emendaId);
   if (!detalhe) return null;
   const { emenda, execucao } = detalhe;
@@ -98,5 +103,5 @@ export async function calcularFasesDaEmenda(emendaId: string) {
     partidos: new Map(vereadores.map((v) => [v.id, v.partido])),
     hoje: new Date().toISOString().slice(0, 10),
   });
-  return mapa.get(emenda.id)?.fases ?? null;
+  return mapa.get(emenda.id) ?? null;
 }

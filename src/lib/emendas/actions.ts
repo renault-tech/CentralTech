@@ -13,6 +13,7 @@ import { proporAlteracoes } from "@/lib/emendas/actions-propostas";
 import { buscarProcessoPorNumero, sugerirProcessos, type SugestaoProcesso } from "@/lib/emendas/compras";
 import { excedeuLimite, ipDoCliente } from "@/lib/seguranca/limite-requisicoes";
 import { calcularFasesDaEmenda } from "@/lib/emendas/calculos";
+import { motivoDocumentacaoFalta } from "@/lib/emendas/travas";
 import { etapaAoConcluir, motivoBloqueioConclusao, tipoDaEmenda, totaisFinanceiros } from "@/lib/emendas/fases";
 import { situacaoConciliacao } from "@/lib/emendas/conciliacao";
 import { exigirDecisor } from "@/lib/emendas/master";
@@ -112,6 +113,8 @@ export async function registrarAndamento(dados: z.input<typeof esquemaAndamento>
     const fases = await calcularFasesDaEmenda(a.data.emendaId);
     const motivo = fases ? motivoBloqueioConclusao(fases) : null;
     if (motivo) return { sucesso: false, erro: motivo };
+    const faltaDoc = await motivoDocumentacaoFalta(a.data.emendaId, "concluir");
+    if (faltaDoc) return { sucesso: false, erro: faltaDoc };
   }
 
   // Empenho e pagamento têm UM só lugar: a aba Financeiro. O andamento financeiro vira lançamento (com a mesma
@@ -179,6 +182,8 @@ export async function salvarFase(dados: z.input<typeof esquemaFase>): Promise<Re
     const calculadas = await calcularFasesDaEmenda(a.data.emendaId);
     const motivo = calculadas ? motivoBloqueioConclusao(calculadas) : null;
     if (motivo) return { sucesso: false, erro: motivo };
+    const faltaDoc = await motivoDocumentacaoFalta(a.data.emendaId, "concluir");
+    if (faltaDoc) return { sucesso: false, erro: faltaDoc };
   }
 
   if (!ehGestor(ctx.perfil)) {
@@ -683,6 +688,8 @@ export async function salvarConciliacao(dados: z.input<typeof esquemaConciliacao
     emendas.from("conciliacoes").select("*").eq("id", a.data.emendaId).maybeSingle(),
   ]);
   if (!em) return { sucesso: false, erro: "Emenda não encontrada." };
+  const faltaDoc = await motivoDocumentacaoFalta(a.data.emendaId, "conciliar");
+  if (faltaDoc) return { sucesso: false, erro: faltaDoc };
   const t = totaisFinanceiros(movs ?? []);
   const sit = situacaoConciliacao({ valor: Number(em.valor), empenhado: t.empenhado, pago: t.pago, etapa: em.etapa }, atual ?? null);
   const campos: Record<string, string | number | null> = {};
@@ -778,6 +785,9 @@ export async function salvarEncerramento(dados: z.input<typeof esquemaEncerramen
     devolucaoData: a.data.devolucaoData ?? null,
   });
   if (impedimento) return { sucesso: false, erro: impedimento };
+  // Concluir (cumprida) exige a documentação toda em ordem; sem ela, nem o saldo da conciliação é gravado (regra do dono, 29/11/2026).
+  const faltaDoc = await motivoDocumentacaoFalta(a.data.emendaId, a.data.situacao === "cumprida" || a.data.situacao === "cumprida_economia" ? "concluir" : "conciliar");
+  if (faltaDoc && (a.data.situacao === "cumprida" || a.data.situacao === "cumprida_economia")) return { sucesso: false, erro: faltaDoc };
   const hoje = new Date().toISOString().slice(0, 10);
   const { error } = await emendas.from("encerramentos").upsert({
     id: a.data.emendaId,
@@ -796,7 +806,7 @@ export async function salvarEncerramento(dados: z.input<typeof esquemaEncerramen
   }
   // Valor da emenda que ficou sem empenhar: registra o saldo não executado (conciliação) para os dois registros concordarem.
   const falta = Math.round((Number(em.valor) - t.empenhado) * 100) / 100;
-  if (falta > 0.005 && t.empenhado > 0 && a.data.situacao !== "restos_a_pagar") {
+  if (falta > 0.005 && t.empenhado > 0 && a.data.situacao !== "restos_a_pagar" && !faltaDoc) {
     await emendas.from("conciliacoes").upsert({
       id: a.data.emendaId,
       saldo_registrado_em: hoje,
@@ -808,7 +818,7 @@ export async function salvarEncerramento(dados: z.input<typeof esquemaEncerramen
   }
   revalidar(a.data.emendaId);
   revalidatePath("/emendas/panorama");
-  return { sucesso: true };
+  return faltaDoc ? { sucesso: true, aviso: `Situação registrada, mas o saldo não foi conciliado: ${faltaDoc}` } : { sucesso: true };
 }
 
 /** Desfaz a situação de encerramento (a emenda volta a "sem situação definida"). Só gestor; fica na auditoria. */

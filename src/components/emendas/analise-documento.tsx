@@ -5,10 +5,10 @@ import Link from "next/link";
 
 import { useDialogos } from "@/components/ui/dialogos";
 import { enviarParaGoogle } from "@/lib/documentos/enviar-navegador";
-import { criarOcr } from "@/lib/documentos/ocr-cliente";
+import { criarOcr, type LeituraPagina } from "@/lib/documentos/ocr-cliente";
 import { abrirPdf, gerarPdfTratado, renderizarPagina, type PdfAberto } from "@/lib/documentos/pdf-cliente";
-import { ROTULO_DADO, caixaDeDoisPontos, caixaUtil, faltaConferir, sugerirTarjas, type Caixa, type Tarja } from "@/lib/documentos/tarja";
-import { concluirPublicacao, iniciarPublicacao } from "@/lib/emendas/actions-publicacao";
+import { ROTULO_DADO, buscarTexto, caixaDeDoisPontos, caixaUtil, faltaConferir, sugerirTarjas, type Caixa, type Tarja } from "@/lib/documentos/tarja";
+import { concluirPublicacao, iniciarPublicacao, publicarOriginal } from "@/lib/emendas/actions-publicacao";
 
 const BOTAO = "inline-flex min-h-10 items-center justify-center rounded-lg bg-[#6B4FBB] px-4 py-1 text-sm font-medium text-white hover:bg-[#5B3FA8] disabled:opacity-50";
 const BOTAO_2 = "inline-flex min-h-10 items-center justify-center rounded-lg border border-slate-300 bg-white px-4 py-1 text-sm text-cataguases-marinho hover:bg-slate-50 disabled:opacity-50";
@@ -48,6 +48,8 @@ export function AnaliseDocumento({ envioId, rotuloTipo, emendaNumero, extrato, n
   const [tarjas, definirTarjas] = React.useState<Tarja[]>([]);
   const [ocrAndamento, definirOcrAndamento] = React.useState<string | null>(null);
   const [ocrFeito, definirOcrFeito] = React.useState(false);
+  const [leituras, definirLeituras] = React.useState<ReadonlyMap<number, LeituraPagina>>(new Map());
+  const [termo, definirTermo] = React.useState("");
   const [semDadosPessoais, definirSemDadosPessoais] = React.useState(false);
   const [substituirIds, definirSubstituirIds] = React.useState<ReadonlySet<string>>(() => new Set(podeSubstituir ? existentes.map((d) => d.id) : []));
   const [trabalhando, definirTrabalhando] = React.useState<string | null>(null);
@@ -110,33 +112,65 @@ export function AnaliseDocumento({ envioId, rotuloTipo, emendaNumero, extrato, n
     apagarFinal();
   };
 
-  async function procurarDados() {
-    if (!pdf) return;
+  /** Lê todas as páginas (OCR no navegador) e guarda o resultado; devolve null se o leitor não carregou. */
+  async function lerPaginas(): Promise<ReadonlyMap<number, LeituraPagina> | null> {
+    if (!pdf) return null;
+    if (leituras.size === pdf.paginas) return leituras;
     const ocr = await criarOcr().catch(() => null);
     if (!ocr) {
       await avisar({ titulo: "Leitura automática indisponível", mensagem: "Não foi possível carregar o leitor de texto. Desenhe as tarjas à mão.", tom: "erro" });
-      return;
+      return null;
     }
     try {
-      const achadas: Tarja[] = [];
+      const lidas = new Map<number, LeituraPagina>();
       for (let n = 1; n <= pdf.paginas; n++) {
         definirOcrAndamento(`Lendo a página ${n} de ${pdf.paginas}…`);
         const canvas = await renderizarPagina(pdf.doc, n, DPI_OCR);
-        const leitura = await ocr.lerPagina(canvas);
-        achadas.push(...sugerirTarjas(n, leitura.linhas, leitura.largura, leitura.altura));
+        lidas.set(n, await ocr.lerPagina(canvas));
         canvas.width = 0;
         canvas.height = 0;
       }
-      alterarTarjas((atuais) => [...atuais.filter((t) => t.id.startsWith("m-")), ...achadas]);
-      definirOcrFeito(true);
+      definirLeituras(lidas);
+      return lidas;
     } catch (e) {
       console.error("[analise:ocr]", e);
       await avisar({ titulo: "A leitura automática falhou", mensagem: "Desenhe as tarjas à mão, página a página.", tom: "erro" });
+      return null;
     } finally {
       definirOcrAndamento(null);
       await ocr.encerrar();
     }
   }
+
+  // As sugestões entram TRANSPARENTES (sem decisão): o gestor confere cada uma com ✓ (tarjar) ou ✗ (ignorar).
+  const comoSugestao = (t: Tarja): Tarja => ({ ...t, ativa: false, revisar: true });
+
+  async function procurarDados() {
+    const lidas = await lerPaginas();
+    if (!lidas) return;
+    const achadas = [...lidas.entries()].flatMap(([n, l]) => sugerirTarjas(n, l.linhas, l.largura, l.altura)).map(comoSugestao);
+    alterarTarjas((atuais) => [...atuais.filter((t) => t.id.startsWith("m-") || t.id.startsWith("t-")), ...achadas]);
+    definirOcrFeito(true);
+  }
+
+  async function procurarTexto() {
+    const alvo = termo.trim();
+    if (!alvo) return;
+    const lidas = await lerPaginas();
+    if (!lidas) return;
+    const achadas = [...lidas.entries()].flatMap(([n, l]) => buscarTexto(n, l.linhas, l.largura, l.altura, alvo)).map(comoSugestao);
+    const novas = achadas.filter((n) => !tarjas.some((t) => t.pagina === n.pagina && Math.abs(t.caixa.x - n.caixa.x) < 0.003 && Math.abs(t.caixa.y - n.caixa.y) < 0.003));
+    if (novas.length === 0) {
+      await avisar({ titulo: "Nada encontrado", mensagem: achadas.length > 0 ? `“${alvo}” já está marcado.` : `Não encontrei “${alvo}” no texto lido. Se o documento é uma foto ou está pouco nítido, desenhe a tarja à mão.` });
+      return;
+    }
+    alterarTarjas((atuais) => [...atuais, ...novas]);
+    definirTermo("");
+  }
+
+  const decidir = (id: string, tarjar: boolean) => alterarTarjas((l) => l.map((t) => (t.id === id ? { ...t, ativa: tarjar, revisar: false } : t)));
+  const decidirTodas = (modo: "recomendadas" | "ignorar") =>
+    alterarTarjas((l) => l.map((t) => (t.revisar ? { ...t, ativa: modo === "recomendadas" ? t.recomendada !== false : false, revisar: false } : t)));
 
   // Desenho de tarja à mão: arrastar sobre a página.
   const ponto = (e: React.PointerEvent) => {
@@ -162,22 +196,25 @@ export function AnaliseDocumento({ envioId, rotuloTipo, emendaNumero, extrato, n
   };
 
   const ativas = tarjas.filter((t) => t.ativa);
+  const semDecisao = tarjas.filter((t) => t.revisar).length;
   const naPagina = tarjas.filter((t) => t.pagina === pagina);
   const faltam = pdf ? faltaConferir(pdf.paginas, vistas) : [];
   const caixaRascunho: Caixa | null = rascunho ? caixaDeDoisPontos(rascunho.ax, rascunho.ay, rascunho.bx, rascunho.by) : null;
   const semTarja = ativas.length === 0;
   // Sem tarja, só avança com a confirmação de que o documento não tem dado pessoal (o extrato é o caso comum).
   const confirmadoSemTarja = semDadosPessoais;
-  const podeGerar = Boolean(pdf && original) && faltam.length === 0 && (!semTarja || confirmadoSemTarja) && !trabalhando;
+  const podeGerar = Boolean(pdf && original) && faltam.length === 0 && semDecisao === 0 && (!semTarja || confirmadoSemTarja) && !trabalhando;
 
   async function gerar() {
     if (!pdf || !original) return;
-    definirTrabalhando("Gerando o PDF…");
+    // A aba precisa ser aberta já no clique (antes de qualquer espera), senão o navegador bloqueia a janela.
+    const aba = window.open("", "_blank");
+    definirTrabalhando(semTarja ? "Preparando…" : "Gerando o PDF…");
     try {
       let bytes: Uint8Array;
       let aviso: string | null = null;
       if (semTarja) {
-        // Sem tarja o arquivo segue como veio (o texto continua pesquisável, bom para o cidadão que consulta o portal).
+        // Sem tarja o próprio arquivo enviado é o documento público: nada é regravado (e o texto continua pesquisável).
         bytes = original;
       } else {
         const r = await gerarPdfTratado(pdf, tarjas, { aoProgresso: definirTrabalhando });
@@ -187,7 +224,9 @@ export function AnaliseDocumento({ envioId, rotuloTipo, emendaNumero, extrato, n
       apagarFinal();
       const url = URL.createObjectURL(new Blob([bytes as BlobPart], { type: "application/pdf" }));
       definirFinal({ bytes, url, aviso, tratado: !semTarja });
+      if (aba && !aba.closed) aba.location.href = url;
     } catch (e) {
+      aba?.close();
       console.error("[analise:gerar]", e);
       await avisar({ titulo: "Não foi possível gerar o PDF", mensagem: e instanceof Error ? e.message : "Tente de novo.", tom: "erro" });
     } finally {
@@ -201,7 +240,7 @@ export function AnaliseDocumento({ envioId, rotuloTipo, emendaNumero, extrato, n
       titulo: "Publicar este documento?",
       mensagem: (
         <>
-          O {rotuloTipo.toLowerCase()} da emenda nº {emendaNumero} ({mb(final.bytes.length)}), a partir do arquivo “{nomeArquivo}”, ficará disponível no portal da transparência, {final.tratado ? `com ${ativas.length} tarja(s) aplicada(s)` : "sem nenhuma tarja"}. O original continua guardado em Originais, sem acesso público.
+          O {rotuloTipo.toLowerCase()} da emenda nº {emendaNumero} ({mb(final.bytes.length)}), a partir do arquivo “{nomeArquivo}”, ficará disponível no portal da transparência, {final.tratado ? `com ${ativas.length} tarja(s) aplicada(s)` : "sem nenhuma tarja"}. {final.tratado ? "O original continua guardado em Originais, sem acesso público." : "Como não há tarja, o próprio arquivo enviado será o documento público (não é gravada outra cópia)."}
           {substituirIds.size > 0 && (
             <>
               {" "}
@@ -215,6 +254,13 @@ export function AnaliseDocumento({ envioId, rotuloTipo, emendaNumero, extrato, n
     if (!ok) return;
     definirTrabalhando("Enviando ao Drive…");
     try {
+      if (!final.tratado) {
+        // Sem tarja: nada é enviado de novo; o arquivo original passa a ser o documento público.
+        const r = await publicarOriginal({ envioId, semTarjaConfirmado: true, substituirIds: [...substituirIds] });
+        if (!r.sucesso) throw new Error(r.erro);
+        definirPublicado(r.aviso ?? "Documento publicado.");
+        return;
+      }
       const inicio = await iniciarPublicacao({ envioId, tamanho: final.bytes.length });
       if (!inicio.sucesso) throw new Error(inicio.erro);
       const driveFileId = await enviarParaGoogle(inicio.urlEnvio, new Blob([final.bytes as BlobPart], { type: "application/pdf" }), (pct) => definirTrabalhando(`Enviando ao Drive… ${pct}%`));
@@ -273,38 +319,80 @@ export function AnaliseDocumento({ envioId, rotuloTipo, emendaNumero, extrato, n
             {naPagina.map((t) => (
               <div
                 key={t.id}
-                className={t.ativa ? "absolute bg-black/90" : "absolute border-2 border-dashed border-amber-500 bg-amber-300/20"}
+                className={t.ativa ? "absolute bg-black/90" : t.revisar ? "absolute border-2 border-amber-500 bg-amber-300/25" : "absolute border border-dashed border-slate-400 bg-slate-300/10"}
                 style={{ left: `${t.caixa.x * 100}%`, top: `${t.caixa.y * 100}%`, width: `${t.caixa.w * 100}%`, height: `${t.caixa.h * 100}%` }}
-              />
+              >
+                {t.revisar && (
+                  <span className={`absolute right-0 flex gap-1 ${t.caixa.y > 0.05 ? "bottom-full mb-0.5" : "top-full mt-0.5"}`} onPointerDown={(e) => e.stopPropagation()}>
+                    <button type="button" title={`Tarjar ${t.tipo ? ROTULO_DADO[t.tipo].toLowerCase() : "esta área"}`} aria-label="Tarjar" className="grid h-6 w-6 place-items-center rounded-full bg-emerald-600 text-sm font-bold leading-none text-white shadow hover:bg-emerald-700" onClick={() => decidir(t.id, true)}>
+                      ✓
+                    </button>
+                    <button type="button" title="Não tarjar" aria-label="Não tarjar" className="grid h-6 w-6 place-items-center rounded-full bg-red-600 text-sm font-bold leading-none text-white shadow hover:bg-red-700" onClick={() => decidir(t.id, false)}>
+                      ✕
+                    </button>
+                  </span>
+                )}
+              </div>
             ))}
             {caixaRascunho && <div className="absolute border-2 border-[#6B4FBB] bg-[#6B4FBB]/20" style={{ left: `${caixaRascunho.x * 100}%`, top: `${caixaRascunho.y * 100}%`, width: `${caixaRascunho.w * 100}%`, height: `${caixaRascunho.h * 100}%` }} />}
           </div>
         </div>
-        <p className="mt-2 text-center text-xs text-slate-500">Arraste sobre a página para desenhar uma tarja. Caixas pretas = serão aplicadas; tracejadas = ignoradas.</p>
+        <p className="mt-2 text-center text-xs text-slate-500">Arraste sobre a página para desenhar uma tarja. Caixa amarela com ✓ ✕ = sugestão para você decidir; preta = será aplicada; cinza tracejada = ignorada.</p>
       </section>
 
       <aside className="flex flex-col gap-3" aria-label="Tarjas e publicação">
         <div className="rounded-xl border border-slate-200 bg-white p-3">
           <button type="button" className={`${BOTAO} w-full`} disabled={Boolean(ocrAndamento) || Boolean(trabalhando)} onClick={procurarDados}>
-            {ocrAndamento ?? (ocrFeito ? "Procurar de novo" : "Procurar CPF, RG, telefone e e-mail")}
+            {ocrAndamento ?? (ocrFeito ? "Procurar de novo" : "Procurar dados pessoais")}
           </button>
-          <p className="mt-1.5 text-xs text-slate-500">{extrato ? "Extrato do jornal oficial normalmente não leva tarja." : "A leitura roda neste computador; o documento não sai dele até a publicação."}</p>
+          <form
+            className="mt-2 flex gap-1.5"
+            onSubmit={(e) => {
+              e.preventDefault();
+              void procurarTexto();
+            }}
+          >
+            <input value={termo} onChange={(e) => definirTermo(e.target.value)} placeholder="Tarjar este texto (ex.: um nome)" className="h-9 min-w-0 flex-1 rounded-lg border border-slate-300 bg-white px-2 text-sm text-slate-800" aria-label="Texto a procurar para tarjar" />
+            <button type="submit" className={BOTAO_2} disabled={!termo.trim() || Boolean(ocrAndamento) || Boolean(trabalhando)}>
+              Procurar
+            </button>
+          </form>
+          <p className="mt-1.5 text-xs text-slate-500">{extrato ? "Extrato do jornal oficial normalmente não leva tarja. " : ""}Procura CPF (inclusive parcial), RG, telefone, e-mail e nomes depois de “Nome” ou “Destinatário”. A leitura roda neste computador; o documento não sai dele até a publicação.</p>
         </div>
 
         <div className="rounded-xl border border-slate-200 bg-white p-3">
           <p className="text-sm font-medium text-cataguases-marinho">
-            Tarjas desta página ({naPagina.length}) · total aplicadas: {ativas.length}
+            Tarjas desta página ({naPagina.length}) · aplicadas no total: {ativas.length}
           </p>
+          {semDecisao > 0 && (
+            <div className="mt-1.5 flex flex-wrap items-center gap-1.5 rounded-md bg-amber-50 px-2 py-1.5 text-xs text-amber-900" role="status">
+              <span className="font-medium">{semDecisao} sugestão(ões) sem decisão.</span>
+              <button type="button" className="font-medium text-[#5B3FA8] hover:underline" onClick={() => decidirTodas("recomendadas")}>
+                Tarjar as recomendadas
+              </button>
+              <button type="button" className="text-slate-600 hover:underline" onClick={() => decidirTodas("ignorar")}>
+                Ignorar todas
+              </button>
+            </div>
+          )}
           {naPagina.length === 0 ? (
             <p className="mt-1 text-xs text-slate-500">Nenhuma nesta página.</p>
           ) : (
             <ul className="mt-1.5 flex flex-col gap-1">
               {naPagina.map((t) => (
                 <li key={t.id} className="flex items-center gap-2 text-xs">
-                  <label className="flex min-w-0 flex-1 items-center gap-1.5">
-                    <input type="checkbox" checked={t.ativa} onChange={(e) => alterarTarjas((l) => l.map((x) => (x.id === t.id ? { ...x, ativa: e.target.checked } : x)))} />
-                    <span className="truncate">{t.tipo ? `${ROTULO_DADO[t.tipo]}${t.texto ? `: ${t.texto}` : ""}` : "Tarja manual"}</span>
-                  </label>
+                  {t.revisar ? (
+                    <>
+                      <span className="min-w-0 flex-1 truncate" title={t.texto}>{t.tipo ? `${ROTULO_DADO[t.tipo]}${t.texto ? `: ${t.texto}` : ""}` : "Tarja manual"}</span>
+                      <button type="button" aria-label="Tarjar" title="Tarjar" className="grid h-6 w-6 place-items-center rounded-full bg-emerald-600 text-sm font-bold text-white hover:bg-emerald-700" onClick={() => decidir(t.id, true)}>✓</button>
+                      <button type="button" aria-label="Não tarjar" title="Não tarjar" className="grid h-6 w-6 place-items-center rounded-full bg-red-600 text-sm font-bold text-white hover:bg-red-700" onClick={() => decidir(t.id, false)}>✕</button>
+                    </>
+                  ) : (
+                    <label className="flex min-w-0 flex-1 items-center gap-1.5">
+                      <input type="checkbox" checked={t.ativa} onChange={(e) => alterarTarjas((l) => l.map((x) => (x.id === t.id ? { ...x, ativa: e.target.checked } : x)))} />
+                      <span className="truncate" title={t.texto}>{t.tipo ? `${ROTULO_DADO[t.tipo]}${t.texto ? `: ${t.texto}` : ""}` : "Tarja manual"}</span>
+                    </label>
+                  )}
                   <button type="button" className="text-slate-500 hover:text-red-700 hover:underline" onClick={() => alterarTarjas((l) => l.filter((x) => x.id !== t.id))}>
                     Remover
                   </button>
@@ -314,7 +402,7 @@ export function AnaliseDocumento({ envioId, rotuloTipo, emendaNumero, extrato, n
           )}
         </div>
 
-        {semTarja && (
+        {semTarja && semDecisao === 0 && (
           <label className="flex items-start gap-2 rounded-xl border border-amber-300 bg-amber-50 p-3 text-xs text-amber-900">
             <input type="checkbox" className="mt-0.5" checked={semDadosPessoais} onChange={(e) => { definirSemDadosPessoais(e.target.checked); apagarFinal(); }} />
             <span>{extrato ? "Conferi: este extrato não tem dado pessoal e será publicado sem tarja." : "Conferi todas as páginas: o documento não tem CPF, RG, telefone, e-mail nem endereço de pessoa física e será publicado sem tarja."}</span>
@@ -352,17 +440,18 @@ export function AnaliseDocumento({ envioId, rotuloTipo, emendaNumero, extrato, n
 
         <div className="rounded-xl border border-slate-200 bg-white p-3">
           <button type="button" className={`${BOTAO_2} w-full`} disabled={!podeGerar} onClick={gerar}>
-            {trabalhando && !final ? trabalhando : "Gerar PDF para conferir"}
+            {trabalhando && !final ? trabalhando : final ? "Gerar de novo e conferir" : semTarja ? "Conferir o documento" : "Gerar PDF e conferir"}
           </button>
           {faltam.length > 0 && <p className="mt-1.5 text-xs text-amber-700">Veja todas as páginas antes de gerar.</p>}
+          {semDecisao > 0 && <p className="mt-1.5 text-xs text-amber-700">Decida as {semDecisao} sugestão(ões) pendente(s) (✓ ou ✕) antes de gerar.</p>}
           {final && (
             <div className="mt-3 flex flex-col gap-2">
               <p className="text-xs text-slate-600">
-                {final.tratado ? "PDF tratado" : "PDF sem alteração"}: {mb(final.bytes.length)}
+                {final.tratado ? "PDF tratado" : "Arquivo original (sem alteração)"}: {mb(final.bytes.length)}. Ele abriu em outra aba.
               </p>
               {final.aviso && <p className="rounded-md bg-amber-50 px-2 py-1 text-xs text-amber-900">{final.aviso}</p>}
               <a href={final.url} target="_blank" rel="noopener noreferrer" className="text-xs font-medium text-[#5B3FA8] hover:underline">
-                Abrir o PDF final para conferir
+                Não abriu? Abrir de novo
               </a>
               <button type="button" className={BOTAO} disabled={Boolean(trabalhando)} onClick={publicar}>
                 {trabalhando ?? "Publicar"}

@@ -9,6 +9,7 @@ import { obterContextoEmendas } from "@/lib/emendas/dados";
 import { TIPOS_DRIVE, TIPOS_DRIVE_PUBLICOS, ROTULO_DRIVE, extrairIdDrive } from "@/lib/emendas/documentos-drive";
 import { lerParceria } from "@/lib/emendas/leitor-parceria";
 import { dataBr, ehGestor } from "@/lib/emendas/regras";
+import { motivoPrestacaoBloqueada } from "@/lib/emendas/travas";
 import { criarClienteEmendas } from "@/lib/supabase/emendas-cliente";
 
 import type { Resultado } from "@/lib/emendas/actions";
@@ -56,6 +57,10 @@ export async function vincularDocumentoDrive(dados: z.input<typeof esquema>): Pr
   const ctx = ehPublico ? await exigirAdminDocumentos() : await exigirGestor();
   if (!ctx) return { sucesso: false, erro: ehPublico ? MSG_SO_ADMIN_LIGA : "Só o gestor do módulo cadastra documentos." };
 
+  if (a.data.tipo === "prestacao_contas") {
+    const bloqueio = await motivoPrestacaoBloqueada(a.data.emendaId);
+    if (bloqueio) return { sucesso: false, erro: bloqueio };
+  }
   const id = extrairIdDrive(a.data.link);
   if (!id) return { sucesso: false, erro: "Link inválido. Cole o link de um ARQUIVO do Drive (não de uma pasta)." };
 
