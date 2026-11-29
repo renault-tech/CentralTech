@@ -8,6 +8,7 @@ import { envGoogle } from "@/lib/env";
 import { gravarConfig, gravarPasta, lerConfig, lerPastas, limparPastas, tokenDeAcesso } from "@/lib/documentos/config";
 import { criarPasta, garantirSubpasta, lerArquivo, mensagemDoErro, MIME_PASTA, renomearArquivo } from "@/lib/documentos/google";
 import { CATEGORIA_MODULO, pastaExiste, pastasPrevistas } from "@/lib/documentos/modulos";
+import { pastaDestinoEmendas } from "@/lib/documentos/destino";
 import { limparNome } from "@/lib/documentos/nomes";
 import { criarClienteAdminBruto } from "@/lib/supabase/admin";
 
@@ -58,6 +59,38 @@ export async function prepararPastas(dados: z.input<typeof esquemaPastas>): Prom
   }
   revalidatePath("/configuracoes/documentos");
   return { sucesso: true, mensagem: "Pastas prontas no Drive." };
+}
+
+/**
+ * Cria, na pasta Publicada, a pasta `<ano>/<secretaria>` de cada emenda que já tem documento ligado. É para o administrador mover
+ * os documentos antigos (copiados para "Legado da PUBLICIDADE") para o lugar certo: as pastas precisam nascer AQUI, criadas pela
+ * plataforma, porque o app só enxerga o que ele mesmo criou (uma pasta criada à mão ou por script seria duplicada no próximo envio).
+ * Repetir não duplica nada.
+ */
+export async function prepararPastasDosDocumentos(): Promise<Resultado> {
+  await exigirAdminHub();
+  try {
+    const { token } = await tokenDeAcesso();
+    const db = criarClienteAdminBruto().schema("emendas");
+    const { data: ligados } = await db.from("documentos_drive").select("emenda_id").eq("publico", true);
+    const ids = Array.from(new Set((ligados ?? []).map((d) => d.emenda_id as string)));
+    const pares = new Map<string, { ano: number; secretaria: string }>();
+    for (let i = 0; i < ids.length; i += 100) {
+      const { data } = await db.from("v_emendas").select("ano,secretaria_nome").in("id", ids.slice(i, i + 100));
+      for (const e of data ?? []) pares.set(`${e.ano}|${e.secretaria_nome}`, { ano: e.ano as number, secretaria: e.secretaria_nome as string });
+    }
+    if (pares.size === 0) return { sucesso: true, mensagem: "Não há documentos ligados para preparar pastas." };
+    const feitas: string[] = [];
+    for (const p of pares.values()) {
+      const id = await pastaDestinoEmendas(token, { pasta: "publicada", ano: p.ano, secretaria: p.secretaria });
+      if (id) feitas.push(`${p.ano}/${limparNome(p.secretaria)}`);
+    }
+    if (feitas.length === 0) return { sucesso: false, erro: "As pastas do Drive ainda não foram preparadas." };
+    return { sucesso: true, mensagem: `Pastas prontas em Publicada: ${feitas.sort().join(", ")}.` };
+  } catch (e) {
+    console.error("[documentos:prepararPastasDosDocumentos]", e);
+    return { sucesso: false, erro: mensagemDoErro(e) };
+  }
 }
 
 const esquemaPastaAlvo = z.object({ modulo: z.string().max(30), categoria: z.string().max(30) });
