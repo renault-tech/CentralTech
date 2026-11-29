@@ -2437,3 +2437,11 @@ Pedido do dono: varredura completa (lentidão ao abrir/trocar de emenda, seguran
   `GraficoLinhas` e a Server Action `salvarItemChecklist` (sem tela; continuava publicada como endpoint). `npm audit`: só as 2 moderadas
   conhecidas do `uuid` dentro do `exceljs`.
 - **Não medido em produção** (sandbox sem acesso à Vercel/Supabase pelo navegador): conferir no deploy a troca de emenda e os logs `[tempo]`.
+
+## Documentos no Drive — pastas por módulo (29/11/2026)
+
+Pedido do dono: o Drive é a base de arquivos da plataforma e Frotas e Imóveis também poderão guardar arquivos lá. Estrutura: `<Pasta raiz>/<Módulo>/<categoria>/…` (antes: Originais/Publicada/Internos soltas na raiz, só do Emendas).
+- **Catálogo** `lib/documentos/modulos.ts` (puro, testado): `MODULOS_ARMAZENAMENTO` (emendas com `originais`/`publicada`/`internos`; frotas e imóveis só a pasta do módulo por enquanto), `pastasPrevistas()`, `pastaExiste()` (barra módulo/categoria forjados). **Módulo novo que queira guardar arquivos = uma entrada aí.** Os nomes são o PADRÃO; o nome em uso fica em `hub.armazenamento_pastas(modulo, categoria, pasta_id, nome)` (categoria `''` = a pasta do módulo; só service_role; migration `20261129010000`, aplicada). As 3 colunas `pasta_*_id` de `armazenamento_config` ficaram sem uso (zeradas).
+- **Código**: `pastaDoModulo(modulo, categoria)` em `config.ts` é como o envio acha a pasta base (`actions-envio.ts` usa `pastaDoModulo("emendas", "originais"|"internos")`; ano/secretaria continuam por nome dentro dela). `prepararPastas` é idempotente e mantém nome já renomeado; `renomearPasta` (renomeia no Drive e aqui — o id não muda, nada quebra) e `apontarPasta` (aponta para outra pasta existente pelo seletor; NÃO move arquivos já enviados) são admin da Central. Trocar de conta do Google ou desconectar esquece as pastas (`limparPastas`; nada é apagado no Drive).
+- **Tela**: Configurações → Documentos mostra a árvore com "Renomear" e "Trocar" por pasta. **Ainda não existe** a opção por módulo de ligar/desligar o armazenamento nem o desenho interno de Frotas/Imóveis (decidido: só a pasta do módulo por ora).
+- **Para o dono**: rodar "Escolher pasta/Criar pasta nova" de novo para criar a estrutura nova; as 3 pastas antigas (vazias) na raiz do Drive podem ser apagadas à mão. Não testado contra o Google real.
