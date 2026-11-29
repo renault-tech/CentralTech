@@ -262,8 +262,8 @@ export function DocumentosEmenda({
       {podeEnviar && outrosDisponiveis.length > 0 && (
         <div className="text-xs">
           {!outroAberto ? (
-            <button type="button" className="text-slate-500 hover:text-[#5B3FA8] hover:underline" onClick={() => definirOutroAberto(true)}>
-              Outro tipo de documento…
+            <button type="button" className="inline-flex min-h-9 items-center gap-1.5 rounded-lg border border-dashed border-slate-300 bg-white px-3 py-1 text-xs font-medium text-[#5B3FA8] hover:bg-slate-50" onClick={() => definirOutroAberto(true)}>
+              <FileUp className="h-4 w-4" aria-hidden /> Adicionar outro documento
             </button>
           ) : (
             <div className="flex flex-wrap items-center gap-2 rounded-lg border border-slate-200 p-2">

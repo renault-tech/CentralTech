@@ -1,7 +1,6 @@
 import { describe, expect, it } from "vitest";
 
 import type { FaseCalculada } from "@/lib/emendas/fases";
-import { documentosDeComprovacao } from "@/lib/emendas/encerramento";
 import { documentosEmFalta, motivoDocumentacaoIncompleta, motivoPrestacaoAntecipada } from "@/lib/emendas/travas-documentos";
 
 const fase = (nome: string, etapa: string, situacao: string, parcial = false) => ({ fase: { nome, etapa }, situacao, parcial }) as unknown as FaseCalculada;
@@ -36,12 +35,5 @@ describe("documentação em ordem", () => {
     expect(motivoDocumentacaoIncompleta([], "concluir")).toBeNull();
     expect(motivoDocumentacaoIncompleta(["A", "B"], "conciliar")).toBe("Para conciliar os valores, a documentação precisa estar em ordem. Faltam: A, B.");
     expect(motivoDocumentacaoIncompleta(["1", "2", "3", "4", "5", "6"], "concluir")).toMatch(/e mais 2\.$/);
-  });
-});
-
-describe("documentosDeComprovacao", () => {
-  it("nota fiscal e atesto aparecem em todos; prestação só no repasse; obrigatório conforme o tipo", () => {
-    expect(documentosDeComprovacao("direta").map((d) => [d.tipo, d.obrigatorio])).toEqual([["nota_fiscal", true], ["atesto", true]]);
-    expect(documentosDeComprovacao("osc").map((d) => [d.tipo, d.obrigatorio])).toEqual([["nota_fiscal", false], ["atesto", false], ["prestacao_contas", true]]);
   });
 });

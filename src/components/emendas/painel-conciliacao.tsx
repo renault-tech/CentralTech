@@ -6,7 +6,6 @@ import { CheckCircle2, Undo2 } from "lucide-react";
 import { BOTAO_PRIMARIO, BOTAO_SECUNDARIO, CAMPO } from "@/components/emendas/detalhe-emenda";
 import { DicaAjuda } from "@/components/emendas/dica-ajuda";
 import { desfazerConciliacao, desfazerEncerramento, salvarConciliacao, salvarEncerramento } from "@/lib/emendas/actions";
-import { vincularDocumentoDrive } from "@/lib/emendas/actions-drive";
 import { COR_SITUACAO, documentosComprobatorios, rotuloSituacao, type Encerramento, type SituacaoEncerramento, type TipoExecucaoEnc } from "@/lib/emendas/encerramento";
 import { situacaoConciliacao, type Conciliacao } from "@/lib/emendas/conciliacao";
 import { brl, dataBr } from "@/lib/emendas/regras";
@@ -197,7 +196,6 @@ function FormEncerramento({ emendaId, tipo, provasLigadas, executar, opcoes, fec
   const { pendente, erro, enviar } = useEnvio(executar);
   const [situacao, setSituacao] = React.useState<SituacaoEncerramento>(opcoes[0]);
   const [obs, setObs] = React.useState("");
-  const [links, setLinks] = React.useState<Record<string, string>>({});
   const [dev, setDev] = React.useState("");
   const [devData, setDevData] = React.useState("");
   const [devDoc, setDevDoc] = React.useState("");
@@ -209,16 +207,7 @@ function FormEncerramento({ emendaId, tipo, provasLigadas, executar, opcoes, fec
 
   function confirmar() {
     enviar(async () => {
-      if (exigeProva) {
-        for (const p of faltam) {
-          const l = (links[p.tipo] ?? "").trim();
-          if (!l) return { sucesso: false as const, erro: `Cole o link: ${p.rotulo.toLowerCase()}.` };
-        }
-        for (const p of faltam) {
-          const r = await vincularDocumentoDrive({ emendaId, tipo: p.tipo, link: links[p.tipo] });
-          if (!r.sucesso) return r;
-        }
-      }
+      if (exigeProva && faltam.length > 0) return { sucesso: false as const, erro: `Antes de concluir, envie na aba Documentação: ${faltam.map((p) => p.rotulo.toLowerCase()).join(" e ")}.` };
       return salvarEncerramento({ emendaId, situacao, observacao: obs, devolucaoValor: comDevolucao && dev ? devNum : null, devolucaoData: comDevolucao && dev ? devData : null, devolucaoDocumento: comDevolucao ? devDoc : undefined });
     }, fechar);
   }
@@ -244,13 +233,10 @@ function FormEncerramento({ emendaId, tipo, provasLigadas, executar, opcoes, fec
               <CheckCircle2 className="h-3.5 w-3.5" aria-hidden /> {p.rotulo} ligado
             </p>
           ) : (
-            <label key={p.tipo} className={ROTULO}>
-              <span className="flex items-center gap-1">
-                {p.rotulo} <span className="font-normal text-red-700">*</span>
-                <DicaAjuda texto={p.dica} rotulo={`O que é: ${p.rotulo}`} alinhar="inicio" />
-              </span>
-              <input className={CAMPO} value={links[p.tipo] ?? ""} onChange={(e) => setLinks((x) => ({ ...x, [p.tipo]: e.target.value }))} placeholder="Link do Drive" />
-            </label>
+            <p key={p.tipo} className="flex items-center gap-1 text-xs text-red-800">
+              {p.rotulo} <span className="font-normal">falta: envie na aba Documentação.</span>
+              <DicaAjuda texto={p.dica} rotulo={`O que é: ${p.rotulo}`} alinhar="inicio" />
+            </p>
           )
         )}
       {comDevolucao && (
