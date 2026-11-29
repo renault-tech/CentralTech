@@ -290,6 +290,53 @@ const normalizar = (t: string) => t.normalize("NFD").replace(/\p{M}/gu, "").toLo
  * Procura um texto digitado pelo gestor (nome, número…) nas linhas lidas de UMA página, sem diferenciar maiúsculas, acentos nem
  * pontuação. Cada ocorrência vira uma sugestão para o gestor decidir. Uma palavra só (com 4+ letras) também casa dentro de outra.
  */
+/** Duas palavras iguais a menos de UM erro de leitura (troca, falta ou sobra de uma letra), só para palavras de 5+ letras. */
+function quase(a: string, b: string): boolean {
+  if (a === b) return true;
+  if (a.length < 5 || b.length < 5 || Math.abs(a.length - b.length) > 1) return false;
+  if (a.length === b.length) {
+    let dif = 0;
+    for (let i = 0; i < a.length && dif < 2; i++) if (a[i] !== b[i]) dif++;
+    return dif <= 1;
+  }
+  const [curta, longa] = a.length < b.length ? [a, b] : [b, a];
+  let i = 0;
+  while (i < curta.length && curta[i] === longa[i]) i++;
+  return curta.slice(i) === longa.slice(i + 1);
+}
+
+/** Chave para saber se duas sugestões são "a mesma coisa" (mesmo texto, sem diferenciar acento, caixa nem pontuação). */
+export function chaveDoTexto(texto: string | undefined): string {
+  return (texto ?? "").trim().split(/\s+/).map(normalizar).filter(Boolean).join(" ");
+}
+
+type LeituraLinhas = { linhas: LinhaOcr[]; largura: number; altura: number };
+
+/**
+ * Para cada coisa achada (nome, CPF, RG, telefone, e-mail…), procura as MESMAS ocorrências em todas as páginas e leituras
+ * (tolerando um erro do OCR). Quem acha um acha todos: o que é idêntico recebe o mesmo tratamento. Nome com 3+ palavras também é
+ * procurado só pelas duas primeiras ("Daniel Renault"), porque costuma aparecer abreviado.
+ */
+export function sugerirIdenticos(achadas: Tarja[], leituras: ReadonlyMap<number, LeituraLinhas[]>): Tarja[] {
+  const termos = new Map<string, { texto: string; tipo: TipoDado }>();
+  for (const t of achadas) {
+    if (!t.texto || !t.tipo) continue;
+    if (!termos.has(chaveDoTexto(t.texto))) termos.set(chaveDoTexto(t.texto), { texto: t.texto, tipo: t.tipo });
+    const palavras = t.texto.trim().split(/\s+/);
+    if (t.tipo === "nome" && palavras.length >= 3) {
+      const curto = palavras.slice(0, 2).join(" ");
+      if (!termos.has(chaveDoTexto(curto))) termos.set(chaveDoTexto(curto), { texto: curto, tipo: "nome" });
+    }
+  }
+  const saida: Tarja[] = [];
+  for (const { texto, tipo } of termos.values()) {
+    for (const [n, ls] of leituras) {
+      for (const l of ls) for (const b of buscarTexto(n, l.linhas, l.largura, l.altura, texto)) saida.push({ ...b, tipo, texto, recomendada: true });
+    }
+  }
+  return saida;
+}
+
 let contadorBusca = 0;
 export function buscarTexto(pagina: number, linhas: LinhaOcr[], largura: number, altura: number, termo: string): Tarja[] {
   const alvo = termo.trim().split(/\s+/).map(normalizar).filter(Boolean);
@@ -298,7 +345,7 @@ export function buscarTexto(pagina: number, linhas: LinhaOcr[], largura: number,
   for (const linha of linhas) {
     const ps = linha.palavras.map((p) => normalizar(p.texto));
     for (let i = 0; i + alvo.length <= ps.length; i++) {
-      const casa = alvo.every((t, j) => ps[i + j] === t || (alvo.length === 1 && t.length >= 4 && ps[i + j].includes(t)));
+      const casa = alvo.every((t, j) => ps[i + j] === t || quase(ps[i + j], t) || (alvo.length === 1 && t.length >= 4 && ps[i + j].includes(t)));
       if (!casa) continue;
       saida.push({ id: `t-${pagina}-${++contadorBusca}`, pagina, caixa: uniao(linha.palavras.slice(i, i + alvo.length), largura, altura), tipo: "texto", texto: termo.trim(), ativa: false, recomendada: true });
     }

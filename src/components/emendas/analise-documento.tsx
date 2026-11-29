@@ -6,8 +6,9 @@ import Link from "next/link";
 import { useDialogos } from "@/components/ui/dialogos";
 import { enviarParaGoogle } from "@/lib/documentos/enviar-navegador";
 import { criarOcr, type LeituraPagina } from "@/lib/documentos/ocr-cliente";
+import { PreviaPdf } from "@/components/emendas/previa-pdf";
 import { abrirPdf, gerarPdfTratado, renderizarPagina, type PdfAberto } from "@/lib/documentos/pdf-cliente";
-import { ROTULO_DADO, acrescentarSugestoes, buscarTexto, caixaDeDoisPontos, caixaUtil, faltaConferir, mesclarSugestoes, sugerirTarjas, type Caixa, type Tarja } from "@/lib/documentos/tarja";
+import { ROTULO_DADO, acrescentarSugestoes, buscarTexto, caixaDeDoisPontos, chaveDoTexto, sugerirIdenticos, caixaUtil, faltaConferir, mesclarSugestoes, sugerirTarjas, type Caixa, type Tarja } from "@/lib/documentos/tarja";
 import { concluirPublicacao, iniciarPublicacao, publicarOriginal } from "@/lib/emendas/actions-publicacao";
 
 const BOTAO = "inline-flex min-h-10 items-center justify-center rounded-lg bg-[#6B4FBB] px-4 py-1 text-sm font-medium text-white hover:bg-[#5B3FA8] disabled:opacity-50";
@@ -55,6 +56,7 @@ export function AnaliseDocumento({ envioId, rotuloTipo, emendaNumero, extrato, n
   const [trabalhando, definirTrabalhando] = React.useState<string | null>(null);
   const [final, definirFinal] = React.useState<{ bytes: Uint8Array; url: string; aviso: string | null; tratado: boolean } | null>(null);
   const [publicado, definirPublicado] = React.useState<string | null>(null);
+  const [previaAberta, definirPrevia] = React.useState(false);
   const [rascunho, definirRascunho] = React.useState<{ ax: number; ay: number; bx: number; by: number } | null>(null);
   const quadro = React.useRef<HTMLDivElement>(null);
   const sobreposicao = React.useRef<HTMLDivElement>(null);
@@ -151,7 +153,9 @@ export function AnaliseDocumento({ envioId, rotuloTipo, emendaNumero, extrato, n
   async function procurarDados() {
     const lidas = await lerPaginas();
     if (!lidas) return;
-    const achadas = acrescentarSugestoes([], [...lidas.entries()].flatMap(([n, ls]) => ls.flatMap((l) => sugerirTarjas(n, l.linhas, l.largura, l.altura)))).map(comoSugestao);
+    const base = acrescentarSugestoes([], [...lidas.entries()].flatMap(([n, ls]) => ls.flatMap((l) => sugerirTarjas(n, l.linhas, l.largura, l.altura))));
+    // Quem acha um acha todos: as ocorrências idênticas (outras linhas e páginas) entram juntas.
+    const achadas = acrescentarSugestoes(base, sugerirIdenticos(base, lidas)).map(comoSugestao);
     // Não desfaz o que já foi decidido: só troca as sugestões ainda sem decisão.
     alterarTarjas((atuais) => mesclarSugestoes(atuais, achadas));
     definirOcrFeito(true);
@@ -173,12 +177,14 @@ export function AnaliseDocumento({ envioId, rotuloTipo, emendaNumero, extrato, n
 
   const decidir = (id: string, tarjar: boolean) => {
     const alvo = tarjas.find((t) => t.id === id);
+    const chave = chaveDoTexto(alvo?.texto);
     alterarTarjas((l) => {
-      const decidida = l.map((t) => (t.id === id ? { ...t, ativa: tarjar, revisar: false } : t));
-      // Ao tarjar um dado, propõe o MESMO texto nas outras ocorrências (outras linhas e páginas) para o gestor decidir também.
-      if (!tarjar || !alvo?.texto || !alvo.tipo || leituras.size === 0) return decidida;
-      const outras = acrescentarSugestoes([], [...leituras.entries()].flatMap(([n, ls]) => ls.flatMap((lei) => buscarTexto(n, lei.linhas, lei.largura, lei.altura, alvo.texto ?? "")))).map(comoSugestao);
-      return acrescentarSugestoes(decidida, outras);
+      // O que é idêntico vale da mesma forma: a mesma decisão vai para as outras sugestões iguais ainda pendentes.
+      const igual = (t: Tarja) => t.id === id || (t.revisar && chave !== "" && chaveDoTexto(t.texto) === chave);
+      let r = l.map((t) => (igual(t) ? { ...t, ativa: tarjar, revisar: false } : t));
+      // Ao tarjar, ocorrências iguais que o leitor ainda não tinha achado também entram já tarjadas.
+      if (tarjar && alvo?.texto && alvo.tipo && leituras.size > 0) r = acrescentarSugestoes(r, sugerirIdenticos([alvo], leituras).map((t) => ({ ...t, ativa: true, revisar: false })));
+      return r;
     });
   };
   const decidirTodas = (modo: "recomendadas" | "ignorar") =>
@@ -237,17 +243,15 @@ export function AnaliseDocumento({ envioId, rotuloTipo, emendaNumero, extrato, n
 
   async function gerar() {
     if (!pdf || !original) return;
-    // A aba precisa ser aberta já no clique (antes de qualquer espera), senão o navegador bloqueia a janela.
-    const aba = window.open("", "_blank");
     definirTrabalhando(semTarja ? "Preparando…" : "Gerando o PDF…");
     try {
       const f = await montarFinal();
       apagarFinal();
       const url = URL.createObjectURL(new Blob([f.bytes as BlobPart], { type: "application/pdf" }));
       definirFinal({ ...f, url });
-      if (aba && !aba.closed) aba.location.href = url;
+      // A prévia abre aqui mesmo, só depois de pronta (nada de aba em branco esperando a geração).
+      definirPrevia(true);
     } catch (e) {
-      aba?.close();
       console.error("[analise:gerar]", e);
       await avisar({ titulo: "Não foi possível gerar o PDF", mensagem: e instanceof Error ? e.message : "Tente de novo.", tom: "erro" });
     } finally {
@@ -258,6 +262,7 @@ export function AnaliseDocumento({ envioId, rotuloTipo, emendaNumero, extrato, n
   /** Publica com o PDF já conferido (`final`) ou, sem conferir, gera na hora a partir das tarjas atuais. */
   async function publicar() {
     if (!pdf || !original) return;
+    definirPrevia(false);
     const tratado = final ? final.tratado : !semTarja;
     const ok = await confirmar({
       titulo: final ? "Publicar este documento?" : "Publicar sem conferir o PDF final?",
@@ -470,12 +475,17 @@ export function AnaliseDocumento({ envioId, rotuloTipo, emendaNumero, extrato, n
           {final && (
             <div className="mt-2 flex flex-col gap-1.5">
               <p className="text-xs text-slate-600">
-                {final.tratado ? "PDF tratado" : "Arquivo original (sem alteração)"}: {mb(final.bytes.length)}. Ele abriu em outra aba.
+                {final.tratado ? "PDF tratado" : "Arquivo original (sem alteração)"}: {mb(final.bytes.length)}.
               </p>
               {final.aviso && <p className="rounded-md bg-amber-50 px-2 py-1 text-xs text-amber-900">{final.aviso}</p>}
-              <a href={final.url} target="_blank" rel="noopener noreferrer" className="text-xs font-medium text-[#5B3FA8] hover:underline">
-                Não abriu? Abrir de novo
-              </a>
+              <div className="flex flex-wrap gap-x-3 gap-y-1 text-xs">
+                <button type="button" className="font-medium text-[#5B3FA8] hover:underline" onClick={() => definirPrevia(true)}>
+                  Ver a prévia
+                </button>
+                <a href={final.url} target="_blank" rel="noopener noreferrer" className="font-medium text-[#5B3FA8] hover:underline">
+                  Abrir em outra aba
+                </a>
+              </div>
             </div>
           )}
           <button type="button" className={`${BOTAO} mt-3 w-full`} disabled={!podeGerar} onClick={publicar}>
@@ -485,6 +495,7 @@ export function AnaliseDocumento({ envioId, rotuloTipo, emendaNumero, extrato, n
           {semDecisao > 0 && <p className="mt-1.5 text-xs text-amber-700">Decida as {semDecisao} sugestão(ões) pendente(s) (✓ ou ✕) antes de publicar.</p>}
         </div>
       </aside>
+      {previaAberta && final && <PreviaPdf bytes={final.bytes} titulo={`Prévia do que será publicado · ${rotuloTipo} · emenda nº ${emendaNumero}`} urlOutraAba={final.url} ocupado={Boolean(trabalhando)} aoFechar={() => definirPrevia(false)} aoPublicar={() => void publicar()} />}
     </div>
   );
 }
