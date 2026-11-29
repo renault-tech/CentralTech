@@ -50,6 +50,11 @@ export function PainelDocumentos({
     erro ? { tipo: "erro", texto: ERROS[erro] ?? ERROS.falha } : conectado ? { tipo: "ok", texto: "Drive conectado. Agora escolha a pasta." } : null
   );
   const [nomeNova, setNomeNova] = React.useState("Documentos da plataforma");
+  // O aviso mora no topo da página: ao clicar num botão mais abaixo, o resultado precisa vir para a vista.
+  const refAviso = React.useRef<HTMLParagraphElement>(null);
+  React.useEffect(() => {
+    if (aviso) refAviso.current?.scrollIntoView({ behavior: "smooth", block: "center" });
+  }, [aviso]);
 
   const rodar = (acao: () => Promise<{ sucesso: boolean; erro?: string; mensagem?: string }>) =>
     iniciar(async () => {
@@ -74,7 +79,7 @@ export function PainelDocumentos({
   return (
     <div className="flex flex-col gap-4">
       {aviso && (
-        <p role="status" className={`rounded-lg border px-3 py-2 text-sm ${aviso.tipo === "ok" ? "border-emerald-200 bg-emerald-50 text-emerald-900" : "border-red-200 bg-red-50 text-red-800"}`}>
+        <p ref={refAviso} role="status" className={`rounded-lg border px-3 py-2 text-sm ${aviso.tipo === "ok" ? "border-emerald-200 bg-emerald-50 text-emerald-900" : "border-red-200 bg-red-50 text-red-800"}`}>
           {aviso.texto}
         </p>
       )}
