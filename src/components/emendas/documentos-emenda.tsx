@@ -1,0 +1,253 @@
+"use client";
+
+import * as React from "react";
+import Link from "next/link";
+import { AlertTriangle, CircleDashed, Clock3, FileUp, Undo2 } from "lucide-react";
+
+import { JanelaFicha } from "@/components/modulo/janela-ficha";
+import { MarcaEstado } from "@/components/emendas/ui";
+import { useDialogos } from "@/components/ui/dialogos";
+import { enviarParaGoogle } from "@/lib/documentos/enviar-navegador";
+import { removerDocumentoDrive } from "@/lib/emendas/actions-drive";
+import { concluirEnvioDocumento, iniciarEnvioDocumento } from "@/lib/emendas/actions-envio";
+import { ROTULO_DRIVE, TIPOS_DRIVE_PUBLICOS, avisosDoDocumento, montarFicha, urlDocumento, type ContextoFicha, type DocumentoDrive, type TipoDrive } from "@/lib/emendas/documentos-drive";
+import { dataBr } from "@/lib/emendas/regras";
+import type { Resultado } from "@/lib/emendas/actions";
+import type { DocumentoEnviadoRow } from "@/types/emendas";
+
+/** Uma linha da lista: o documento que a emenda precisa ter (por lei ou para comprovar o cumprimento). */
+export type LinhaDocumento = { tipo: TipoDrive; rotulo: string; base?: string; detalhe?: string };
+
+type Executar = (acao: () => Promise<Resultado>) => Promise<Resultado>;
+
+const BOTAO_ENVIAR = "inline-flex min-h-8 cursor-pointer items-center gap-1 rounded-md border border-slate-300 bg-white px-2.5 py-0.5 text-xs font-medium text-[#5B3FA8] hover:bg-slate-50 focus-within:ring-2 focus-within:ring-[#6B4FBB]";
+const NOME = "max-w-[16rem] truncate text-[0.6875rem] text-slate-400";
+
+/**
+ * Lista de documentos da emenda: cada linha é um documento necessário, com o estado (falta, enviado aguardando, pronto)
+ * e o botão "+ Enviar" que já manda o arquivo PARA AQUELE TIPO (sem escolher o tipo numa lista). O estado nunca é marcado à mão:
+ * vem dos arquivos ligados e dos envios.
+ */
+export function DocumentosEmenda({
+  linhas,
+  docsDrive,
+  enviados,
+  contexto,
+  execucao,
+  emendaId,
+  gestor,
+  pode,
+  prontoParaEnviar,
+  contaAtual,
+  outrosTipos,
+  executar,
+}: {
+  linhas: LinhaDocumento[];
+  docsDrive: DocumentoDrive[];
+  enviados: DocumentoEnviadoRow[];
+  contexto: ContextoFicha;
+  execucao: { numero_termo?: string | null; data_publicacao_extrato?: string | null } | null;
+  emendaId: string;
+  gestor: boolean;
+  /** A pessoa pode enviar documentos desta emenda. */
+  pode: boolean;
+  /** O Drive está conectado e com as pastas prontas. */
+  prontoParaEnviar: boolean;
+  contaAtual: string | null;
+  /** Tipos que a emenda não exige mas aceita (ex.: anuência do SUS fora da saúde, convênio). */
+  outrosTipos: TipoDrive[];
+  executar: Executar;
+}) {
+  const { confirmar } = useDialogos();
+  const [enviando, definirEnviando] = React.useState<{ tipo: TipoDrive; pct: number } | null>(null);
+  const [erro, definirErro] = React.useState<{ tipo: TipoDrive; mensagem: string } | null>(null);
+  const [outroAberto, definirOutroAberto] = React.useState(false);
+  const [outroTipo, definirOutroTipo] = React.useState<TipoDrive | "">("");
+  const podeEnviar = pode && prontoParaEnviar;
+
+  async function enviar(tipo: TipoDrive, arquivo: File) {
+    definirErro(null);
+    if (arquivo.type !== "application/pdf") {
+      definirErro({ tipo, mensagem: "Envie o documento em PDF." });
+      return;
+    }
+    definirEnviando({ tipo, pct: 0 });
+    try {
+      const ini = await iniciarEnvioDocumento({ emendaId, tipo, mime: "application/pdf", tamanho: arquivo.size });
+      if (!ini.sucesso) throw new Error(ini.erro);
+      const driveFileId = await enviarParaGoogle(ini.urlEnvio, arquivo, (pct) => definirEnviando({ tipo, pct }));
+      const r = await executar(() => concluirEnvioDocumento({ emendaId, tipo, driveFileId, nome: ini.nome }));
+      if (!r.sucesso) throw new Error(r.erro);
+      definirOutroAberto(false);
+      definirOutroTipo("");
+    } catch (e) {
+      definirErro({ tipo, mensagem: e instanceof Error ? e.message : "Não foi possível enviar." });
+    } finally {
+      definirEnviando(null);
+    }
+  }
+
+  const botaoEnviar = (tipo: TipoDrive) => (
+    <label className={BOTAO_ENVIAR} title={`Enviar ${ROTULO_DRIVE[tipo].toLowerCase()} (PDF até 25 MB)`}>
+      <input
+        type="file"
+        accept="application/pdf"
+        className="sr-only"
+        disabled={enviando !== null}
+        onChange={(e) => {
+          const f = e.target.files?.[0];
+          e.target.value = "";
+          if (f) void enviar(tipo, f);
+        }}
+      />
+      <FileUp className="h-3.5 w-3.5" aria-hidden />
+      {enviando?.tipo === tipo ? `Enviando ${enviando.pct}%` : "+ Enviar"}
+    </label>
+  );
+
+  const remover = (d: DocumentoDrive) =>
+    gestor && (
+      <button
+        type="button"
+        className="text-xs text-slate-500 hover:text-red-700 hover:underline"
+        onClick={async () => {
+          if (await confirmar({ titulo: "Remover o vínculo com este documento?", mensagem: `“${d.titulo}”. O arquivo continua no Drive.`, rotuloConfirmar: "Remover", tom: "perigo" })) void executar(() => removerDocumentoDrive(d.id, emendaId));
+        }}
+      >
+        Remover
+      </button>
+    );
+
+  const tiposDasLinhas = new Set<TipoDrive>(linhas.map((l) => l.tipo));
+  const outrosLigados = docsDrive.filter((d) => !tiposDasLinhas.has(d.tipo));
+
+  const linha = (l: LinhaDocumento) => {
+    const docs = docsDrive.filter((d) => d.tipo === l.tipo);
+    // Envios que ainda não viraram documento ligado: aguardando análise ou devolvidos (só o último devolvido).
+    const pendentes = enviados.filter((e) => e.tipo === l.tipo && e.status === "aguardando");
+    const devolvido = enviados.filter((e) => e.tipo === l.tipo && e.status === "devolvido").at(-1);
+    const publicoTipo = (TIPOS_DRIVE_PUBLICOS as readonly string[]).includes(l.tipo);
+    const pronto = docs.length > 0;
+    return (
+      <li key={l.tipo} className="flex flex-wrap items-start gap-x-3 gap-y-2 px-3 py-3">
+        <span className="grid h-6 w-6 shrink-0 place-items-center">
+          {pronto ? <MarcaEstado estado="completo" /> : pendentes.length > 0 ? <Clock3 className="h-5 w-5 text-amber-600" aria-hidden /> : <CircleDashed className="h-5 w-5 text-slate-400" aria-hidden />}
+        </span>
+        <div className="min-w-0 flex-1 basis-56">
+          <p className="text-sm text-cataguases-marinho">{l.rotulo}</p>
+          {l.base ? <p className="text-xs text-slate-500">Base legal: {l.base}</p> : l.detalhe ? <p className="text-xs text-slate-500">{l.detalhe}</p> : null}
+          {erro?.tipo === l.tipo && (
+            <p role="alert" className="mt-1 rounded-md bg-red-50 px-2 py-1 text-xs text-red-800">
+              {erro.mensagem}
+            </p>
+          )}
+        </div>
+        <div className="flex min-w-0 flex-col items-end gap-1.5">
+          {docs.map((d) => (
+            <div key={d.id} className="flex flex-wrap items-center justify-end gap-1.5">
+              {publicoTipo && <JanelaFicha rotuloTipo={l.rotulo} ficha={montarFicha(d, contexto)} driveFileId={d.drive_file_id} urlArquivo={urlDocumento(d)} versao={d.drive_versao} />}
+              <a href={urlDocumento(d)} target="_blank" rel="noopener noreferrer" className="text-xs font-medium text-[#5B3FA8] hover:underline">
+                Ver original
+              </a>
+              <span className={NOME} title={d.titulo}>
+                {d.titulo}
+              </span>
+              {remover(d)}
+              {avisosDoDocumento(d, docs.length, execucao).map((txt) => (
+                <span key={txt} className="flex basis-full items-start gap-1 rounded-md bg-amber-50 px-2 py-1 text-left text-xs text-amber-900" role="note">
+                  <AlertTriangle className="mt-0.5 h-3.5 w-3.5 flex-none" aria-hidden /> {txt}
+                </span>
+              ))}
+            </div>
+          ))}
+          {pendentes.map((e) => (
+            <div key={e.id} className="flex flex-wrap items-center justify-end gap-1.5 text-xs">
+              <span className="rounded-full bg-amber-50 px-2 py-0.5 font-medium text-amber-900">Aguardando análise</span>
+              {e.conta_email && contaAtual && e.conta_email !== contaAtual ? (
+                <span className="rounded-full bg-slate-100 px-2 py-0.5 font-medium text-slate-700" title={`Guardado na conta ${e.conta_email}.`}>
+                  Conta anterior
+                </span>
+              ) : (
+                <a href={`/api/documentos/arquivo/${e.id}`} target="_blank" rel="noopener noreferrer" className="font-medium text-[#5B3FA8] hover:underline">
+                  Abrir
+                </a>
+              )}
+              <span className={NOME} title={e.nome}>
+                {e.nome}
+              </span>
+              {gestor && publicoTipo && (
+                <Link href={`/emendas/aprovacoes/analisar/${e.id}`} className="font-medium text-[#5B3FA8] hover:underline">
+                  Tratar e publicar
+                </Link>
+              )}
+              <span className="text-slate-500">{dataBr(e.enviado_em.slice(0, 10))}</span>
+            </div>
+          ))}
+          {devolvido && !pronto && (
+            <p className="flex max-w-[22rem] items-start gap-1 rounded-md bg-red-50 px-2 py-1 text-left text-xs text-red-800">
+              <Undo2 className="mt-0.5 h-3.5 w-3.5 flex-none" aria-hidden /> Devolvido: {devolvido.motivo ?? "sem motivo informado"}
+            </p>
+          )}
+          {podeEnviar ? botaoEnviar(l.tipo) : !pronto && pendentes.length === 0 && <span className="text-xs text-slate-600">Pendente</span>}
+        </div>
+      </li>
+    );
+  };
+
+  return (
+    <div className="flex flex-col gap-2">
+      <ul className="divide-y divide-slate-100 rounded-lg border border-slate-200">{linhas.map(linha)}</ul>
+
+      {outrosLigados.length > 0 && (
+        <div className="rounded-lg border border-slate-200 p-3">
+          <p className="text-sm font-medium text-cataguases-marinho">Outros documentos</p>
+          <ul className="mt-1.5 flex flex-col gap-1">
+            {outrosLigados.map((d) => (
+              <li key={d.id} className="flex flex-wrap items-center gap-2 text-xs">
+                <span className="text-slate-700">{ROTULO_DRIVE[d.tipo]}</span>
+                <a href={urlDocumento(d)} target="_blank" rel="noopener noreferrer" className="font-medium text-[#5B3FA8] hover:underline">
+                  Ver original
+                </a>
+                <span className={NOME} title={d.titulo}>
+                  {d.titulo}
+                </span>
+                {remover(d)}
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+
+      {podeEnviar && outrosTipos.length > 0 && (
+        <div className="text-xs">
+          {!outroAberto ? (
+            <button type="button" className="text-slate-500 hover:text-[#5B3FA8] hover:underline" onClick={() => definirOutroAberto(true)}>
+              Outro tipo de documento…
+            </button>
+          ) : (
+            <div className="flex flex-wrap items-center gap-2 rounded-lg border border-slate-200 p-2">
+              <select value={outroTipo} onChange={(e) => definirOutroTipo(e.target.value as TipoDrive | "")} className="h-8 max-w-full rounded-md border border-slate-300 bg-white px-2 text-xs text-slate-800">
+                <option value="">Escolha o tipo…</option>
+                {outrosTipos.map((t) => (
+                  <option key={t} value={t}>
+                    {ROTULO_DRIVE[t]}
+                  </option>
+                ))}
+              </select>
+              {outroTipo && botaoEnviar(outroTipo)}
+              {erro && outrosTipos.includes(erro.tipo) && (
+                <span role="alert" className="text-red-800">
+                  {erro.mensagem}
+                </span>
+              )}
+              <button type="button" className="text-slate-500 hover:underline" onClick={() => definirOutroAberto(false)}>
+                Cancelar
+              </button>
+            </div>
+          )}
+        </div>
+      )}
+      {pode && !prontoParaEnviar && <p className="text-xs text-slate-500">O envio de documentos ainda não está configurado: peça ao administrador para conectar o Drive em Configurações → Documentos.</p>}
+    </div>
+  );
+}

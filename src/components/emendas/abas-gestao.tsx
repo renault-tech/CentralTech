@@ -2,9 +2,9 @@
 
 import * as React from "react";
 import { CaixaInfo, CaixaNota, CaixaTitulo } from "@/components/modulo/caixa-info";
-import { AlertTriangle, ChevronDown, CircleDashed, Minus } from "lucide-react";
+import { ChevronDown, CircleDashed, Minus } from "lucide-react";
 
-import { preencherPeloPdf, removerDocumentoDrive, vincularDocumentoDrive } from "@/lib/emendas/actions-drive";
+import { preencherPeloPdf, vincularDocumentoDrive } from "@/lib/emendas/actions-drive";
 import { desfazerFase, justificarPendencia, removerJustificativa, salvarFase, type Resultado } from "@/lib/emendas/actions";
 import { motivoBloqueioConclusao, type FaseCalculada } from "@/lib/emendas/fases";
 import { NOME_GRAVIDADE, type Pendencia } from "@/lib/emendas/pendencias";
@@ -12,11 +12,10 @@ import { MarcaEstado } from "@/components/emendas/ui";
 import { DicaAjuda } from "@/components/emendas/dica-ajuda";
 import { dataBr } from "@/lib/emendas/regras";
 import { cn } from "@/lib/utils";
-import { JanelaFicha } from "@/components/modulo/janela-ficha";
-import { ROTULO_DRIVE, TIPOS_DRIVE, avisosDoDocumento, montarFicha, urlDocumento, type ContextoFicha, type DocumentoDrive, type DocumentoExigido } from "@/lib/emendas/documentos-drive";
+import { ROTULO_DRIVE, TIPOS_DRIVE, type ContextoFicha, type DocumentoDrive, type DocumentoExigido, type TipoDrive } from "@/lib/emendas/documentos-drive";
 import type { SituacaoFase } from "@/types/emendas";
 import { useDialogos } from "@/components/ui/dialogos";
-import { EnvioDocumentos } from "@/components/emendas/envio-documentos";
+import { DocumentosEmenda, type LinhaDocumento } from "@/components/emendas/documentos-emenda";
 import type { DocumentoEnviadoRow } from "@/types/emendas";
 
 const CAMPO =
@@ -293,12 +292,13 @@ function EditorFase({
 const TIPOS_ENVIO = TIPOS_DRIVE.filter((t) => t !== "jornal_edicao");
 
 /**
- * Documentos que a LEI exige para a emenda (só os de parceria e publicação; execução direta não tem). O estado
- * vem do Drive: se o arquivo está ligado à emenda, aparece "Disponível" com o olho (ficha) e o link do original;
- * se não, "Pendente". Nada é marcado à mão, então a lista nunca discorda dos arquivos.
+ * Documentos da emenda: cada linha é um documento necessário (exigido por lei para a parceria, mais a comprovação do
+ * cumprimento) com o estado e o botão "+ Enviar" para AQUELE tipo. O estado vem do Drive e dos envios; nada é marcado à mão,
+ * então a lista nunca discorda dos arquivos. Execução direta não tem termo, plano ou extrato.
  */
 export function AbaDocumentacao({
   exigidos,
+  comprovacao = [],
   docsDrive,
   contexto,
   tipoRotulo,
@@ -307,12 +307,13 @@ export function AbaDocumentacao({
   executar,
   execucao = null,
   envio = null,
-  nomes = {},
 }: {
   envio?: { pronto: boolean; pode: boolean; enviados: DocumentoEnviadoRow[]; contaAtual: string | null } | null;
   nomes?: Record<string, string>;
   execucao?: { numero_termo?: string | null; data_publicacao_extrato?: string | null } | null;
   exigidos: DocumentoExigido[];
+  /** O que comprova o cumprimento: nota fiscal e atesto (execução direta) ou prestação de contas (repasse). */
+  comprovacao?: { tipo: TipoDrive; rotulo: string; dica: string }[];
   docsDrive: DocumentoDrive[];
   contexto: ContextoFicha;
   tipoRotulo: string;
@@ -320,114 +321,41 @@ export function AbaDocumentacao({
   gestor: boolean;
   executar: (acao: () => Promise<Resultado>) => Promise<Resultado>;
 }) {
-  const { confirmar } = useDialogos();
-  if (exigidos.length === 0) {
-    return (
-      <div className="flex flex-col gap-3">
-        <p className="text-sm text-slate-600">
-          {tipoRotulo}: a lei não exige termo de fomento, plano de trabalho ou extrato para este tipo de execução. Os documentos próprios da compra ficam no processo ligado na aba Fases.
-        </p>
-        <ComprovacaoCumprimento docsDrive={docsDrive} gestor={gestor} emendaId={emendaId} executar={executar} />
-        {envio?.pronto && <EnvioDocumentos emendaId={emendaId} tipos={TIPOS_ENVIO} enviados={envio.enviados} nomes={nomes} pode={envio.pode} contaAtual={envio.contaAtual} executar={executar} />}
-        {gestor && <CadastroDocumentoDrive emendaId={emendaId} tipos={["nota_fiscal", "atesto"]} executar={executar} />}
-      </div>
-    );
-  }
+  const linhas: LinhaDocumento[] = [
+    ...exigidos.map((e) => ({ tipo: e.tipo, rotulo: e.rotulo, base: e.base })),
+    ...comprovacao.map((c) => ({ tipo: c.tipo, rotulo: c.rotulo, detalhe: `Comprova o cumprimento da emenda · ${c.dica}` })),
+  ];
+  const nasLinhas = new Set(linhas.map((l) => l.tipo));
   const disponiveis = exigidos.filter((e) => docsDrive.some((d) => d.tipo === e.tipo)).length;
   return (
     <div className="flex flex-col gap-3">
-      <p className="text-sm text-slate-600">
-        <strong className="tabular-nums text-cataguases-marinho">
-          {disponiveis}/{exigidos.length}
-        </strong>{" "}
-        documentos exigidos por lei disponíveis
-      </p>
-      <ul className="divide-y divide-slate-100 rounded-lg border border-slate-200">
-        {exigidos.map((e) => {
-          const docs = docsDrive.filter((d) => d.tipo === e.tipo);
-          return (
-            <li key={e.tipo} className="flex flex-wrap items-center gap-x-3 gap-y-2 px-3 py-3">
-              <span className="grid h-6 w-6 shrink-0 place-items-center">{docs.length ? <MarcaEstado estado="completo" /> : <CircleDashed className="h-5 w-5 text-slate-400" aria-hidden />}</span>
-              <div className="min-w-0 flex-1">
-                <p className="text-sm text-cataguases-marinho">{e.rotulo}</p>
-                <p className="text-xs text-slate-500">Base legal: {e.base}</p>
-              </div>
-              {docs.length === 0 ? (
-                <span className="text-xs text-slate-600">Pendente</span>
-              ) : (
-                <div className="flex flex-wrap items-center gap-2">
-                  {docs.map((d) => (
-                    <div key={d.id} className="flex flex-wrap items-center gap-1.5">
-                      <JanelaFicha rotuloTipo={e.rotulo} ficha={montarFicha(d, contexto)} driveFileId={d.drive_file_id} urlArquivo={urlDocumento(d)} versao={d.drive_versao} />
-                      <a href={urlDocumento(d)} target="_blank" rel="noopener noreferrer" className="text-xs font-medium text-[#5B3FA8] hover:underline">
-                        Ver original
-                      </a>
-                      <span className="max-w-[16rem] truncate text-[0.6875rem] text-slate-400" title={d.titulo}>
-                        {d.titulo}
-                      </span>
-                      {gestor && (
-                        <button
-                          type="button"
-                          className="text-xs text-slate-500 hover:text-red-700 hover:underline"
-                          onClick={async () => {
-                            if (await confirmar({ titulo: "Remover o vínculo com este documento?", mensagem: `“${d.titulo}”. O arquivo continua no Drive.`, rotuloConfirmar: "Remover", tom: "perigo" })) void executar(() => removerDocumentoDrive(d.id, emendaId));
-                          }}
-                        >
-                          Remover
-                        </button>
-                      )}
-                      {avisosDoDocumento(d, docs.length, execucao).map((txt) => (
-                        <span key={txt} className="flex basis-full items-start gap-1 rounded-md bg-amber-50 px-2 py-1 text-xs text-amber-900" role="note">
-                          <AlertTriangle className="mt-0.5 h-3.5 w-3.5 flex-none" aria-hidden /> {txt}
-                        </span>
-                      ))}
-                    </div>
-                  ))}
-                </div>
-              )}
-            </li>
-          );
-        })}
-      </ul>
-      <ComprovacaoCumprimento docsDrive={docsDrive} gestor={gestor} emendaId={emendaId} executar={executar} />
-      {envio?.pronto && <EnvioDocumentos emendaId={emendaId} tipos={TIPOS_ENVIO} enviados={envio.enviados} nomes={nomes} pode={envio.pode} contaAtual={envio.contaAtual} executar={executar} />}
-      {gestor && <CadastroDocumentoDrive emendaId={emendaId} tipos={exigidos.map((e) => e.tipo)} executar={executar} />}
-    </div>
-  );
-}
-
-/** Documento que comprova o cumprimento da emenda (nota fiscal com atesto, ou prestação de contas), ligado no Drive. Documento interno. */
-function ComprovacaoCumprimento({ docsDrive, gestor, emendaId, executar }: { docsDrive: DocumentoDrive[]; gestor: boolean; emendaId: string; executar: (acao: () => Promise<Resultado>) => Promise<Resultado> }) {
-  const { confirmar } = useDialogos();
-  const docs = docsDrive.filter((d) => d.tipo === "nota_fiscal" || d.tipo === "atesto" || d.tipo === "prestacao_contas");
-  if (docs.length === 0) return <p className="text-xs text-slate-500">Comprovação do cumprimento (nota fiscal e atesto): ainda não ligada. É pedida ao marcar a emenda como cumprida.</p>;
-  return (
-    <div className="rounded-lg border border-slate-200 p-3">
-      <p className="text-sm font-medium text-cataguases-marinho">Comprovação do cumprimento</p>
-      <ul className="mt-1.5 flex flex-col gap-1">
-        {docs.map((d) => (
-          <li key={d.id} className="flex flex-wrap items-center gap-2 text-xs">
-            <span className="text-slate-700">{ROTULO_DRIVE[d.tipo]}</span>
-            <a href={urlDocumento(d)} target="_blank" rel="noopener noreferrer" className="font-medium text-[#5B3FA8] hover:underline">
-              Ver original
-            </a>
-            <span className="max-w-[16rem] truncate text-[0.6875rem] text-slate-400" title={d.titulo}>
-              {d.titulo}
-            </span>
-            {gestor && (
-              <button
-                type="button"
-                className="text-slate-500 hover:text-red-700 hover:underline"
-                onClick={async () => {
-                  if (await confirmar({ titulo: "Remover o vínculo com este documento?", mensagem: `“${d.titulo}”. O arquivo continua no Drive.`, rotuloConfirmar: "Remover", tom: "perigo" })) void executar(() => removerDocumentoDrive(d.id, emendaId));
-                }}
-              >
-                Remover
-              </button>
-            )}
-          </li>
-        ))}
-      </ul>
+      {exigidos.length === 0 ? (
+        <p className="text-sm text-slate-600">
+          {tipoRotulo}: a lei não exige termo de fomento, plano de trabalho ou extrato para este tipo de execução. Os documentos próprios da compra ficam no processo ligado na aba Fases.
+        </p>
+      ) : (
+        <p className="text-sm text-slate-600">
+          <strong className="tabular-nums text-cataguases-marinho">
+            {disponiveis}/{exigidos.length}
+          </strong>{" "}
+          documentos exigidos por lei disponíveis
+        </p>
+      )}
+      <DocumentosEmenda
+        linhas={linhas}
+        docsDrive={docsDrive}
+        enviados={envio?.enviados ?? []}
+        contexto={contexto}
+        execucao={execucao}
+        emendaId={emendaId}
+        gestor={gestor}
+        pode={envio?.pode ?? false}
+        prontoParaEnviar={envio?.pronto ?? false}
+        contaAtual={envio?.contaAtual ?? null}
+        outrosTipos={TIPOS_ENVIO.filter((t) => !nasLinhas.has(t))}
+        executar={executar}
+      />
+      {gestor && <CadastroDocumentoDrive emendaId={emendaId} tipos={[...exigidos.map((e) => e.tipo), ...comprovacao.map((c) => c.tipo)]} executar={executar} />}
     </div>
   );
 }
