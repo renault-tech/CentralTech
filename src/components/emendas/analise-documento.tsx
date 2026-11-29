@@ -181,6 +181,15 @@ export function AnaliseDocumento({ envioId, rotuloTipo, emendaNumero, extrato, n
   const decidirTodas = (modo: "recomendadas" | "ignorar") =>
     alterarTarjas((l) => l.map((t) => (t.revisar ? { ...t, ativa: modo === "recomendadas" ? t.recomendada !== false : false, revisar: false } : t)));
 
+  // Ao abrir o documento a busca já roda em todas as páginas (uma vez); o botão serve para repetir.
+  const buscaAutomatica = React.useRef(false);
+  React.useEffect(() => {
+    if (!pdf || buscaAutomatica.current) return;
+    buscaAutomatica.current = true;
+    void procurarDados();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [pdf]);
+
   // Desenho de tarja à mão: arrastar sobre a página.
   const ponto = (e: React.PointerEvent) => {
     const r = sobreposicao.current?.getBoundingClientRect();
@@ -366,7 +375,7 @@ export function AnaliseDocumento({ envioId, rotuloTipo, emendaNumero, extrato, n
               Procurar
             </button>
           </form>
-          <p className="mt-1.5 text-xs text-slate-500">{extrato ? "Extrato do jornal oficial normalmente não leva tarja. " : ""}Procura CPF (inclusive parcial), RG, telefone, e-mail e nomes depois de “Nome” ou “Destinatário”. A leitura roda neste computador; o documento não sai dele até a publicação.</p>
+          <p className="mt-1.5 text-xs text-slate-500">{extrato ? "Extrato do jornal oficial normalmente não leva tarja. " : ""}Ao abrir, já procura em todas as páginas: CPF (inclusive parcial), RG, telefone, e-mail e nomes de pessoas. A leitura roda neste computador; o documento não sai dele até a publicação.</p>
         </div>
 
         <div className="rounded-xl border border-slate-200 bg-white p-3">
