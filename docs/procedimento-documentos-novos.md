@@ -1,5 +1,8 @@
 # Procedimento: documentos novos → plataforma (Emendas)
 
+> **Substituído (29/11/2026):** este procedimento descreve o fluxo antigo, com a pasta PUBLICIDADE do Drive antigo e ligação por script/MCP. Hoje o documento entra pela aba Documentação da emenda (envio → "Tratar e publicar"), no Drive `emendascataguases@gmail.com` (`Emendas/{Publicada,Originais,Internos}`). Mantido só como histórico; os ids de pasta abaixo não valem mais.
+
+
 Decidido com o dono em 19/11/2026. Repetir sempre que houver arquivos na pasta **Documentos novos** do Drive
 (`1ZFytYfK-YeoSYemj-MrW26ehJizjmrnf`).
 
