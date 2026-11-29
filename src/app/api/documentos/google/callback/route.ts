@@ -4,7 +4,7 @@ import { obterUsuarioAtual } from "@/lib/auth/perfil";
 import { envGoogle } from "@/lib/env";
 import { cifrar } from "@/lib/documentos/cripto";
 import { contarEnvios, gravarConfig, lerConfig, limparPastas } from "@/lib/documentos/config";
-import { emailDaConta, trocarCodigo } from "@/lib/documentos/google";
+import { emailDaConta, ErroGoogle, trocarCodigo } from "@/lib/documentos/google";
 import { origemDaRequisicao } from "@/lib/origem";
 
 /** Volta do Google: confere o state, troca o código pelo token e guarda a autorização cifrada. */
@@ -52,6 +52,8 @@ export async function GET(req: NextRequest) {
     });
   } catch (e) {
     console.error("[documentos:callback]", e);
+    // Segredo do app errado na Vercel: o Google responde invalid_client. Diz isso, em vez de "tente de novo".
+    if (e instanceof ErroGoogle && e.codigo === "invalid_client") return voltar("erro=segredo");
     return voltar("erro=falha");
   }
   const resposta = voltar("conectado=1");
