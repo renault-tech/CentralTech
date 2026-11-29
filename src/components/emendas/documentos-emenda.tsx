@@ -2,7 +2,7 @@
 
 import * as React from "react";
 import Link from "next/link";
-import { AlertTriangle, CircleDashed, Clock3, FileUp, Undo2 } from "lucide-react";
+import { AlertTriangle, CircleDashed, Clock3, FileUp, Globe, Lock, Undo2 } from "lucide-react";
 
 import { JanelaFicha } from "@/components/modulo/janela-ficha";
 import { MarcaEstado } from "@/components/emendas/ui";
@@ -121,6 +121,7 @@ export function DocumentosEmenda({
   const tiposDasLinhas = new Set<TipoDrive>(linhas.map((l) => l.tipo));
   const outrosLigados = docsDrive.filter((d) => !tiposDasLinhas.has(d.tipo));
 
+  const ehPublico = (t: TipoDrive) => (TIPOS_DRIVE_PUBLICOS as readonly string[]).includes(t);
   const linha = (l: LinhaDocumento) => {
     const docs = docsDrive.filter((d) => d.tipo === l.tipo);
     // Envios que ainda não viraram documento ligado: aguardando análise ou devolvidos (só o último devolvido).
@@ -194,13 +195,42 @@ export function DocumentosEmenda({
     );
   };
 
+  const grupo = (g: { linhas: LinhaDocumento[]; titulo: string; legenda: string; icone: React.ReactNode; classe: string; divisor: string; cabecalho: string }) =>
+    g.linhas.length === 0 ? null : (
+      <section className={`overflow-hidden rounded-lg border ${g.classe}`} aria-label={g.titulo}>
+        <header className={`flex flex-wrap items-center gap-x-2 gap-y-0.5 px-3 py-2 ${g.cabecalho}`}>
+          {g.icone}
+          <h3 className="text-sm font-semibold">{g.titulo}</h3>
+          <span className="text-xs opacity-80">{g.legenda}</span>
+        </header>
+        <ul className={`divide-y border-t ${g.divisor} ${g.classe.split(" ")[0]}`}>{g.linhas.map(linha)}</ul>
+      </section>
+    );
+
   return (
     <div className="flex flex-col gap-2">
-      <ul className="divide-y divide-slate-100 rounded-lg border border-slate-200">{linhas.map(linha)}</ul>
+      {grupo({
+        linhas: linhas.filter((l) => ehPublico(l.tipo)),
+        titulo: "Para o portal da transparência",
+        legenda: "Ficam públicos. O gestor trata o documento (tarja de dados pessoais) antes de publicar.",
+        icone: <Globe className="h-4 w-4" aria-hidden />,
+        classe: "border-sky-200 bg-sky-50/60",
+        divisor: "divide-sky-100",
+        cabecalho: "text-sky-900",
+      })}
+      {grupo({
+        linhas: linhas.filter((l) => !ehPublico(l.tipo)),
+        titulo: "Documentos internos",
+        legenda: "Só a gestão vê. Não vão ao portal e não passam por tarja.",
+        icone: <Lock className="h-4 w-4" aria-hidden />,
+        classe: "border-slate-200 bg-slate-50",
+        divisor: "divide-slate-200",
+        cabecalho: "text-slate-800",
+      })}
 
       {outrosLigados.length > 0 && (
         <div className="rounded-lg border border-slate-200 p-3">
-          <p className="text-sm font-medium text-cataguases-marinho">Outros documentos</p>
+          <p className="text-sm font-medium text-cataguases-marinho">Outros documentos ligados</p>
           <ul className="mt-1.5 flex flex-col gap-1">
             {outrosLigados.map((d) => (
               <li key={d.id} className="flex flex-wrap items-center gap-2 text-xs">
