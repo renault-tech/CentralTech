@@ -19,6 +19,8 @@ const ROTAS_PUBLICAS = [
   "/auth/confirm",
   "/primeiro-acesso",
   "/solicitar-acesso",
+  // Exigida pelo Google para publicar o app OAuth do Drive (também serve de página inicial do app).
+  "/privacidade",
   // Prefixo, não rota exata: todo endpoint sob /api/numera/* é chamado sem
   // sessão (fetch cross-origin do site estático do Numera) — listar cada
   // rota nova aqui uma a uma é como o bug acima aconteceu.
