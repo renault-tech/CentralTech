@@ -8,6 +8,7 @@ import { calcularEmendasDoExercicio } from "@/lib/emendas/calculos";
 import { resumoDaLinha, type ResumoLinha } from "@/lib/emendas/resumo";
 import { Vazio } from "@/components/emendas/ui";
 import {
+  contarEnviosAguardando,
   contarPropostasPendentes,
   listarEmendasEmCache,
   listarExecucoes,
@@ -54,8 +55,8 @@ export default async function PaginaPainelEmendas({
     );
   }
 
-  const [emendas, vereadores, ctx, catalogo, propostasPendentes] = await medir("painel:emendas+cadastros", () =>
-    Promise.all([listarEmendasEmCache(exercicio.ano), listarVereadores(), obterContextoEmendas(), obterCatalogoEtapas(), contarPropostasPendentes().catch(() => 0)])
+  const [emendas, vereadores, ctx, catalogo, propostasPendentes, documentosAguardando] = await medir("painel:emendas+cadastros", () =>
+    Promise.all([listarEmendasEmCache(exercicio.ano), listarVereadores(), obterContextoEmendas(), obterCatalogoEtapas(), contarPropostasPendentes().catch(() => 0), contarEnviosAguardando().catch(() => 0)])
   );
   const ids = emendas.map((e) => e.id);
   const movimentos = await medir("painel:movimentos", () => lerComCache("movimentos", String(exercicio.ano), () => listarMovimentos(ids)));
@@ -101,7 +102,7 @@ export default async function PaginaPainelEmendas({
     aprovadoInformado: exercicio.aprovado_loa_valor == null ? null : Number(exercicio.aprovado_loa_valor),
     prazoExequibilidade: exercicio.prazo_exequibilidade,
     execucoes: execucoes.map((x) => ({ emenda_id: x.id, vigencia_fim: x.vigencia_fim })),
-    contagens: { propostasPendentes, executadasIncompletas, relatoriosGestao, semSituacao: totaisPorCartao(panorama.linhas).sem_situacao.quantidade, paradas },
+    contagens: { propostasPendentes, documentosAguardando, executadasIncompletas, relatoriosGestao, semSituacao: totaisPorCartao(panorama.linhas).sem_situacao.quantidade, paradas },
     portalPublicado: admin ? Boolean(exercicio.portal_publicado_em) : null,
     gestor: ctx.situacao === "ok" && ehGestor(ctx.perfil),
   });

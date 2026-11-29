@@ -115,6 +115,25 @@ describe("nome sem rótulo, CPF aproximado e mesclar", () => {
   });
 });
 
+describe("CPF por rótulo e rótulos de formulário", () => {
+  it("acha o CPF depois do rótulo, sem pontuação, com espaços ou dígito errado", () => {
+    expect(sugerirTarjas(1, [linha("CPF: 52998224725")], 1000, 1400).some((t) => t.tipo === "cpf")).toBe(true);
+    expect(sugerirTarjas(1, [linha("CPF/CNPJ 529 982 247 25 emitente")], 1000, 1400).some((t) => t.tipo === "cpf")).toBe(true);
+    expect(sugerirTarjas(1, [linha("CPF 529982247-26")], 1000, 1400).some((t) => t.tipo === "cpf")).toBe(true);
+  });
+  it("não trata CNPJ como CPF", () => {
+    expect(sugerirTarjas(1, [linha("CPF/CNPJ: 12.345.678/0001-90")], 1000, 1400).some((t) => t.tipo === "cpf")).toBe(false);
+  });
+  it("pega o número na linha de baixo quando só o rótulo CPF está na linha de cima", () => {
+    const s = sugerirTarjas(1, [linha("CPF", 100), linha("529.982.247-25 Rua das Flores", 200)], 1000, 1400);
+    expect(s.some((t) => t.tipo === "cpf")).toBe(true);
+  });
+  it("rótulo de formulário abaixo de “Nome” não vira nome de pessoa", () => {
+    const s = sugerirTarjas(1, [linha("NOME", 100), linha("Número do Documento", 200)], 1000, 1400);
+    expect(s.some((t) => t.tipo === "nome")).toBe(false);
+  });
+});
+
 describe("caixas e conferência", () => {
   it("caixa de dois pontos aceita qualquer ordem e fica dentro da página", () => {
     const c = caixaDeDoisPontos(0.6, 0.5, 0.2, 0.3);

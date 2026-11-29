@@ -15,7 +15,7 @@ import { medir } from "@/lib/emendas/tempo";
 import { AjusteDeRolagem } from "@/components/modulo/ajuste-de-rolagem";
 import { AvisoConexao } from "@/components/modulo/estados-tela";
 import { AvisoExercicioEncerrado, SeletorExercicio } from "@/components/emendas/seletor-exercicio";
-import { contarPropostasPendentes, obterCatalogoEtapas, obterContextoEmendas, resolverExercicio } from "@/lib/emendas/dados";
+import { contarEnviosAguardando, contarPropostasPendentes, obterCatalogoEtapas, obterContextoEmendas, resolverExercicio } from "@/lib/emendas/dados";
 import { COR_MODULO, ehGestor } from "@/lib/emendas/regras";
 import { anosDoPortal, metaDoPortal, pacoteDoPortal } from "@/lib/emendas/portal";
 import { contarPorGravidade, verificarPortal } from "@/lib/emendas/portal-verificacao";
@@ -97,9 +97,10 @@ export default async function LayoutEmendas({ children }: { children: React.Reac
   }
 
   const gestor = ehGestor(ctx.perfil);
-  const [catalogo, propostasPendentes, alertasPortal, { exercicio: exercicioAtual, exercicios }] = await Promise.all([
+  const [catalogo, propostasPendentes, enviosAguardando, alertasPortal, { exercicio: exercicioAtual, exercicios }] = await Promise.all([
     promessaCatalogo,
     contarPropostasPendentes().catch(() => 0),
+    contarEnviosAguardando().catch(() => 0),
     criticosDoPortal().catch(() => 0),
     resolverExercicio(null),
   ]);
@@ -109,7 +110,7 @@ export default async function LayoutEmendas({ children }: { children: React.Reac
     { href: "/emendas/pendencias", rotulo: "Pendências" },
     { href: "/emendas/conformidade", rotulo: "Conformidade" },
     { href: "/emendas/panorama", rotulo: "Panorama" },
-    { href: "/emendas/aprovacoes", rotulo: gestor ? "Aprovações" : "Minhas propostas", selo: propostasPendentes },
+    { href: "/emendas/aprovacoes", rotulo: gestor ? "Aprovações" : "Minhas propostas", selo: propostasPendentes + enviosAguardando },
     { href: "/emendas/relatorios", rotulo: "Relatórios" },
     { href: "/emendas/vereadores", rotulo: "Vereadores" },
     { href: "/emendas/secretarias", rotulo: "Secretarias" },

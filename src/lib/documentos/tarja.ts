@@ -32,6 +32,9 @@ export function cpfValido(valor: string): boolean {
   return dig(9) === Number(d[9]) && dig(10) === Number(d[10]);
 }
 
+/** Trecho com cara de CPF: 11 posições (dígitos, letras que o OCR troca por dígito, ou máscara), com ou sem pontuação. */
+const FORMA_CPF = /^[\dOolISB*•]{3}[.,\s]{0,2}[\dOolISB*•]{3}[.,\s]{0,2}[\dOolISB*•]{3}[-–.\s]{0,2}[\dOolISB*•]{2}(?![\dOolISB*•])/;
+
 type Padrao = { tipo: TipoDado; re: RegExp; grupo?: number; valida?: (m: RegExpExecArray) => boolean; corta?: (alvo: string) => string };
 
 const PADROES: Padrao[] = [
@@ -47,6 +50,15 @@ const PADROES: Padrao[] = [
   { tipo: "telefone", re: /\(\s?\d{2}\s?\)\s?9?\d{4}\s?[-.\s]?\s?\d{4}(?!\d)/g },
   { tipo: "telefone", re: /(?<!\d)\d{2}\s9\d{4}\s?[-.\s]?\s?\d{4}(?!\d)/g },
   { tipo: "telefone", re: /(?<![\d.])9?\d{4}-\d{4}(?!\d)/g },
+  // CPF depois do rótulo "CPF" / "CPF/CNPJ", mesmo escrito de outro jeito (sem pontuação, com espaços, com letras no lugar de números).
+  // Só o trecho com cara de CPF (11 posições); CNPJ (14) não entra: dado de empresa é público.
+  {
+    tipo: "cpf",
+    re: /\b(?:CPF\s*\/\s*CNPJ|CNPJ\s*\/\s*CPF|CPF)\b\s*(?:n[º°o.]?\s*)?[:\-–]?\s*([\dOolISB*•][\dOolISB*•.,\-–\s]{9,20})/gi,
+    grupo: 1,
+    corta: (a) => FORMA_CPF.exec(a)?.[0] ?? "",
+    valida: (m) => FORMA_CPF.test(m[1] ?? "") && !/^[\dOolISB*•]{2}[.,\s]?[\dOolISB*•]{3}[.,\s]?[\dOolISB*•]{3}\s?[/\\]/.test(m[1] ?? ""),
+  },
   { tipo: "email", re: /[\w.+-]+@[\w-]+(?:\.[\w-]+)+/g },
   // CPF mascarado (ex.: ***.456.789-** ou 123.456.***-**): a parte que sobra ainda identifica a pessoa; o gestor decide.
   { tipo: "cpf_parcial", re: /(?<![\d*•])[\d*•]{3}\s?[.,]?\s?[\d*•]{3}\s?[.,]?\s?[\d*•]{3}\s?[-–]?\s?[\d*•]{2}(?![\d*•])/g, valida: (m) => /[*•]/.test(m[0]) && (m[0].match(/\d/g) ?? []).length >= 3 },
@@ -96,6 +108,8 @@ export function sugerirTarjas(pagina: number, linhas: LinhaOcr[], largura: numbe
     }
     const aceitas: { tipo: TipoDado; idx: number[] }[] = [];
     const registrar = (tipo: TipoDado, idx: number[], alvo: string) => {
+      // Rótulo de formulário ("Número do documento", "Data de emissão"…) não é nome de pessoa.
+      if (tipo === "nome" && alvo.split(/\s+/).some((w) => ROTULOS_DE_FORMULARIO.has(normalizar(soLetras(w))))) return;
       aceitas.push({ tipo, idx });
       const caixa = uniao(idx.map((i) => linha.palavras[i]), largura, altura);
       const chave = `${tipo}:${caixa.x.toFixed(3)}:${caixa.y.toFixed(3)}`;
@@ -114,7 +128,7 @@ export function sugerirTarjas(pagina: number, linhas: LinhaOcr[], largura: numbe
         const bruto = padrao.grupo ? m[padrao.grupo] : m[0];
         const alvo = bruto && padrao.corta ? padrao.corta(bruto) : bruto;
         if (!alvo) continue;
-        if (padrao.corta && alvo.split(/\s+/).length < 2) continue;
+        if (padrao.tipo === "nome" && alvo.split(/\s+/).length < 2) continue;
         const ini = padrao.grupo ? m.index + m[0].indexOf(alvo) : m.index;
         const fim = ini + alvo.length;
         const idx = linha.palavras.map((_, i) => i).filter((i) => trechos[i].fim > ini && trechos[i].ini < fim);
@@ -122,6 +136,14 @@ export function sugerirTarjas(pagina: number, linhas: LinhaOcr[], largura: numbe
         // Um padrão mais largo já pegou estas palavras (ex.: "(32)" + "99999-1234" e depois só "99999-1234").
         if (aceitas.some((a) => a.tipo === padrao.tipo && idx.every((i) => a.idx.includes(i)))) continue;
         registrar(padrao.tipo, idx, alvo);
+      }
+    }
+    // "CPF" sozinho na linha de cima e o número na linha de baixo (formulário em grade).
+    if (k > 0 && rotuloCpfSozinho(linhas[k - 1])) {
+      const m = FORMA_CPF.exec(texto);
+      if (m) {
+        const idx = linha.palavras.map((_, i) => i).filter((i) => trechos[i].ini < m[0].length);
+        if (idx.length > 0 && !aceitas.some((a) => a.tipo === "cpf" && idx.every((i) => a.idx.includes(i)))) registrar("cpf", idx, m[0]);
       }
     }
     // Nome de pessoa mesmo sem rótulo: primeiro nome comum seguido de sobrenomes, ou o valor logo abaixo de um rótulo "Nome" sozinho na linha.
@@ -173,6 +195,14 @@ function nomesNaLinha(palavras: PalavraOcr[]): number[][] {
     i++;
   }
   return achados;
+}
+
+const ROTULOS_DE_FORMULARIO = new Set(
+  "numero documento data valor total nota fiscal servico servicos endereco municipio estado bairro cep telefone email cpf cnpj inscricao razao social prefeitura municipal secretaria descricao discriminacao item itens quantidade unitario codigo natureza operacao emissao vencimento competencia nome identificacao obrigatorio campo informacoes assinatura aliquota imposto retencao".split(" ")
+);
+function rotuloCpfSozinho(linha: LinhaOcr): boolean {
+  const t = linha.palavras.map((p) => p.texto).join(" ").replace(/[:\-–.]+/g, " ").replace(/\s+/g, " ").trim();
+  return /^(?:cpf|cpf\s*\/\s*cnpj|cnpj\s*\/\s*cpf)$/i.test(t);
 }
 
 const ROTULOS_DE_NOME = /^(?:nome(?:\s+completo)?|raz[ãa]o\s+social|nome\s*\/\s*raz[ãa]o\s+social|destinat[áa]rio|tomador|cliente|favorecido|consumidor|contribuinte)$/i;

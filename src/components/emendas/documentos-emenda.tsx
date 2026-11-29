@@ -21,7 +21,8 @@ export type LinhaDocumento = { tipo: TipoDrive; rotulo: string; base?: string; d
 type Executar = (acao: () => Promise<Resultado>) => Promise<Resultado>;
 
 const BOTAO_ENVIAR = "inline-flex min-h-8 min-w-8 cursor-pointer items-center justify-center gap-1 rounded-md border border-slate-300 bg-white px-1.5 py-0.5 text-xs font-medium text-[#5B3FA8] hover:bg-slate-50 focus-within:ring-2 focus-within:ring-[#6B4FBB]";
-const NOME = "max-w-[16rem] truncate text-[0.6875rem] text-slate-400";
+const NOME = "min-w-0 max-w-[9rem] truncate text-[0.6875rem] text-slate-400";
+const LINHA_ACOES = "flex max-w-full flex-nowrap items-center justify-end gap-1.5 whitespace-nowrap";
 
 /**
  * Lista de documentos da emenda: cada linha é um documento necessário, com o estado (falta, enviado aguardando, pronto)
@@ -149,29 +150,31 @@ export function DocumentosEmenda({
             </p>
           )}
         </div>
-        <div className="flex min-w-0 flex-col items-end gap-1.5">
+        <div className="flex min-w-0 max-w-full flex-col items-end gap-1">
           {docs.map((d, i) => (
-            <div key={d.id} className="flex flex-wrap items-center justify-end gap-1.5">
-              {publicoTipo && <JanelaFicha rotuloTipo={l.rotulo} ficha={montarFicha(d, contexto)} driveFileId={d.drive_file_id} urlArquivo={urlDocumento(d)} versao={d.drive_versao} />}
-              {i === 0 && podeEnviar && !l.bloqueio && botaoEnviar(l.tipo)}
-              <a href={urlDocumento(d)} target="_blank" rel="noopener noreferrer" className="text-xs font-medium text-[#5B3FA8] hover:underline">
-                Ver original
-              </a>
-              <span className={NOME} title={d.titulo}>
-                {d.titulo}
-              </span>
-              {remover(d)}
+            <div key={d.id} className="flex min-w-0 max-w-full flex-col items-end gap-1">
+              <div className={LINHA_ACOES}>
+                {publicoTipo && <JanelaFicha rotuloTipo={l.rotulo} ficha={montarFicha(d, contexto)} driveFileId={d.drive_file_id} urlArquivo={urlDocumento(d)} versao={d.drive_versao} />}
+                {i === 0 && podeEnviar && !l.bloqueio && botaoEnviar(l.tipo)}
+                <a href={urlDocumento(d)} target="_blank" rel="noopener noreferrer" className="text-xs font-medium text-[#5B3FA8] hover:underline">
+                  Ver original
+                </a>
+                <span className={NOME} title={d.titulo}>
+                  {d.titulo}
+                </span>
+                {remover(d)}
+              </div>
               {avisosDoDocumento(d, docs.length, execucao).map((txt) => (
-                <span key={txt} className="flex basis-full items-start gap-1 rounded-md bg-amber-50 px-2 py-1 text-left text-xs text-amber-900" role="note">
+                <span key={txt} className="flex max-w-[22rem] items-start gap-1 rounded-md bg-amber-50 px-2 py-1 text-left text-xs text-amber-900" role="note">
                   <AlertTriangle className="mt-0.5 h-3.5 w-3.5 flex-none" aria-hidden /> {txt}
                 </span>
               ))}
             </div>
           ))}
           {pendentes.map((e, i) => (
-            <div key={e.id} className="flex flex-wrap items-center justify-end gap-1.5 text-xs">
+            <div key={e.id} className={`${LINHA_ACOES} text-xs`}>
               {docs.length === 0 && i === 0 && podeEnviar && !l.bloqueio && botaoEnviar(l.tipo)}
-              <span className="rounded-full bg-amber-50 px-2 py-0.5 font-medium text-amber-900">Aguardando análise</span>
+              <span className="rounded-full bg-amber-50 px-2 py-0.5 font-medium text-amber-900" title="Aguardando análise do gestor">Aguardando</span>
               {e.conta_email && contaAtual && e.conta_email !== contaAtual ? (
                 <span className="rounded-full bg-slate-100 px-2 py-0.5 font-medium text-slate-700" title={`Guardado na conta ${e.conta_email}.`}>
                   Conta anterior
@@ -181,7 +184,7 @@ export function DocumentosEmenda({
                   Abrir
                 </a>
               )}
-              <span className={NOME} title={e.nome}>
+              <span className={NOME} title={`${e.nome} · enviado em ${dataBr(e.enviado_em.slice(0, 10))}`}>
                 {e.nome}
               </span>
               {gestor && publicoTipo && (
@@ -189,7 +192,6 @@ export function DocumentosEmenda({
                   Tratar e publicar
                 </Link>
               )}
-              <span className="text-slate-500">{dataBr(e.enviado_em.slice(0, 10))}</span>
             </div>
           ))}
           {devolvido && !pronto && (

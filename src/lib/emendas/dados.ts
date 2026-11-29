@@ -518,6 +518,13 @@ export const contarPropostasPendentes = cache(async (): Promise<number> => {
   return count ?? 0;
 });
 
+/** Documentos enviados que esperam análise (o gestor vê todos; os demais, só os próprios: a RLS decide). */
+export const contarEnviosAguardando = cache(async (): Promise<number> => {
+  const emendas = await criarClienteEmendas();
+  const { count } = await emendas.from("documentos_enviados").select("id", { count: "exact", head: true }).eq("status", "aguardando");
+  return count ?? 0;
+});
+
 /** Descrição (texto longo da planilha) só das emendas pedidas: as telas não a carregam, mas algumas regras precisam dela. */
 export async function listarDescricoes(ids: string[]): Promise<Map<string, string>> {
   const m = new Map<string, string>();
