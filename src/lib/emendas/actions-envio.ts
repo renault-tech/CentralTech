@@ -6,7 +6,7 @@ import { revalidarCaminho as revalidatePath } from "@/lib/emendas/invalidar";
 import { obterContextoEmendas } from "@/lib/emendas/dados";
 import { TIPOS_DRIVE, TIPOS_DRIVE_PUBLICOS, ROTULO_DRIVE, type TipoDrive } from "@/lib/emendas/documentos-drive";
 import { ehGestor } from "@/lib/emendas/regras";
-import { tokenDeAcesso } from "@/lib/documentos/config";
+import { pastaDoModulo, tokenDeAcesso } from "@/lib/documentos/config";
 import { garantirSubpasta, iniciarEnvio, lerArquivo, mensagemDoErro } from "@/lib/documentos/google";
 import { limparNome, nomeComData, nomeDocumento } from "@/lib/documentos/nomes";
 import { permissoesDocumentos } from "@/lib/documentos/permissoes";
@@ -54,9 +54,9 @@ export async function iniciarEnvioDocumento(dados: z.input<typeof esquemaInicio>
   const { data: exec } = await p.emendas.from("execucao").select("numero_termo").eq("id", a.data.emendaId).maybeSingle();
 
   try {
-    const { token, cfg } = await tokenDeAcesso();
+    const { token } = await tokenDeAcesso();
     const publico = (TIPOS_DRIVE_PUBLICOS as readonly string[]).includes(a.data.tipo);
-    const base = publico ? cfg.pasta_originais_id : cfg.pasta_internos_id;
+    const base = await pastaDoModulo("emendas", publico ? "originais" : "internos");
     if (!base) return { sucesso: false, erro: "As pastas do Drive ainda não foram preparadas. Peça ao administrador." };
     const pastaAno = await garantirSubpasta(token, base, String(emenda.ano));
     const pastaSecretaria = await garantirSubpasta(token, pastaAno, limparNome(emenda.secretaria_nome));

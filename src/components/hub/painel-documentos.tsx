@@ -5,8 +5,8 @@ import { CheckCircle2, FolderOpen, HardDrive, Plug, ShieldCheck } from "lucide-r
 
 import { useDialogos } from "@/components/ui/dialogos";
 import { escolherPastaNoGoogle } from "@/components/hub/seletor-pasta-google";
-import { definirPermissaoDocumentos, desconectarDrive, dadosDoSeletor, prepararPastas, testarConexao } from "@/lib/documentos/actions";
-import type { StatusArmazenamento } from "@/lib/documentos/config";
+import { apontarPasta, definirPermissaoDocumentos, desconectarDrive, dadosDoSeletor, prepararPastas, renomearPasta, testarConexao } from "@/lib/documentos/actions";
+import type { PastaStatus, StatusArmazenamento } from "@/lib/documentos/config";
 import type { LinhaPermissaoDocumentos } from "@/lib/dados/documentos-config";
 
 const BOTAO = "inline-flex min-h-9 items-center justify-center gap-1.5 rounded-lg bg-cataguases-marinho px-3.5 py-1 text-sm font-medium text-white hover:brightness-125 disabled:opacity-50";
@@ -60,7 +60,7 @@ export function PainelDocumentos({
         const pasta = await escolherPastaNoGoogle(d);
         if (!pasta) return;
         const r = await prepararPastas({ pastaId: pasta.id, nomeNovaPasta: nomeNova });
-        setAviso(r.sucesso ? { tipo: "ok", texto: `Pastas criadas dentro de “${pasta.nome}”.` } : { tipo: "erro", texto: r.erro });
+        setAviso(r.sucesso ? { tipo: "ok", texto: `Estrutura criada dentro de “${pasta.nome}”.` } : { tipo: "erro", texto: r.erro });
       } catch (e) {
         setAviso({ tipo: "erro", texto: e instanceof Error ? e.message : "Não foi possível abrir o seletor." });
       }
@@ -128,15 +128,16 @@ export function PainelDocumentos({
           <div className="mt-2 flex flex-col gap-3 text-sm text-slate-700">
             {status.pastasProntas ? (
               <p className="inline-flex flex-wrap items-center gap-1.5">
-                <CheckCircle2 className="h-4 w-4 text-emerald-700" aria-hidden /> Pastas prontas em <b>{status.pastaRaiz}</b>: Originais (privada), Publicada e Internos.
+                <CheckCircle2 className="h-4 w-4 text-emerald-700" aria-hidden /> Estrutura pronta em <b>{status.pastaRaiz}</b>. Cada módulo tem a própria pasta; renomeie ou troque abaixo.
               </p>
             ) : (
-              <p>Escolha uma pasta. A plataforma cria dentro dela as três pastas que precisa: <b>Originais (privada)</b>, <b>Publicada</b> e <b>Internos</b>.</p>
+              <p>Escolha uma pasta. A plataforma cria dentro dela uma pasta para cada módulo (<b>Emendas</b>, <b>Frotas</b>, <b>Imóveis</b>) e, no Emendas, as subpastas <b>Originais (privada)</b>, <b>Publicada</b> e <b>Internos</b>.</p>
             )}
+            {status.pastasProntas && <ArvorePastas pastas={status.pastas} raiz={status.pastaRaiz} seletorDisponivel={seletorDisponivel} pendente={pendente} rodar={rodar} setAviso={setAviso} iniciar={iniciar} />}
             <div className="flex flex-wrap items-end gap-2">
               {seletorDisponivel && (
                 <button type="button" className={BOTAO} disabled={pendente} onClick={escolher}>
-                  {status.pastasProntas ? "Trocar pasta" : "Escolher pasta no Drive"}
+                  {status.pastasProntas ? "Trocar pasta raiz" : "Escolher pasta no Drive"}
                 </button>
               )}
               <label className="flex flex-col gap-1 text-xs text-slate-500">
@@ -224,5 +225,85 @@ function SeletorPermissao({
       <option value="sim">Sim</option>
       <option value="nao">Não</option>
     </select>
+  );
+}
+
+type Aviso = { tipo: "ok" | "erro"; texto: string } | null;
+
+/** Estrutura <raiz>/<módulo>/<categoria> com renomear (no Drive) e trocar por outra pasta existente. */
+function ArvorePastas({
+  pastas,
+  raiz,
+  seletorDisponivel,
+  pendente,
+  rodar,
+  setAviso,
+  iniciar,
+}: {
+  pastas: PastaStatus[];
+  raiz: string | null;
+  seletorDisponivel: boolean;
+  pendente: boolean;
+  rodar: (acao: () => Promise<{ sucesso: boolean; erro?: string; mensagem?: string }>) => void;
+  setAviso: (a: Aviso) => void;
+  iniciar: React.TransitionStartFunction;
+}) {
+  const [editando, setEditando] = React.useState<string | null>(null);
+  const [texto, setTexto] = React.useState("");
+  const chave = (p: PastaStatus) => `${p.modulo}|${p.categoria}`;
+
+  const trocar = (p: PastaStatus) =>
+    iniciar(async () => {
+      const d = await dadosDoSeletor();
+      if (!d.sucesso) return setAviso({ tipo: "erro", texto: d.erro });
+      try {
+        const pasta = await escolherPastaNoGoogle(d);
+        if (!pasta) return;
+        const r = await apontarPasta({ modulo: p.modulo, categoria: p.categoria, pastaId: pasta.id });
+        setAviso(r.sucesso ? { tipo: "ok", texto: `“${p.nome}” agora aponta para “${pasta.nome}”. Arquivos já enviados não foram movidos.` } : { tipo: "erro", texto: r.erro });
+      } catch (e) {
+        setAviso({ tipo: "erro", texto: e instanceof Error ? e.message : "Não foi possível abrir o seletor." });
+      }
+    });
+
+  return (
+    <ul className="rounded-lg border border-slate-200 bg-slate-50/60 p-3 text-sm" aria-label="Estrutura de pastas">
+      <li className="flex items-center gap-1.5 font-medium text-cataguases-marinho">
+        <FolderOpen className="h-4 w-4" aria-hidden /> {raiz ?? "Pasta raiz"}
+      </li>
+      {pastas.map((p) => {
+        const modulo = p.categoria === "";
+        const emEdicao = editando === chave(p);
+        return (
+          <li key={chave(p)} className={`mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 ${modulo ? "pl-5" : "pl-10"}`}>
+            <FolderOpen className={`h-4 w-4 shrink-0 ${modulo ? "text-cataguases-marinho" : "text-slate-400"}`} aria-hidden />
+            {emEdicao ? (
+              <form
+                className="flex flex-wrap items-center gap-1.5"
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  rodar(async () => {
+                    const r = await renomearPasta({ modulo: p.modulo, categoria: p.categoria, nome: texto });
+                    if (r.sucesso) setEditando(null);
+                    return r;
+                  });
+                }}
+              >
+                <input autoFocus value={texto} onChange={(e) => setTexto(e.target.value)} maxLength={80} aria-label={`Novo nome da pasta ${p.nome}`} className="h-8 w-56 max-w-full rounded-lg border border-slate-300 bg-white px-2 text-sm text-slate-800" />
+                <button type="submit" className={BOTAO_2} disabled={pendente || texto.trim().length < 2}>Salvar</button>
+                <button type="button" className="text-xs text-slate-500 hover:underline" onClick={() => setEditando(null)}>Cancelar</button>
+              </form>
+            ) : (
+              <>
+                <span className={modulo ? "font-medium text-slate-800" : "text-slate-700"}>{p.nome}</span>
+                {modulo && p.nome !== p.nomeModulo && <span className="text-xs text-slate-400">({p.nomeModulo})</span>}
+                <button type="button" className="text-xs text-slate-500 hover:text-cataguases-marinho hover:underline" disabled={pendente} onClick={() => { setEditando(chave(p)); setTexto(p.nome); }}>Renomear</button>
+                {seletorDisponivel && <button type="button" className="text-xs text-slate-500 hover:text-cataguases-marinho hover:underline" disabled={pendente} onClick={() => trocar(p)}>Trocar</button>}
+              </>
+            )}
+          </li>
+        );
+      })}
+    </ul>
   );
 }

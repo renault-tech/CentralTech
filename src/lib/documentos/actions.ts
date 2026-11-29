@@ -5,14 +5,13 @@ import { z } from "zod";
 
 import { exigirAdminHub } from "@/lib/auth/exigir-admin";
 import { envGoogle } from "@/lib/env";
-import { gravarConfig, lerConfig, tokenDeAcesso } from "@/lib/documentos/config";
-import { criarPasta, garantirSubpasta, lerArquivo, mensagemDoErro, MIME_PASTA } from "@/lib/documentos/google";
+import { gravarConfig, gravarPasta, lerConfig, lerPastas, limparPastas, tokenDeAcesso } from "@/lib/documentos/config";
+import { criarPasta, garantirSubpasta, lerArquivo, mensagemDoErro, MIME_PASTA, renomearArquivo } from "@/lib/documentos/google";
+import { CATEGORIA_MODULO, pastaExiste, pastasPrevistas } from "@/lib/documentos/modulos";
+import { limparNome } from "@/lib/documentos/nomes";
 import { criarClienteAdminBruto } from "@/lib/supabase/admin";
 
 type Resultado = { sucesso: true; mensagem?: string } | { sucesso: false; erro: string };
-
-/** Nomes das três pastas. Ficam aqui, num lugar só, para virarem configuráveis por instituição. */
-const PASTAS = { originais: "Originais (privada)", publicada: "Publicada", internos: "Internos" } as const;
 
 const esquemaPastas = z.object({
   /** Id da pasta escolhida no seletor do Google; vazio = criar uma pasta nova na raiz do Drive conectado. */
@@ -21,8 +20,9 @@ const esquemaPastas = z.object({
 });
 
 /**
- * Prepara as três pastas (Originais, Publicada, Internos) dentro da pasta escolhida — ou de uma pasta nova.
- * Repetir a ação não duplica nada: pastas que já existem são reaproveitadas.
+ * Prepara a estrutura <raiz>/<Módulo>/<categoria> dentro da pasta escolhida — ou de uma pasta nova.
+ * Repetir a ação não duplica nada: pastas que já existem (pelo nome) são reaproveitadas, e um nome que a
+ * administração já trocou é mantido (o catálogo só dá o nome PADRÃO das pastas ainda não criadas).
  */
 export async function prepararPastas(dados: z.input<typeof esquemaPastas>): Promise<Resultado> {
   await exigirAdminHub();
@@ -42,12 +42,16 @@ export async function prepararPastas(dados: z.input<typeof esquemaPastas>): Prom
       raizId = nova.id;
       raizNome = nova.name;
     }
-    const [originais, publicada, internos] = await Promise.all([
-      garantirSubpasta(token, raizId, PASTAS.originais),
-      garantirSubpasta(token, raizId, PASTAS.publicada),
-      garantirSubpasta(token, raizId, PASTAS.internos),
-    ]);
-    await gravarConfig({ pasta_raiz_id: raizId, pasta_raiz_nome: raizNome, pasta_originais_id: originais, pasta_publicada_id: publicada, pasta_internos_id: internos, ultimo_erro: null });
+    const jaGravadas = await lerPastas();
+    const ids = new Map<string, string>(); // "modulo|categoria" → id
+    for (const p of pastasPrevistas()) {
+      const nome = jaGravadas.find((g) => g.modulo === p.modulo && g.categoria === p.categoria)?.nome ?? p.nomePadrao;
+      const pai = p.categoria === CATEGORIA_MODULO ? raizId : (ids.get(`${p.modulo}|${CATEGORIA_MODULO}`) as string);
+      const id = await garantirSubpasta(token, pai, nome);
+      ids.set(`${p.modulo}|${p.categoria}`, id);
+      await gravarPasta({ modulo: p.modulo, categoria: p.categoria, pasta_id: id, nome });
+    }
+    await gravarConfig({ pasta_raiz_id: raizId, pasta_raiz_nome: raizNome, ultimo_erro: null });
   } catch (e) {
     console.error("[documentos:prepararPastas]", e);
     return { sucesso: false, erro: mensagemDoErro(e) };
@@ -56,15 +60,61 @@ export async function prepararPastas(dados: z.input<typeof esquemaPastas>): Prom
   return { sucesso: true, mensagem: "Pastas prontas no Drive." };
 }
 
-/** Teste de ponta a ponta: renova a autorização e confere que as três pastas ainda existem. */
+const esquemaPastaAlvo = z.object({ modulo: z.string().max(30), categoria: z.string().max(30) });
+const NOME_PASTA = z.string().trim().min(2, "O nome precisa de pelo menos 2 letras.").max(80, "O nome pode ter até 80 letras.");
+
+/** Renomeia a pasta no Drive e aqui. O id não muda, então os arquivos e os envios seguem funcionando. */
+export async function renomearPasta(dados: { modulo: string; categoria: string; nome: string }): Promise<Resultado> {
+  await exigirAdminHub();
+  const alvo = esquemaPastaAlvo.safeParse(dados);
+  const nome = NOME_PASTA.safeParse(limparNome(dados.nome ?? ""));
+  if (!alvo.success || !pastaExiste(alvo.data.modulo, alvo.data.categoria)) return { sucesso: false, erro: "Pasta desconhecida." };
+  if (!nome.success) return { sucesso: false, erro: nome.error.issues[0]?.message ?? "Nome inválido." };
+  try {
+    const atual = (await lerPastas()).find((p) => p.modulo === alvo.data.modulo && p.categoria === alvo.data.categoria);
+    if (!atual) return { sucesso: false, erro: "Essa pasta ainda não foi criada. Prepare as pastas primeiro." };
+    const { token } = await tokenDeAcesso();
+    await renomearArquivo(token, atual.pasta_id, nome.data);
+    await gravarPasta({ ...atual, nome: nome.data });
+  } catch (e) {
+    console.error("[documentos:renomearPasta]", e);
+    return { sucesso: false, erro: mensagemDoErro(e) };
+  }
+  revalidatePath("/configuracoes/documentos");
+  return { sucesso: true, mensagem: "Pasta renomeada no Drive." };
+}
+
+/**
+ * Aponta uma pasta (módulo ou categoria) para OUTRA pasta já existente no Drive, escolhida no seletor do Google.
+ * Não move arquivos: só passa a guardar os novos ali. O que já foi enviado continua onde está.
+ */
+export async function apontarPasta(dados: { modulo: string; categoria: string; pastaId: string }): Promise<Resultado> {
+  await exigirAdminHub();
+  const alvo = esquemaPastaAlvo.safeParse(dados);
+  const id = z.string().regex(/^[A-Za-z0-9_-]{10,80}$/).safeParse(dados.pastaId);
+  if (!alvo.success || !id.success || !pastaExiste(alvo.data.modulo, alvo.data.categoria)) return { sucesso: false, erro: "Pasta inválida." };
+  try {
+    const { token } = await tokenDeAcesso();
+    const pasta = await lerArquivo(token, id.data);
+    if (pasta.mimeType !== MIME_PASTA || pasta.trashed) return { sucesso: false, erro: "O item escolhido não é uma pasta." };
+    await gravarPasta({ modulo: alvo.data.modulo, categoria: alvo.data.categoria, pasta_id: pasta.id, nome: pasta.name });
+  } catch (e) {
+    console.error("[documentos:apontarPasta]", e);
+    return { sucesso: false, erro: mensagemDoErro(e) };
+  }
+  revalidatePath("/configuracoes/documentos");
+  return { sucesso: true, mensagem: "Pasta trocada." };
+}
+
+/** Teste de ponta a ponta: renova a autorização e confere que todas as pastas ainda existem. */
 export async function testarConexao(): Promise<Resultado> {
   await exigirAdminHub();
   try {
-    const { token, cfg } = await tokenDeAcesso();
-    const ids = [cfg.pasta_originais_id, cfg.pasta_publicada_id, cfg.pasta_internos_id];
-    if (ids.some((i) => !i)) return { sucesso: false, erro: "As pastas ainda não foram preparadas." };
-    for (const id of ids) {
-      const p = await lerArquivo(token, id as string);
+    const { token } = await tokenDeAcesso();
+    const pastas = await lerPastas();
+    if (pastas.length < pastasPrevistas().length) return { sucesso: false, erro: "As pastas ainda não foram preparadas." };
+    for (const g of pastas) {
+      const p = await lerArquivo(token, g.pasta_id);
       if (p.trashed) return { sucesso: false, erro: `A pasta "${p.name}" está na lixeira do Drive.` };
     }
   } catch (e) {
@@ -72,7 +122,7 @@ export async function testarConexao(): Promise<Resultado> {
     return { sucesso: false, erro: mensagemDoErro(e) };
   }
   revalidatePath("/configuracoes/documentos");
-  return { sucesso: true, mensagem: "Tudo certo: o Drive respondeu e as três pastas existem." };
+  return { sucesso: true, mensagem: "Tudo certo: o Drive respondeu e todas as pastas existem." };
 }
 
 /** Desconecta: apaga a autorização guardada. Os arquivos continuam no Drive; só o vínculo com a plataforma sai. */
@@ -80,7 +130,8 @@ export async function desconectarDrive(): Promise<Resultado> {
   await exigirAdminHub();
   const cfg = await lerConfig();
   if (!cfg) return { sucesso: true };
-  await gravarConfig({ token_cifrado: null, conta_email: null, pasta_raiz_id: null, pasta_raiz_nome: null, pasta_originais_id: null, pasta_publicada_id: null, pasta_internos_id: null, conectado_em: null, ultimo_erro: null });
+  await limparPastas();
+  await gravarConfig({ token_cifrado: null, conta_email: null, pasta_raiz_id: null, pasta_raiz_nome: null, conectado_em: null, ultimo_erro: null });
   revalidatePath("/configuracoes/documentos");
   return { sucesso: true, mensagem: "Drive desconectado." };
 }

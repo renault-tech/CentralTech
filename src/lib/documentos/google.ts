@@ -110,6 +110,18 @@ export async function criarPasta(token: string, nome: string, paiId: string | nu
   return (await r.json()) as ArquivoDrive;
 }
 
+/** Renomeia um arquivo ou pasta no Drive (o id não muda, então nada que aponte para ela quebra). */
+export async function renomearArquivo(token: string, id: string, nome: string): Promise<ArquivoDrive> {
+  const r = await fetch(`${API}/files/${encodeURIComponent(id)}?fields=${CAMPOS}&supportsAllDrives=true`, {
+    method: "PATCH",
+    headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json; charset=UTF-8" },
+    body: JSON.stringify({ name: nome }),
+    cache: "no-store",
+  });
+  if (!r.ok) return falhar(r, "renomear pasta");
+  return (await r.json()) as ArquivoDrive;
+}
+
 const aspas = (t: string) => t.replace(/\\/g, "\\\\").replace(/'/g, "\\'");
 
 /** Acha a subpasta pelo nome dentro do pai; se não existir, cria. Uma consulta + (às vezes) uma criação. */
