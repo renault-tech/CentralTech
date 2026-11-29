@@ -14,6 +14,12 @@ export type Novidade = {
 export const NOVIDADES: Novidade[] = [
   {
     data: "2026-11-29",
+    titulo: "Emendas: documentação em ordem para prestar contas, concluir e conciliar",
+    descricao:
+      "A prestação de contas só pode ser anexada depois que todas as fases anteriores da emenda estiverem cumpridas. Para concluir a emenda ou conciliar valores, a documentação precisa estar completa (documentos exigidos por lei e os de comprovação do cumprimento). Nota fiscal e atesto agora aparecem em todas as emendas; a lista mostra o que falta e por que algo está bloqueado.",
+  },
+  {
+    data: "2026-11-29",
     titulo: "Emendas: tratar e publicar documentos na plataforma",
     descricao:
       "Quando a secretaria envia um termo, plano ou extrato, o gestor abre Aprovações → “Tratar e publicar”: confere todas as páginas, a plataforma sugere as tarjas de CPF, RG, telefone e e-mail, o gestor ajusta, confere o PDF final e publica. A cópia tratada vai para a pasta Publicada do Drive e o portal da transparência a abre pela plataforma; o original continua guardado, sem acesso público. Extrato do jornal oficial pode ser publicado sem tarja, mediante confirmação.",

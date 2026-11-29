@@ -16,7 +16,7 @@ import type { Resultado } from "@/lib/emendas/actions";
 import type { DocumentoEnviadoRow } from "@/types/emendas";
 
 /** Uma linha da lista: o documento que a emenda precisa ter (por lei ou para comprovar o cumprimento). */
-export type LinhaDocumento = { tipo: TipoDrive; rotulo: string; base?: string; detalhe?: string };
+export type LinhaDocumento = { tipo: TipoDrive; rotulo: string; base?: string; detalhe?: string; /** Motivo pelo qual ainda não dá para enviar este documento. */ bloqueio?: string };
 
 type Executar = (acao: () => Promise<Resultado>) => Promise<Resultado>;
 
@@ -138,6 +138,11 @@ export function DocumentosEmenda({
         <div className="min-w-0 flex-1 basis-56">
           <p className="text-sm text-cataguases-marinho">{l.rotulo}</p>
           {l.base ? <p className="text-xs text-slate-500">Base legal: {l.base}</p> : l.detalhe ? <p className="text-xs text-slate-500">{l.detalhe}</p> : null}
+          {l.bloqueio && !pronto && (
+            <p className="mt-1 flex items-start gap-1 rounded-md bg-slate-100 px-2 py-1 text-xs text-slate-700" role="note">
+              <Lock className="mt-0.5 h-3.5 w-3.5 flex-none" aria-hidden /> {l.bloqueio}
+            </p>
+          )}
           {erro?.tipo === l.tipo && (
             <p role="alert" className="mt-1 rounded-md bg-red-50 px-2 py-1 text-xs text-red-800">
               {erro.mensagem}
@@ -148,7 +153,7 @@ export function DocumentosEmenda({
           {docs.map((d, i) => (
             <div key={d.id} className="flex flex-wrap items-center justify-end gap-1.5">
               {publicoTipo && <JanelaFicha rotuloTipo={l.rotulo} ficha={montarFicha(d, contexto)} driveFileId={d.drive_file_id} urlArquivo={urlDocumento(d)} versao={d.drive_versao} />}
-              {i === 0 && podeEnviar && botaoEnviar(l.tipo)}
+              {i === 0 && podeEnviar && !l.bloqueio && botaoEnviar(l.tipo)}
               <a href={urlDocumento(d)} target="_blank" rel="noopener noreferrer" className="text-xs font-medium text-[#5B3FA8] hover:underline">
                 Ver original
               </a>
@@ -165,7 +170,7 @@ export function DocumentosEmenda({
           ))}
           {pendentes.map((e, i) => (
             <div key={e.id} className="flex flex-wrap items-center justify-end gap-1.5 text-xs">
-              {docs.length === 0 && i === 0 && podeEnviar && botaoEnviar(l.tipo)}
+              {docs.length === 0 && i === 0 && podeEnviar && !l.bloqueio && botaoEnviar(l.tipo)}
               <span className="rounded-full bg-amber-50 px-2 py-0.5 font-medium text-amber-900">Aguardando análise</span>
               {e.conta_email && contaAtual && e.conta_email !== contaAtual ? (
                 <span className="rounded-full bg-slate-100 px-2 py-0.5 font-medium text-slate-700" title={`Guardado na conta ${e.conta_email}.`}>
@@ -192,7 +197,7 @@ export function DocumentosEmenda({
               <Undo2 className="mt-0.5 h-3.5 w-3.5 flex-none" aria-hidden /> Devolvido: {devolvido.motivo ?? "sem motivo informado"}
             </p>
           )}
-          {docs.length === 0 && pendentes.length === 0 && (podeEnviar ? botaoEnviar(l.tipo) : <span className="text-xs text-slate-600">Pendente</span>)}
+          {docs.length === 0 && pendentes.length === 0 && (podeEnviar && !l.bloqueio ? botaoEnviar(l.tipo) : <span className="text-xs text-slate-600">{l.bloqueio ? "Bloqueado" : "Pendente"}</span>)}
         </div>
       </li>
     );

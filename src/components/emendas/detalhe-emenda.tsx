@@ -27,7 +27,8 @@ import { BaseLegalLinha } from "@/components/emendas/base-legal";
 import { CartoesFinanceiros } from "@/components/emendas/painel-conciliacao";
 import { useCatalogo } from "@/components/emendas/catalogo-etapas";
 import { documentosExigidos } from "@/lib/emendas/documentos-drive";
-import { documentosComprobatorios } from "@/lib/emendas/encerramento";
+import { documentosDeComprovacao } from "@/lib/emendas/encerramento";
+import { motivoPrestacaoAntecipada } from "@/lib/emendas/travas-documentos";
 import { TIPOS_EXECUCAO, motivoBloqueioConclusao, tipoDaEmenda, totaisFinanceiros, type FaseCalculada } from "@/lib/emendas/fases";
 import { abertas, type Pendencia } from "@/lib/emendas/pendencias";
 import { NOME_MODALIDADE, brl, dataBr, infoEtapa, modalidadePorNatureza, proximasEtapas, trilha } from "@/lib/emendas/regras";
@@ -327,7 +328,8 @@ export function DetalheEmendaCliente({
           {aba === "documentacao" && (
             <AbaDocumentacao
               exigidos={documentosExigidos(tipoDaEmenda(emenda), { saude: emenda.saude, anuenciaSus: detalhe.execucao?.anuencia_sus ?? null, instrumento: detalhe.execucao?.instrumento ?? null })}
-              comprovacao={documentosComprobatorios(tipoDaEmenda(emenda))}
+              comprovacao={documentosDeComprovacao(tipoDaEmenda(emenda))}
+              bloqueioPrestacao={motivoPrestacaoAntecipada(fases)}
               docsDrive={detalhe.docsDrive}
               envio={envio ?? null}
               nomes={nomesUsuarios}

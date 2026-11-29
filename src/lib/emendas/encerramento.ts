@@ -42,13 +42,24 @@ export const COR_SITUACAO: Record<SituacaoEncerramento, { selo: string; ponto: s
 
 /** Documentos que comprovam o cumprimento (todos obrigatórios para marcar cumprida). */
 export type TipoProva = "nota_fiscal" | "atesto" | "prestacao_contas";
+const PROVAS: Record<TipoProva, { rotulo: string; dica: string }> = {
+  nota_fiscal: { rotulo: "Nota fiscal", dica: "Nota fiscal da compra ou do serviço." },
+  atesto: { rotulo: "Atesto de recebimento", dica: "Documento que atesta que o serviço ou a compra foi atendido." },
+  prestacao_contas: { rotulo: "Prestação de contas aprovada", dica: "Prestação de contas da entidade, já aprovada." },
+};
 export function documentosComprobatorios(tipo: TipoExecucaoEnc): { tipo: TipoProva; rotulo: string; dica: string }[] {
-  if (tipo === "direta")
-    return [
-      { tipo: "nota_fiscal", rotulo: "Nota fiscal", dica: "Nota fiscal da compra ou do serviço." },
-      { tipo: "atesto", rotulo: "Atesto de recebimento", dica: "Documento que atesta que o serviço ou a compra foi atendido." },
-    ];
-  return [{ tipo: "prestacao_contas", rotulo: "Prestação de contas aprovada", dica: "Prestação de contas da entidade, já aprovada." }];
+  const chaves: TipoProva[] = tipo === "direta" ? ["nota_fiscal", "atesto"] : ["prestacao_contas"];
+  return chaves.map((t) => ({ tipo: t, ...PROVAS[t] }));
+}
+
+/**
+ * Todas as linhas de comprovação que a aba Documentação mostra: nota fiscal e atesto em qualquer tipo; prestação de contas só onde
+ * ela existe (repasse). `obrigatorio` = é exigido para concluir a emenda; as demais ficam como apoio.
+ */
+export function documentosDeComprovacao(tipo: TipoExecucaoEnc): { tipo: TipoProva; rotulo: string; dica: string; obrigatorio: boolean }[] {
+  const obrigatorios = new Set<TipoProva>(documentosComprobatorios(tipo).map((d) => d.tipo));
+  const todos: TipoProva[] = tipo === "direta" ? ["nota_fiscal", "atesto"] : ["nota_fiscal", "atesto", "prestacao_contas"];
+  return todos.map((t) => ({ tipo: t, ...PROVAS[t], obrigatorio: obrigatorios.has(t) }));
 }
 
 const r2 = (n: number) => Math.round(n * 100) / 100;
