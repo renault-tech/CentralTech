@@ -52,16 +52,6 @@ export function documentosComprobatorios(tipo: TipoExecucaoEnc): { tipo: TipoPro
   return chaves.map((t) => ({ tipo: t, ...PROVAS[t] }));
 }
 
-/**
- * Todas as linhas de comprovação que a aba Documentação mostra: nota fiscal e atesto em qualquer tipo; prestação de contas só onde
- * ela existe (repasse). `obrigatorio` = é exigido para concluir a emenda; as demais ficam como apoio.
- */
-export function documentosDeComprovacao(tipo: TipoExecucaoEnc): { tipo: TipoProva; rotulo: string; dica: string; obrigatorio: boolean }[] {
-  const obrigatorios = new Set<TipoProva>(documentosComprobatorios(tipo).map((d) => d.tipo));
-  const todos: TipoProva[] = tipo === "direta" ? ["nota_fiscal", "atesto"] : ["nota_fiscal", "atesto", "prestacao_contas"];
-  return todos.map((t) => ({ tipo: t, ...PROVAS[t], obrigatorio: obrigatorios.has(t) }));
-}
-
 const r2 = (n: number) => Math.round(n * 100) / 100;
 const num = (v: number | string | null | undefined) => (v === null || v === undefined || v === "" ? 0 : Number(v));
 
