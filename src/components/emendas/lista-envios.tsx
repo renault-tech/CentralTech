@@ -39,6 +39,9 @@ export function ListaEnvios({ envios, gestor }: { envios: EnvioListado[]; gestor
                     emenda nº {e.emenda_numero ?? "—"}
                   </Link>
                 </p>
+                <p className="break-all text-[0.6875rem] text-slate-400" title={e.nome}>
+                  {e.nome}
+                </p>
                 <p className="text-xs text-slate-500">
                   {e.autor_nome ?? "—"} · {dataBr(e.enviado_em.slice(0, 10))}
                   {publico ? " · pasta de originais (privada)" : " · pasta de internos"}

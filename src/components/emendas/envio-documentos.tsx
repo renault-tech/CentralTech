@@ -104,7 +104,9 @@ export function EnvioDocumentos({
                   {d.status === "aprovado" ? <CheckCircle2 className="h-3 w-3" aria-hidden /> : d.status === "devolvido" ? <Undo2 className="h-3 w-3" aria-hidden /> : <Clock3 className="h-3 w-3" aria-hidden />}
                   {s.texto}
                 </span>
-                <span className="min-w-0 break-words text-slate-700">{ROTULO_DRIVE[d.tipo]}</span>
+                <span className="min-w-0 break-words text-slate-700">
+                  {ROTULO_DRIVE[d.tipo]} <span className="text-[0.6875rem] text-slate-400" title={d.nome}>· {d.nome}</span>
+                </span>
                 {d.conta_email && contaAtual && d.conta_email !== contaAtual ? (
                   <span className="rounded-full bg-slate-100 px-2 py-0.5 font-medium text-slate-700" title={`Guardado na conta ${d.conta_email}. O administrador pode importar o backup em Configurações → Documentos.`}>
                     Conta anterior

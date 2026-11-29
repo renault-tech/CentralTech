@@ -78,8 +78,8 @@ const esquemaFim = z.object({
   /** Quantas caixas pretas foram aplicadas (0 só com a confirmação de que o documento não tem dado pessoal). */
   tarjas: z.number().int().min(0).max(500),
   semTarjaConfirmado: z.boolean(),
-  /** Remove o vínculo de outros documentos públicos do mesmo tipo desta emenda (só o administrador da Central). */
-  substituir: z.boolean().default(false),
+  /** Documentos públicos do mesmo tipo desta emenda cujo vínculo será removido (só o administrador da Central). */
+  substituirIds: z.array(z.uuid()).max(20).default([]),
 });
 
 export async function concluirPublicacao(dados: z.input<typeof esquemaFim>): Promise<Resultado> {
@@ -126,8 +126,8 @@ export async function concluirPublicacao(dados: z.input<typeof esquemaFim>): Pro
   }
 
   let aviso = "Documento publicado. O original continua guardado em Originais.";
-  if (a.data.substituir && p.ctx.usuario.admin_hub && novo?.id) {
-    const { error: erroTroca } = await p.emendas.from("documentos_drive").delete().eq("emenda_id", c.env.emenda_id).eq("tipo", c.env.tipo).eq("publico", true).neq("id", novo.id);
+  if (a.data.substituirIds.length > 0 && p.ctx.usuario.admin_hub && novo?.id) {
+    const { error: erroTroca } = await p.emendas.from("documentos_drive").delete().in("id", a.data.substituirIds).eq("emenda_id", c.env.emenda_id).eq("tipo", c.env.tipo).eq("publico", true).neq("id", novo.id);
     if (erroTroca) {
       console.error("[concluirPublicacao] substituir", erroTroca);
       aviso += " Não foi possível remover o vínculo do documento anterior; remova-o na aba Documentação.";
