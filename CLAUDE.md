@@ -2420,8 +2420,8 @@ Pedido do dono: varredura completa (lentidão ao abrir/trocar de emenda, seguran
   `armazenamentoPronto` guarda o sim/não 60 s na memória da instância.
 - **Middleware dos 3 apps** (Hub, Compras, Requerimentos): `getUser()` → `getClaims()`. O `pg_stat_statements` mostrou ~450 mil leituras
   de `auth.users`: era a ida ao servidor de login em TODA requisição. `getClaims` confere a assinatura localmente quando o projeto usa
-  chaves assimétricas (JWT Signing Keys) e cai para `getUser` com chave HS256 (nunca fica menos seguro). **Para o ganho completo o dono
-  deve migrar o projeto para "JWT Signing Keys" no painel do Supabase (Settings → JWT Keys)** — não conferido daqui (sandbox sem acesso).
+  chaves assimétricas (JWT Signing Keys) e cai para `getUser` com chave HS256 (nunca fica menos seguro). **Confirmado pelo dono (29/11/2026)**: o
+  projeto já assina com chave assimétrica (JWT Signing Keys, ECC P-256, há 5 meses), então a conferência é sempre local.
 - **Segurança (real, corrigida)**: a versão antiga `public.parecer_emitir(uuid, text)` seguia executável e tinha o defeito de NULL
   (`perfil <> 'procuradoria'` não barra conta sem cadastro no Compras): qualquer conta logada da Central podia emitir parecer pela API.
   EXECUTE revogado (migration `20261129000000` no repo App-Compras). Varredura de todas as funções `security definer` com o padrão
