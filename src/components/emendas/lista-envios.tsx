@@ -4,7 +4,10 @@ import * as React from "react";
 import Link from "next/link";
 
 import { useDialogos } from "@/components/ui/dialogos";
+import { CAMPO } from "@/components/emendas/detalhe-emenda";
 import { decidirDocumentoEnviado } from "@/lib/emendas/actions-envio";
+import { lerNotaFiscalDoEnvio } from "@/lib/emendas/actions-notas";
+import { formatarCnpj } from "@/lib/emendas/nota-fiscal";
 import type { EnvioListado } from "@/lib/emendas/dados-envios";
 import { ROTULO_DRIVE } from "@/lib/emendas/documentos-drive";
 import { dataBr } from "@/lib/emendas/regras";
@@ -16,12 +19,14 @@ const BOTAO_2 = "inline-flex min-h-9 items-center rounded-lg border border-slate
 export function ListaEnvios({ envios, gestor }: { envios: EnvioListado[]; gestor: boolean }) {
   const { pedirTexto, avisar } = useDialogos();
   const [pendente, iniciar] = React.useTransition();
+  const [conferindo, setConferindo] = React.useState<string | null>(null);
   if (envios.length === 0) return null;
 
-  const decidir = (id: string, decisao: "aprovar" | "devolver", motivo?: string) =>
+  const decidir = (id: string, decisao: "aprovar" | "devolver", motivo?: string, nota?: DadosNota) =>
     iniciar(async () => {
-      const r = await decidirDocumentoEnviado({ id, decisao, motivo });
+      const r = await decidirDocumentoEnviado({ id, decisao, motivo, nota });
       if (!r.sucesso) await avisar({ titulo: "Não foi possível decidir", mensagem: r.erro });
+      else setConferindo(null);
     });
 
   return (
@@ -56,9 +61,13 @@ export function ListaEnvios({ envios, gestor }: { envios: EnvioListado[]; gestor
                     <Link href={`/emendas/aprovacoes/analisar/${e.id}`} className={BOTAO}>
                       Tratar e publicar
                     </Link>
+                  ) : e.tipo === "nota_fiscal" ? (
+                    <button type="button" className={BOTAO} disabled={pendente} onClick={() => setConferindo(conferindo === e.id ? null : e.id)}>
+                      Conferir e aprovar
+                    </button>
                   ) : (
                     <button type="button" className={BOTAO} disabled={pendente} onClick={() => decidir(e.id, "aprovar")}>
-                      Aprovar
+                      {e.tipo === "atesto" ? "Conferir e aprovar" : "Aprovar"}
                     </button>
                   )}
                   <button
@@ -74,10 +83,65 @@ export function ListaEnvios({ envios, gestor }: { envios: EnvioListado[]; gestor
                   </button>
                 </>
               )}
+              {gestor && conferindo === e.id && e.tipo === "nota_fiscal" && (
+                <ConferirNota envioId={e.id} pendente={pendente} aoCancelar={() => setConferindo(null)} aoAprovar={(nota) => decidir(e.id, "aprovar", undefined, nota)} />
+              )}
             </li>
           );
         })}
       </ul>
     </section>
+  );
+}
+
+type DadosNota = { numero: string; emissao: string; valor: number; fornecedor: string; cnpj: string | null };
+
+/** A nota só fica anexada depois que a gestão confere os dados lidos do PDF (mesma ideia do termo: passa pela aprovação). */
+function ConferirNota({ envioId, pendente, aoCancelar, aoAprovar }: { envioId: string; pendente: boolean; aoCancelar: () => void; aoAprovar: (n: DadosNota) => void }) {
+  const [numero, setNumero] = React.useState("");
+  const [emissao, setEmissao] = React.useState("");
+  const [valor, setValor] = React.useState("");
+  const [fornecedor, setFornecedor] = React.useState("");
+  const [cnpj, setCnpj] = React.useState("");
+  const [aviso, setAviso] = React.useState<string | null>("Lendo a nota…");
+
+  React.useEffect(() => {
+    let vivo = true;
+    lerNotaFiscalDoEnvio(envioId).then((r) => {
+      if (!vivo) return;
+      if (!r.sucesso) return setAviso(r.erro);
+      if (r.semTexto) return setAviso("Este PDF não tem texto (digitalizado). Preencha os dados à mão.");
+      setNumero(r.nota.numero ?? "");
+      setEmissao(r.nota.emissao ?? "");
+      setValor(r.nota.valor ? String(r.nota.valor).replace(".", ",") : "");
+      setFornecedor(r.nota.fornecedor ?? "");
+      setCnpj(r.nota.cnpj ? formatarCnpj(r.nota.cnpj) : "");
+      setAviso("Dados lidos da nota. Confira cada campo; ao aprovar, a nota passa a fazer parte da emenda.");
+    });
+    return () => {
+      vivo = false;
+    };
+  }, [envioId]);
+
+  const rotulo = "flex flex-col gap-1 text-xs font-medium text-slate-600";
+  return (
+    <form
+      className="grid w-full grid-cols-[repeat(auto-fit,minmax(min(100%,11rem),1fr))] gap-3 rounded-lg bg-slate-50 p-3"
+      onSubmit={(ev) => {
+        ev.preventDefault();
+        aoAprovar({ numero, emissao, valor: Number(valor.replace(/\./g, "").replace(",", ".")), fornecedor, cnpj: cnpj || null });
+      }}
+    >
+      {aviso && <p className="col-span-full text-xs text-slate-600" role="status">{aviso}</p>}
+      <label className={rotulo}>Nº da nota<input className={CAMPO} value={numero} onChange={(e) => setNumero(e.target.value)} maxLength={40} /></label>
+      <label className={rotulo}>Emissão<input type="date" className={CAMPO} value={emissao} onChange={(e) => setEmissao(e.target.value)} /></label>
+      <label className={rotulo}>Valor (R$)<input className={CAMPO} inputMode="decimal" value={valor} onChange={(e) => setValor(e.target.value)} /></label>
+      <label className={rotulo}>Fornecedor<input className={CAMPO} value={fornecedor} onChange={(e) => setFornecedor(e.target.value)} maxLength={200} /></label>
+      <label className={rotulo}>CNPJ do fornecedor<input className={CAMPO} value={cnpj} onChange={(e) => setCnpj(e.target.value)} maxLength={20} /></label>
+      <div className="col-span-full flex justify-end gap-2">
+        <button type="button" className={BOTAO_2} onClick={aoCancelar}>Cancelar</button>
+        <button type="submit" className={BOTAO} disabled={pendente}>Confirmar dados e aprovar</button>
+      </div>
+    </form>
   );
 }

@@ -32,10 +32,10 @@ export function PainelAtesto({ emendaId, versao }: { emendaId: string; versao: n
     <section className="rounded-xl border border-slate-200 bg-white p-4">
       <h2 className="flex items-center gap-1.5 text-sm font-semibold text-cataguases-marinho">
         Notas fiscais e atesto
-        <DicaAjuda texto="A execução pode ter mais de uma nota fiscal: anexe todas em Documentos. A plataforma lê cada nota, você confere os dados e só então o atesto pode ser gerado, relacionando as notas." rotulo="Como funciona" alinhar="inicio" />
+        <DicaAjuda texto="A execução pode ter mais de uma nota fiscal: anexe todas em Documentos. Cada nota só fica anexada depois que a gestão confere os dados na tela de Aprovações; só então o atesto pode ser gerado, relacionando as notas, e o atesto assinado também passa pela aprovação." rotulo="Como funciona" alinhar="inicio" />
       </h2>
       {estado.notas.length === 0 ? (
-        <p className="mt-2 text-xs text-slate-600">Nenhuma nota fiscal anexada ainda. Envie a nota na lista de documentos acima.</p>
+        <p className="mt-2 text-xs text-slate-600">Nenhuma nota fiscal anexada ainda. Envie a nota na lista de documentos acima; ela só conta depois de conferida em Aprovações.</p>
       ) : (
         <ul className="mt-3 flex flex-col divide-y divide-slate-100 text-[0.8125rem]">
           {estado.notas.map((n) => (

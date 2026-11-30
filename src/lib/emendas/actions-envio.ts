@@ -6,6 +6,7 @@ import { revalidarCaminho as revalidatePath } from "@/lib/emendas/invalidar";
 import { obterContextoEmendas } from "@/lib/emendas/dados";
 import { TIPOS_DRIVE, TIPOS_DRIVE_PUBLICOS, ROTULO_DRIVE, type TipoDrive } from "@/lib/emendas/documentos-drive";
 import { ehGestor } from "@/lib/emendas/regras";
+import { validarNota } from "@/lib/emendas/nota-fiscal";
 import { motivoAtestoBloqueado, motivoPrestacaoBloqueada } from "@/lib/emendas/travas";
 import { tokenDeAcesso } from "@/lib/documentos/config";
 import { pastaDestinoEmendas } from "@/lib/documentos/destino";
@@ -24,6 +25,9 @@ import type { Resultado } from "@/lib/emendas/actions";
  *  - Tipos internos (nota fiscal, atesto, prestação de contas) vão para "Internos". Gestor e administrador ligam na hora;
  *    a secretaria espera a aprovação.
  */
+/** Documentos que só ficam anexados de fato depois da conferência da gestão, mesmo quando quem envia é o próprio gestor. */
+const COM_CONFERENCIA: readonly string[] = ["nota_fiscal", "atesto"];
+
 const MAX_BYTES = 25 * 1024 * 1024;
 
 
@@ -117,7 +121,7 @@ export async function concluirEnvioDocumento(dados: z.input<typeof esquemaFim>):
   }
 
   const publico = (TIPOS_DRIVE_PUBLICOS as readonly string[]).includes(a.data.tipo);
-  const direto = !publico && ehGestor(p.ctx.perfil);
+  const direto = !publico && ehGestor(p.ctx.perfil) && !COM_CONFERENCIA.includes(a.data.tipo);
   const agora = new Date().toISOString();
   const { error } = await p.emendas.from("documentos_enviados").insert({
     emenda_id: a.data.emendaId,
@@ -140,14 +144,14 @@ export async function concluirEnvioDocumento(dados: z.input<typeof esquemaFim>):
   }
   revalidatePath(`/emendas/${a.data.emendaId}`, "page");
   revalidatePath("/emendas/aprovacoes", "page");
-  return { sucesso: true, aviso: direto ? "Documento enviado e ligado à emenda." : publico ? "Documento enviado. Aguarda a análise do gestor." : "Documento enviado. Aguarda a aprovação do gestor." };
+  return { sucesso: true, aviso: direto ? "Documento enviado e ligado à emenda." : publico ? "Documento enviado. Aguarda a análise do gestor." : COM_CONFERENCIA.includes(a.data.tipo) ? "Documento enviado. Só fica anexado depois da conferência na tela de Aprovações." : "Documento enviado. Aguarda a aprovação do gestor." };
 }
 
 type ClienteEmendas = Awaited<ReturnType<typeof criarClienteEmendas>>;
 
 /** Liga o arquivo à emenda (mesma tabela de sempre), como documento interno. */
-async function ligarAoDrive(emendas: ClienteEmendas, emendaId: string, tipo: TipoDrive, driveFileId: string, titulo: string, usuarioId: string): Promise<Resultado> {
-  const { error } = await emendas.from("documentos_drive").insert({
+async function ligarAoDrive(emendas: ClienteEmendas, emendaId: string, tipo: TipoDrive, driveFileId: string, titulo: string, usuarioId: string): Promise<Resultado & { documentoId?: string }> {
+  const { data: criado, error } = await emendas.from("documentos_drive").insert({
     emenda_id: emendaId,
     tipo,
     titulo: titulo || ROTULO_DRIVE[tipo],
@@ -155,18 +159,33 @@ async function ligarAoDrive(emendas: ClienteEmendas, emendaId: string, tipo: Tip
     publico: false,
     conferido_em: new Date().toISOString(),
     conferido_por: usuarioId,
-  });
+  }).select("id").maybeSingle();
   if (error && error.code !== "23505") {
     console.error("[ligarAoDrive]", error);
     return { sucesso: false, erro: "O arquivo foi enviado, mas não foi possível ligá-lo à emenda." };
   }
-  return { sucesso: true };
+  let documentoId = criado?.id as string | undefined;
+  if (!documentoId) {
+    const { data: ja } = await emendas.from("documentos_drive").select("id").eq("emenda_id", emendaId).eq("drive_file_id", driveFileId).maybeSingle();
+    documentoId = ja?.id as string | undefined;
+  }
+  return { sucesso: true, documentoId };
 }
 
 const esquemaDecisao = z.object({
   id: z.uuid(),
   decisao: z.enum(["aprovar", "devolver"]),
   motivo: z.string().trim().max(500).optional(),
+  /** Dados conferidos da nota fiscal (obrigatórios para aprovar uma nota). */
+  nota: z
+    .object({
+      numero: z.string().trim().min(1).max(40),
+      emissao: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Data inválida"),
+      valor: z.number().positive().max(1_000_000_000),
+      fornecedor: z.string().trim().min(1).max(200),
+      cnpj: z.string().trim().max(20).nullish(),
+    })
+    .optional(),
 });
 
 /**
@@ -189,6 +208,16 @@ export async function decidirDocumentoEnviado(dados: z.input<typeof esquemaDecis
   if (a.data.decisao === "devolver" && (a.data.motivo?.length ?? 0) < 5) return { sucesso: false, erro: "Diga o motivo da devolução (pelo menos 5 letras)." };
   if (a.data.decisao === "aprovar" && env.pasta === "originais") return { sucesso: false, erro: "Documento público não se aprova direto: use “Tratar e publicar” para tarjar, comprimir e publicar a cópia." };
 
+  if (a.data.decisao === "aprovar" && env.tipo === "nota_fiscal") {
+    if (!a.data.nota) return { sucesso: false, erro: "Confira os dados da nota fiscal antes de aprovar." };
+    const impedimento = validarNota(a.data.nota);
+    if (impedimento) return { sucesso: false, erro: impedimento };
+  }
+  if (a.data.decisao === "aprovar" && env.tipo === "atesto") {
+    const bloqueio = await motivoAtestoBloqueado(env.emenda_id);
+    if (bloqueio) return { sucesso: false, erro: bloqueio };
+  }
+
   const { error } = await emendas
     .from("documentos_enviados")
     .update({ status: a.data.decisao === "aprovar" ? "aprovado" : "devolvido", decidido_por: ctx.usuario.id, decidido_em: new Date().toISOString(), motivo: a.data.decisao === "devolver" ? a.data.motivo : null })
@@ -201,6 +230,24 @@ export async function decidirDocumentoEnviado(dados: z.input<typeof esquemaDecis
   if (a.data.decisao === "aprovar") {
     const r = await ligarAoDrive(emendas, env.emenda_id, env.tipo, env.drive_file_id, env.nome, ctx.usuario.id);
     if (!r.sucesso) return r;
+    if (env.tipo === "nota_fiscal" && a.data.nota && r.documentoId) {
+      const n = a.data.nota;
+      const { error: erroNota } = await emendas.from("notas_fiscais").upsert({
+        id: r.documentoId,
+        emenda_id: env.emenda_id,
+        numero: n.numero,
+        emissao: n.emissao,
+        valor: n.valor,
+        fornecedor: n.fornecedor,
+        cnpj: n.cnpj ? n.cnpj.replace(/\D/g, "") || null : null,
+        conferida_por: ctx.usuario.id,
+        conferida_em: new Date().toISOString(),
+      });
+      if (erroNota) {
+        console.error("[decidirDocumentoEnviado] nota", erroNota);
+        return { sucesso: false, erro: "A nota foi anexada, mas não foi possível gravar os dados conferidos. Confira-os em Documentação." };
+      }
+    }
   }
   revalidatePath(`/emendas/${env.emenda_id}`, "page");
   revalidatePath("/emendas/aprovacoes", "page");

@@ -42,18 +42,10 @@ export async function listarNotasDaEmenda(emendaId: string): Promise<EstadoNotas
 
 export type LeituraNota = { sucesso: true; semTexto: boolean; nota: NotaLida } | { sucesso: false; erro: string };
 
-/** Baixa a nota do Drive, lê o texto e propõe os campos. Só quem pode conferir (gestor). */
-export async function lerNotaFiscal(documentoId: string): Promise<LeituraNota> {
-  if (!z.uuid().safeParse(documentoId).success) return { sucesso: false, erro: "Documento inválido." };
-  const ctx = await obterContextoEmendas();
-  if (ctx.situacao !== "ok" || !ehGestor(ctx.perfil)) return { sucesso: false, erro: "Só gestores conferem as notas fiscais." };
-  if (await excedeuLimite("emendas-ler-nota-fiscal", await ipDoCliente(), 30, 300)) return { sucesso: false, erro: "Muitas leituras seguidas. Aguarde alguns minutos." };
-  const db = await criarClienteEmendas();
-  const { data: d } = await db.from("documentos_drive").select("drive_file_id,tipo").eq("id", documentoId).maybeSingle();
-  if (!d || d.tipo !== "nota_fiscal") return { sucesso: false, erro: "Nota fiscal não encontrada." };
+async function lerNotaDoDrive(driveFileId: string): Promise<LeituraNota> {
   try {
     const { token } = await tokenDeAcesso();
-    const r = await baixar(token, d.drive_file_id as string);
+    const r = await baixar(token, driveFileId);
     const bytes = new Uint8Array(await r.arrayBuffer());
     if (bytes.length > LIMITE_BYTES) return { sucesso: false, erro: "O arquivo é grande demais para ler (limite de 10 MB). Preencha os dados à mão." };
     const { extractText, getDocumentProxy } = await import("unpdf");
@@ -66,6 +58,30 @@ export async function lerNotaFiscal(documentoId: string): Promise<LeituraNota> {
     console.error("[lerNotaFiscal]", e);
     return { sucesso: false, erro: "Não consegui ler esta nota. Preencha os dados à mão." };
   }
+}
+
+/** Baixa a nota do Drive, lê o texto e propõe os campos. Só quem pode conferir (gestor). */
+export async function lerNotaFiscal(documentoId: string): Promise<LeituraNota> {
+  if (!z.uuid().safeParse(documentoId).success) return { sucesso: false, erro: "Documento inválido." };
+  const ctx = await obterContextoEmendas();
+  if (ctx.situacao !== "ok" || !ehGestor(ctx.perfil)) return { sucesso: false, erro: "Só gestores conferem as notas fiscais." };
+  if (await excedeuLimite("emendas-ler-nota-fiscal", await ipDoCliente(), 30, 300)) return { sucesso: false, erro: "Muitas leituras seguidas. Aguarde alguns minutos." };
+  const db = await criarClienteEmendas();
+  const { data: d } = await db.from("documentos_drive").select("drive_file_id,tipo").eq("id", documentoId).maybeSingle();
+  if (!d || d.tipo !== "nota_fiscal") return { sucesso: false, erro: "Nota fiscal não encontrada." };
+  return lerNotaDoDrive(d.drive_file_id as string);
+}
+
+/** Mesma leitura, para uma nota enviada que ainda espera a conferência na tela de Aprovações. */
+export async function lerNotaFiscalDoEnvio(envioId: string): Promise<LeituraNota> {
+  if (!z.uuid().safeParse(envioId).success) return { sucesso: false, erro: "Envio inválido." };
+  const ctx = await obterContextoEmendas();
+  if (ctx.situacao !== "ok" || !ehGestor(ctx.perfil)) return { sucesso: false, erro: "Só gestores conferem as notas fiscais." };
+  if (await excedeuLimite("emendas-ler-nota-fiscal", await ipDoCliente(), 30, 300)) return { sucesso: false, erro: "Muitas leituras seguidas. Aguarde alguns minutos." };
+  const db = await criarClienteEmendas();
+  const { data: d } = await db.from("documentos_enviados").select("drive_file_id,tipo,status").eq("id", envioId).maybeSingle();
+  if (!d || d.tipo !== "nota_fiscal" || d.status !== "aguardando") return { sucesso: false, erro: "Nota fiscal não encontrada." };
+  return lerNotaDoDrive(d.drive_file_id as string);
 }
 
 const esquema = z.object({

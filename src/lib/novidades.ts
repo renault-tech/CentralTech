@@ -14,6 +14,12 @@ export type Novidade = {
 export const NOVIDADES: Novidade[] = [
   {
     data: "2026-11-30",
+    titulo: "Emendas: nota fiscal e atesto só ficam anexados depois da conferência",
+    descricao:
+      "Em emendas de execução direta, a nota fiscal e o atesto assinado, mesmo quando enviados pela própria gestão, passam pela tela de Aprovações, como o termo de fomento. Na nota, a gestão confere os dados lidos do PDF (número, emissão, valor, fornecedor e CNPJ) e só ao aprovar ela passa a fazer parte da emenda e a contar para liberar o atesto. O atesto assinado também só é aprovado se ele já puder ser gerado.",
+  },
+  {
+    data: "2026-11-30",
     titulo: "Emendas: o atesto só entra depois da nota fiscal",
     descricao:
       "Em emendas de execução direta, o botão de enviar o atesto assinado, na área de documentos internos, fica bloqueado até haver ao menos uma nota fiscal anexada e conferida (que é quando a plataforma libera gerar o atesto). A regra também vale no servidor, não só na tela.",
