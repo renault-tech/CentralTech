@@ -57,11 +57,9 @@ function Anel({ fracao, cor, rotulo }: { fracao: number; cor: string; rotulo: st
 
 function Hero({ p, ano, diasFim }: { p: Painel; ano: number; diasFim: number }) {
   const base = Math.max(p.total, p.pago + p.aPagar + p.semEmpenhar) || 1;
-  const partes = [
-    { nome: "Pago", valor: p.pago, cor: COR_DINHEIRO.pago },
-    { nome: "Empenhado, a pagar", valor: p.aPagar, cor: COR_DINHEIRO.empenhado },
-    { nome: "Sem empenhar", valor: p.semEmpenhar, cor: COR_DINHEIRO.semEmpenhar },
-  ];
+  // A régua segue a situação financeira de cada emenda, com as mesmas cores dos números logo abaixo.
+  const CORES_SITUACAO = ["#34D399", "#FBBF24", "#60A5FA", "#AEBBD0"];
+  const partes = p.situacoes.map((s, i) => ({ nome: s.nome, valor: s.valor, quantidade: s.quantidade, cor: CORES_SITUACAO[i] }));
   const m = p.meta;
   const ok = m.atingida;
   const VERDE = { fundo: "rgba(52,211,153,.16)", borda: "rgba(110,231,183,.45)", texto: "#A7F3D0" };
@@ -201,6 +199,7 @@ function Hero({ p, ano, diasFim }: { p: Painel; ano: number; diasFim: number }) 
             conteudo={
               <>
                 <CaixaTitulo rotulo={x.nome} valor={brl(x.valor)} lado={pct(x.valor / base, 1)} ladoApoio="do indicado" />
+                <CaixaNota>{x.quantidade} emenda{x.quantidade === 1 ? "" : "s"}, somando o valor indicado de cada uma.</CaixaNota>
               </>
             }
           >
