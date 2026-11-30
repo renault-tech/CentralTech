@@ -464,6 +464,7 @@ export type DatabaseEmendas = {
       conciliacoes: Tabela<ConciliacaoRow, "id", never>;
       encerramentos: Tabela<EncerramentoRow, "id" | "situacao", never>;
       acompanhamentos: Tabela<AcompanhamentoRow, "id", never>;
+      notas_fiscais: Tabela<NotaFiscalRow, "id" | "emenda_id" | "numero" | "emissao" | "valor" | "fornecedor", never>;
       masters: Tabela<{ usuario_id: string; designado_por: string | null; designado_em: string }, "usuario_id", "designado_por" | "designado_em">;
       documentos: Tabela<DocumentoEmenda, "emenda_id" | "tipo" | "nome_arquivo" | "caminho", "id" | "criado_em">;
       usuarios: Tabela<UsuarioEmendas, "id" | "perfil", "criado_em">;
@@ -570,4 +571,17 @@ export type AcompanhamentoRow = {
   prestacao_observacao: string | null;
   definida_por: string | null;
   atualizado_em: string;
+};
+
+/** Dados conferidos de uma nota fiscal ligada à emenda (`emendas.notas_fiscais`): o atesto lê daqui. */
+export type NotaFiscalRow = {
+  id: string;
+  emenda_id: string;
+  numero: string;
+  emissao: string;
+  valor: number | string;
+  fornecedor: string;
+  cnpj: string | null;
+  conferida_por: string | null;
+  conferida_em: string;
 };

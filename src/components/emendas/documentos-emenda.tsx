@@ -10,7 +10,7 @@ import { useDialogos } from "@/components/ui/dialogos";
 import { enviarParaGoogle } from "@/lib/documentos/enviar-navegador";
 import { removerDocumentoDrive } from "@/lib/emendas/actions-drive";
 import { concluirEnvioDocumento, iniciarEnvioDocumento } from "@/lib/emendas/actions-envio";
-import { ROTULO_DRIVE, TIPOS_DRIVE_PUBLICOS, avisosDoDocumento, montarFicha, urlDocumento, type ContextoFicha, type DocumentoDrive, type TipoDrive } from "@/lib/emendas/documentos-drive";
+import { ROTULO_DRIVE, TIPOS_DRIVE_MULTIPLOS, TIPOS_DRIVE_PUBLICOS, avisosDoDocumento, montarFicha, urlDocumento, type ContextoFicha, type DocumentoDrive, type TipoDrive } from "@/lib/emendas/documentos-drive";
 import { dataBr } from "@/lib/emendas/regras";
 import type { Resultado } from "@/lib/emendas/actions";
 import type { DocumentoEnviadoRow } from "@/types/emendas";
@@ -201,6 +201,11 @@ export function DocumentosEmenda({
             </p>
           )}
           {docs.length === 0 && pendentes.length === 0 && (mostrarEnviar ? botaoEnviar(l.tipo) : <span className="text-xs text-slate-600">{l.bloqueio ? "Bloqueado" : "Pendente"}</span>)}
+          {(TIPOS_DRIVE_MULTIPLOS as readonly string[]).includes(l.tipo) && docs.length > 0 && pendentes.length === 0 && podeEnviar && !l.bloqueio && (
+            <div className="flex items-center gap-1.5 text-xs text-slate-600">
+              Outra nota fiscal da mesma execução {botaoEnviar(l.tipo)}
+            </div>
+          )}
         </div>
       </li>
     );

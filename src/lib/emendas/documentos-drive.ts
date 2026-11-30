@@ -12,6 +12,9 @@ import { brl, dataBr } from "@/lib/emendas/regras";
 export const TIPOS_DRIVE = ["termo", "plano_trabalho", "extrato", "anuencia_sus", "relatorio_gestao", "jornal_edicao", "convenio", "nota_fiscal", "atesto", "prestacao_contas"] as const;
 export type TipoDrive = (typeof TIPOS_DRIVE)[number];
 
+/** Tipos que aceitam mais de um arquivo na mesma emenda (a execução pode ter várias notas fiscais). */
+export const TIPOS_DRIVE_MULTIPLOS: readonly TipoDrive[] = ["nota_fiscal"];
+
 /** Só estes tipos podem aparecer no portal sem login. Certidões, RG, orçamentos e demais anexos nunca entram. */
 export const TIPOS_DRIVE_PUBLICOS: readonly TipoDrive[] = ["termo", "plano_trabalho", "extrato", "anuencia_sus", "relatorio_gestao", "convenio"];
 

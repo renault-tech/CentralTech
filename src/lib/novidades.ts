@@ -14,6 +14,12 @@ export type Novidade = {
 export const NOVIDADES: Novidade[] = [
   {
     data: "2026-11-30",
+    titulo: "Emendas de execução direta: várias notas fiscais e atesto pronto para assinatura",
+    descricao:
+      "Na aba Documentação, depois de anexar uma nota fiscal já dá para anexar outra (a execução pode ter várias). A plataforma lê cada nota, você confere os dados e o botão “Gerar atesto” libera o PDF no papel timbrado da Administração, com os dados da emenda, do vereador e as notas relacionadas. A assinatura é do secretário da pasta da emenda, sem o nome impresso. Sem nota anexada e conferida o atesto não é gerado. Nas emendas de repasse, as fases Execução e monitoramento e Prestação de contas ganharam um “?” com os prazos da lei.",
+  },
+  {
+    data: "2026-11-30",
     titulo: "Emendas: nova aba Em acompanhamento para as parcerias de repasse",
     descricao:
       "Depois que o repasse é encerrado na aba Financeiro, a parceria continua aberta para execução, monitoramento e prestação de contas. A nova aba reúne essas parcerias de todos os exercícios (as de 2026 seguem lá em 2027), mostra em que momento cada uma está e quantos dias faltam para o próximo prazo. Na aba Parceria da emenda, o gestor registra a prestação de contas: entregue, em análise, aprovada ou rejeitada (com a devolução e as providências).",
