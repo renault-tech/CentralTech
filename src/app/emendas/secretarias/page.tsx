@@ -44,7 +44,7 @@ export default async function PaginaSecretarias({ searchParams }: { searchParams
               key={l.secretariaId}
               d={{
                 chave: l.secretariaId,
-                href: `/emendas/lista?ano=${exercicio.ano}&s=${l.secretariaId}`,
+                href: `/emendas/secretarias/${l.secretariaId}?ano=${exercicio.ano}`,
                 titulo: l.nome,
                 selo: { texto: edita ? "você edita" : "só leitura", tom: "neutro" },
                 total: l.total,

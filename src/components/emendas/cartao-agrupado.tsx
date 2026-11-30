@@ -74,7 +74,7 @@ export function CartaoAgrupado({ d }: { d: DadosCartao }) {
               { rotulo: "Empenhado a pagar", valor: brl(aPagar), cor: COR_DINHEIRO.aPagar },
             ]}
           />
-          <CaixaNota>Clique para ver as emendas.</CaixaNota>
+          <CaixaNota>Clique para abrir.</CaixaNota>
         </>
       }
     >
