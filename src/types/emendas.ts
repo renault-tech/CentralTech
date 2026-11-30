@@ -463,6 +463,7 @@ export type DatabaseEmendas = {
       execucao: Tabela<ExecucaoEmenda, "id", never>;
       conciliacoes: Tabela<ConciliacaoRow, "id", never>;
       encerramentos: Tabela<EncerramentoRow, "id" | "situacao", never>;
+      acompanhamentos: Tabela<AcompanhamentoRow, "id", never>;
       masters: Tabela<{ usuario_id: string; designado_por: string | null; designado_em: string }, "usuario_id", "designado_por" | "designado_em">;
       documentos: Tabela<DocumentoEmenda, "emenda_id" | "tipo" | "nome_arquivo" | "caminho", "id" | "criado_em">;
       usuarios: Tabela<UsuarioEmendas, "id" | "perfil", "criado_em">;
@@ -556,6 +557,17 @@ export type EncerramentoRow = {
   devolucao_valor: number | string | null;
   devolucao_data: string | null;
   devolucao_documento: string | null;
+  definida_por: string | null;
+  atualizado_em: string;
+};
+
+/** Situação da prestação de contas de um repasse (`emendas.acompanhamentos`): só existe depois que o repasse é encerrado. */
+export type AcompanhamentoRow = {
+  id: string;
+  prestacao_situacao: "pendente" | "entregue" | "em_analise" | "aprovada" | "rejeitada";
+  prestacao_entregue_em: string | null;
+  prestacao_decisao_em: string | null;
+  prestacao_observacao: string | null;
   definida_por: string | null;
   atualizado_em: string;
 };

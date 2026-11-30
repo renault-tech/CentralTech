@@ -13,6 +13,12 @@ export type Novidade = {
 
 export const NOVIDADES: Novidade[] = [
   {
+    data: "2026-11-30",
+    titulo: "Emendas: nova aba Em acompanhamento para as parcerias de repasse",
+    descricao:
+      "Depois que o repasse é encerrado na aba Financeiro, a parceria continua aberta para execução, monitoramento e prestação de contas. A nova aba reúne essas parcerias de todos os exercícios (as de 2026 seguem lá em 2027), mostra em que momento cada uma está e quantos dias faltam para o próximo prazo. Na aba Parceria da emenda, o gestor registra a prestação de contas: entregue, em análise, aprovada ou rejeitada (com a devolução e as providências).",
+  },
+  {
     data: "2026-11-29",
     titulo: "Emendas: documentação em ordem para prestar contas, concluir e conciliar",
     descricao:
