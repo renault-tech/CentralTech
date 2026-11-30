@@ -14,6 +14,12 @@ export type Novidade = {
 export const NOVIDADES: Novidade[] = [
   {
     data: "2026-11-30",
+    titulo: "Emendas: o atesto só entra depois da nota fiscal",
+    descricao:
+      "Em emendas de execução direta, o botão de enviar o atesto assinado, na área de documentos internos, fica bloqueado até haver ao menos uma nota fiscal anexada e conferida (que é quando a plataforma libera gerar o atesto). A regra também vale no servidor, não só na tela.",
+  },
+  {
+    data: "2026-11-30",
     titulo: "Emendas: cartões de Vereadores e Secretarias iguais, com legenda de cores",
     descricao:
       "Em Emendas, as abas Vereadores e Secretarias agora têm o mesmo desenho: o cartão inteiro é o link (Secretarias abre a página da secretaria, como a do vereador). A barra de cada cartão mostra, em cores, o valor das emendas pagas, pagas em parte, empenhadas sem pagamento e sem empenho, com uma legenda discreta acima. Ao deixar o mouse parado sobre um cartão por um instante, abre uma caixa com as quantidades e os valores de cada situação. No Painel, a régua colorida do exercício agora mostra as quatro situações (pagas, pagas em parte, empenhadas sem pagamento e sem empenho), com as mesmas cores dos números logo abaixo.",

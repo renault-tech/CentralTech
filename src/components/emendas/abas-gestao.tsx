@@ -345,7 +345,12 @@ export function AbaDocumentacao({
       tipo: c.tipo,
       rotulo: c.rotulo,
       detalhe: `${c.obrigatorio ? "Exigido para concluir a emenda" : "Apoio (opcional neste tipo de execução)"} · ${c.dica}`,
-      bloqueio: c.tipo === "prestacao_contas" ? (bloqueioPrestacao ?? undefined) : undefined,
+      bloqueio:
+        c.tipo === "prestacao_contas"
+          ? (bloqueioPrestacao ?? undefined)
+          : c.tipo === "atesto" && !docsDrive.some((d) => d.tipo === "nota_fiscal")
+            ? "Anexe a nota fiscal primeiro: o atesto só é gerado depois dela, e só então pode ser anexado assinado."
+            : undefined,
     })),
   ];
   const nasLinhas = new Set(linhas.map((l) => l.tipo));

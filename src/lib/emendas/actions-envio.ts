@@ -6,7 +6,7 @@ import { revalidarCaminho as revalidatePath } from "@/lib/emendas/invalidar";
 import { obterContextoEmendas } from "@/lib/emendas/dados";
 import { TIPOS_DRIVE, TIPOS_DRIVE_PUBLICOS, ROTULO_DRIVE, type TipoDrive } from "@/lib/emendas/documentos-drive";
 import { ehGestor } from "@/lib/emendas/regras";
-import { motivoPrestacaoBloqueada } from "@/lib/emendas/travas";
+import { motivoAtestoBloqueado, motivoPrestacaoBloqueada } from "@/lib/emendas/travas";
 import { tokenDeAcesso } from "@/lib/documentos/config";
 import { pastaDestinoEmendas } from "@/lib/documentos/destino";
 import { iniciarEnvio, lerArquivo, mensagemDoErro } from "@/lib/documentos/google";
@@ -54,6 +54,10 @@ export async function iniciarEnvioDocumento(dados: z.input<typeof esquemaInicio>
     const bloqueio = await motivoPrestacaoBloqueada(a.data.emendaId);
     if (bloqueio) return { sucesso: false, erro: bloqueio };
   }
+  if (a.data.tipo === "atesto") {
+    const bloqueio = await motivoAtestoBloqueado(a.data.emendaId);
+    if (bloqueio) return { sucesso: false, erro: bloqueio };
+  }
 
   const { data: emenda } = await p.emendas.from("v_emendas").select("id,numero,ano,secretaria_nome").eq("id", a.data.emendaId).maybeSingle();
   if (!emenda) return { sucesso: false, erro: "Emenda não encontrada." };
@@ -91,6 +95,10 @@ export async function concluirEnvioDocumento(dados: z.input<typeof esquemaFim>):
   if (!p.ok) return { sucesso: false, erro: p.erro };
   if (a.data.tipo === "prestacao_contas") {
     const bloqueio = await motivoPrestacaoBloqueada(a.data.emendaId);
+    if (bloqueio) return { sucesso: false, erro: bloqueio };
+  }
+  if (a.data.tipo === "atesto") {
+    const bloqueio = await motivoAtestoBloqueado(a.data.emendaId);
     if (bloqueio) return { sucesso: false, erro: bloqueio };
   }
 
