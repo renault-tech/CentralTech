@@ -102,6 +102,11 @@ const DICAS_FASE: Record<string, { texto: string; sugere: ("processo" | "licitac
       "A Prefeitura acompanha o que a entidade faz durante a vigência do termo e avalia o cumprimento do plano de trabalho (Lei 13.019, art. 59). Começa com a vigência e pode passar para o ano seguinte, por isso segue aberta depois do repasse. Você é avisado antes do início (Configurações do módulo). Conferir os artigos com o Jurídico.",
     sugere: [],
   },
+  relatorio_gestao: {
+    texto:
+      "Depois da execução e do monitoramento, verifica-se se a entidade cumpriu o que estava no plano de trabalho e no termo. O relatório técnico de monitoramento e avaliação é da Prefeitura (Lei 13.019, art. 59); a publicação do relatório de gestão tem prazo próprio na IN TCE-MG 05/2025 (30/06 do ano seguinte ao primeiro pagamento) e é anexada em Documentos. Conferir os artigos com o Jurídico.",
+    sugere: [],
+  },
   prestacao: {
     texto:
       "A entidade entrega a prestação de contas final em até 90 dias depois do fim da vigência, prorrogável por até 30 dias com justificativa (Lei 13.019, art. 69). A Prefeitura analisa e decide: aprovada ou rejeitada, com devolução e providências. Registre a situação na aba Parceria. Conferir os artigos com o Jurídico.",
