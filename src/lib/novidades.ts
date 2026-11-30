@@ -14,6 +14,12 @@ export type Novidade = {
 export const NOVIDADES: Novidade[] = [
   {
     data: "2026-11-30",
+    titulo: "Emendas: cartões de Vereadores e Secretarias iguais, com legenda de cores",
+    descricao:
+      "Em Emendas, as abas Vereadores e Secretarias agora têm o mesmo desenho: o cartão inteiro é o link (Secretarias abre a lista já filtrada). A barra de cada cartão mostra, em cores, o valor das emendas pagas, pagas em parte, empenhadas sem pagamento e sem empenho, com uma legenda discreta acima. Ao deixar o mouse parado sobre um cartão por um instante, abre uma caixa com as quantidades e os valores de cada situação. No Painel, o azul das empenhadas ficou igual ao dos gráficos.",
+  },
+  {
+    data: "2026-11-30",
     titulo: "Emendas de repasse: nova fase Relatório de gestão",
     descricao:
       "Entre Execução e monitoramento e Prestação de contas, os fluxos de repasse (entidades e entes) ganharam a fase Relatório de gestão, com um “?” explicando a diferença entre o relatório técnico de monitoramento, o relatório da entidade e a publicação anual exigida pelo TCE-MG.",

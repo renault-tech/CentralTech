@@ -84,7 +84,7 @@ function Hero({ p, ano, diasFim }: { p: Painel; ano: number; diasFim: number }) 
   const chips: { nome: string; quantidade: number; cor: string; href: string }[] = [
     { nome: "Pagas", quantidade: p.situacoes[0].quantidade, cor: "#34D399", href: `/emendas/lista?fin=paga&ano=${ano}` },
     { nome: "Pagas em parte", quantidade: p.situacoes[1].quantidade, cor: "#FBBF24", href: `/emendas/lista?fin=paga_parcial&ano=${ano}` },
-    { nome: "Empenhadas, sem pagamento", quantidade: p.situacoes[2].quantidade, cor: "#8DB3FF", href: `/emendas/lista?fin=empenhada_sem_pagamento&ano=${ano}` },
+    { nome: "Empenhadas, sem pagamento", quantidade: p.situacoes[2].quantidade, cor: "#60A5FA", href: `/emendas/lista?fin=empenhada_sem_pagamento&ano=${ano}` },
     { nome: "Sem empenho", quantidade: p.situacoes[3].quantidade, cor: "#AEBBD0", href: `/emendas/lista?fin=sem_empenho&ano=${ano}` },
     { nome: "Com pendência", quantidade: p.comPendencia, cor: "#F2B35E", href: `/emendas/pendencias?ano=${ano}` },
     { nome: "Impedidas", quantidade: p.impedidas, cor: "#F58A8A", href: `/emendas/lista?situacao=impedida&ano=${ano}` },

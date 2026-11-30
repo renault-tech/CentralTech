@@ -211,3 +211,11 @@ export function agruparLista(
   }
   return Array.from(m.values());
 }
+
+/** Valor e quantidade de emendas por situação financeira (para as barras dos cartões de vereador e secretaria). */
+export function classesDoGrupo(emendas: Pick<EmendaResumo, "valor" | "empenhado" | "pago">[]) {
+  return CLASSES_FINANCEIRAS.map(([chave]) => {
+    const dela = emendas.filter((e) => classeFinanceira(e) === chave);
+    return { chave, n: dela.length, valor: dela.reduce((t, e) => t + e.valor, 0) };
+  });
+}
