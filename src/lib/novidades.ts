@@ -13,6 +13,30 @@ export type Novidade = {
 
 export const NOVIDADES: Novidade[] = [
   {
+    data: "2026-11-30",
+    titulo: "Emendas de repasse: nova fase Relatório de gestão",
+    descricao:
+      "Entre Execução e monitoramento e Prestação de contas, os fluxos de repasse (entidades e entes) ganharam a fase Relatório de gestão, com um “?” explicando a diferença entre o relatório técnico de monitoramento, o relatório da entidade e a publicação anual exigida pelo TCE-MG.",
+  },
+  {
+    data: "2026-11-30",
+    titulo: "Emendas: aviso antecipado dos prazos das parcerias",
+    descricao:
+      "Em Configurações de Emendas → Avisos de prazos, o gestor define quantos dias antes (padrão 30) a plataforma avisa, no sino, o início da execução e monitoramento e o prazo da prestação de contas de cada parceria de repasse. A conferência é diária, às 8h, e cada prazo é avisado uma só vez.",
+  },
+  {
+    data: "2026-11-30",
+    titulo: "Emendas de execução direta: várias notas fiscais e atesto pronto para assinatura",
+    descricao:
+      "Na aba Documentação, depois de anexar uma nota fiscal já dá para anexar outra (a execução pode ter várias). A plataforma lê cada nota, você confere os dados e o botão “Gerar atesto” libera o PDF no papel timbrado da Administração, com os dados da emenda, do vereador e as notas relacionadas. A assinatura é do secretário da pasta da emenda, sem o nome impresso. Sem nota anexada e conferida o atesto não é gerado. Nas emendas de repasse, as fases Execução e monitoramento e Prestação de contas ganharam um “?” com os prazos da lei.",
+  },
+  {
+    data: "2026-11-30",
+    titulo: "Emendas: nova aba Em acompanhamento para as parcerias de repasse",
+    descricao:
+      "Depois que o repasse é encerrado na aba Financeiro, a parceria continua aberta para execução, monitoramento e prestação de contas. A nova aba reúne essas parcerias de todos os exercícios (as de 2026 seguem lá em 2027), mostra em que momento cada uma está e quantos dias faltam para o próximo prazo. Na aba Parceria da emenda, o gestor registra a prestação de contas: entregue, em análise, aprovada ou rejeitada (com a devolução e as providências).",
+  },
+  {
     data: "2026-11-29",
     titulo: "Emendas: documentação em ordem para prestar contas, concluir e conciliar",
     descricao:

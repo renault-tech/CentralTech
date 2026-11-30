@@ -1,4 +1,4 @@
-import { Building2, CalendarRange, FileSpreadsheet, GitBranch, Landmark, ListChecks, ScanSearch, ShieldCheck, Users } from "lucide-react";
+import { Bell, Building2, CalendarRange, FileSpreadsheet, GitBranch, Landmark, ListChecks, ScanSearch, ShieldCheck, Users } from "lucide-react";
 
 import { IndiceConfiguracoes, type CartaoConfiguracao } from "@/components/layout/indice-configuracoes";
 
@@ -13,6 +13,7 @@ const CARTOES: CartaoConfiguracao[] = [
   { href: "/emendas/configuracoes/secretarias", titulo: "Secretarias e unidades", descricao: "Secretarias (unidade de permissão) e unidades orçamentárias.", Icone: Building2, cor: "#0D9488" },
   { href: "/emendas/configuracoes/beneficiarios", titulo: "Beneficiários", descricao: "Entidades e órgãos que recebem as emendas.", Icone: ScanSearch, cor: "#962A52" },
   { href: "/emendas/configuracoes/usuarios", titulo: "Usuários e permissões", descricao: "Perfil e permissão por secretaria de quem acessa o módulo.", Icone: Users, cor: "#639922" },
+  { href: "/emendas/configuracoes/avisos", titulo: "Avisos de prazos", descricao: "Quantos dias antes avisar o início da execução e a prestação de contas.", Icone: Bell, cor: "#D98614" },
   { href: "/emendas/configuracoes/importar", titulo: "Importar planilha", descricao: "Carga de emendas por planilha, com prévia antes de gravar.", Icone: FileSpreadsheet, cor: "#E24B4A" },
 ];
 

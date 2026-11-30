@@ -28,6 +28,7 @@ const ICONE_EMENDAS: Record<string, NomeIcone> = {
   "/emendas/pendencias": "pendencias",
   "/emendas/conformidade": "conformidade",
   "/emendas/panorama": "panorama",
+  "/emendas/acompanhamento": "acompanhamento",
   "/emendas/aprovacoes": "aprovacoes",
   "/emendas/relatorios": "relatorios",
   "/emendas/portal": "portal",
@@ -36,7 +37,7 @@ const ICONE_EMENDAS: Record<string, NomeIcone> = {
   "/emendas/configuracoes": "configuracoes",
 };
 const GRUPOS_EMENDAS: { titulo: string; hrefs: string[] }[] = [
-  { titulo: "Acompanhamento", hrefs: ["/emendas", "/emendas/lista", "/emendas/pendencias", "/emendas/conformidade", "/emendas/panorama"] },
+  { titulo: "Acompanhamento", hrefs: ["/emendas", "/emendas/lista", "/emendas/pendencias", "/emendas/conformidade", "/emendas/panorama", "/emendas/acompanhamento"] },
   { titulo: "Gestão", hrefs: ["/emendas/aprovacoes", "/emendas/relatorios", "/emendas/portal"] },
   { titulo: "Cadastros", hrefs: ["/emendas/vereadores", "/emendas/secretarias", "/emendas/configuracoes"] },
 ];
@@ -110,6 +111,7 @@ export default async function LayoutEmendas({ children }: { children: React.Reac
     { href: "/emendas/pendencias", rotulo: "Pendências" },
     { href: "/emendas/conformidade", rotulo: "Conformidade" },
     { href: "/emendas/panorama", rotulo: "Panorama" },
+    { href: "/emendas/acompanhamento", rotulo: "Em acompanhamento" },
     { href: "/emendas/aprovacoes", rotulo: gestor ? "Aprovações" : "Minhas propostas", selo: propostasPendentes + enviosAguardando },
     { href: "/emendas/relatorios", rotulo: "Relatórios" },
     { href: "/emendas/vereadores", rotulo: "Vereadores" },

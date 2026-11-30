@@ -1,0 +1,108 @@
+"use server";
+
+import { z } from "zod";
+
+import { tokenDeAcesso } from "@/lib/documentos/config";
+import { baixar } from "@/lib/documentos/google";
+import { obterContextoEmendas } from "@/lib/emendas/dados";
+import { revalidarCaminho as revalidatePath } from "@/lib/emendas/invalidar";
+import { lerNotaFiscalDoTexto, podeGerarAtesto, validarNota, type NotaConferida, type NotaLida } from "@/lib/emendas/nota-fiscal";
+import { tipoDaEmenda } from "@/lib/emendas/fases";
+import { ehGestor } from "@/lib/emendas/regras";
+import { excedeuLimite, ipDoCliente } from "@/lib/seguranca/limite-requisicoes";
+import { criarClienteEmendas } from "@/lib/supabase/emendas-cliente";
+
+/**
+ * Notas fiscais da execução direta: o servidor lê o TEXTO do PDF no Drive e PROPÕE os campos; o gestor confere e confirma
+ * (`confirmarNotaFiscal`). O atesto só usa dados confirmados. O arquivo nunca é copiado para o banco.
+ */
+
+export type NotaDaEmenda = { documentoId: string; titulo: string; conferida: NotaConferida | null };
+export type EstadoNotas = { direta: boolean; podeConferir: boolean; notas: NotaDaEmenda[]; podeGerar: boolean; motivo: string | null };
+
+const LIMITE_BYTES = 10 * 1024 * 1024;
+
+export async function listarNotasDaEmenda(emendaId: string): Promise<EstadoNotas | null> {
+  if (!z.uuid().safeParse(emendaId).success) return null;
+  const ctx = await obterContextoEmendas();
+  if (ctx.situacao !== "ok") return null;
+  const db = await criarClienteEmendas();
+  const [em, docs, notas] = await Promise.all([
+    db.from("v_emendas").select("tipo_execucao,modalidade").eq("id", emendaId).maybeSingle(),
+    db.from("documentos_drive").select("id,titulo").eq("emenda_id", emendaId).eq("tipo", "nota_fiscal").order("criado_em"),
+    db.from("notas_fiscais").select("id,numero,emissao,valor,fornecedor,cnpj").eq("emenda_id", emendaId),
+  ]);
+  if (!em.data) return null;
+  const direta = tipoDaEmenda({ tipo_execucao: em.data.tipo_execucao, modalidade: em.data.modalidade } as never) === "direta";
+  const conf = new Map((notas.data ?? []).map((n) => [n.id as string, { id: n.id as string, numero: n.numero as string, emissao: n.emissao as string, valor: Number(n.valor), fornecedor: n.fornecedor as string, cnpj: (n.cnpj as string | null) ?? null } satisfies NotaConferida]));
+  const lista: NotaDaEmenda[] = (docs.data ?? []).map((d) => ({ documentoId: d.id as string, titulo: String(d.titulo), conferida: conf.get(d.id as string) ?? null }));
+  const estado = podeGerarAtesto(lista.length, lista.filter((n) => n.conferida).length);
+  return { direta, podeConferir: ehGestor(ctx.perfil), notas: lista, podeGerar: estado.pode, motivo: estado.motivo };
+}
+
+export type LeituraNota = { sucesso: true; semTexto: boolean; nota: NotaLida } | { sucesso: false; erro: string };
+
+/** Baixa a nota do Drive, lê o texto e propõe os campos. Só quem pode conferir (gestor). */
+export async function lerNotaFiscal(documentoId: string): Promise<LeituraNota> {
+  if (!z.uuid().safeParse(documentoId).success) return { sucesso: false, erro: "Documento inválido." };
+  const ctx = await obterContextoEmendas();
+  if (ctx.situacao !== "ok" || !ehGestor(ctx.perfil)) return { sucesso: false, erro: "Só gestores conferem as notas fiscais." };
+  if (await excedeuLimite("emendas-ler-nota-fiscal", await ipDoCliente(), 30, 300)) return { sucesso: false, erro: "Muitas leituras seguidas. Aguarde alguns minutos." };
+  const db = await criarClienteEmendas();
+  const { data: d } = await db.from("documentos_drive").select("drive_file_id,tipo").eq("id", documentoId).maybeSingle();
+  if (!d || d.tipo !== "nota_fiscal") return { sucesso: false, erro: "Nota fiscal não encontrada." };
+  try {
+    const { token } = await tokenDeAcesso();
+    const r = await baixar(token, d.drive_file_id as string);
+    const bytes = new Uint8Array(await r.arrayBuffer());
+    if (bytes.length > LIMITE_BYTES) return { sucesso: false, erro: "O arquivo é grande demais para ler (limite de 10 MB). Preencha os dados à mão." };
+    const { extractText, getDocumentProxy } = await import("unpdf");
+    const pdf = await getDocumentProxy(bytes);
+    const { text } = await extractText(pdf, { mergePages: true });
+    const texto = Array.isArray(text) ? text.join("\n") : text;
+    if (texto.replace(/\s/g, "").length < 20) return { sucesso: true, semTexto: true, nota: { numero: null, emissao: null, valor: null, fornecedor: null, cnpj: null } };
+    return { sucesso: true, semTexto: false, nota: lerNotaFiscalDoTexto(texto) };
+  } catch (e) {
+    console.error("[lerNotaFiscal]", e);
+    return { sucesso: false, erro: "Não consegui ler esta nota. Preencha os dados à mão." };
+  }
+}
+
+const esquema = z.object({
+  documentoId: z.uuid(),
+  numero: z.string().trim().min(1).max(40),
+  emissao: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Data inválida"),
+  valor: z.number().positive().max(1_000_000_000),
+  fornecedor: z.string().trim().min(1).max(200),
+  cnpj: z.string().trim().max(20).nullish(),
+});
+
+export async function confirmarNotaFiscal(dados: z.input<typeof esquema>): Promise<{ sucesso: true } | { sucesso: false; erro: string }> {
+  const a = esquema.safeParse(dados);
+  if (!a.success) return { sucesso: false, erro: a.error.issues[0]?.message ?? "Dados inválidos." };
+  const v = a.data;
+  const impedimento = validarNota(v);
+  if (impedimento) return { sucesso: false, erro: impedimento };
+  const ctx = await obterContextoEmendas();
+  if (ctx.situacao !== "ok" || !ehGestor(ctx.perfil)) return { sucesso: false, erro: "Só gestores conferem as notas fiscais." };
+  const db = await criarClienteEmendas();
+  const { data: d } = await db.from("documentos_drive").select("emenda_id,tipo").eq("id", v.documentoId).maybeSingle();
+  if (!d || d.tipo !== "nota_fiscal") return { sucesso: false, erro: "Nota fiscal não encontrada." };
+  const { error } = await db.from("notas_fiscais").upsert({
+    id: v.documentoId,
+    emenda_id: d.emenda_id as string,
+    numero: v.numero,
+    emissao: v.emissao,
+    valor: v.valor,
+    fornecedor: v.fornecedor,
+    cnpj: v.cnpj ? v.cnpj.replace(/\D/g, "") || null : null,
+    conferida_por: ctx.usuario.id,
+    conferida_em: new Date().toISOString(),
+  });
+  if (error) {
+    console.error("[confirmarNotaFiscal]", error);
+    return { sucesso: false, erro: "Não foi possível gravar os dados da nota. Tente novamente." };
+  }
+  revalidatePath(`/emendas/${d.emenda_id}`, "page");
+  return { sucesso: true };
+}
