@@ -14,6 +14,12 @@ export type Novidade = {
 export const NOVIDADES: Novidade[] = [
   {
     data: "2026-11-30",
+    titulo: "Emendas: aviso antecipado dos prazos das parcerias",
+    descricao:
+      "Em Configurações de Emendas → Avisos de prazos, o gestor define quantos dias antes (padrão 30) a plataforma avisa, no sino, o início da execução e monitoramento e o prazo da prestação de contas de cada parceria de repasse. A conferência é diária, às 8h, e cada prazo é avisado uma só vez.",
+  },
+  {
+    data: "2026-11-30",
     titulo: "Emendas de execução direta: várias notas fiscais e atesto pronto para assinatura",
     descricao:
       "Na aba Documentação, depois de anexar uma nota fiscal já dá para anexar outra (a execução pode ter várias). A plataforma lê cada nota, você confere os dados e o botão “Gerar atesto” libera o PDF no papel timbrado da Administração, com os dados da emenda, do vereador e as notas relacionadas. A assinatura é do secretário da pasta da emenda, sem o nome impresso. Sem nota anexada e conferida o atesto não é gerado. Nas emendas de repasse, as fases Execução e monitoramento e Prestação de contas ganharam um “?” com os prazos da lei.",

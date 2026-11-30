@@ -464,6 +464,7 @@ export type DatabaseEmendas = {
       conciliacoes: Tabela<ConciliacaoRow, "id", never>;
       encerramentos: Tabela<EncerramentoRow, "id" | "situacao", never>;
       acompanhamentos: Tabela<AcompanhamentoRow, "id", never>;
+      config_avisos: Tabela<ConfigAvisosRow, "id", never>;
       notas_fiscais: Tabela<NotaFiscalRow, "id" | "emenda_id" | "numero" | "emissao" | "valor" | "fornecedor", never>;
       masters: Tabela<{ usuario_id: string; designado_por: string | null; designado_em: string }, "usuario_id", "designado_por" | "designado_em">;
       documentos: Tabela<DocumentoEmenda, "emenda_id" | "tipo" | "nome_arquivo" | "caminho", "id" | "criado_em">;
@@ -584,4 +585,14 @@ export type NotaFiscalRow = {
   cnpj: string | null;
   conferida_por: string | null;
   conferida_em: string;
+};
+
+/** Aviso antecipado dos prazos das parcerias (`emendas.config_avisos`, uma linha só). */
+export type ConfigAvisosRow = {
+  id: number;
+  dias_antecedencia: number;
+  avisar_inicio: boolean;
+  avisar_prestacao: boolean;
+  atualizado_em: string;
+  atualizado_por: string | null;
 };
