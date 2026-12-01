@@ -112,7 +112,8 @@ export default async function LayoutEmendas({ children }: { children: React.Reac
     { href: "/emendas/conformidade", rotulo: "Conformidade" },
     { href: "/emendas/panorama", rotulo: "Panorama" },
     { href: "/emendas/acompanhamento", rotulo: "Em acompanhamento" },
-    { href: "/emendas/aprovacoes", rotulo: gestor ? "Aprovações" : "Minhas propostas", selo: propostasPendentes + enviosAguardando },
+    // Quem só consulta não propõe nada: o item só aparece para quem edita (propostas e envios) ou decide (gestão).
+    ...(ctx.perfil === "consulta" ? [] : [{ href: "/emendas/aprovacoes", rotulo: gestor ? "Aprovações" : "Minhas propostas", selo: propostasPendentes + enviosAguardando }]),
     { href: "/emendas/relatorios", rotulo: "Relatórios" },
     { href: "/emendas/vereadores", rotulo: "Vereadores" },
     { href: "/emendas/secretarias", rotulo: "Secretarias" },

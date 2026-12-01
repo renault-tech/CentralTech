@@ -14,6 +14,12 @@ export type Novidade = {
 export const NOVIDADES: Novidade[] = [
   {
     data: "2026-12-01",
+    titulo: "Emendas: Panorama, lista e menu mais limpos",
+    descricao:
+      "No Panorama, os cartões de cada grupo agora preenchem a largura sem deixar espaços em branco, e as emendas ainda não encerradas mostram em que ponto do dinheiro estão (paga, paga em parte, empenhada ou sem empenho) em vez de repetir \"sem situação definida\" em todas as linhas; a situação definida aparece quando o gestor encerra a emenda. Na lista de Emendas, os indicadores do alto não cortam mais o texto e as etiquetas repetidas (OSC duas vezes, Saúde junto de Saúde/SUS) saíram. Na aba Documentos, o bloco de notas fiscais só aparece quando há nota para conferir. E quem só consulta não vê mais o item \"Minhas propostas\" no menu.",
+  },
+  {
+    data: "2026-12-01",
     titulo: "Portal: plano de trabalho e relatório de gestão do Drive passam a contar",
     descricao:
       "A verificação do Portal público só olhava o cadastro antigo de documentos e ignorava os planos de trabalho, relatórios de gestão e anuências do SUS anexados pelo Drive. Por isso ela acusava, por exemplo, mais de 100 repasses sem plano quando só 39 realmente não têm. Agora o Portal usa os mesmos documentos que Pendências e Conformidade, e o alerta some assim que o documento é anexado.",

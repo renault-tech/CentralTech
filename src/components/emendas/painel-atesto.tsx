@@ -22,8 +22,8 @@ export function PainelAtesto({ emendaId, versao }: { emendaId: string; versao: n
     };
   }, [emendaId, versao]);
 
-  if (estado === undefined) return <p className="rounded-xl border border-slate-200 bg-white p-4 text-xs text-slate-500">Carregando as notas fiscais…</p>;
-  if (!estado || !estado.direta) return null;
+  // Sem nota anexada a lista de documentos já diz o que falta (e o atesto aparece bloqueado com o motivo): o bloco só entra quando há nota para conferir.
+  if (!estado || !estado.direta || estado.notas.length === 0) return null;
 
   const total = estado.notas.reduce((s, n) => s + (n.conferida?.valor ?? 0), 0);
   const recarregar = async () => setEstado(await listarNotasDaEmenda(emendaId));
@@ -34,10 +34,7 @@ export function PainelAtesto({ emendaId, versao }: { emendaId: string; versao: n
         Notas fiscais e atesto
         <DicaAjuda texto="A execução pode ter mais de uma nota fiscal: anexe todas em Documentos. Cada nota só fica anexada depois que a gestão confere os dados na tela de Aprovações; só então o atesto pode ser gerado, relacionando as notas, e o atesto assinado também passa pela aprovação." rotulo="Como funciona" alinhar="inicio" />
       </h2>
-      {estado.notas.length === 0 ? (
-        <p className="mt-2 text-xs text-slate-600">Nenhuma nota fiscal anexada ainda. Envie a nota na lista de documentos acima; ela só conta depois de conferida em Aprovações.</p>
-      ) : (
-        <ul className="mt-3 flex flex-col divide-y divide-slate-100 text-[0.8125rem]">
+      <ul className="mt-3 flex flex-col divide-y divide-slate-100 text-[0.8125rem]">
           {estado.notas.map((n) => (
             <li key={n.documentoId} className="py-2.5">
               <div className="flex flex-wrap items-center justify-between gap-2">
@@ -64,7 +61,6 @@ export function PainelAtesto({ emendaId, versao }: { emendaId: string; versao: n
             </li>
           ))}
         </ul>
-      )}
       <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-slate-100 pt-3">
         <p className="text-xs text-slate-600">
           {estado.notas.length > 0 && <>Total das notas conferidas: <strong className="tabular-nums text-cataguases-marinho">{brl(total)}</strong></>}

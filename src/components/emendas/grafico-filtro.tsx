@@ -97,24 +97,24 @@ export function FaixaIndicadores({ emendas, resumos, filtros: f, definir }: Base
           }
         >
           <p className="text-xs font-medium text-slate-600">Emendas</p>
-          <p className="truncate text-base font-semibold leading-tight tabular-nums text-cataguases-marinho">
+          <p className="text-base font-semibold leading-tight tabular-nums text-cataguases-marinho">
             {tot.n} <span className="text-xs font-normal text-slate-500">de {todas.n}</span>
           </p>
           <button
             type="button"
             aria-pressed={f.p === "1"}
             onClick={() => definir({ p: f.p === "1" ? "" : "1" })}
-            className={cn("-ml-1 max-w-full truncate rounded-md px-1 text-xs font-medium tabular-nums text-[color:var(--modulo-tinta)] hover:bg-[color-mix(in_srgb,var(--modulo)_10%,transparent)]", f.p === "1" && "bg-[color-mix(in_srgb,var(--modulo)_16%,transparent)]")}
+            className={cn("-ml-1 max-w-full rounded-md px-1 text-left text-xs font-medium leading-tight tabular-nums text-[color:var(--modulo-tinta)] hover:bg-[color-mix(in_srgb,var(--modulo)_10%,transparent)]", f.p === "1" && "bg-[color-mix(in_srgb,var(--modulo)_16%,transparent)]")}
           >
-            {tot.comPendencia} c/ pendência
+            {tot.comPendencia} com pendência
           </button>
           <span className="sr-only">{f.p === "1" ? " (clique para mostrar todas)" : " (clique para mostrar só as que têm pendência)"}</span>
         </CaixaInfo>
         {celulas.map(([rotulo, valor, apoio]) => (
           <CaixaInfo key={rotulo} as="div" className="min-w-0 px-3 py-2" conteudo={infos[rotulo]}>
             <p className="text-xs font-medium text-slate-600">{rotulo}</p>
-            <p className="truncate text-base font-semibold leading-tight tabular-nums text-cataguases-marinho">{valor}</p>
-            <p className="truncate text-xs tabular-nums text-slate-500">{apoio}</p>
+            <p className="text-base font-semibold leading-tight tabular-nums text-cataguases-marinho">{valor}</p>
+            <p className="text-xs leading-tight tabular-nums text-slate-500">{apoio}</p>
           </CaixaInfo>
         ))}
         <CaixaInfo
