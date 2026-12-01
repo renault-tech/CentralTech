@@ -137,6 +137,7 @@ export function calcularEmendas(e: EntradaResumos): Map<string, CalculoEmenda> {
       execucao,
       exercicio: e.exercicio,
       parecer,
+      planoTrabalho: (docs.get(emenda.id) ?? []).some((d) => d.tipo === "plano_trabalho"),
       catalogo,
     });
     const itens = avaliarArt7({

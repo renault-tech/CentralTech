@@ -110,6 +110,8 @@ export type EntradaFases = {
   execucao: (Pick<ExecucaoEmenda, "numero_termo" | "vigencia_inicio" | "data_publicacao_extrato"> & { instrumento?: ExecucaoEmenda["instrumento"] }) | null;
   exercicio: Pick<Exercicio, "data_aprovacao_loa"> | null;
   parecer: { data: string } | null;
+  /** Há plano de trabalho anexado: se está anexado, a Prefeitura já o aprovou, então a fase do plano fecha sozinha. */
+  planoTrabalho?: boolean;
   catalogo?: CatalogoEtapas;
 };
 
@@ -148,6 +150,7 @@ const NOME_FIN: Record<string, string> = { empenho: "empenhado", liquidacao: "li
 /** Dado real que fecha a fase derivada; `null` = não há dado. */
 function dadoDerivado(f: FaseFluxo, e: EntradaFases): Dado {
   if (!f.derivacao && e.compras) return dadoCompras(f, e.compras);
+  if (f.chave === "plano" && !f.derivacao && e.planoTrabalho) return { data: null, resumo: "Plano de trabalho anexado à emenda: já aprovado pela Prefeitura." };
   switch (f.derivacao) {
     case "loa":
       return { data: e.exercicio?.data_aprovacao_loa ?? null };

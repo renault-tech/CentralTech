@@ -76,6 +76,13 @@ describe("situacaoFases", () => {
   });
 });
 
+describe("plano de trabalho anexado", () => {
+  it("fecha a fase do plano sozinho", () => {
+    expect(por(situacaoFases(base({ planoTrabalho: true })), "plano")).toMatchObject({ situacao: "concluida", origem: "derivada" });
+    expect(por(situacaoFases(base()), "plano").situacao).toBe("pendente");
+  });
+});
+
 describe("convênio (contrato de rateio)", () => {
   const execucao = (instrumento: "termo_fomento" | "convenio") => ({ numero_termo: "9/2026", vigencia_inicio: "2026-05-01", data_publicacao_extrato: null, instrumento });
   it("a fase do plano de trabalho não se aplica e o instrumento ganha o nome certo", () => {

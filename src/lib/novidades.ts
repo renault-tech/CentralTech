@@ -14,6 +14,12 @@ export type Novidade = {
 export const NOVIDADES: Novidade[] = [
   {
     data: "2026-12-01",
+    titulo: "Emendas: plano de trabalho anexado conclui a fase do plano",
+    descricao:
+      "Quando o plano de trabalho está anexado à emenda, a fase \"Plano de trabalho\" passa a aparecer como concluída sozinha, como já acontecia com o termo e o extrato: se o documento está na emenda, a Prefeitura já o aprovou.",
+  },
+  {
+    data: "2026-12-01",
     titulo: "Emendas: Painel em três degraus e pagamento parcial antes do extrato",
     descricao:
       "O Painel das Emendas agora se lê de cima para baixo: uma frase com a situação da meta legal, o cartão do dinheiro (uma régua com pagas, pagas em parte, empenhadas e sem empenho) ao lado de \"O que fazer agora\", e a meta legal numa régua só, com as marcas do limite de restos a pagar e da obrigação legal. Também passou a valer a regra do extrato: pagamento feito antes da publicação do extrato, mesmo parcial, aparece como \"datas fora de ordem\", porque o termo precisa ser saneado.",
