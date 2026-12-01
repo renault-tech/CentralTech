@@ -61,7 +61,7 @@ export function ListaEnvios({ envios, gestor }: { envios: EnvioListado[]; gestor
                     </p>
                     <p className="text-xs text-slate-500">
                       {e.autor_nome ?? "—"} · {dataBr(e.enviado_em.slice(0, 10))}
-                      {publico ? " · pasta de originais (privada)" : " · pasta de internos"}
+                      {publico ? " · pasta de originais (privada)" : e.pasta === "habilitacao" ? " · pasta de habilitação" : " · pasta de internos"}
                     </p>
                   </div>
                   <a href={`/api/documentos/arquivo/${e.id}`} target="_blank" rel="noopener noreferrer" className={BOTAO_2}>

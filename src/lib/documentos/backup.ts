@@ -15,7 +15,7 @@ export type ItemBackup = {
   secretaria: string;
   tipo: string;
   nome: string;
-  pasta: "originais" | "internos";
+  pasta: "originais" | "internos" | "habilitacao";
   status: string;
   tamanho: number | null;
   enviadoEm: string;
@@ -52,7 +52,7 @@ function itemValido(x: unknown): x is ItemBackup {
     ehTexto(i.secretaria) &&
     ehTexto(i.tipo, 40) &&
     ehTexto(i.nome, 200) &&
-    (i.pasta === "originais" || i.pasta === "internos") &&
+    (i.pasta === "originais" || i.pasta === "internos" || i.pasta === "habilitacao") &&
     ehTexto(i.status, 20) &&
     (i.tamanho === null || ehInt(i.tamanho)) &&
     ehTexto(i.enviadoEm, 40) &&

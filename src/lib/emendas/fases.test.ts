@@ -76,6 +76,15 @@ describe("situacaoFases", () => {
   });
 });
 
+describe("habilitação não impede a conclusão", () => {
+  it("fases documentacao e pareceres pendentes não travam", () => {
+    const f = (chave: string, etapa: string, situacao: string) => ({ fase: { chave, nome: chave, etapa }, situacao, origem: "nenhuma", data: null, documento: null, observacao: null, alertas: [], resumo: "" }) as unknown as FaseCalculada;
+    const fases = [f("documentacao", "plano_trabalho", "pendente"), f("pareceres", "plano_trabalho", "pendente"), f("conclusao", "concluida", "pendente")];
+    expect(motivoBloqueioConclusao(fases)).toBeNull();
+    expect(motivoBloqueioConclusao([...fases, f("empenho", "empenhada", "pendente")])).toMatch(/empenho/);
+  });
+});
+
 describe("plano de trabalho anexado", () => {
   it("fecha a fase do plano sozinho", () => {
     expect(por(situacaoFases(base({ planoTrabalho: true })), "plano")).toMatchObject({ situacao: "concluida", origem: "derivada" });

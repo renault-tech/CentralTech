@@ -40,7 +40,7 @@ export async function registrarBackupConcluido(arquivosNoBackup: number): Promis
   return { sucesso: true };
 }
 
-type LinhaEnviado = { id: string; emenda_id: string; tipo: string; nome: string; pasta: "originais" | "internos"; status: string; tamanho: number | null; enviado_em: string; drive_file_id: string; conta_email: string | null };
+type LinhaEnviado = { id: string; emenda_id: string; tipo: string; nome: string; pasta: "originais" | "internos" | "habilitacao"; status: string; tamanho: number | null; enviado_em: string; drive_file_id: string; conta_email: string | null };
 type LinhaEmenda = { id: string; numero: number; ano: number; secretaria_nome: string };
 
 /** Dados do manifesto: só os envios da conta conectada agora (são os únicos que dá para ler). */

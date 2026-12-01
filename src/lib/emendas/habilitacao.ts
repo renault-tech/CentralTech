@@ -12,6 +12,13 @@ export const CHAVES_FORA_DA_HABILITACAO: ReadonlySet<string> = new Set(["plano",
 /** Itens que compõem a fase "Pareceres"; os demais compõem a fase "Documentação". */
 export const CHAVES_PARECERES: ReadonlySet<string> = new Set(["par_tec", "par_jur"]);
 
+/**
+ * Fases que vêm da habilitação. POR ENQUANTO NÃO IMPEDEM nada: aparecem na linha do tempo e no progresso, mas não travam a
+ * conclusão da emenda nem a prestação de contas (decisão do dono, 01/12/2026). Plano para o futuro: quando a habilitação passar a
+ * ser exigida, é só esvaziar esta lista (ver CLAUDE.md).
+ */
+export const FASES_QUE_NAO_IMPEDEM: ReadonlySet<string> = new Set(["documentacao", "pareceres"]);
+
 export type GrupoHabilitacao = "documentacao" | "pareceres";
 export type ItemHabilitacao = { chave: string; nome: string; base: string | null; grupo: GrupoHabilitacao };
 export type ProgressoHabilitacao = Record<GrupoHabilitacao, { feitos: number; total: number }>;

@@ -7,7 +7,7 @@
  * parecer ter regredido enquanto a conferência não é feita.
  */
 
-import type { ProgressoHabilitacao } from "@/lib/emendas/habilitacao";
+import { FASES_QUE_NAO_IMPEDEM, type ProgressoHabilitacao } from "@/lib/emendas/habilitacao";
 import { CATALOGO_PADRAO, brl, posicaoNaTrilha, type CatalogoEtapas } from "@/lib/emendas/regras";
 import type {
   EmendaResumo,
@@ -284,7 +284,7 @@ export function situacaoFases(entrada: EntradaFases): FaseCalculada[] {
 /** "Concluída" só vale quando todas as outras fases aplicáveis estão completas (nem parciais, nem em andamento, nem pendentes).
  * Devolve o motivo do bloqueio ou null quando pode concluir. */
 export function motivoBloqueioConclusao(fases: FaseCalculada[]): string | null {
-  const faltam = fases.filter((f) => f.fase.etapa !== "concluida" && f.situacao !== "nao_se_aplica" && !(f.situacao === "concluida" && !f.parcial));
+  const faltam = fases.filter((f) => f.fase.etapa !== "concluida" && !FASES_QUE_NAO_IMPEDEM.has(f.fase.chave) && f.situacao !== "nao_se_aplica" && !(f.situacao === "concluida" && !f.parcial));
   if (faltam.length === 0) return null;
   const nomes = faltam.slice(0, 3).map((f) => f.fase.nome).join(", ");
   return `Só dá para concluir quando todas as outras fases estiverem completas. Faltam: ${nomes}${faltam.length > 3 ? ` e mais ${faltam.length - 3}` : ""}.`;

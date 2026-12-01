@@ -14,6 +14,12 @@ export type Novidade = {
 export const NOVIDADES: Novidade[] = [
   {
     data: "2026-12-01",
+    titulo: "Emendas: pasta própria no Drive para a habilitação",
+    descricao:
+      "Os documentos da sub-aba Habilitação agora vão para uma pasta própria no Drive, \"Habilitação (interna)\", organizada por ano e secretaria e criada automaticamente no primeiro envio. São documentos internos, sem tarja. Por enquanto eles não impedem a conclusão da emenda nem a prestação de contas: as fases \"Documentação\" e \"Pareceres\" aparecem na linha do tempo, mas não travam nada.",
+  },
+  {
+    data: "2026-12-01",
     titulo: "Emendas: Painel reorganizado",
     descricao:
       "A régua da meta legal do exercício agora fica dentro do cartão principal azul, logo abaixo das situações das emendas, e o quadro de emendas por fase continua ao lado do gráfico de ritmo.",

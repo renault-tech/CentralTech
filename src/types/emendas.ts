@@ -420,7 +420,7 @@ export type DocumentoEnviadoRow = {
   tipo: DocumentoDriveRow["tipo"];
   nome: string;
   drive_file_id: string;
-  pasta: "originais" | "internos";
+  pasta: "originais" | "internos" | "habilitacao";
   tamanho: number | null;
   status: "aguardando" | "aprovado" | "devolvido";
   enviado_por: string;
