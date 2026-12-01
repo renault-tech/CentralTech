@@ -39,7 +39,7 @@ export default async function PaginaSecretaria({ params, searchParams }: { param
   const distrib = Array.from(porVereador.entries()).map(([vid, v]) => ({ id: vid, ...v })).sort((a, b) => b.total - a.total);
 
   const medidores = [
-    { rotulo: "Valor indicado", valor: brl(total), de: `${validas.length} emendas`, w: 1, cor: COR_DINHEIRO.indicado, apoio: saude > 0 ? `${brl(saude)} em Saúde` : "Soma das emendas não canceladas" },
+    { rotulo: "Valor indicado", valor: brl(total), de: "", w: 1, cor: COR_DINHEIRO.indicado, apoio: `${validas.length} emendas${saude > 0 ? ` · ${brl(saude)} em Saúde` : ""}` },
     { rotulo: "Empenhado", valor: pct(total ? empenhado / total : 0), de: brl(empenhado), w: total ? empenhado / total : 0, cor: COR_DINHEIRO.empenhado, apoio: "do valor indicado" },
     { rotulo: "Pago", valor: pct(total ? pago / total : 0), de: brl(pago), w: total ? pago / total : 0, cor: COR_DINHEIRO.pago, apoio: `${validas.filter((e) => e.pago > 0).length} de ${validas.length} emendas com pagamento` },
     { rotulo: "Sem empenhar", valor: pct(total ? semEmpenho / total : 0), de: brl(semEmpenho), w: total ? semEmpenho / total : 0, cor: COR_DINHEIRO.semEmpenhar, apoio: "ainda sem empenho" },

@@ -120,6 +120,7 @@ function Hero({ p, ano, diasFim }: { p: Painel; ano: number; diasFim: number }) 
 
       <p className="mt-4 flex items-center gap-2 rounded-xl border px-3.5 py-2 text-[0.875rem] font-medium" role="status" style={{ backgroundColor: ok ? VERDE.fundo : VERMELHO.fundo, borderColor: ok ? VERDE.borda : VERMELHO.borda, color: ok ? VERDE.texto : VERMELHO.texto }}>
         <span aria-hidden className="inline-block h-2.5 w-2.5 flex-none rounded-full" style={{ backgroundColor: ok ? "#34D399" : "#F87171" }} />
+        <span className="min-w-0">
         {ok
           ? "Meta legal atingida: todo o valor aprovado está pago ou empenhado; o que não foi pago fica em restos a pagar."
           : `Meta legal em risco: faltam ${brl(m.semEmpenho)} a empenhar até 31/12 para estar dentro da lei (${pct(m.fracaoDentroDaLei, 1)} já pago ou em restos a pagar).`}
@@ -130,6 +131,7 @@ function Hero({ p, ano, diasFim }: { p: Painel; ano: number; diasFim: number }) 
             Para os restos a pagar caberem no limite de {brl(m.tetoRestos)}, faltam pagar no mínimo <b>{brl(m.minimoAPagar ?? 0)}</b>.
           </>
         )}
+        </span>
       </p>
 
       <ul className="mt-3 grid gap-2.5 sm:grid-cols-2 lg:grid-cols-5" aria-label="Limites da lei">
