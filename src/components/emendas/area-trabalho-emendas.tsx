@@ -12,7 +12,7 @@ import { MenuExportar } from "@/components/emendas/menu-exportar";
 import { EscolherColunas, comColunas, lerColunasGuardadas } from "@/components/emendas/escolher-colunas";
 import { VoltarAoTopo } from "@/components/modulo/voltar-ao-topo";
 import { EspacoTrabalho } from "@/components/modulo/espaco-trabalho";
-import { PainelDetalheEmenda, type AtualizacaoEmenda } from "@/components/emendas/painel-detalhe-emenda";
+import { PainelDetalheEmenda, preCarregarEmenda, type AtualizacaoEmenda } from "@/components/emendas/painel-detalhe-emenda";
 import { FaixaIndicadores, GraficoFiltro } from "@/components/emendas/grafico-filtro";
 import { chipsDosFiltros } from "@/components/emendas/painel-lista";
 import { SeloPendencias, TipoSelo } from "@/components/emendas/tipo-selo";
@@ -46,6 +46,13 @@ const LinhaEmenda = React.memo(function LinhaEmenda({ r, res, sel, primeiraSemSe
           role="option"
           aria-selected={sel}
           tabIndex={sel || primeiraSemSelecao ? 0 : -1}
+          onPointerEnter={() => {
+            // Pré-carga: parado sobre a linha por um instante, os detalhes já vêm antes do clique.
+            if (sel) return;
+            const t = setTimeout(() => preCarregarEmenda(r.id), 180);
+            const cancelar = () => clearTimeout(t);
+            document.getElementById(`emenda-${r.id}`)?.addEventListener("pointerleave", cancelar, { once: true });
+          }}
           onClick={(ev) => {
             if ((ev.target as HTMLElement).closest("button,input,select")) return;
             const link = (ev.target as HTMLElement).closest("a");
@@ -88,8 +95,9 @@ const LinhaEmenda = React.memo(function LinhaEmenda({ r, res, sel, primeiraSemSe
             )}
             <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
               <TipoSelo tipo={tipo} />
-              <CategoriaSelo categoria={r.beneficiario_categoria} />
-              {r.saude && <Chip tom="saude">Saúde</Chip>}
+              {/* A categoria só aparece quando diz algo além do tipo (OSC a OSC e órgão da Prefeitura na execução direta já estão no tipo). */}
+              {!((tipo === "osc" && r.beneficiario_categoria === "osc") || (tipo === "direta" && r.beneficiario_categoria === "orgao_municipal")) && <CategoriaSelo categoria={r.beneficiario_categoria} />}
+              {r.saude && r.beneficiario_categoria !== "saude_sus" && <Chip tom="saude">Saúde</Chip>}
               {r.remanejada && <Chip tom="amarelo">Remanejada</Chip>}
               <SeloPendencias quantidade={res?.abertas ?? 0} gravidade={res?.gravidade ?? null} />
             </div>

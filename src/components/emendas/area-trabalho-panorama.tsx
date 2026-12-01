@@ -13,6 +13,8 @@ import { PainelDetalheEmenda } from "@/components/emendas/painel-detalhe-emenda"
 import { useFiltrosUrl } from "@/components/modulo/use-filtros-url";
 import { COR_SITUACAO, CARTOES, agrupar, pertenceAoCartao, rotuloSituacao, totaisPorCartao, type Cartao, type LinhaPanorama } from "@/lib/emendas/encerramento";
 import type { RestoAnterior } from "@/lib/emendas/panorama-dados";
+import { COR_DINHEIRO } from "@/lib/emendas/cores-financeiras";
+import { classeFinanceira } from "@/lib/emendas/painel-lista";
 import { brl, dataBr } from "@/lib/emendas/regras";
 import { cn } from "@/lib/utils";
 
@@ -67,6 +69,8 @@ type Visao = (typeof VISOES)[number]["chave"];
 const NOME_CARTAO = Object.fromEntries(GRUPOS.flatMap((g) => g.itens.map((i) => [i.c, i.nome]))) as Record<Cartao, string>;
 const CAMPO = "h-10 min-w-0 rounded-[0.75rem] border border-slate-300 bg-white px-3 text-sm text-cataguases-marinho outline-none transition-shadow focus:border-[color:var(--modulo)] focus:ring-2 focus:ring-[color:var(--modulo)]/25";
 const COR_TOM = { alerta: "#B45309", ok: "#15803D", info: "#1D4ED8", neutro: "#0C1D33" } as const;
+const COR_CLASSE = { paga: COR_DINHEIRO.pago, paga_parcial: COR_DINHEIRO.aPagar, empenhada_sem_pagamento: COR_DINHEIRO.empenhado, sem_empenho: COR_DINHEIRO.semEmpenhar } as const;
+const NOME_CLASSE = { paga: "Paga", paga_parcial: "Paga em parte", empenhada_sem_pagamento: "Empenhada, sem pagamento", sem_empenho: "Sem empenho" } as const;
 const NOME_TIPO: Record<string, string> = { "Execução direta": "direta", "Repasse a OSC": "osc", "Repasse a ente": "ente" };
 
 /**
@@ -131,7 +135,7 @@ export function AreaTrabalhoPanorama({ linhas, restos, ano }: { linhas: LinhaPan
             {GRUPOS.map((g) => (
               <section key={g.titulo} aria-label={g.titulo}>
                 <h2 className="mb-2 text-[0.75rem] font-semibold uppercase tracking-[0.08em] text-slate-600">{g.titulo}</h2>
-                <ul className="grid grid-cols-[repeat(auto-fill,minmax(10.5rem,1fr))] gap-2">
+                <ul className="grid grid-cols-2 auto-rows-fr gap-2">
                   {g.itens.map((i) => {
                     const tot = totais[i.c];
                     const ativo = cartao === i.c;
@@ -139,6 +143,7 @@ export function AreaTrabalhoPanorama({ linhas, restos, ano }: { linhas: LinhaPan
                       <CaixaInfo
                         key={i.c}
                         as="li"
+                        className="[&:last-child:nth-child(odd)]:col-span-2"
                         conteudo={
                           <>
                             <CaixaTitulo rotulo={g.titulo} valor={brl(tot.valor)} lado={String(tot.quantidade)} ladoApoio="emenda(s)" corLado={COR_TOM[i.tom ?? "neutro"]} />
@@ -234,7 +239,11 @@ export function AreaTrabalhoPanorama({ linhas, restos, ano }: { linhas: LinhaPan
                         {l.encerramento ? (
                           <span className={`inline-block rounded-full px-2 py-0.5 text-[0.75rem] font-medium ${COR_SITUACAO[l.encerramento].selo}`}>{rotuloSituacao(l.encerramento, l.tipo_execucao)}{l.encerradaEm ? ` · ${dataBr(l.encerradaEm)}` : ""}</span>
                         ) : (
-                          <span className="text-xs text-slate-600">Sem situação definida</span>
+                          // Emenda ainda não encerrada: em vez de repetir "sem situação" em toda linha, mostra onde ela está no dinheiro.
+                          <span className="inline-flex items-center gap-1.5 text-xs text-slate-600" title="Ainda não encerrada pelo gestor">
+                            <i aria-hidden className="inline-block h-2 w-2 rounded-full" style={{ backgroundColor: COR_CLASSE[classeFinanceira(l)] }} />
+                            {NOME_CLASSE[classeFinanceira(l)]}
+                          </span>
                         )}
                       </span>
                     </span>

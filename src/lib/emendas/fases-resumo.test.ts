@@ -19,6 +19,7 @@ describe("macroDaFase", () => {
     expect(macroDaFase("Repasse")).toBe("pagamento");
     expect(macroDaFase("Repasse à conta específica")).toBe("pagamento");
     expect(macroDaFase("Execução e monitoramento")).toBe("prestacao");
+    expect(macroDaFase("Relatório de gestão")).toBe("prestacao");
     expect(macroDaFase("Encerramento")).toBe("encerramento");
   });
 });

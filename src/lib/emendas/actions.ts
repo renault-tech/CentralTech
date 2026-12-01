@@ -7,16 +7,17 @@ import { z } from "zod";
 import { TAG_PORTAL } from "@/lib/emendas/portal-tag";
 
 import { criarClienteEmendas } from "@/lib/supabase/emendas-cliente";
-import { listarFasesCatalogo, listarItensChecklist, obterCatalogoEtapas, obterContextoEmendas, podeEditarSecretaria } from "@/lib/emendas/dados";
+import { listarFasesCatalogo, obterCatalogoEtapas, obterContextoEmendas, podeEditarSecretaria } from "@/lib/emendas/dados";
 import { avancarEtapaPorLancamentos, avancarEtapaPorProcesso } from "@/lib/emendas/etapa-financeira";
 import { proporAlteracoes } from "@/lib/emendas/actions-propostas";
 import { buscarProcessoPorNumero, sugerirProcessos, type SugestaoProcesso } from "@/lib/emendas/compras";
 import { excedeuLimite, ipDoCliente } from "@/lib/seguranca/limite-requisicoes";
 import { calcularFasesDaEmenda } from "@/lib/emendas/calculos";
+import { motivoDocumentacaoFalta } from "@/lib/emendas/travas";
 import { etapaAoConcluir, motivoBloqueioConclusao, tipoDaEmenda, totaisFinanceiros } from "@/lib/emendas/fases";
 import { situacaoConciliacao } from "@/lib/emendas/conciliacao";
 import { exigirDecisor } from "@/lib/emendas/master";
-import { SITUACOES_ENCERRAMENTO, documentoComprobatorio, validarEncerramento } from "@/lib/emendas/encerramento";
+import { SITUACOES_ENCERRAMENTO, validarEncerramento } from "@/lib/emendas/encerramento";
 import { extrairDaDescricao, validarDocumento, type TipoBeneficiario } from "@/lib/emendas/documentos";
 import { CATEGORIAS, categoriaPorTipoENome, ehCategoria, sugestaoDaCategoria, tipoDaCategoria, type CategoriaBeneficiario } from "@/lib/emendas/categorias";
 import { escaparLike } from "@/lib/seguranca/escapar-like";
@@ -112,6 +113,8 @@ export async function registrarAndamento(dados: z.input<typeof esquemaAndamento>
     const fases = await calcularFasesDaEmenda(a.data.emendaId);
     const motivo = fases ? motivoBloqueioConclusao(fases) : null;
     if (motivo) return { sucesso: false, erro: motivo };
+    const faltaDoc = await motivoDocumentacaoFalta(a.data.emendaId, "concluir");
+    if (faltaDoc) return { sucesso: false, erro: faltaDoc };
   }
 
   // Empenho e pagamento têm UM só lugar: a aba Financeiro. O andamento financeiro vira lançamento (com a mesma
@@ -179,6 +182,8 @@ export async function salvarFase(dados: z.input<typeof esquemaFase>): Promise<Re
     const calculadas = await calcularFasesDaEmenda(a.data.emendaId);
     const motivo = calculadas ? motivoBloqueioConclusao(calculadas) : null;
     if (motivo) return { sucesso: false, erro: motivo };
+    const faltaDoc = await motivoDocumentacaoFalta(a.data.emendaId, "concluir");
+    if (faltaDoc) return { sucesso: false, erro: faltaDoc };
   }
 
   if (!ehGestor(ctx.perfil)) {
@@ -256,54 +261,6 @@ export async function desfazerFase(dados: { emendaId: string; chave: string }): 
   const { data: removidos } = await emendas.from("andamentos").delete().eq("emenda_id", dados.emendaId).eq("etapa", fase.etapa).eq("observacao", `Fase "${fase.nome}" concluída`).select("id");
   revalidar(dados.emendaId);
   return { sucesso: true, aviso: removidos?.length ? "Fase voltou para pendente e a etapa da emenda foi recalculada." : "Fase voltou para pendente." };
-}
-
-const esquemaItemChecklist = z.object({
-  emendaId: z.uuid(),
-  itemChave: chave,
-  estado: z.enum(["conferido", "presumido", "pendente", "nao_se_aplica"]),
-  observacao: textoOpcional(1000),
-});
-
-export async function salvarItemChecklist(dados: z.input<typeof esquemaItemChecklist>): Promise<Resultado> {
-  const a = esquemaItemChecklist.safeParse(dados);
-  if (!a.success) return { sucesso: false, erro: a.error.issues[0]?.message ?? "Dados inválidos" };
-  const ctx = await exigirAcesso();
-  if (!ctx) return { sucesso: false, erro: "Sem acesso ao módulo." };
-  // "Presumido" só nasce de importação; na tela a pessoa confere ou deixa pendente.
-  if (a.data.estado === "presumido") return { sucesso: false, erro: "Estado inválido." };
-
-  const emendas = await criarClienteEmendas();
-  const { data: emendaAlvo } = await emendas.from("v_emendas").select("tipo_execucao,modalidade").eq("id", a.data.emendaId).maybeSingle();
-  if (!emendaAlvo) return { sucesso: false, erro: "Emenda não encontrada." };
-  const itemValido = (await listarItensChecklist()).some((i) => i.tipo === tipoDaEmenda(emendaAlvo) && i.chave === a.data.itemChave && i.ativo);
-  if (!itemValido) return { sucesso: false, erro: "Item de documentação inválido para este tipo de emenda." };
-  const conferido = a.data.estado === "conferido";
-  if (!ehGestor(ctx.perfil)) {
-    const { data: atual } = await emendas.from("emenda_checklist").select("estado").eq("emenda_id", a.data.emendaId).eq("item_chave", a.data.itemChave).maybeSingle();
-    if (atual && atual.estado !== "pendente" && atual.estado !== a.data.estado) {
-      const falha = await proporAlteracoes(a.data.emendaId, [
-        { alvo: "emenda_checklist", chave: a.data.itemChave, campo: null, valorAtual: { estado: atual.estado }, valorProposto: { estado: a.data.estado } },
-      ]);
-      if (falha) return { sucesso: false, erro: falha };
-      revalidar(a.data.emendaId);
-      return { sucesso: true, aviso: "Alteração enviada para aprovação do gestor." };
-    }
-  }
-  const { error } = await emendas.from("emenda_checklist").upsert({
-    emenda_id: a.data.emendaId,
-    item_chave: a.data.itemChave,
-    estado: a.data.estado,
-    observacao: a.data.observacao,
-    conferido_por: conferido ? ctx.usuario.id : null,
-    conferido_em: conferido ? new Date().toISOString() : null,
-  });
-  if (error) {
-    console.error("[salvarItemChecklist]", error);
-    return { sucesso: false, erro: traduzir(error) };
-  }
-  revalidar(a.data.emendaId);
-  return { sucesso: true };
 }
 
 const esquemaJustificativa = z.object({
@@ -733,6 +690,8 @@ export async function salvarConciliacao(dados: z.input<typeof esquemaConciliacao
     emendas.from("conciliacoes").select("*").eq("id", a.data.emendaId).maybeSingle(),
   ]);
   if (!em) return { sucesso: false, erro: "Emenda não encontrada." };
+  const faltaDoc = await motivoDocumentacaoFalta(a.data.emendaId, "conciliar");
+  if (faltaDoc) return { sucesso: false, erro: faltaDoc };
   const t = totaisFinanceiros(movs ?? []);
   const sit = situacaoConciliacao({ valor: Number(em.valor), empenhado: t.empenhado, pago: t.pago, etapa: em.etapa }, atual ?? null);
   const campos: Record<string, string | number | null> = {};
@@ -814,21 +773,23 @@ export async function salvarEncerramento(dados: z.input<typeof esquemaEncerramen
   const [{ data: em }, { data: movs }, { data: docs }] = await Promise.all([
     emendas.from("v_emendas").select("valor,etapa,tipo_execucao,modalidade").eq("id", a.data.emendaId).maybeSingle(),
     emendas.from("movimentos_financeiros").select("tipo,valor").eq("emenda_id", a.data.emendaId),
-    emendas.from("documentos_drive").select("tipo").eq("emenda_id", a.data.emendaId).in("tipo", ["nota_fiscal", "prestacao_contas"]),
+    emendas.from("documentos_drive").select("tipo").eq("emenda_id", a.data.emendaId).in("tipo", ["nota_fiscal", "atesto", "prestacao_contas"]),
   ]);
   if (!em) return { sucesso: false, erro: "Emenda não encontrada." };
   const tipo = tipoDaEmenda(em);
   const t = totaisFinanceiros(movs ?? []);
-  const prova = documentoComprobatorio(tipo).tipo;
   const impedimento = validarEncerramento({
     situacao: a.data.situacao,
     tipo,
     financeiro: { valor: Number(em.valor), empenhado: t.empenhado, pago: t.pago },
-    temDocumento: (docs ?? []).some((d) => d.tipo === prova),
+    documentosLigados: (docs ?? []).map((d) => d.tipo as string),
     devolucaoValor: a.data.devolucaoValor ?? null,
     devolucaoData: a.data.devolucaoData ?? null,
   });
   if (impedimento) return { sucesso: false, erro: impedimento };
+  // Concluir (cumprida) exige a documentação toda em ordem; sem ela, nem o saldo da conciliação é gravado (regra do dono, 29/11/2026).
+  const faltaDoc = await motivoDocumentacaoFalta(a.data.emendaId, a.data.situacao === "cumprida" || a.data.situacao === "cumprida_economia" ? "concluir" : "conciliar");
+  if (faltaDoc && (a.data.situacao === "cumprida" || a.data.situacao === "cumprida_economia")) return { sucesso: false, erro: faltaDoc };
   const hoje = new Date().toISOString().slice(0, 10);
   const { error } = await emendas.from("encerramentos").upsert({
     id: a.data.emendaId,
@@ -847,7 +808,7 @@ export async function salvarEncerramento(dados: z.input<typeof esquemaEncerramen
   }
   // Valor da emenda que ficou sem empenhar: registra o saldo não executado (conciliação) para os dois registros concordarem.
   const falta = Math.round((Number(em.valor) - t.empenhado) * 100) / 100;
-  if (falta > 0.005 && t.empenhado > 0 && a.data.situacao !== "restos_a_pagar") {
+  if (falta > 0.005 && t.empenhado > 0 && a.data.situacao !== "restos_a_pagar" && !faltaDoc) {
     await emendas.from("conciliacoes").upsert({
       id: a.data.emendaId,
       saldo_registrado_em: hoje,
@@ -859,7 +820,7 @@ export async function salvarEncerramento(dados: z.input<typeof esquemaEncerramen
   }
   revalidar(a.data.emendaId);
   revalidatePath("/emendas/panorama");
-  return { sucesso: true };
+  return faltaDoc ? { sucesso: true, aviso: `Situação registrada, mas o saldo não foi conciliado: ${faltaDoc}` } : { sucesso: true };
 }
 
 /** Desfaz a situação de encerramento (a emenda volta a "sem situação definida"). Só gestor; fica na auditoria. */

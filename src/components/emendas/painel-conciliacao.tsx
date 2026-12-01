@@ -6,8 +6,7 @@ import { CheckCircle2, Undo2 } from "lucide-react";
 import { BOTAO_PRIMARIO, BOTAO_SECUNDARIO, CAMPO } from "@/components/emendas/detalhe-emenda";
 import { DicaAjuda } from "@/components/emendas/dica-ajuda";
 import { desfazerConciliacao, desfazerEncerramento, salvarConciliacao, salvarEncerramento } from "@/lib/emendas/actions";
-import { vincularDocumentoDrive } from "@/lib/emendas/actions-drive";
-import { COR_SITUACAO, documentoComprobatorio, rotuloSituacao, type Encerramento, type SituacaoEncerramento, type TipoExecucaoEnc } from "@/lib/emendas/encerramento";
+import { COR_SITUACAO, documentosComprobatorios, rotuloSituacao, type Encerramento, type SituacaoEncerramento, type TipoExecucaoEnc } from "@/lib/emendas/encerramento";
 import { situacaoConciliacao, type Conciliacao } from "@/lib/emendas/conciliacao";
 import { brl, dataBr } from "@/lib/emendas/regras";
 import { cn } from "@/lib/utils";
@@ -17,7 +16,7 @@ import { useDialogos } from "@/components/ui/dialogos";
 type Executar = (acao: () => Promise<Resultado>) => Promise<Resultado>;
 
 /** Altura de toque de 44 px no celular e compacta no computador (padrão dos módulos). */
-const ALVO = "min-h-11 sm:min-h-9";
+const ALVO = "min-h-9 sm:min-h-7";
 const ROTULO = "flex flex-col gap-1 text-xs font-medium text-slate-700";
 const SELO = "inline-flex w-fit items-center gap-1 rounded-full px-2 py-0.5 text-[0.6875rem] font-medium";
 
@@ -39,11 +38,11 @@ function Acao({ rotulo, children }: { rotulo: string; children: (fechar: () => v
   const [aberta, setAberta] = React.useState(false);
   if (!aberta)
     return (
-      <button type="button" onClick={() => setAberta(true)} className={cn(BOTAO_PRIMARIO, ALVO, "w-full justify-center text-xs")}>
+      <button type="button" onClick={() => setAberta(true)} className={cn(BOTAO_PRIMARIO, ALVO, "w-full justify-center px-2 py-1 text-[0.6875rem] leading-tight")}>
         {rotulo}
       </button>
     );
-  return <div className="flex flex-col gap-2 rounded-lg border border-slate-200 bg-slate-50 p-2.5">{children(() => setAberta(false))}</div>;
+  return <div data-aberta className="flex flex-col gap-2 rounded-lg border border-slate-200 bg-slate-50 p-2.5">{children(() => setAberta(false))}</div>;
 }
 
 function Botoes({ confirmar, pendente, desabilitar, fechar, rotulo = "Confirmar" }: { confirmar: () => void; pendente: boolean; desabilitar?: boolean; fechar: () => void; rotulo?: string }) {
@@ -77,13 +76,13 @@ function Desfazer({ onClick, pendente }: { onClick: () => void; pendente: boolea
 
 function Cartao({ rotulo, valor, cor, dica, alinhar, children }: { rotulo: string; valor: number; cor?: string; dica: React.ReactNode; alinhar?: "inicio" | "centro" | "fim"; children?: React.ReactNode }) {
   return (
-    <div className="flex min-w-0 flex-col gap-1.5">
-      <div className="rounded-lg border border-slate-200 px-3 py-2.5">
-        <dt className="flex items-center gap-1 text-xs text-slate-600">
+    <div className="flex min-w-0 flex-col gap-1 has-[[data-aberta]]:col-span-full">
+      <div className="rounded-lg border border-slate-200 px-2 py-1.5">
+        <dt className="flex items-center gap-1 text-[0.6875rem] leading-tight text-slate-600">
           {rotulo}
           <DicaAjuda texto={dica} rotulo={`O que é: ${rotulo}`} alinhar={alinhar} />
         </dt>
-        <dd className={cn("mt-0.5 text-lg font-semibold tabular-nums", cor ?? "text-cataguases-marinho")}>{brl(valor)}</dd>
+        <dd className={cn("text-[0.9375rem] font-semibold tabular-nums", cor ?? "text-cataguases-marinho")}>{brl(valor)}</dd>
       </div>
       {children}
     </div>
@@ -103,7 +102,7 @@ export function CartoesFinanceiros({
   conciliacao: c,
   encerramento,
   tipo,
-  provaLigada,
+  provasLigadas,
   gestor,
   executar,
 }: {
@@ -115,8 +114,8 @@ export function CartoesFinanceiros({
   conciliacao: Conciliacao | null;
   encerramento: Encerramento | null;
   tipo: TipoExecucaoEnc;
-  /** O documento que comprova o cumprimento (nota fiscal ou prestação de contas) já está ligado na Documentação. */
-  provaLigada: boolean;
+  /** Tipos de documento de comprovação (nota fiscal, atesto, prestação de contas) já ligados na Documentação. */
+  provasLigadas: string[];
   gestor: boolean;
   executar: Executar;
 }) {
@@ -125,11 +124,11 @@ export function CartoesFinanceiros({
   const semEmpenhar = Math.round((valor - empenhado) * 100) / 100;
   const acima = semEmpenhar < -0.005;
   const semSaldoPendente = semEmpenhar <= 0.005 && aPagar <= 0.005;
-  const form = { emendaId, tipo, provaLigada, gestor, executar, valor, empenhado, pago };
+  const form = { emendaId, tipo, provasLigadas, gestor, executar, valor, empenhado, pago };
   return (
     <div className="flex flex-col gap-2">
       {encerramento && <FaixaEncerramento enc={encerramento} tipo={tipo} gestor={gestor} emendaId={emendaId} executar={executar} />}
-    <dl className="grid grid-cols-2 items-start gap-2 sm:grid-cols-3 lg:grid-cols-5" aria-label="Valores da emenda">
+    <dl className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,6.5rem),1fr))] items-start gap-2" aria-label="Valores da emenda">
       <Cartao rotulo="Valor da emenda" valor={valor} alinhar="inicio" dica="Valor total indicado pelo vereador, dentro da cota do exercício." />
       <Cartao rotulo="Empenhado" valor={empenhado} dica="Soma dos empenhos lançados. Fica sempre com o valor exato do IPM, sem arredondamento." />
       <Cartao rotulo="Pago" valor={pago} dica="Soma dos pagamentos lançados (inclui retenções, quando houver).">
@@ -161,7 +160,7 @@ export function CartoesFinanceiros({
 
 type Sit = ReturnType<typeof situacaoConciliacao>;
 
-type PropsForm = { emendaId: string; tipo: TipoExecucaoEnc; provaLigada: boolean; gestor: boolean; executar: Executar; valor: number; empenhado: number; pago: number };
+type PropsForm = { emendaId: string; tipo: TipoExecucaoEnc; provasLigadas: string[]; gestor: boolean; executar: Executar; valor: number; empenhado: number; pago: number };
 
 function AcaoSaldo({ sit, c, falta, empenhado, gestor, semEncerramento, form }: { sit: Sit; c: Conciliacao | null; falta: number; empenhado: number; gestor: boolean; semEncerramento: boolean; form: PropsForm }) {
   const { pendente, erro, enviar } = useEnvio(form.executar);
@@ -186,39 +185,35 @@ function AcaoSaldo({ sit, c, falta, empenhado, gestor, semEncerramento, form }: 
 }
 
 const DESCRICAO_SITUACAO: Record<SituacaoEncerramento, (tipo: TipoExecucaoEnc) => string> = {
-  cumprida: () => "O objeto foi entregue integralmente.",
-  cumprida_economia: (tipo) => (tipo === "direta" ? "O objeto foi entregue gastando menos. A parte não empenhada volta ao caixa da Prefeitura e a emenda conta como cumprida." : "A entidade cumpriu o objeto e devolveu o saldo que não gastou."),
-  nao_cumprida: () => "O objeto não foi entregue (impedimento ou desistência).",
-  restos_a_pagar: () => "O empenho não pago passa para o exercício seguinte. Só vale para valor já empenhado.",
+  cumprida: () => "Objeto entregue por inteiro.",
+  cumprida_economia: (tipo) => (tipo === "direta" ? "Entregue gastando menos. O que não foi empenhado volta ao caixa." : "Objeto cumprido; saldo não gasto devolvido."),
+  nao_cumprida: () => "Não entregue (impedimento ou desistência).",
+  restos_a_pagar: () => "Empenho não pago vai para o ano seguinte.",
 };
 
 /** Janela de encerramento: situação, comprovante (nota fiscal ou prestação de contas), devolução no repasse e observação. */
-function FormEncerramento({ emendaId, tipo, provaLigada, executar, opcoes, fechar }: PropsForm & { opcoes: SituacaoEncerramento[]; fechar: () => void }) {
+function FormEncerramento({ emendaId, tipo, provasLigadas, executar, opcoes, fechar }: PropsForm & { opcoes: SituacaoEncerramento[]; fechar: () => void }) {
   const { pendente, erro, enviar } = useEnvio(executar);
   const [situacao, setSituacao] = React.useState<SituacaoEncerramento>(opcoes[0]);
   const [obs, setObs] = React.useState("");
-  const [link, setLink] = React.useState("");
   const [dev, setDev] = React.useState("");
   const [devData, setDevData] = React.useState("");
   const [devDoc, setDevDoc] = React.useState("");
-  const prova = documentoComprobatorio(tipo);
+  const provas = documentosComprobatorios(tipo);
+  const faltam = provas.filter((p) => !provasLigadas.includes(p.tipo));
   const exigeProva = situacao === "cumprida" || situacao === "cumprida_economia";
   const comDevolucao = situacao === "cumprida_economia" && tipo !== "direta";
   const devNum = Number(dev.replace(/\./g, "").replace(",", "."));
 
   function confirmar() {
     enviar(async () => {
-      if (exigeProva && !provaLigada) {
-        if (!link.trim()) return { sucesso: false as const, erro: `Cole o link do documento: ${prova.rotulo.toLowerCase()}.` };
-        const r = await vincularDocumentoDrive({ emendaId, tipo: prova.tipo, link });
-        if (!r.sucesso) return r;
-      }
+      if (exigeProva && faltam.length > 0) return { sucesso: false as const, erro: `Antes de concluir, envie na aba Documentação: ${faltam.map((p) => p.rotulo.toLowerCase()).join(" e ")}.` };
       return salvarEncerramento({ emendaId, situacao, observacao: obs, devolucaoValor: comDevolucao && dev ? devNum : null, devolucaoData: comDevolucao && dev ? devData : null, devolucaoDocumento: comDevolucao ? devDoc : undefined });
     }, fechar);
   }
 
   return (
-    <fieldset className="flex flex-col gap-2" disabled={pendente}>
+    <fieldset className="flex min-w-0 flex-col gap-2" disabled={pendente}>
       <legend className="sr-only">Situação da emenda</legend>
       {opcoes.length > 1 &&
         opcoes.map((o) => (
@@ -232,16 +227,18 @@ function FormEncerramento({ emendaId, tipo, provaLigada, executar, opcoes, fecha
         ))}
       {opcoes.length === 1 && <p className="text-xs text-slate-600">{DESCRICAO_SITUACAO[situacao](tipo)}</p>}
       {exigeProva &&
-        (provaLigada ? (
-          <p className="flex items-center gap-1 text-xs text-green-800">
-            <CheckCircle2 className="h-3.5 w-3.5" aria-hidden /> {prova.rotulo}: já ligado na Documentação.
-          </p>
-        ) : (
-          <label className={ROTULO}>
-            {prova.rotulo} (obrigatório)
-            <input className={CAMPO} value={link} onChange={(e) => setLink(e.target.value)} placeholder="Cole o link do arquivo no Drive" />
-          </label>
-        ))}
+        provas.map((p) =>
+          provasLigadas.includes(p.tipo) ? (
+            <p key={p.tipo} className="flex items-center gap-1 text-xs text-green-800">
+              <CheckCircle2 className="h-3.5 w-3.5" aria-hidden /> {p.rotulo} ligado
+            </p>
+          ) : (
+            <p key={p.tipo} className="flex items-center gap-1 text-xs text-red-800">
+              {p.rotulo} <span className="font-normal">falta: envie na aba Documentação.</span>
+              <DicaAjuda texto={p.dica} rotulo={`O que é: ${p.rotulo}`} alinhar="inicio" />
+            </p>
+          )
+        )}
       {comDevolucao && (
         <div className="grid gap-2 rounded-lg border border-dashed border-slate-300 p-2">
           <p className="text-xs font-medium text-slate-700">Devolução de saldo pela entidade (se houve)</p>

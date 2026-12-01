@@ -7,6 +7,7 @@
  * parecer ter regredido enquanto a conferência não é feita.
  */
 
+import type { ProgressoHabilitacao } from "@/lib/emendas/habilitacao";
 import { CATALOGO_PADRAO, brl, posicaoNaTrilha, type CatalogoEtapas } from "@/lib/emendas/regras";
 import type {
   EmendaResumo,
@@ -58,6 +59,8 @@ export type FaseCalculada = {
   observacao: string | null;
   /** Fase em andamento com saldo ainda por fazer (ex.: empenho menor que o valor disponível). */
   parcial?: boolean;
+  /** Data do 1º lançamento financeiro da fase (mesmo com a fase ainda parcial): usada para saber se o repasse veio antes do extrato. */
+  primeiraData?: string | null;
   /** Frase para o balão ao passar o mouse: o que está feito e o que falta. */
   resumo: string;
   /** Avisos ligados à fase (pendências); qualquer um troca a bolinha por "!". */
@@ -108,6 +111,10 @@ export type EntradaFases = {
   execucao: (Pick<ExecucaoEmenda, "numero_termo" | "vigencia_inicio" | "data_publicacao_extrato"> & { instrumento?: ExecucaoEmenda["instrumento"] }) | null;
   exercicio: Pick<Exercicio, "data_aprovacao_loa"> | null;
   parecer: { data: string } | null;
+  /** Há plano de trabalho anexado: se está anexado, a Prefeitura já o aprovou, então a fase do plano fecha sozinha. */
+  planoTrabalho?: boolean;
+  /** Quantos documentos de habilitação (checklist da OSC/ente) já estão ligados, por grupo: alimenta as fases Documentação e Pareceres. */
+  habilitacao?: ProgressoHabilitacao;
   catalogo?: CatalogoEtapas;
 };
 
@@ -126,7 +133,7 @@ function menorData(movs: { tipo: string; data: string | null }[], tipo: string):
 
 type Dado =
   | { data: string | null; documento?: string | null; resumo?: string }
-  | { aberta: true; parcial?: boolean; observacao?: string; resumo?: string }
+  | { aberta: true; parcial?: boolean; primeiraData?: string | null; observacao?: string; resumo?: string }
   | null;
 
 const pct = (feito: number, meta: number) => `${Math.min(100, Math.round((feito / meta) * 100))}%`;
@@ -146,6 +153,12 @@ const NOME_FIN: Record<string, string> = { empenho: "empenhado", liquidacao: "li
 /** Dado real que fecha a fase derivada; `null` = não há dado. */
 function dadoDerivado(f: FaseFluxo, e: EntradaFases): Dado {
   if (!f.derivacao && e.compras) return dadoCompras(f, e.compras);
+  if (!f.derivacao && e.habilitacao && (f.chave === "documentacao" || f.chave === "pareceres")) {
+    const g = e.habilitacao[f.chave];
+    if (g.total > 0 && g.feitos >= g.total) return { data: null, resumo: `Todos os ${g.total} documentos ligados e conferidos pela gestão.` };
+    if (g.feitos > 0) return { aberta: true, parcial: true, observacao: `${g.feitos} de ${g.total} documentos`, resumo: `${g.feitos} de ${g.total} documentos ligados; faltam ${g.total - g.feitos}.` };
+  }
+  if (f.chave === "plano" && !f.derivacao && e.planoTrabalho) return { data: null, resumo: "Plano de trabalho anexado à emenda: já aprovado pela Prefeitura." };
   switch (f.derivacao) {
     case "loa":
       return { data: e.exercicio?.data_aprovacao_loa ?? null };
@@ -176,6 +189,7 @@ function dadoDerivado(f: FaseFluxo, e: EntradaFases): Dado {
       return {
         aberta: true,
         parcial: true,
+        primeiraData: d || null,
         observacao: `Parcial: ${brl(feito)} de ${brl(meta)}`,
         resumo: `Parcial: ${nome} ${brl(feito)} de ${brl(meta)} (${pct(feito, meta)}). Saldo a ${f.derivacao === "pagamento" ? "pagar do empenhado" : f.derivacao === "liquidacao" ? "liquidar do empenhado" : "empenhar"}: ${brl(meta - feito)}.`,
       };
@@ -252,6 +266,7 @@ export function situacaoFases(entrada: EntradaFases): FaseCalculada[] {
           origem: "derivada",
           observacao: real.observacao ?? null,
           parcial: real.parcial,
+          primeiraData: real.primeiraData ?? null,
           resumo: real.resumo ?? resumoPadrao("em_andamento", "derivada", null, null, real.observacao ?? null),
         };
       }
@@ -300,9 +315,11 @@ export function datasForaDeOrdem(fases: FaseCalculada[], extratoSaneadorEm?: str
     if ((sequencia[i].data as string) < (anterior.data as string)) out.push([anterior, sequencia[i]]);
   }
   const extrato = comData.find((f) => f.fase.derivacao === "extrato");
-  const repasse = comData.find((f) => f.fase.derivacao === "pagamento");
+  // Vale também o repasse PARCIAL: pagou antes do extrato, o termo precisa ser saneado, mesmo que ainda falte pagar.
+  const repasse = fases.find((f) => f.fase.derivacao === "pagamento" && f.origem !== "presumida" && (f.data || f.primeiraData));
+  const dataRepasse = repasse ? (repasse.data || repasse.primeiraData) : null;
   // Extrato saneador publicado (decisão do Controle Interno): o repasse anterior ao extrato fica regularizado e deixa de ser pendência.
-  if (extrato && repasse && !extratoSaneadorEm && (repasse.data as string) < (extrato.data as string) && !out.some(([, d]) => d === repasse)) out.push([extrato, repasse]);
+  if (extrato && repasse && dataRepasse && !extratoSaneadorEm && dataRepasse < (extrato.data as string) && !out.some(([, d]) => d === repasse)) out.push([extrato, repasse]);
   return out;
 }
 

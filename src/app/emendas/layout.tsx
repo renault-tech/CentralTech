@@ -15,7 +15,7 @@ import { medir } from "@/lib/emendas/tempo";
 import { AjusteDeRolagem } from "@/components/modulo/ajuste-de-rolagem";
 import { AvisoConexao } from "@/components/modulo/estados-tela";
 import { AvisoExercicioEncerrado, SeletorExercicio } from "@/components/emendas/seletor-exercicio";
-import { contarPropostasPendentes, obterCatalogoEtapas, obterContextoEmendas, resolverExercicio } from "@/lib/emendas/dados";
+import { contarEnviosAguardando, contarPropostasPendentes, obterCatalogoEtapas, obterContextoEmendas, resolverExercicio } from "@/lib/emendas/dados";
 import { COR_MODULO, ehGestor } from "@/lib/emendas/regras";
 import { anosDoPortal, metaDoPortal, pacoteDoPortal } from "@/lib/emendas/portal";
 import { contarPorGravidade, verificarPortal } from "@/lib/emendas/portal-verificacao";
@@ -28,6 +28,7 @@ const ICONE_EMENDAS: Record<string, NomeIcone> = {
   "/emendas/pendencias": "pendencias",
   "/emendas/conformidade": "conformidade",
   "/emendas/panorama": "panorama",
+  "/emendas/acompanhamento": "acompanhamento",
   "/emendas/aprovacoes": "aprovacoes",
   "/emendas/relatorios": "relatorios",
   "/emendas/portal": "portal",
@@ -36,7 +37,7 @@ const ICONE_EMENDAS: Record<string, NomeIcone> = {
   "/emendas/configuracoes": "configuracoes",
 };
 const GRUPOS_EMENDAS: { titulo: string; hrefs: string[] }[] = [
-  { titulo: "Acompanhamento", hrefs: ["/emendas", "/emendas/lista", "/emendas/pendencias", "/emendas/conformidade", "/emendas/panorama"] },
+  { titulo: "Acompanhamento", hrefs: ["/emendas", "/emendas/lista", "/emendas/pendencias", "/emendas/conformidade", "/emendas/panorama", "/emendas/acompanhamento"] },
   { titulo: "Gestão", hrefs: ["/emendas/aprovacoes", "/emendas/relatorios", "/emendas/portal"] },
   { titulo: "Cadastros", hrefs: ["/emendas/vereadores", "/emendas/secretarias", "/emendas/configuracoes"] },
 ];
@@ -97,9 +98,10 @@ export default async function LayoutEmendas({ children }: { children: React.Reac
   }
 
   const gestor = ehGestor(ctx.perfil);
-  const [catalogo, propostasPendentes, alertasPortal, { exercicio: exercicioAtual, exercicios }] = await Promise.all([
+  const [catalogo, propostasPendentes, enviosAguardando, alertasPortal, { exercicio: exercicioAtual, exercicios }] = await Promise.all([
     promessaCatalogo,
     contarPropostasPendentes().catch(() => 0),
+    contarEnviosAguardando().catch(() => 0),
     criticosDoPortal().catch(() => 0),
     resolverExercicio(null),
   ]);
@@ -109,7 +111,9 @@ export default async function LayoutEmendas({ children }: { children: React.Reac
     { href: "/emendas/pendencias", rotulo: "Pendências" },
     { href: "/emendas/conformidade", rotulo: "Conformidade" },
     { href: "/emendas/panorama", rotulo: "Panorama" },
-    { href: "/emendas/aprovacoes", rotulo: gestor ? "Aprovações" : "Minhas propostas", selo: propostasPendentes },
+    { href: "/emendas/acompanhamento", rotulo: "Em acompanhamento" },
+    // Quem só consulta não propõe nada: o item só aparece para quem edita (propostas e envios) ou decide (gestão).
+    ...(ctx.perfil === "consulta" ? [] : [{ href: "/emendas/aprovacoes", rotulo: gestor ? "Aprovações" : "Minhas propostas", selo: propostasPendentes + enviosAguardando }]),
     { href: "/emendas/relatorios", rotulo: "Relatórios" },
     { href: "/emendas/vereadores", rotulo: "Vereadores" },
     { href: "/emendas/secretarias", rotulo: "Secretarias" },

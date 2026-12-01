@@ -41,7 +41,7 @@ const semAcento = (t: string) => t.normalize("NFD").replace(/[̀-ͯ]/g, "").toLo
 export function macroDaFase(nome: string): ChaveMacro {
   const n = semAcento(nome);
   if (/encerr|conclu/.test(n)) return "encerramento";
-  if (/presta|execu|monitor/.test(n)) return "prestacao";
+  if (/presta|execu|monitor|relatorio/.test(n)) return "prestacao";
   if (/empenh/.test(n)) return "empenho";
   if (/pagament|liquida|repasse/.test(n)) return "pagamento";
   if (/\bloa\b|indicad|analis|viabil|exequib|parecer|demanda/.test(n)) return "planejamento";

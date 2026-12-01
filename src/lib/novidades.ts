@@ -13,6 +13,120 @@ export type Novidade = {
 
 export const NOVIDADES: Novidade[] = [
   {
+    data: "2026-12-01",
+    titulo: "Emendas: Painel reorganizado",
+    descricao:
+      "A régua da meta legal do exercício agora fica dentro do cartão principal azul, logo abaixo das situações das emendas, e o quadro de emendas por fase continua ao lado do gráfico de ritmo.",
+  },
+  {
+    data: "2026-12-01",
+    titulo: "Emendas: sub-aba Habilitação e aprovações agrupadas por emenda",
+    descricao:
+      "Na aba Documentos das emendas de OSC e de entes agora há a sub-aba \"Habilitação\", com o checklist da entidade (estatuto, certidões, conta específica, pareceres técnico e jurídico…). Cada documento enviado só fica ligado depois da conferência da gestão, em Aprovações, e as fases \"Documentação\" e \"Pareceres\" se concluem sozinhas quando todos os itens estão ligados. Em Aprovações, os documentos enviados passaram a vir agrupados por emenda. A régua da meta legal do Painel ganhou legenda.",
+  },
+  {
+    data: "2026-12-01",
+    titulo: "Emendas: plano de trabalho anexado conclui a fase do plano",
+    descricao:
+      "Quando o plano de trabalho está anexado à emenda, a fase \"Plano de trabalho\" passa a aparecer como concluída sozinha, como já acontecia com o termo e o extrato: se o documento está na emenda, a Prefeitura já o aprovou.",
+  },
+  {
+    data: "2026-12-01",
+    titulo: "Emendas: Painel em três degraus e pagamento parcial antes do extrato",
+    descricao:
+      "O Painel das Emendas agora se lê de cima para baixo: uma frase com a situação da meta legal, o cartão do dinheiro (uma régua com pagas, pagas em parte, empenhadas e sem empenho) ao lado de \"O que fazer agora\", e a meta legal numa régua só, com as marcas do limite de restos a pagar e da obrigação legal. Também passou a valer a regra do extrato: pagamento feito antes da publicação do extrato, mesmo parcial, aparece como \"datas fora de ordem\", porque o termo precisa ser saneado.",
+  },
+  {
+    data: "2026-12-01",
+    titulo: "Emendas: Panorama, lista e menu mais limpos",
+    descricao:
+      "No Panorama, os cartões de cada grupo agora preenchem a largura sem deixar espaços em branco, e as emendas ainda não encerradas mostram em que ponto do dinheiro estão (paga, paga em parte, empenhada ou sem empenho) em vez de repetir \"sem situação definida\" em todas as linhas; a situação definida aparece quando o gestor encerra a emenda. Na lista de Emendas, os indicadores do alto não cortam mais o texto e as etiquetas repetidas (OSC duas vezes, Saúde junto de Saúde/SUS) saíram. Na aba Documentos, o bloco de notas fiscais só aparece quando há nota para conferir. E quem só consulta não vê mais o item \"Minhas propostas\" no menu.",
+  },
+  {
+    data: "2026-12-01",
+    titulo: "Portal: plano de trabalho e relatório de gestão do Drive passam a contar",
+    descricao:
+      "A verificação do Portal público só olhava o cadastro antigo de documentos e ignorava os planos de trabalho, relatórios de gestão e anuências do SUS anexados pelo Drive. Por isso ela acusava, por exemplo, mais de 100 repasses sem plano quando só 39 realmente não têm. Agora o Portal usa os mesmos documentos que Pendências e Conformidade, e o alerta some assim que o documento é anexado.",
+  },
+  {
+    data: "2026-11-30",
+    titulo: "Emendas: nota fiscal e atesto só ficam anexados depois da conferência",
+    descricao:
+      "Em emendas de execução direta, a nota fiscal e o atesto assinado, mesmo quando enviados pela própria gestão, passam pela tela de Aprovações, como o termo de fomento. Na nota, a gestão confere os dados lidos do PDF (número, emissão, valor, fornecedor e CNPJ) e só ao aprovar ela passa a fazer parte da emenda e a contar para liberar o atesto. O atesto assinado também só é aprovado se ele já puder ser gerado.",
+  },
+  {
+    data: "2026-11-30",
+    titulo: "Emendas: o atesto só entra depois da nota fiscal",
+    descricao:
+      "Em emendas de execução direta, o botão de enviar o atesto assinado, na área de documentos internos, fica bloqueado até haver ao menos uma nota fiscal anexada e conferida (que é quando a plataforma libera gerar o atesto). A regra também vale no servidor, não só na tela.",
+  },
+  {
+    data: "2026-11-30",
+    titulo: "Emendas: cartões de Vereadores e Secretarias iguais, com legenda de cores",
+    descricao:
+      "Em Emendas, as abas Vereadores e Secretarias agora têm o mesmo desenho: o cartão inteiro é o link (Secretarias abre a página da secretaria, como a do vereador). A barra de cada cartão mostra, em cores, o valor das emendas pagas, pagas em parte, empenhadas sem pagamento e sem empenho, com uma legenda discreta acima. Ao deixar o mouse parado sobre um cartão por um instante, abre uma caixa com as quantidades e os valores de cada situação. No Painel, a régua colorida do exercício agora mostra as quatro situações (pagas, pagas em parte, empenhadas sem pagamento e sem empenho), com as mesmas cores dos números logo abaixo.",
+  },
+  {
+    data: "2026-11-30",
+    titulo: "Emendas de repasse: nova fase Relatório de gestão",
+    descricao:
+      "Entre Execução e monitoramento e Prestação de contas, os fluxos de repasse (entidades e entes) ganharam a fase Relatório de gestão, com um “?” explicando a diferença entre o relatório técnico de monitoramento, o relatório da entidade e a publicação anual exigida pelo TCE-MG.",
+  },
+  {
+    data: "2026-11-30",
+    titulo: "Emendas: aviso antecipado dos prazos das parcerias",
+    descricao:
+      "Em Configurações de Emendas → Avisos de prazos, o gestor define quantos dias antes (padrão 30) a plataforma avisa, no sino, o início da execução e monitoramento e o prazo da prestação de contas de cada parceria de repasse. A conferência é diária, às 8h, e cada prazo é avisado uma só vez.",
+  },
+  {
+    data: "2026-11-30",
+    titulo: "Emendas de execução direta: várias notas fiscais e atesto pronto para assinatura",
+    descricao:
+      "Na aba Documentação, depois de anexar uma nota fiscal já dá para anexar outra (a execução pode ter várias). A plataforma lê cada nota, você confere os dados e o botão “Gerar atesto” libera o PDF no papel timbrado da Administração, com os dados da emenda, do vereador e as notas relacionadas. A assinatura é do secretário da pasta da emenda, sem o nome impresso. Sem nota anexada e conferida o atesto não é gerado. Nas emendas de repasse, as fases Execução e monitoramento e Prestação de contas ganharam um “?” com os prazos da lei.",
+  },
+  {
+    data: "2026-11-30",
+    titulo: "Emendas: nova aba Em acompanhamento para as parcerias de repasse",
+    descricao:
+      "Depois que o repasse é encerrado na aba Financeiro, a parceria continua aberta para execução, monitoramento e prestação de contas. A nova aba reúne essas parcerias de todos os exercícios (as de 2026 seguem lá em 2027), mostra em que momento cada uma está e quantos dias faltam para o próximo prazo. Na aba Parceria da emenda, o gestor registra a prestação de contas: entregue, em análise, aprovada ou rejeitada (com a devolução e as providências).",
+  },
+  {
+    data: "2026-11-29",
+    titulo: "Emendas: documentação em ordem para prestar contas, concluir e conciliar",
+    descricao:
+      "A prestação de contas só pode ser anexada depois que todas as fases anteriores da emenda estiverem cumpridas. Para concluir a emenda ou conciliar valores, a documentação precisa estar completa (documentos exigidos por lei e os de comprovação do cumprimento). Nota fiscal e atesto agora aparecem em todas as emendas; a lista mostra o que falta e por que algo está bloqueado.",
+  },
+  {
+    data: "2026-11-29",
+    titulo: "Emendas: tratar e publicar documentos na plataforma",
+    descricao:
+      "Quando a secretaria envia um termo, plano ou extrato, o gestor abre Aprovações → “Tratar e publicar”: confere todas as páginas, a plataforma sugere as tarjas de CPF, RG, telefone e e-mail, o gestor ajusta, confere o PDF final e publica. A cópia tratada vai para a pasta Publicada do Drive e o portal da transparência a abre pela plataforma; o original continua guardado, sem acesso público. Extrato do jornal oficial pode ser publicado sem tarja, mediante confirmação.",
+  },
+  {
+    data: "2026-11-29",
+    titulo: "Documentos: pastas por módulo e troca de conta do Drive com backup",
+    descricao:
+      "O Drive agora tem uma pasta para cada módulo (Emendas, Frotas, Imóveis), que o administrador pode renomear ou trocar em Configurações → Documentos. Ao conectar outra conta do Google, a plataforma pergunta se é para manter os dados (baixa um backup em ZIP e depois importa na conta nova, nas pastas certas) ou recomeçar do zero (os envios antigos ficam no histórico como “Conta anterior”).",
+  },
+  {
+    data: "2026-11-29",
+    titulo: "Emendas: abrir e trocar de emenda ficou mais rápido",
+    descricao:
+      "O painel da emenda não mostra mais, por um instante, os dados da emenda anterior, e uma emenda já aberta volta na hora. Passar o mouse sobre uma linha já adianta a leitura. A plataforma toda também ficou mais leve a cada clique: a conferência do login deixou de consultar o servidor em toda navegação.",
+  },
+  {
+    data: "2026-11-28",
+    titulo: "Documentos: envio direto para o Google Drive",
+    descricao:
+      "Em Configurações → Documentos o administrador conecta o Google Drive e escolhe uma pasta; a plataforma cria sozinha as pastas Originais, Publicada e Internos. Na aba Documentação da emenda, quem tem permissão envia o PDF e ele vai direto para o Drive, com nome padrão. Gestores e o administrador aprovam em Aprovações; a análise com compressão e tarja dos documentos públicos chega na próxima etapa. Quem envia e quem aprova é configurável por pessoa.",
+  },
+  {
+    data: "2026-11-27",
+    titulo: "Emendas: nota fiscal e atesto para concluir",
+    descricao:
+      "Na execução direta, marcar a emenda como cumprida (inclusive com economia) pede dois links: nota fiscal e atesto de recebimento. Cada campo tem um \"?\" explicando.",
+  },
+  {
     data: "2026-11-26",
     titulo: "Pendências e Conformidade: escolha as colunas da exportação",
     descricao:

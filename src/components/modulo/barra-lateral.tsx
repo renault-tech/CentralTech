@@ -13,6 +13,7 @@ import {
   ExternalLink,
   Fuel,
   Gauge,
+  Hourglass,
   Globe,
   House,
   KeyRound,
@@ -43,6 +44,7 @@ const ICONES: Record<string, LucideIcon> = {
   pendencias: TriangleAlert,
   conformidade: ShieldCheck,
   panorama: Gauge,
+  acompanhamento: Hourglass,
   aprovacoes: CheckCheck,
   relatorios: BarChart3,
   portal: Globe,
@@ -152,7 +154,7 @@ export function BarraLateral({
                         )}
                       >
                         <Icone className="h-[1.125rem] w-[1.125rem] shrink-0" strokeWidth={1.75} aria-hidden />
-                        {!recolhida && <span className="min-w-0 flex-1 truncate">{item.rotulo}</span>}
+                        {!recolhida && <span className="min-w-0 flex-1 break-words py-1 leading-tight">{item.rotulo}</span>}
                         <MarcaPendente />
                         {!!item.selo &&
                           (recolhida ? (

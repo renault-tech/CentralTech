@@ -23,6 +23,7 @@ export default async function LayoutConfiguracoesEmendas({ children }: { childre
     { href: "/emendas/configuracoes/secretarias", rotulo: "Secretarias e unidades" },
     { href: "/emendas/configuracoes/beneficiarios", rotulo: "Beneficiários" },
     { href: "/emendas/configuracoes/usuarios", rotulo: "Usuários e permissões" },
+    { href: "/emendas/configuracoes/avisos", rotulo: "Avisos de prazos" },
     { href: "/emendas/configuracoes/importar", rotulo: "Importar planilha" },
   ];
 

@@ -397,17 +397,46 @@ export type Proposta = {
 export type DocumentoDriveRow = {
   id: string;
   emenda_id: string;
-  tipo: "termo" | "plano_trabalho" | "extrato" | "extrato_saneador" | "anuencia_sus" | "relatorio_gestao" | "jornal_edicao" | "convenio" | "nota_fiscal" | "prestacao_contas";
+  tipo: "termo" | "plano_trabalho" | "extrato" | "extrato_saneador" | "anuencia_sus" | "relatorio_gestao" | "jornal_edicao" | "convenio" | "nota_fiscal" | "atesto" | "prestacao_contas" | "habilitacao";
+  item_chave: string | null;
   titulo: string;
   drive_file_id: string;
   drive_versao: string | null;
   publico: boolean;
+  /** true = cópia guardada na pasta Publicada criada pela plataforma; abre pelo app, não por link do Drive. */
+  no_app: boolean;
   leitura_aviso: string | null;
   ficha: Record<string, unknown>;
   conferido_em: string | null;
   conferido_por: string | null;
   criado_em: string;
   atualizado_em: string;
+};
+
+/** Documento enviado pela plataforma ao Drive (`emendas.documentos_enviados`); o arquivo fica no Drive, nunca no banco. */
+export type DocumentoEnviadoRow = {
+  id: string;
+  emenda_id: string;
+  tipo: DocumentoDriveRow["tipo"];
+  nome: string;
+  drive_file_id: string;
+  pasta: "originais" | "internos";
+  tamanho: number | null;
+  status: "aguardando" | "aprovado" | "devolvido";
+  enviado_por: string;
+  enviado_em: string;
+  decidido_por: string | null;
+  decidido_em: string | null;
+  motivo: string | null;
+  /** Conta do Google onde o arquivo foi guardado. Diferente da conta conectada agora = arquivo na conta anterior. */
+  conta_email: string | null;
+  /** Cópia tratada (tarjada e comprimida) na pasta Publicada; o original segue em Originais. */
+  publicado_drive_file_id: string | null;
+  publicado_em: string | null;
+  publicado_por: string | null;
+  publicado_tamanho: number | null;
+  tarjas: number | null;
+  item_chave: string | null;
 };
 
 type Tabela<Row, Obrigatorios extends keyof Row, Gerados extends keyof Row> = {
@@ -438,6 +467,9 @@ export type DatabaseEmendas = {
       execucao: Tabela<ExecucaoEmenda, "id", never>;
       conciliacoes: Tabela<ConciliacaoRow, "id", never>;
       encerramentos: Tabela<EncerramentoRow, "id" | "situacao", never>;
+      acompanhamentos: Tabela<AcompanhamentoRow, "id", never>;
+      config_avisos: Tabela<ConfigAvisosRow, "id", never>;
+      notas_fiscais: Tabela<NotaFiscalRow, "id" | "emenda_id" | "numero" | "emissao" | "valor" | "fornecedor", never>;
       masters: Tabela<{ usuario_id: string; designado_por: string | null; designado_em: string }, "usuario_id", "designado_por" | "designado_em">;
       documentos: Tabela<DocumentoEmenda, "emenda_id" | "tipo" | "nome_arquivo" | "caminho", "id" | "criado_em">;
       usuarios: Tabela<UsuarioEmendas, "id" | "perfil", "criado_em">;
@@ -454,6 +486,7 @@ export type DatabaseEmendas = {
       propostas: Tabela<Proposta, "emenda_id" | "alvo" | "valor_proposto", "id" | "criado_em">;
       pendencias_justificadas: Tabela<PendenciaJustificada, "emenda_id" | "regra" | "assinatura" | "justificativa", never>;
       documentos_drive: Tabela<DocumentoDriveRow, "emenda_id" | "tipo" | "titulo" | "drive_file_id", "id" | "criado_em" | "atualizado_em">;
+      documentos_enviados: Tabela<DocumentoEnviadoRow, "emenda_id" | "tipo" | "nome" | "drive_file_id" | "pasta", "id" | "enviado_em">;
     };
     Views: {
       v_emendas: { Row: EmendaResumo; Relationships: [] };
@@ -532,4 +565,38 @@ export type EncerramentoRow = {
   devolucao_documento: string | null;
   definida_por: string | null;
   atualizado_em: string;
+};
+
+/** Situação da prestação de contas de um repasse (`emendas.acompanhamentos`): só existe depois que o repasse é encerrado. */
+export type AcompanhamentoRow = {
+  id: string;
+  prestacao_situacao: "pendente" | "entregue" | "em_analise" | "aprovada" | "rejeitada";
+  prestacao_entregue_em: string | null;
+  prestacao_decisao_em: string | null;
+  prestacao_observacao: string | null;
+  definida_por: string | null;
+  atualizado_em: string;
+};
+
+/** Dados conferidos de uma nota fiscal ligada à emenda (`emendas.notas_fiscais`): o atesto lê daqui. */
+export type NotaFiscalRow = {
+  id: string;
+  emenda_id: string;
+  numero: string;
+  emissao: string;
+  valor: number | string;
+  fornecedor: string;
+  cnpj: string | null;
+  conferida_por: string | null;
+  conferida_em: string;
+};
+
+/** Aviso antecipado dos prazos das parcerias (`emendas.config_avisos`, uma linha só). */
+export type ConfigAvisosRow = {
+  id: number;
+  dias_antecedencia: number;
+  avisar_inicio: boolean;
+  avisar_prestacao: boolean;
+  atualizado_em: string;
+  atualizado_por: string | null;
 };

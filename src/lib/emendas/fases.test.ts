@@ -76,6 +76,13 @@ describe("situacaoFases", () => {
   });
 });
 
+describe("plano de trabalho anexado", () => {
+  it("fecha a fase do plano sozinho", () => {
+    expect(por(situacaoFases(base({ planoTrabalho: true })), "plano")).toMatchObject({ situacao: "concluida", origem: "derivada" });
+    expect(por(situacaoFases(base()), "plano").situacao).toBe("pendente");
+  });
+});
+
 describe("convênio (contrato de rateio)", () => {
   const execucao = (instrumento: "termo_fomento" | "convenio") => ({ numero_termo: "9/2026", vigencia_inicio: "2026-05-01", data_publicacao_extrato: null, instrumento });
   it("a fase do plano de trabalho não se aplica e o instrumento ganha o nome certo", () => {
@@ -134,6 +141,18 @@ describe("extrato saneador", () => {
   it("não esconde outras datas fora de ordem", () => {
     const g = [fase("extrato", "extrato", "2026-03-29"), fase("empenho", "empenho", "2026-05-01"), fase("liquidacao", "liquidacao", "2026-04-01")];
     expect(datasForaDeOrdem(g, "2026-11-30")).toHaveLength(1);
+  });
+});
+
+describe("repasse parcial antes do extrato", () => {
+  it("conta mesmo com o repasse ainda parcial", () => {
+    const f = [
+      { fase: { chave: "extrato", nome: "extrato", derivacao: "extrato" }, situacao: "concluida", data: "2026-03-29", origem: "derivada" },
+      { fase: { chave: "repasse", nome: "repasse", derivacao: "pagamento" }, situacao: "em_andamento", data: null, primeiraData: "2026-03-26", parcial: true, origem: "derivada" },
+    ] as unknown as FaseCalculada[];
+    const fora = datasForaDeOrdem(f);
+    expect(fora).toHaveLength(1);
+    expect(fora[0][1].fase.chave).toBe("repasse");
   });
 });
 

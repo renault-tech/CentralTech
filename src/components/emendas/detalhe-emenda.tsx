@@ -27,6 +27,8 @@ import { BaseLegalLinha } from "@/components/emendas/base-legal";
 import { CartoesFinanceiros } from "@/components/emendas/painel-conciliacao";
 import { useCatalogo } from "@/components/emendas/catalogo-etapas";
 import { documentosExigidos } from "@/lib/emendas/documentos-drive";
+import { documentosComprobatorios } from "@/lib/emendas/encerramento";
+import { motivoPrestacaoAntecipada } from "@/lib/emendas/travas-documentos";
 import { TIPOS_EXECUCAO, motivoBloqueioConclusao, tipoDaEmenda, totaisFinanceiros, type FaseCalculada } from "@/lib/emendas/fases";
 import { abertas, type Pendencia } from "@/lib/emendas/pendencias";
 import { NOME_MODALIDADE, brl, dataBr, infoEtapa, modalidadePorNatureza, proximasEtapas, trilha } from "@/lib/emendas/regras";
@@ -35,6 +37,7 @@ import { CATEGORIAS, INFO_CATEGORIA, tipoDaCategoria, type CategoriaBeneficiario
 import { cn } from "@/lib/utils";
 import type { DetalheEmenda } from "@/lib/emendas/dados";
 import type { Beneficiario, EtapaEmenda, TipoDocumento, UnidadeOrcamentaria } from "@/types/emendas";
+import type { DetalheCompleto } from "@/lib/emendas/detalhe-completo";
 import { useDialogos } from "@/components/ui/dialogos";
 
 export const CAMPO =
@@ -160,6 +163,7 @@ export function DetalheEmendaCliente({
   podeCorrigirLancamento,
   vinculo,
   nomesUsuarios,
+  envio,
   fases,
   pendencias,
   corTipo,
@@ -194,6 +198,8 @@ export function DetalheEmendaCliente({
   vinculo?: React.ReactNode;
   exclusoes: { em: string; usuario_id: string; justificativa: string; tipo: string }[];
   nomesUsuarios: Record<string, string>;
+  /** Envio de documentos pela plataforma (Drive). */
+  envio?: DetalheCompleto["envio"];
 }) {
   const catalogo = useCatalogo();
   const router = useRouter();
@@ -323,7 +329,11 @@ export function DetalheEmendaCliente({
           {aba === "documentacao" && (
             <AbaDocumentacao
               exigidos={documentosExigidos(tipoDaEmenda(emenda), { saude: emenda.saude, anuenciaSus: detalhe.execucao?.anuencia_sus ?? null, instrumento: detalhe.execucao?.instrumento ?? null })}
+              comprovacao={documentosComprobatorios(tipoDaEmenda(emenda)).map((c) => ({ ...c, obrigatorio: true }))}
+              bloqueioPrestacao={motivoPrestacaoAntecipada(fases)}
               docsDrive={detalhe.docsDrive}
+              envio={envio ?? null}
+              nomes={nomesUsuarios}
               execucao={detalhe.execucao}
               emendaId={emenda.id}
               gestor={gestor}
@@ -414,7 +424,7 @@ export function DetalheEmendaCliente({
 
           {aba === "financeiro" && (
             <div className="flex flex-col gap-4">
-              <CartoesFinanceiros emendaId={emenda.id} valor={emenda.valor} empenhado={emenda.empenhado} pago={emenda.pago} etapa={emenda.etapa} conciliacao={detalhe.conciliacao} encerramento={detalhe.encerramento} tipo={tipoDaEmenda(emenda)} provaLigada={detalhe.docsDrive.some((d) => d.tipo === (tipoDaEmenda(emenda) === "direta" ? "nota_fiscal" : "prestacao_contas"))} gestor={gestor} executar={executar} />
+              <CartoesFinanceiros emendaId={emenda.id} valor={emenda.valor} empenhado={emenda.empenhado} pago={emenda.pago} etapa={emenda.etapa} conciliacao={detalhe.conciliacao} encerramento={detalhe.encerramento} tipo={tipoDaEmenda(emenda)} provasLigadas={detalhe.docsDrive.map((d) => d.tipo as string)} gestor={gestor} executar={executar} />
               <div className="overflow-x-auto">
                 <table className="w-full min-w-[560px] border-collapse text-[0.8125rem]">
                   <thead>
@@ -480,7 +490,7 @@ export function DetalheEmendaCliente({
                   </div>
                   {r.motivo && <p className="mt-1 text-[0.8125rem] text-slate-600">{r.motivo}</p>}
                   {Object.keys(r.antes).map((campo) => (
-                    <div key={campo} className="mt-2.5 grid gap-2 text-[0.8125rem] sm:grid-cols-[150px_1fr_1fr]">
+                    <div key={campo} className="mt-2.5 grid gap-2 text-[0.8125rem] grid-cols-[repeat(auto-fit,minmax(min(100%,9rem),1fr))]">
                       <span className="text-slate-600">{ROTULO_CAMPO[campo] ?? campo}</span>
                       <span className="rounded-md bg-red-50 px-2 py-1.5 text-red-900 line-through decoration-red-300">{exibir(campo, r.antes[campo])}</span>
                       <span className="rounded-md bg-green-50 px-2 py-1.5 text-green-900">{exibir(campo, r.depois[campo])}</span>
@@ -743,7 +753,7 @@ function DialogoAndamento({
             </select>
           </Campo>
           {bloqueioConclusao && <p className="-mt-1 text-xs text-slate-600">{bloqueioConclusao}</p>}
-          <div className="grid gap-3.5 sm:grid-cols-2">
+          <div className="grid gap-3.5 grid-cols-[repeat(auto-fit,minmax(min(100%,15rem),1fr))]">
             <Campo rotulo="Data">
               <input type="date" required className={CAMPO} value={data} onChange={(e) => setData(e.target.value)} />
             </Campo>
@@ -793,7 +803,7 @@ function DialogoImpedimento({ aberto, aoFechar, aoSalvar }: { aberto: boolean; a
             });
           }}
         >
-          <div className="grid gap-3.5 sm:grid-cols-2">
+          <div className="grid gap-3.5 grid-cols-[repeat(auto-fit,minmax(min(100%,15rem),1fr))]">
             <Campo rotulo="Tipo">
               <select className={CAMPO} value={tipo} onChange={(e) => setTipo(e.target.value as typeof tipo)}>
                 <option value="tecnico">Técnico</option>
@@ -864,7 +874,7 @@ function DialogoMovimento({
             });
           }}
         >
-          <div className="grid gap-3.5 sm:grid-cols-2">
+          <div className="grid gap-3.5 grid-cols-[repeat(auto-fit,minmax(min(100%,15rem),1fr))]">
             <Campo rotulo="Tipo">
               <select className={CAMPO} value={tipo} onChange={(e) => setTipo(e.target.value as typeof tipo)}>
                 {Object.entries(NOME_TIPO_MOV).filter(([k]) => k !== "liquidacao" && !k.startsWith("arredondamento")).map(([k, v]) => (
@@ -953,7 +963,7 @@ function DialogoRemanejar({
             void enviar(() => aoSalvar({ ato, motivo, novo }), aoFechar);
           }}
         >
-          <div className="grid gap-3.5 sm:grid-cols-2">
+          <div className="grid gap-3.5 grid-cols-[repeat(auto-fit,minmax(min(100%,15rem),1fr))]">
             <Campo rotulo="Beneficiário / destinação">
               <select className={CAMPO} value={benef} onChange={(e) => setBenef(e.target.value)}>
                 <option value="">— sem beneficiário —</option>
@@ -1005,7 +1015,7 @@ function DialogoRemanejar({
           <Campo rotulo="Nova dotação (ficha)">
             <input className={CAMPO} value={ficha} onChange={(e) => setFicha(e.target.value)} />
           </Campo>
-          <div className="grid gap-3.5 sm:grid-cols-[1fr_180px]">
+          <div className="grid gap-3.5 grid-cols-[repeat(auto-fit,minmax(min(100%,12rem),1fr))]">
             <Campo rotulo="Objeto (resumo)">
               <input className={CAMPO} value={objeto} onChange={(e) => setObjeto(e.target.value)} />
             </Campo>
@@ -1016,7 +1026,7 @@ function DialogoRemanejar({
           <label className="flex items-center gap-2 text-[0.8125rem] text-cataguases-marinho">
             <input type="checkbox" checked={saude} onChange={(e) => setSaude(e.target.checked)} className="h-4 w-4 accent-[#6B4FBB]" /> Conta para a Saúde
           </label>
-          <div className="grid gap-3.5 sm:grid-cols-2">
+          <div className="grid gap-3.5 grid-cols-[repeat(auto-fit,minmax(min(100%,15rem),1fr))]">
             <Campo rotulo="Ato / ofício">
               <input className={CAMPO} value={ato} onChange={(e) => setAto(e.target.value)} placeholder="Ofício nº…" />
             </Campo>
@@ -1251,7 +1261,7 @@ function Documentos({
         <div className="flex flex-wrap items-end gap-2 rounded-lg bg-slate-50 p-3">
           <label className="flex flex-col gap-1 text-xs font-medium text-slate-700">
             Tipo do documento
-            <select className={cn(CAMPO, "min-w-[240px]")} value={tipo} onChange={(e) => setTipo(e.target.value as TipoDocumento)}>
+            <select className={cn(CAMPO, "min-w-0 max-w-full")} value={tipo} onChange={(e) => setTipo(e.target.value as TipoDocumento)}>
               {tipos.map((t) => (
                 <option key={t.valor} value={t.valor}>{t.rotulo}</option>
               ))}

@@ -7,6 +7,7 @@ import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } f
 import { BOTAO_PRIMARIO, BOTAO_SECUNDARIO, CAMPO } from "@/components/emendas/detalhe-emenda";
 import { salvarExecucao } from "@/lib/emendas/actions";
 import { BaseLegalDica } from "@/components/emendas/base-legal";
+import { PainelPrestacao } from "@/components/emendas/painel-prestacao";
 import { dataBr, situacaoVigencia } from "@/lib/emendas/regras";
 import type { ExecucaoEmenda, Modalidade } from "@/types/emendas";
 
@@ -90,6 +91,7 @@ export function PainelParceria({
       ];
 
   return (
+    <div className="flex flex-col gap-4">
     <section className="rounded-xl border border-slate-200 bg-white p-4">
       <div className="mb-3 flex items-center justify-between gap-2">
         <h2 className="flex items-center gap-1.5 text-sm font-semibold text-cataguases-marinho">
@@ -152,6 +154,8 @@ export function PainelParceria({
         />
       )}
     </section>
+    {repasse && <PainelPrestacao emendaId={emendaId} />}
+    </div>
   );
 }
 
@@ -205,7 +209,7 @@ function DialogoParceria({
           </DialogDescription>
         </DialogHeader>
         <form className="mt-4 flex flex-col gap-3.5" onSubmit={salvar}>
-          <div className="grid gap-3.5 sm:grid-cols-2">
+          <div className="grid gap-3.5 grid-cols-[repeat(auto-fit,minmax(min(100%,15rem),1fr))]">
             {repasse && permiteConvenio && (
               <label className={`${rotulo} sm:col-span-2`}>
                 Instrumento da parceria

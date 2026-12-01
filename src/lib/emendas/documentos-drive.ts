@@ -9,8 +9,11 @@ import { brl, dataBr } from "@/lib/emendas/regras";
  * Arquivo puro (sem `server-only`): usado nas telas internas, no portal e nos testes.
  */
 
-export const TIPOS_DRIVE = ["termo", "plano_trabalho", "extrato", "extrato_saneador", "anuencia_sus", "relatorio_gestao", "jornal_edicao", "convenio", "nota_fiscal", "prestacao_contas"] as const;
+export const TIPOS_DRIVE = ["termo", "plano_trabalho", "extrato", "extrato_saneador", "anuencia_sus", "relatorio_gestao", "jornal_edicao", "convenio", "nota_fiscal", "atesto", "prestacao_contas", "habilitacao"] as const;
 export type TipoDrive = (typeof TIPOS_DRIVE)[number];
+
+/** Tipos que aceitam mais de um arquivo na mesma emenda (a execução pode ter várias notas fiscais). */
+export const TIPOS_DRIVE_MULTIPLOS: readonly TipoDrive[] = ["nota_fiscal"];
 
 /** Só estes tipos podem aparecer no portal sem login. Certidões, RG, orçamentos e demais anexos nunca entram. */
 export const TIPOS_DRIVE_PUBLICOS: readonly TipoDrive[] = ["termo", "plano_trabalho", "extrato", "extrato_saneador", "anuencia_sus", "relatorio_gestao", "convenio"];
@@ -25,7 +28,9 @@ export const ROTULO_DRIVE: Record<TipoDrive, string> = {
   jornal_edicao: "Edição do Jornal Oficial",
   convenio: "Convênio / contrato de rateio",
   nota_fiscal: "Nota fiscal com atesto (cumprimento)",
+  atesto: "Atesto de recebimento (cumprimento)",
   prestacao_contas: "Prestação de contas (cumprimento)",
+  habilitacao: "Documento de habilitação",
 };
 
 /** Instrumento da parceria: termo de fomento/colaboração (MROSC) ou convênio (ex.: contrato de rateio com consórcio público). */
@@ -42,16 +47,26 @@ export type DocumentoDrive = {
   drive_file_id: string;
   drive_versao: string | null;
   publico: boolean;
+  /** Cópia publicada guardada pela plataforma: abre pelo app (sem link público do Google). */
+  no_app?: boolean;
   conferido_em: string | null;
   /** Resultado da leitura automática do PDF (quando houve problema). */
   leitura_aviso?: string | null;
   /** Nºs de outras emendas que têm este MESMO arquivo ligado (calculado na leitura do detalhe). */
   tambem_em?: number[];
+  /** Só no tipo "habilitacao": de qual item do checklist é o arquivo. */
+  item_chave?: string | null;
 };
 
 /** Endereço do arquivo no Drive. Só o arquivo (nunca a pasta): quem abre não vê os outros. */
 export function urlOriginal(driveFileId: string): string {
   return `https://drive.google.com/file/d/${encodeURIComponent(driveFileId)}/view`;
+}
+
+/** Endereço para abrir um documento ligado: cópia da plataforma abre pelo app; os antigos, pelo link do Drive. */
+export function urlDocumento(d: { id: string; drive_file_id: string; no_app?: boolean }, portal = false): string {
+  if (!d.no_app) return urlOriginal(d.drive_file_id);
+  return portal ? `/transparencia/emendas/arquivo/${d.id}` : `/api/documentos/publicado/${d.id}`;
 }
 
 /**
@@ -258,10 +273,12 @@ export function montarFicha(doc: Pick<DocumentoDrive, "tipo" | "titulo">, c: Con
         ],
       };
     case "nota_fiscal":
+    case "atesto":
     case "prestacao_contas":
+    case "habilitacao":
       return {
-        titulo: doc.tipo === "nota_fiscal" ? "Nota fiscal com atesto de recebimento" : "Prestação de contas",
-        base: "Comprovação do cumprimento da emenda (documento interno, não vai ao portal)",
+        titulo: doc.tipo === "habilitacao" ? "Documento de habilitação" : doc.tipo === "nota_fiscal" ? "Nota fiscal" : doc.tipo === "atesto" ? "Atesto de recebimento" : "Prestação de contas",
+        base: doc.tipo === "habilitacao" ? "Habilitação da parceria (documento interno, não vai ao portal)" : "Comprovação do cumprimento da emenda (documento interno, não vai ao portal)",
         campos: [
           { rotulo: "Emenda", valor: autor },
           { rotulo: "Valor da emenda", valor: brl(c.valor) },

@@ -6,6 +6,7 @@
 import { faseAtual, mapaManuais, progresso, situacaoFases, tipoDaEmenda, type FaseCalculada, type ResumoCompras } from "@/lib/emendas/fases";
 import { avaliarArt7, contasRepetidas, relatoriosDeGestao, type DocumentoResumo, type ItemConformidade } from "@/lib/emendas/conformidade";
 import { situacaoConciliacao, type Conciliacao } from "@/lib/emendas/conciliacao";
+import { itensHabilitacao, progressoHabilitacao } from "@/lib/emendas/habilitacao";
 import { documentosExigidos } from "@/lib/emendas/documentos-drive";
 import { maiorGravidade, ORDEM_GRAVIDADE, pendencias, type Gravidade, type Pendencia } from "@/lib/emendas/pendencias";
 import { CATALOGO_PADRAO, type CatalogoEtapas } from "@/lib/emendas/regras";
@@ -15,6 +16,7 @@ import type {
   Exercicio,
   FaseEmenda,
   FaseFluxo,
+  ItemChecklist,
   ParecerExequibilidade,
   PendenciaJustificada,
 } from "@/types/emendas";
@@ -60,6 +62,8 @@ export type EntradaResumos = {
   partidos?: Map<string, string | null>;
   /** Vereadores fora do exercício (id → saída), para sinalizar emendas que seguem em execução. */
   documentos?: (DocumentoResumo & { emenda_id: string })[];
+  /** Catálogo do checklist (OSC/ente): define os documentos de habilitação de cada emenda. */
+  itensChecklist?: ItemChecklist[];
   pareceres: ParecerExequibilidade[];
   justificadas: PendenciaJustificada[];
   catalogo?: CatalogoEtapas;
@@ -137,6 +141,8 @@ export function calcularEmendas(e: EntradaResumos): Map<string, CalculoEmenda> {
       execucao,
       exercicio: e.exercicio,
       parecer,
+      planoTrabalho: (docs.get(emenda.id) ?? []).some((d) => d.tipo === "plano_trabalho"),
+      habilitacao: progressoHabilitacao(itensHabilitacao(tipoDaEmenda(emenda), e.itensChecklist ?? [], { saude: emenda.saude, consorcio: emenda.beneficiario_categoria === "consorcio" }), docs.get(emenda.id) ?? []),
       catalogo,
     });
     const itens = avaliarArt7({
