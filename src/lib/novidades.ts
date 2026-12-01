@@ -14,6 +14,12 @@ export type Novidade = {
 export const NOVIDADES: Novidade[] = [
   {
     data: "2026-12-01",
+    titulo: "Emendas: Painel sem a contagem de emendas por fase",
+    descricao:
+      "O Painel das Emendas deixou de mostrar o quadro que contava as emendas por fase do fluxo. Os cartões por tipo de execução (que também filtram a lista), o ritmo de pagamentos, os vereadores, as secretarias, os últimos lançamentos e os prazos continuam como estavam.",
+  },
+  {
+    data: "2026-12-01",
     titulo: "Emendas: sub-aba Habilitação e aprovações agrupadas por emenda",
     descricao:
       "Na aba Documentos das emendas de OSC e de entes agora há a sub-aba \"Habilitação\", com o checklist da entidade (estatuto, certidões, conta específica, pareceres técnico e jurídico…). Cada documento enviado só fica ligado depois da conferência da gestão, em Aprovações, e as fases \"Documentação\" e \"Pareceres\" se concluem sozinhas quando todos os itens estão ligados. Em Aprovações, os documentos enviados passaram a vir agrupados por emenda. A régua da meta legal do Painel ganhou legenda.",

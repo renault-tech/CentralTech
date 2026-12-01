@@ -17,7 +17,6 @@ const LINK_TITULO = "text-[0.8125rem] font-medium normal-case tracking-normal te
 
 const MESES = ["Jan", "Fev", "Mar", "Abr", "Mai", "Jun", "Jul", "Ago", "Set", "Out", "Nov", "Dez"];
 const COR_GRAVIDADE = { alta: "#B91C1C", media: "#D97706", info: "#2563EB" } as const;
-const COR_FUNIL = ["#8B73D6", "#6B4FBB", "#2563EB", "#0E7490", "#059669", "#4D7C0F"];
 
 function Titulo({ children, ver }: { children: React.ReactNode; ver?: { href: string; rotulo: string } }) {
   return (
@@ -329,7 +328,7 @@ function Tipos({ p, ano }: { p: Painel; ano: number }) {
 }
 
 // ---------------------------------------------------------------------------------------------------------------------
-// Ritmo dos pagamentos e funil
+// Ritmo dos pagamentos
 // ---------------------------------------------------------------------------------------------------------------------
 
 function Ritmo({ p, ano, diasFim }: { p: Painel; ano: number; diasFim: number }) {
@@ -418,40 +417,6 @@ function Numero({ rotulo, valor, apoio, alerta }: { rotulo: string; valor: strin
       <b className="text-[1.0625rem] tracking-[-0.02em] tabular-nums text-cataguases-marinho">{valor}</b>
       {apoio && <span className="block text-[0.71875rem] text-slate-600">{apoio}</span>}
     </div>
-  );
-}
-
-function Funil({ p, ano }: { p: Painel; ano: number }) {
-  const maior = Math.max(1, ...p.funil.map((f) => f.quantidade));
-  const total = p.funil.reduce((s, f) => s + f.quantidade, 0) || 1;
-  return (
-    <section aria-label="Onde estão as emendas" className={cn(CARTAO, "flex flex-col")} style={{ ["--i" as string]: 6 }}>
-      <Titulo ver={{ href: `/emendas/lista?ano=${ano}`, rotulo: "Abrir a lista" }}>Onde estão as emendas</Titulo>
-      <ol className="mt-3 flex flex-1 flex-col gap-1">
-        {p.funil.map((f, i) => (
-          <li key={f.chave} className="flex flex-1">
-            <CaixaInfo as="div" className="flex w-full" conteudo={<CaixaTitulo rotulo={f.nome} valor={`${f.quantidade} emendas`} lado={pct(f.quantidade / total, 0)} ladoApoio="do total" />}>
-              <Link href={`/emendas/lista?ano=${ano}`} className="grid w-full grid-cols-[1.375rem_minmax(0,7.5rem)_minmax(0,1fr)_2.5rem] items-center gap-2.5 rounded-xl px-1.5 py-1 transition-colors hover:bg-slate-100">
-                <span className={cn("grid h-[1.375rem] w-[1.375rem] place-items-center rounded-full text-[0.6875rem] font-semibold", p.gargalo?.nome === f.nome ? "bg-amber-100 text-amber-800" : "bg-[color-mix(in_srgb,var(--modulo)_12%,transparent)] text-[color:var(--modulo-tinta)]")}>{i + 1}</span>
-                <span className="text-[0.8125rem] leading-tight text-cataguases-marinho">{f.nome}</span>
-                <span className="h-[1.375rem] overflow-hidden rounded-lg bg-slate-100">
-                  <span className="emd-preenche block h-full rounded-lg" style={{ width: `${f.quantidade ? Math.max(4, (f.quantidade / maior) * 100) : 0}%`, backgroundColor: COR_FUNIL[i] }} />
-                </span>
-                <span className="text-right text-[0.9375rem] font-semibold tabular-nums text-cataguases-marinho">{f.quantidade}</span>
-              </Link>
-            </CaixaInfo>
-          </li>
-        ))}
-      </ol>
-      {p.gargalo && (
-        <p className="mt-3 flex items-start gap-2 text-[0.78125rem] leading-snug text-slate-600">
-          <span aria-hidden className="text-amber-600">▲</span>
-          <span>
-            <b className="font-semibold text-amber-700">Onde mais acumula:</b> {p.gargalo.quantidade} emendas estão em <b className="font-semibold text-cataguases-marinho">{p.gargalo.nome}</b>.
-          </span>
-        </p>
-      )}
-    </section>
   );
 }
 
@@ -699,10 +664,7 @@ export function PainelAbertura({ painel: p, ano, saudacao, dataExtenso, diasFim 
       </div>
       <MetaLegal p={p} />
       <Tipos p={p} ano={ano} />
-      <div className="grid gap-3.5 lg:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]">
-        <Ritmo p={p} ano={ano} diasFim={diasFim} />
-        <Funil p={p} ano={ano} />
-      </div>
+      <Ritmo p={p} ano={ano} diasFim={diasFim} />
       <div className="grid gap-3.5 lg:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]">
         <Vereadores p={p} ano={ano} />
         <SaudeSecretarias p={p} />
