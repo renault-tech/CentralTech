@@ -21,6 +21,10 @@ export function ListaEnvios({ envios, gestor }: { envios: EnvioListado[]; gestor
   const [pendente, iniciar] = React.useTransition();
   const [conferindo, setConferindo] = React.useState<string | null>(null);
   if (envios.length === 0) return null;
+  // Um cartão por emenda: os documentos da mesma emenda ficam juntos, na ordem em que chegaram.
+  const grupos = Array.from(
+    envios.reduce((m, e) => m.set(e.emenda_id, [...(m.get(e.emenda_id) ?? []), e]), new Map<string, EnvioListado[]>())
+  ).map(([emendaId, itens]) => ({ emendaId, numero: itens[0].emenda_numero, objeto: itens[0].emenda_objeto, itens }));
 
   const decidir = (id: string, decisao: "aprovar" | "devolver", motivo?: string, nota?: DadosNota) =>
     iniciar(async () => {
@@ -30,66 +34,76 @@ export function ListaEnvios({ envios, gestor }: { envios: EnvioListado[]; gestor
     });
 
   return (
-    <section className="rounded-xl border border-slate-200 bg-white p-4">
+    <section className="flex flex-col gap-3" aria-label="Documentos enviados">
       <h2 className="text-sm font-semibold text-cataguases-marinho">Documentos enviados ({envios.length})</h2>
-      <ul className="mt-2 divide-y divide-slate-100">
-        {envios.map((e) => {
-          const publico = e.pasta === "originais";
-          return (
-            <li key={e.id} className="flex flex-wrap items-center gap-x-3 gap-y-2 py-2.5 text-sm">
-              <div className="min-w-0 flex-1 basis-64">
-                <p className="break-words text-slate-800">
-                  {ROTULO_DRIVE[e.tipo]} ·{" "}
-                  <Link href={`/emendas/${e.emenda_id}`} className="font-medium text-[#5B3FA8] hover:underline">
-                    emenda nº {e.emenda_numero ?? "—"}
-                  </Link>
-                </p>
-                <p className="break-all text-[0.6875rem] text-slate-400" title={e.nome}>
-                  {e.nome}
-                </p>
-                <p className="text-xs text-slate-500">
-                  {e.autor_nome ?? "—"} · {dataBr(e.enviado_em.slice(0, 10))}
-                  {publico ? " · pasta de originais (privada)" : " · pasta de internos"}
-                </p>
-              </div>
-              <a href={`/api/documentos/arquivo/${e.id}`} target="_blank" rel="noopener noreferrer" className={BOTAO_2}>
-                Abrir
-              </a>
-              {gestor && (
-                <>
-                  {publico ? (
-                    <Link href={`/emendas/aprovacoes/analisar/${e.id}`} className={BOTAO}>
-                      Tratar e publicar
-                    </Link>
-                  ) : e.tipo === "nota_fiscal" ? (
-                    <button type="button" className={BOTAO} disabled={pendente} onClick={() => setConferindo(conferindo === e.id ? null : e.id)}>
-                      Conferir e aprovar
-                    </button>
-                  ) : (
-                    <button type="button" className={BOTAO} disabled={pendente} onClick={() => decidir(e.id, "aprovar")}>
-                      {e.tipo === "atesto" ? "Conferir e aprovar" : "Aprovar"}
-                    </button>
+      {grupos.map((g) => (
+        <article key={g.emendaId} className="rounded-xl border border-slate-200 bg-white p-4">
+          <header className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5 border-b border-slate-100 pb-2">
+            <Link href={`/emendas/${g.emendaId}`} className="text-sm font-semibold text-[#5B3FA8] hover:underline">
+              Emenda nº {g.numero ?? "—"}
+            </Link>
+            <span className="min-w-0 flex-1 basis-60 truncate text-xs text-slate-500" title={g.objeto ?? undefined}>
+              {g.objeto}
+            </span>
+            <span className="text-xs font-medium text-slate-600">
+              {g.itens.length} documento{g.itens.length === 1 ? "" : "s"}
+            </span>
+          </header>
+          <ul className="divide-y divide-slate-100">
+            {g.itens.map((e) => {
+              const publico = e.pasta === "originais";
+              return (
+                <li key={e.id} className="flex flex-wrap items-center gap-x-3 gap-y-2 py-2.5 text-sm">
+                  <div className="min-w-0 flex-1 basis-64">
+                    <p className="break-words text-slate-800">{e.item_nome ? `${e.item_nome} · habilitação` : ROTULO_DRIVE[e.tipo]}</p>
+                    <p className="break-all text-[0.6875rem] text-slate-400" title={e.nome}>
+                      {e.nome}
+                    </p>
+                    <p className="text-xs text-slate-500">
+                      {e.autor_nome ?? "—"} · {dataBr(e.enviado_em.slice(0, 10))}
+                      {publico ? " · pasta de originais (privada)" : " · pasta de internos"}
+                    </p>
+                  </div>
+                  <a href={`/api/documentos/arquivo/${e.id}`} target="_blank" rel="noopener noreferrer" className={BOTAO_2}>
+                    Abrir
+                  </a>
+                  {gestor && (
+                    <>
+                      {publico ? (
+                        <Link href={`/emendas/aprovacoes/analisar/${e.id}`} className={BOTAO}>
+                          Tratar e publicar
+                        </Link>
+                      ) : e.tipo === "nota_fiscal" ? (
+                        <button type="button" className={BOTAO} disabled={pendente} onClick={() => setConferindo(conferindo === e.id ? null : e.id)}>
+                          Conferir e aprovar
+                        </button>
+                      ) : (
+                        <button type="button" className={BOTAO} disabled={pendente} onClick={() => decidir(e.id, "aprovar")}>
+                          {e.tipo === "atesto" ? "Conferir e aprovar" : "Aprovar"}
+                        </button>
+                      )}
+                      <button
+                        type="button"
+                        className={BOTAO_2}
+                        disabled={pendente}
+                        onClick={async () => {
+                          const motivo = await pedirTexto({ titulo: "Devolver o documento", mensagem: "Diga o que precisa ser corrigido.", rotuloConfirmar: "Devolver", minimo: 5, multilinha: true });
+                          if (motivo) decidir(e.id, "devolver", motivo);
+                        }}
+                      >
+                        Devolver
+                      </button>
+                    </>
                   )}
-                  <button
-                    type="button"
-                    className={BOTAO_2}
-                    disabled={pendente}
-                    onClick={async () => {
-                      const motivo = await pedirTexto({ titulo: "Devolver o documento", mensagem: "Diga o que precisa ser corrigido.", rotuloConfirmar: "Devolver", minimo: 5, multilinha: true });
-                      if (motivo) decidir(e.id, "devolver", motivo);
-                    }}
-                  >
-                    Devolver
-                  </button>
-                </>
-              )}
-              {gestor && conferindo === e.id && e.tipo === "nota_fiscal" && (
-                <ConferirNota envioId={e.id} pendente={pendente} aoCancelar={() => setConferindo(null)} aoAprovar={(nota) => decidir(e.id, "aprovar", undefined, nota)} />
-              )}
-            </li>
-          );
-        })}
-      </ul>
+                  {gestor && conferindo === e.id && e.tipo === "nota_fiscal" && (
+                    <ConferirNota envioId={e.id} pendente={pendente} aoCancelar={() => setConferindo(null)} aoAprovar={(nota) => decidir(e.id, "aprovar", undefined, nota)} />
+                  )}
+                </li>
+              );
+            })}
+          </ul>
+        </article>
+      ))}
     </section>
   );
 }

@@ -14,6 +14,12 @@ export type Novidade = {
 export const NOVIDADES: Novidade[] = [
   {
     data: "2026-12-01",
+    titulo: "Emendas: sub-aba Habilitação e aprovações agrupadas por emenda",
+    descricao:
+      "Na aba Documentos das emendas de OSC e de entes agora há a sub-aba \"Habilitação\", com o checklist da entidade (estatuto, certidões, conta específica, pareceres técnico e jurídico…). Cada documento enviado só fica ligado depois da conferência da gestão, em Aprovações, e as fases \"Documentação\" e \"Pareceres\" se concluem sozinhas quando todos os itens estão ligados. Em Aprovações, os documentos enviados passaram a vir agrupados por emenda. A régua da meta legal do Painel ganhou legenda.",
+  },
+  {
+    data: "2026-12-01",
     titulo: "Emendas: plano de trabalho anexado conclui a fase do plano",
     descricao:
       "Quando o plano de trabalho está anexado à emenda, a fase \"Plano de trabalho\" passa a aparecer como concluída sozinha, como já acontecia com o termo e o extrato: se o documento está na emenda, a Prefeitura já o aprovou.",

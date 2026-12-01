@@ -395,7 +395,8 @@ export type Proposta = {
 export type DocumentoDriveRow = {
   id: string;
   emenda_id: string;
-  tipo: "termo" | "plano_trabalho" | "extrato" | "anuencia_sus" | "relatorio_gestao" | "jornal_edicao" | "convenio" | "nota_fiscal" | "atesto" | "prestacao_contas";
+  tipo: "termo" | "plano_trabalho" | "extrato" | "anuencia_sus" | "relatorio_gestao" | "jornal_edicao" | "convenio" | "nota_fiscal" | "atesto" | "prestacao_contas" | "habilitacao";
+  item_chave: string | null;
   titulo: string;
   drive_file_id: string;
   drive_versao: string | null;
@@ -433,6 +434,7 @@ export type DocumentoEnviadoRow = {
   publicado_por: string | null;
   publicado_tamanho: number | null;
   tarjas: number | null;
+  item_chave: string | null;
 };
 
 type Tabela<Row, Obrigatorios extends keyof Row, Gerados extends keyof Row> = {

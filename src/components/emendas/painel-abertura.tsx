@@ -212,6 +212,19 @@ function MetaLegal({ p }: { p: Painel }) {
           </span>
         )}
       </div>
+      <ul className="-mt-4 mb-4 flex flex-wrap gap-x-4 gap-y-1 text-[0.75rem] text-slate-600" aria-label="Legenda da régua">
+        {[
+          { nome: "Pago", cor: COR_DINHEIRO.pago },
+          { nome: "Em restos a pagar (empenhado, ainda não pago)", cor: COR_DINHEIRO.empenhado },
+          { nome: "Falta empenhar", cor: COR_DINHEIRO.semEmpenhar },
+        ].map((l) => (
+          <li key={l.nome} className="flex items-center gap-1.5">
+            <i className="inline-block h-2 w-2 flex-none rounded-[3px]" style={{ backgroundColor: l.cor }} aria-hidden />
+            {l.nome}
+          </li>
+        ))}
+        <li className="text-slate-500">Aqui as cores são o dinheiro; no cartão de cima, a situação de cada emenda.</li>
+      </ul>
       <ul className="grid grid-cols-2 gap-x-4 gap-y-3 lg:grid-cols-4">
         {numeros.map((n) => (
           <li key={n.nome}>

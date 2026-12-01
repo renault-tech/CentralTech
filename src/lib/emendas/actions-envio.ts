@@ -8,6 +8,8 @@ import { TIPOS_DRIVE, TIPOS_DRIVE_PUBLICOS, ROTULO_DRIVE, type TipoDrive } from 
 import { ehGestor } from "@/lib/emendas/regras";
 import { validarNota } from "@/lib/emendas/nota-fiscal";
 import { motivoAtestoBloqueado, motivoPrestacaoBloqueada } from "@/lib/emendas/travas";
+import { itensHabilitacao } from "@/lib/emendas/habilitacao";
+import type { ItemChecklist } from "@/types/emendas";
 import { tokenDeAcesso } from "@/lib/documentos/config";
 import { pastaDestinoEmendas } from "@/lib/documentos/destino";
 import { iniciarEnvio, lerArquivo, mensagemDoErro } from "@/lib/documentos/google";
@@ -26,7 +28,7 @@ import type { Resultado } from "@/lib/emendas/actions";
  *    a secretaria espera a aprovação.
  */
 /** Documentos que só ficam anexados de fato depois da conferência da gestão, mesmo quando quem envia é o próprio gestor. */
-const COM_CONFERENCIA: readonly string[] = ["nota_fiscal", "atesto"];
+const COM_CONFERENCIA: readonly string[] = ["nota_fiscal", "atesto", "habilitacao"];
 
 const MAX_BYTES = 25 * 1024 * 1024;
 
@@ -34,9 +36,28 @@ const MAX_BYTES = 25 * 1024 * 1024;
 const esquemaInicio = z.object({
   emendaId: z.uuid(),
   tipo: z.enum(TIPOS_DRIVE),
+  /** Só para o tipo "habilitacao": o item do checklist ao qual o arquivo pertence. */
+  itemChave: z.string().regex(/^[a-z0-9_]{2,40}$/).optional(),
   mime: z.literal("application/pdf", { error: "Envie o documento em PDF." }),
   tamanho: z.number().int().positive().max(MAX_BYTES, "O arquivo passa de 25 MB. Comprima o PDF antes de enviar."),
 });
+
+/** Habilitação: confere o item no checklist do tipo da emenda e que ele ainda não tem documento nem envio em análise. */
+async function conferirItemHabilitacao(emendas: ClienteEmendas, emendaId: string, itemChave: string | undefined): Promise<string | null> {
+  if (!itemChave) return "Escolha o item do checklist a que o documento pertence.";
+  const { data: em } = await emendas.from("v_emendas").select("tipo_execucao,saude,beneficiario_categoria").eq("id", emendaId).maybeSingle();
+  if (!em) return "Emenda não encontrada.";
+  const { data: itens } = await emendas.from("checklist_itens").select("tipo,chave,nome,referencia_legal,condicao,ordem,ativo").eq("chave", itemChave);
+  const lista = itensHabilitacao(em.tipo_execucao ?? "", (itens ?? []) as ItemChecklist[], { saude: !!em.saude, consorcio: em.beneficiario_categoria === "consorcio" });
+  if (!lista.some((i) => i.chave === itemChave)) return "Este item não faz parte do checklist desta emenda.";
+  const [{ count: ligados }, { count: esperando }] = await Promise.all([
+    emendas.from("documentos_drive").select("id", { count: "exact", head: true }).eq("emenda_id", emendaId).eq("tipo", "habilitacao").eq("item_chave", itemChave),
+    emendas.from("documentos_enviados").select("id", { count: "exact", head: true }).eq("emenda_id", emendaId).eq("tipo", "habilitacao").eq("item_chave", itemChave).eq("status", "aguardando"),
+  ]);
+  if ((ligados ?? 0) > 0) return "Este item já tem documento ligado. Remova o anterior antes de enviar outro.";
+  if ((esperando ?? 0) > 0) return "Este item já tem um documento aguardando a conferência da gestão.";
+  return null;
+}
 
 async function podeEnviar(emendaId: string) {
   const ctx = await obterContextoEmendas();
@@ -62,6 +83,10 @@ export async function iniciarEnvioDocumento(dados: z.input<typeof esquemaInicio>
     const bloqueio = await motivoAtestoBloqueado(a.data.emendaId);
     if (bloqueio) return { sucesso: false, erro: bloqueio };
   }
+  if (a.data.tipo === "habilitacao") {
+    const bloqueio = await conferirItemHabilitacao(p.emendas, a.data.emendaId, a.data.itemChave);
+    if (bloqueio) return { sucesso: false, erro: bloqueio };
+  }
 
   const { data: emenda } = await p.emendas.from("v_emendas").select("id,numero,ano,secretaria_nome").eq("id", a.data.emendaId).maybeSingle();
   if (!emenda) return { sucesso: false, erro: "Emenda não encontrada." };
@@ -73,7 +98,7 @@ export async function iniciarEnvioDocumento(dados: z.input<typeof esquemaInicio>
     const pastaSecretaria = await pastaDestinoEmendas(token, { pasta: publico ? "originais" : "internos", ano: emenda.ano, secretaria: emenda.secretaria_nome });
     if (!pastaSecretaria) return { sucesso: false, erro: "As pastas do Drive ainda não foram preparadas. Peça ao administrador." };
 
-    let nome = nomeDocumento({ tipo: a.data.tipo, numeroEmenda: emenda.numero, ano: emenda.ano, numeroTermo: exec?.numero_termo ?? null, sufixo: publico ? "original" : null });
+    let nome = nomeDocumento({ tipo: a.data.tipo, numeroEmenda: emenda.numero, ano: emenda.ano, numeroTermo: exec?.numero_termo ?? null, item: a.data.tipo === "habilitacao" ? a.data.itemChave : null, sufixo: publico ? "original" : null });
     const { count } = await p.emendas.from("documentos_enviados").select("id", { count: "exact", head: true }).eq("emenda_id", emenda.id).eq("nome", nome);
     if ((count ?? 0) > 0) nome = nomeComData(nome, new Date());
 
@@ -88,6 +113,7 @@ export async function iniciarEnvioDocumento(dados: z.input<typeof esquemaInicio>
 const esquemaFim = z.object({
   emendaId: z.uuid(),
   tipo: z.enum(TIPOS_DRIVE),
+  itemChave: z.string().regex(/^[a-z0-9_]{2,40}$/).optional(),
   driveFileId: z.string().regex(/^[A-Za-z0-9_-]{20,80}$/),
   nome: z.string().trim().min(3).max(200),
 });
@@ -103,6 +129,10 @@ export async function concluirEnvioDocumento(dados: z.input<typeof esquemaFim>):
   }
   if (a.data.tipo === "atesto") {
     const bloqueio = await motivoAtestoBloqueado(a.data.emendaId);
+    if (bloqueio) return { sucesso: false, erro: bloqueio };
+  }
+  if (a.data.tipo === "habilitacao") {
+    const bloqueio = await conferirItemHabilitacao(p.emendas, a.data.emendaId, a.data.itemChave);
     if (bloqueio) return { sucesso: false, erro: bloqueio };
   }
 
@@ -126,6 +156,7 @@ export async function concluirEnvioDocumento(dados: z.input<typeof esquemaFim>):
   const { error } = await p.emendas.from("documentos_enviados").insert({
     emenda_id: a.data.emendaId,
     tipo: a.data.tipo as TipoDrive,
+    item_chave: a.data.tipo === "habilitacao" ? (a.data.itemChave ?? null) : null,
     nome: a.data.nome,
     drive_file_id: a.data.driveFileId,
     pasta: publico ? "originais" : "internos",
@@ -139,7 +170,7 @@ export async function concluirEnvioDocumento(dados: z.input<typeof esquemaFim>):
     return { sucesso: false, erro: error.code === "23505" ? "Este arquivo já foi registrado." : "O arquivo foi para o Drive, mas não foi possível registrar o envio. Avise o administrador." };
   }
   if (direto) {
-    const r = await ligarAoDrive(p.emendas, a.data.emendaId, a.data.tipo as TipoDrive, a.data.driveFileId, a.data.nome, p.ctx.usuario.id);
+    const r = await ligarAoDrive(p.emendas, a.data.emendaId, a.data.tipo as TipoDrive, a.data.driveFileId, a.data.nome, p.ctx.usuario.id, null);
     if (!r.sucesso) return r;
   }
   revalidatePath(`/emendas/${a.data.emendaId}`, "page");
@@ -150,10 +181,11 @@ export async function concluirEnvioDocumento(dados: z.input<typeof esquemaFim>):
 type ClienteEmendas = Awaited<ReturnType<typeof criarClienteEmendas>>;
 
 /** Liga o arquivo à emenda (mesma tabela de sempre), como documento interno. */
-async function ligarAoDrive(emendas: ClienteEmendas, emendaId: string, tipo: TipoDrive, driveFileId: string, titulo: string, usuarioId: string): Promise<Resultado & { documentoId?: string }> {
+async function ligarAoDrive(emendas: ClienteEmendas, emendaId: string, tipo: TipoDrive, driveFileId: string, titulo: string, usuarioId: string, itemChave: string | null): Promise<Resultado & { documentoId?: string }> {
   const { data: criado, error } = await emendas.from("documentos_drive").insert({
     emenda_id: emendaId,
     tipo,
+    item_chave: itemChave,
     titulo: titulo || ROTULO_DRIVE[tipo],
     drive_file_id: driveFileId,
     publico: false,
@@ -228,7 +260,7 @@ export async function decidirDocumentoEnviado(dados: z.input<typeof esquemaDecis
     return { sucesso: false, erro: "Não foi possível registrar a decisão." };
   }
   if (a.data.decisao === "aprovar") {
-    const r = await ligarAoDrive(emendas, env.emenda_id, env.tipo, env.drive_file_id, env.nome, ctx.usuario.id);
+    const r = await ligarAoDrive(emendas, env.emenda_id, env.tipo, env.drive_file_id, env.nome, ctx.usuario.id, env.item_chave ?? null);
     if (!r.sucesso) return r;
     if (env.tipo === "nota_fiscal" && a.data.nota && r.documentoId) {
       const n = a.data.nota;

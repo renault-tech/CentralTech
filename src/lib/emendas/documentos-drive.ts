@@ -9,7 +9,7 @@ import { brl, dataBr } from "@/lib/emendas/regras";
  * Arquivo puro (sem `server-only`): usado nas telas internas, no portal e nos testes.
  */
 
-export const TIPOS_DRIVE = ["termo", "plano_trabalho", "extrato", "anuencia_sus", "relatorio_gestao", "jornal_edicao", "convenio", "nota_fiscal", "atesto", "prestacao_contas"] as const;
+export const TIPOS_DRIVE = ["termo", "plano_trabalho", "extrato", "anuencia_sus", "relatorio_gestao", "jornal_edicao", "convenio", "nota_fiscal", "atesto", "prestacao_contas", "habilitacao"] as const;
 export type TipoDrive = (typeof TIPOS_DRIVE)[number];
 
 /** Tipos que aceitam mais de um arquivo na mesma emenda (a execução pode ter várias notas fiscais). */
@@ -29,6 +29,7 @@ export const ROTULO_DRIVE: Record<TipoDrive, string> = {
   nota_fiscal: "Nota fiscal com atesto (cumprimento)",
   atesto: "Atesto de recebimento (cumprimento)",
   prestacao_contas: "Prestação de contas (cumprimento)",
+  habilitacao: "Documento de habilitação",
 };
 
 /** Instrumento da parceria: termo de fomento/colaboração (MROSC) ou convênio (ex.: contrato de rateio com consórcio público). */
@@ -52,6 +53,8 @@ export type DocumentoDrive = {
   leitura_aviso?: string | null;
   /** Nºs de outras emendas que têm este MESMO arquivo ligado (calculado na leitura do detalhe). */
   tambem_em?: number[];
+  /** Só no tipo "habilitacao": de qual item do checklist é o arquivo. */
+  item_chave?: string | null;
 };
 
 /** Endereço do arquivo no Drive. Só o arquivo (nunca a pasta): quem abre não vê os outros. */
@@ -257,9 +260,10 @@ export function montarFicha(doc: Pick<DocumentoDrive, "tipo" | "titulo">, c: Con
     case "nota_fiscal":
     case "atesto":
     case "prestacao_contas":
+    case "habilitacao":
       return {
-        titulo: doc.tipo === "nota_fiscal" ? "Nota fiscal" : doc.tipo === "atesto" ? "Atesto de recebimento" : "Prestação de contas",
-        base: "Comprovação do cumprimento da emenda (documento interno, não vai ao portal)",
+        titulo: doc.tipo === "habilitacao" ? "Documento de habilitação" : doc.tipo === "nota_fiscal" ? "Nota fiscal" : doc.tipo === "atesto" ? "Atesto de recebimento" : "Prestação de contas",
+        base: doc.tipo === "habilitacao" ? "Habilitação da parceria (documento interno, não vai ao portal)" : "Comprovação do cumprimento da emenda (documento interno, não vai ao portal)",
         campos: [
           { rotulo: "Emenda", valor: autor },
           { rotulo: "Valor da emenda", valor: brl(c.valor) },

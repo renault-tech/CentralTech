@@ -7,6 +7,7 @@
  * parecer ter regredido enquanto a conferência não é feita.
  */
 
+import type { ProgressoHabilitacao } from "@/lib/emendas/habilitacao";
 import { CATALOGO_PADRAO, brl, posicaoNaTrilha, type CatalogoEtapas } from "@/lib/emendas/regras";
 import type {
   EmendaResumo,
@@ -112,6 +113,8 @@ export type EntradaFases = {
   parecer: { data: string } | null;
   /** Há plano de trabalho anexado: se está anexado, a Prefeitura já o aprovou, então a fase do plano fecha sozinha. */
   planoTrabalho?: boolean;
+  /** Quantos documentos de habilitação (checklist da OSC/ente) já estão ligados, por grupo: alimenta as fases Documentação e Pareceres. */
+  habilitacao?: ProgressoHabilitacao;
   catalogo?: CatalogoEtapas;
 };
 
@@ -150,6 +153,11 @@ const NOME_FIN: Record<string, string> = { empenho: "empenhado", liquidacao: "li
 /** Dado real que fecha a fase derivada; `null` = não há dado. */
 function dadoDerivado(f: FaseFluxo, e: EntradaFases): Dado {
   if (!f.derivacao && e.compras) return dadoCompras(f, e.compras);
+  if (!f.derivacao && e.habilitacao && (f.chave === "documentacao" || f.chave === "pareceres")) {
+    const g = e.habilitacao[f.chave];
+    if (g.total > 0 && g.feitos >= g.total) return { data: null, resumo: `Todos os ${g.total} documentos ligados e conferidos pela gestão.` };
+    if (g.feitos > 0) return { aberta: true, parcial: true, observacao: `${g.feitos} de ${g.total} documentos`, resumo: `${g.feitos} de ${g.total} documentos ligados; faltam ${g.total - g.feitos}.` };
+  }
   if (f.chave === "plano" && !f.derivacao && e.planoTrabalho) return { data: null, resumo: "Plano de trabalho anexado à emenda: já aprovado pela Prefeitura." };
   switch (f.derivacao) {
     case "loa":

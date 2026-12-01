@@ -15,6 +15,7 @@ const NOME_CURTO: Record<TipoDrive, string> = {
   nota_fiscal: "NOTA FISCAL",
   atesto: "ATESTO",
   prestacao_contas: "PRESTACAO DE CONTAS",
+  habilitacao: "HABILITACAO",
 };
 
 export type SufixoArquivo = "original" | "versao publica" | null;
@@ -29,11 +30,11 @@ export function limparNome(texto: string): string {
     .slice(0, 150);
 }
 
-export function nomeDocumento(entrada: { tipo: TipoDrive; numeroEmenda: number; ano: number; numeroTermo?: string | null; sufixo?: SufixoArquivo; extensao?: string }): string {
+export function nomeDocumento(entrada: { tipo: TipoDrive; numeroEmenda: number; ano: number; numeroTermo?: string | null; item?: string | null; sufixo?: SufixoArquivo; extensao?: string }): string {
   const emenda = `E${String(entrada.numeroEmenda).padStart(3, "0")}`;
   const termo = entrada.numeroTermo?.trim() ? limparNome(entrada.numeroTermo.replace(/\//g, "-")) : null;
   const identificacao = entrada.tipo === "termo" || entrada.tipo === "convenio" ? (termo ? termo : String(entrada.ano)) : String(entrada.ano);
-  const base = `${emenda} - ${NOME_CURTO[entrada.tipo]} - ${identificacao}${entrada.sufixo ? ` (${entrada.sufixo})` : ""}`;
+  const base = `${emenda} - ${NOME_CURTO[entrada.tipo]}${entrada.item ? ` ${entrada.item}` : ""} - ${identificacao}${entrada.sufixo ? ` (${entrada.sufixo})` : ""}`;
   const ext = (entrada.extensao ?? "pdf").replace(/[^a-z0-9]/gi, "").toLowerCase() || "pdf";
   return `${limparNome(base)}.${ext}`;
 }

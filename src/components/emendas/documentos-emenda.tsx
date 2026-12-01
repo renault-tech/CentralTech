@@ -16,7 +16,7 @@ import type { Resultado } from "@/lib/emendas/actions";
 import type { DocumentoEnviadoRow } from "@/types/emendas";
 
 /** Uma linha da lista: o documento que a emenda precisa ter (por lei ou para comprovar o cumprimento). */
-export type LinhaDocumento = { tipo: TipoDrive; rotulo: string; base?: string; detalhe?: string; /** Motivo pelo qual ainda não dá para enviar este documento. */ bloqueio?: string };
+export type LinhaDocumento = { tipo: TipoDrive; /** Habilitação: item do checklist. */ itemChave?: string; rotulo: string; base?: string; detalhe?: string; /** Motivo pelo qual ainda não dá para enviar este documento. */ bloqueio?: string };
 
 type Executar = (acao: () => Promise<Resultado>) => Promise<Resultado>;
 
@@ -41,6 +41,7 @@ export function DocumentosEmenda({
   prontoParaEnviar,
   contaAtual,
   outrosTipos,
+  modo = "documentos",
   executar,
 }: {
   linhas: LinhaDocumento[];
@@ -57,53 +58,55 @@ export function DocumentosEmenda({
   contaAtual: string | null;
   /** Tipos que a emenda não exige mas aceita (ex.: anuência do SUS fora da saúde, convênio). */
   outrosTipos: TipoDrive[];
+  /** "habilitacao": só os documentos do checklist da OSC/ente (sub-aba Habilitação). */
+  modo?: "documentos" | "habilitacao";
   executar: Executar;
 }) {
   const { confirmar } = useDialogos();
-  const [enviando, definirEnviando] = React.useState<{ tipo: TipoDrive; pct: number } | null>(null);
-  const [erro, definirErro] = React.useState<{ tipo: TipoDrive; mensagem: string } | null>(null);
+  const [enviando, definirEnviando] = React.useState<{ tipo: TipoDrive; itemChave?: string; pct: number } | null>(null);
+  const [erro, definirErro] = React.useState<{ tipo: TipoDrive; itemChave?: string; mensagem: string } | null>(null);
   const [outroAberto, definirOutroAberto] = React.useState(false);
   const [outroTipo, definirOutroTipo] = React.useState<TipoDrive | "">("");
   const podeEnviar = pode && prontoParaEnviar;
 
-  async function enviar(tipo: TipoDrive, arquivo: File) {
+  async function enviar(tipo: TipoDrive, arquivo: File, itemChave?: string) {
     definirErro(null);
     if (arquivo.type !== "application/pdf") {
-      definirErro({ tipo, mensagem: "Envie o documento em PDF." });
+      definirErro({ tipo, itemChave, mensagem: "Envie o documento em PDF." });
       return;
     }
-    definirEnviando({ tipo, pct: 0 });
+    definirEnviando({ tipo, itemChave, pct: 0 });
     try {
-      const ini = await iniciarEnvioDocumento({ emendaId, tipo, mime: "application/pdf", tamanho: arquivo.size });
+      const ini = await iniciarEnvioDocumento({ emendaId, tipo, itemChave, mime: "application/pdf", tamanho: arquivo.size });
       if (!ini.sucesso) throw new Error(ini.erro);
-      const driveFileId = await enviarParaGoogle(ini.urlEnvio, arquivo, (pct) => definirEnviando({ tipo, pct }));
-      const r = await executar(() => concluirEnvioDocumento({ emendaId, tipo, driveFileId, nome: ini.nome }));
+      const driveFileId = await enviarParaGoogle(ini.urlEnvio, arquivo, (pct) => definirEnviando({ tipo, itemChave, pct }));
+      const r = await executar(() => concluirEnvioDocumento({ emendaId, tipo, itemChave, driveFileId, nome: ini.nome }));
       if (!r.sucesso) throw new Error(r.erro);
       definirOutroAberto(false);
       definirOutroTipo("");
     } catch (e) {
-      definirErro({ tipo, mensagem: e instanceof Error ? e.message : "Não foi possível enviar." });
+      definirErro({ tipo, itemChave, mensagem: e instanceof Error ? e.message : "Não foi possível enviar." });
     } finally {
       definirEnviando(null);
     }
   }
 
-  const botaoEnviar = (tipo: TipoDrive) => (
-    <label className={BOTAO_ENVIAR} title={`Enviar ${ROTULO_DRIVE[tipo].toLowerCase()} (PDF até 25 MB)`}>
+  const botaoEnviar = (tipo: TipoDrive, itemChave?: string, rotulo?: string) => (
+    <label className={BOTAO_ENVIAR} title={`Enviar ${(rotulo ?? ROTULO_DRIVE[tipo]).toLowerCase()} (PDF até 25 MB)`}>
       <input
         type="file"
         accept="application/pdf"
         className="sr-only"
-        aria-label={`Enviar ${ROTULO_DRIVE[tipo].toLowerCase()}`}
+        aria-label={`Enviar ${(rotulo ?? ROTULO_DRIVE[tipo]).toLowerCase()}`}
         disabled={enviando !== null}
         onChange={(e) => {
           const f = e.target.files?.[0];
           e.target.value = "";
-          if (f) void enviar(tipo, f);
+          if (f) void enviar(tipo, f, itemChave);
         }}
       />
       <FileUp className="h-4 w-4" aria-hidden />
-      {enviando?.tipo === tipo && <span className="tabular-nums">{enviando.pct}%</span>}
+      {enviando?.tipo === tipo && enviando.itemChave === itemChave && <span className="tabular-nums">{enviando.pct}%</span>}
     </label>
   );
 
@@ -120,22 +123,23 @@ export function DocumentosEmenda({
       </button>
     );
 
+  const habilitacaoModo = modo === "habilitacao";
   const tiposDasLinhas = new Set<TipoDrive>(linhas.map((l) => l.tipo));
-  const outrosDisponiveis = outrosTipos.filter((t) => !docsDrive.some((d) => d.tipo === t) && !enviados.some((e) => e.tipo === t && e.status === "aguardando"));
-  const outrosLigados = docsDrive.filter((d) => !tiposDasLinhas.has(d.tipo));
+  const outrosDisponiveis = habilitacaoModo ? [] : outrosTipos.filter((t) => !docsDrive.some((d) => d.tipo === t) && !enviados.some((e) => e.tipo === t && e.status === "aguardando"));
+  const outrosLigados = habilitacaoModo ? [] : docsDrive.filter((d) => !tiposDasLinhas.has(d.tipo) && d.tipo !== "habilitacao");
 
   const ehPublico = (t: TipoDrive) => (TIPOS_DRIVE_PUBLICOS as readonly string[]).includes(t);
   const linha = (l: LinhaDocumento) => {
-    const docs = docsDrive.filter((d) => d.tipo === l.tipo);
+    const docs = docsDrive.filter((d) => d.tipo === l.tipo && (d.item_chave ?? undefined) === l.itemChave);
     // Envios que ainda não viraram documento ligado: aguardando análise ou devolvidos (só o último devolvido).
-    const pendentes = enviados.filter((e) => e.tipo === l.tipo && e.status === "aguardando");
-    const devolvido = enviados.filter((e) => e.tipo === l.tipo && e.status === "devolvido").at(-1);
+    const pendentes = enviados.filter((e) => e.tipo === l.tipo && (e.item_chave ?? undefined) === l.itemChave && e.status === "aguardando");
+    const devolvido = enviados.filter((e) => e.tipo === l.tipo && (e.item_chave ?? undefined) === l.itemChave && e.status === "devolvido").at(-1);
     const publicoTipo = (TIPOS_DRIVE_PUBLICOS as readonly string[]).includes(l.tipo);
     const pronto = docs.length > 0;
     // Um documento por linha: o botão de enviar só volta depois de remover o anterior (ou se o envio foi devolvido).
     const mostrarEnviar = podeEnviar && !l.bloqueio && docs.length === 0 && pendentes.length === 0;
     return (
-      <li key={l.tipo} className="flex flex-wrap items-start gap-x-3 gap-y-2 px-3 py-3">
+      <li key={`${l.tipo}:${l.itemChave ?? ""}`} className="flex flex-wrap items-start gap-x-3 gap-y-2 px-3 py-3">
         <span className="grid h-6 w-6 shrink-0 place-items-center">
           {pronto ? <MarcaEstado estado="completo" /> : pendentes.length > 0 ? <Clock3 className="h-5 w-5 text-amber-600" aria-hidden /> : <CircleDashed className="h-5 w-5 text-slate-400" aria-hidden />}
         </span>
@@ -147,7 +151,7 @@ export function DocumentosEmenda({
               <Lock className="mt-0.5 h-3.5 w-3.5 flex-none" aria-hidden /> {l.bloqueio}
             </p>
           )}
-          {erro?.tipo === l.tipo && (
+          {erro?.tipo === l.tipo && erro.itemChave === l.itemChave && (
             <p role="alert" className="mt-1 rounded-md bg-red-50 px-2 py-1 text-xs text-red-800">
               {erro.mensagem}
             </p>
@@ -200,7 +204,7 @@ export function DocumentosEmenda({
               <Undo2 className="mt-0.5 h-3.5 w-3.5 flex-none" aria-hidden /> Devolvido: {devolvido.motivo ?? "sem motivo informado"}
             </p>
           )}
-          {docs.length === 0 && pendentes.length === 0 && (mostrarEnviar ? botaoEnviar(l.tipo) : <span className="text-xs text-slate-600">{l.bloqueio ? "Bloqueado" : "Pendente"}</span>)}
+          {docs.length === 0 && pendentes.length === 0 && (mostrarEnviar ? botaoEnviar(l.tipo, l.itemChave, l.rotulo) : <span className="text-xs text-slate-600">{l.bloqueio ? "Bloqueado" : "Pendente"}</span>)}
           {(TIPOS_DRIVE_MULTIPLOS as readonly string[]).includes(l.tipo) && docs.length > 0 && pendentes.length === 0 && podeEnviar && !l.bloqueio && (
             <div className="flex items-center gap-1.5 text-xs text-slate-600">
               Outra nota fiscal da mesma execução {botaoEnviar(l.tipo)}
@@ -236,8 +240,8 @@ export function DocumentosEmenda({
       })}
       {grupo({
         linhas: linhas.filter((l) => !ehPublico(l.tipo)),
-        titulo: "Documentos internos",
-        legenda: "Só a gestão vê. Não vão ao portal e não passam por tarja.",
+        titulo: habilitacaoModo ? "Documentos de habilitação" : "Documentos internos",
+        legenda: habilitacaoModo ? "Só a gestão vê. Cada documento só fica ligado depois da conferência da gestão, em Aprovações." : "Só a gestão vê. Não vão ao portal e não passam por tarja.",
         icone: <Lock className="h-4 w-4" aria-hidden />,
         classe: "border-slate-200 bg-slate-50",
         divisor: "divide-slate-200",

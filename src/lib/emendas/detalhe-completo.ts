@@ -4,6 +4,7 @@ import { buscarProcessoPorId, resumoDoProcesso, type ProcessoCompras } from "@/l
 import {
   listarBeneficiarios,
   listarFasesCatalogo,
+  listarItensChecklist,
   listarPareceres,
   listarUnidades,
   listarVereadores,
@@ -15,6 +16,7 @@ import {
   type DetalheEmenda,
 } from "@/lib/emendas/dados";
 import { tipoDaEmenda } from "@/lib/emendas/fases";
+import { itensHabilitacao, type ItemHabilitacao } from "@/lib/emendas/habilitacao";
 import { calcularEmendas, type CalculoEmenda } from "@/lib/emendas/resumo";
 import { ehGestor, type CatalogoEtapas } from "@/lib/emendas/regras";
 import { estadoDoArmazenamento } from "@/lib/documentos/config";
@@ -42,7 +44,7 @@ export type DetalheCompleto = {
   gestor: boolean;
   tipo: TipoExecucao;
   /** Envio de documentos pela plataforma: `pronto` = Drive conectado e pastas criadas; `pode` = esta pessoa envia nesta emenda. */
-  envio: { pronto: boolean; pode: boolean; enviados: DocumentoEnviadoRow[]; contaAtual: string | null };
+  envio: { pronto: boolean; pode: boolean; enviados: DocumentoEnviadoRow[]; contaAtual: string | null; habilitacao: ItemHabilitacao[] };
 };
 
 export type ResultadoDetalheCompleto = { situacao: "sem_acesso" } | { situacao: "nao_encontrada" } | ({ situacao: "ok" } & DetalheCompleto);
@@ -97,7 +99,7 @@ export async function carregarDetalheCompleto(id: string): Promise<ResultadoDeta
       })
     : Promise.resolve({ registros: [] as LinhaAuditoria[], exclusoes: [] as ExclusaoJustificada[], nomes: {} as Record<string, string> });
 
-  const [detalhe, [catalogo, beneficiarios, unidades, fasesCatalogo, vereadores], ano, processoCompras, [estadoDrive, enviadosRes], perms, hist] = await Promise.all([
+  const [detalhe, [catalogo, beneficiarios, unidades, fasesCatalogo, vereadores], ano, processoCompras, [estadoDrive, enviadosRes], perms, hist, itensChecklist] = await Promise.all([
     promessaDetalhe,
     promessaRef,
     promessaAno,
@@ -105,6 +107,7 @@ export async function carregarDetalheCompleto(id: string): Promise<ResultadoDeta
     promessaEnvio,
     permissoesDocumentos(ctx.usuario.id, ctx.perfil),
     promessaAuditoria,
+    listarItensChecklist(),
   ]);
   if (!detalhe || !ano) return { situacao: "nao_encontrada" };
   const { emenda, movimentos, execucao } = detalhe;
@@ -121,7 +124,12 @@ export async function carregarDetalheCompleto(id: string): Promise<ResultadoDeta
     pareceres,
     justificadas: detalhe.justificadas,
     catalogo,
-    documentos: detalhe.documentos.map((d) => ({ emenda_id: d.emenda_id, tipo: d.tipo, competencia: d.competencia ?? null })),
+    // Documentos antigos (tabela `documentos`) e os ligados ao Drive: as regras tratam os dois como entregues.
+    documentos: [
+      ...detalhe.documentos.map((d) => ({ emenda_id: d.emenda_id, tipo: d.tipo, competencia: d.competencia ?? null })),
+      ...detalhe.docsDrive.map((d) => ({ emenda_id: emenda.id, tipo: d.tipo, competencia: null, item_chave: d.item_chave ?? null })),
+    ],
+    itensChecklist,
     partidos: new Map(vereadores.map((v) => [v.id, v.partido])),
     hoje: new Date().toISOString().slice(0, 10),
   }).get(emenda.id)!;
@@ -145,6 +153,6 @@ export async function carregarDetalheCompleto(id: string): Promise<ResultadoDeta
     podeEditar: podeEditarSecretaria(ctx, emenda.secretaria_id),
     gestor,
     tipo,
-    envio: { pronto: estadoDrive.pronto, contaAtual: estadoDrive.conta, pode: estadoDrive.pronto && perms.enviar && podeEditarSecretaria(ctx, emenda.secretaria_id), enviados: (enviadosRes.data ?? []) as DocumentoEnviadoRow[] },
+    envio: { pronto: estadoDrive.pronto, contaAtual: estadoDrive.conta, pode: estadoDrive.pronto && perms.enviar && podeEditarSecretaria(ctx, emenda.secretaria_id), enviados: (enviadosRes.data ?? []) as DocumentoEnviadoRow[], habilitacao: itensHabilitacao(tipo, itensChecklist, { saude: emenda.saude, consorcio: emenda.beneficiario_categoria === "consorcio" }) },
   };
 }

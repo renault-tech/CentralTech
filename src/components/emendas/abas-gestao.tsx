@@ -16,6 +16,7 @@ import { TIPOS_DRIVE, type ContextoFicha, type DocumentoDrive, type DocumentoExi
 import type { SituacaoFase } from "@/types/emendas";
 import { useDialogos } from "@/components/ui/dialogos";
 import { DocumentosEmenda, type LinhaDocumento } from "@/components/emendas/documentos-emenda";
+import { progressoHabilitacao, type ItemHabilitacao } from "@/lib/emendas/habilitacao";
 import type { DocumentoEnviadoRow } from "@/types/emendas";
 
 const CAMPO =
@@ -304,7 +305,7 @@ function EditorFase({
 // ------------------------------------------------------ documentos (por lei)
 
 /** Tipos que a plataforma recebe por envio (o jornal fica de fora: é referência, não documento da emenda). */
-const TIPOS_ENVIO = TIPOS_DRIVE.filter((t) => t !== "jornal_edicao");
+const TIPOS_ENVIO = TIPOS_DRIVE.filter((t) => t !== "jornal_edicao" && t !== "habilitacao");
 
 /**
  * Documentos da emenda: cada linha é um documento necessário (exigido por lei para a parceria, mais a comprovação do
@@ -324,7 +325,7 @@ export function AbaDocumentacao({
   execucao = null,
   envio = null,
 }: {
-  envio?: { pronto: boolean; pode: boolean; enviados: DocumentoEnviadoRow[]; contaAtual: string | null } | null;
+  envio?: { pronto: boolean; pode: boolean; enviados: DocumentoEnviadoRow[]; contaAtual: string | null; habilitacao?: ItemHabilitacao[] } | null;
   nomes?: Record<string, string>;
   execucao?: { numero_termo?: string | null; data_publicacao_extrato?: string | null } | null;
   exigidos: DocumentoExigido[];
@@ -353,10 +354,46 @@ export function AbaDocumentacao({
             : undefined,
     })),
   ];
+  const [sub, definirSub] = React.useState<"documentos" | "habilitacao">("documentos");
+  const habilitacao = envio?.habilitacao ?? [];
   const nasLinhas = new Set(linhas.map((l) => l.tipo));
+  const feitosHab = progressoHabilitacao(habilitacao, docsDrive);
+  const totalHab = feitosHab.documentacao.total + feitosHab.pareceres.total;
+  const feitosTotal = feitosHab.documentacao.feitos + feitosHab.pareceres.feitos;
+  const linhasHab: LinhaDocumento[] = habilitacao.map((i) => ({ tipo: "habilitacao", itemChave: i.chave, rotulo: i.nome, ...(i.base ? { base: i.base } : {}) }));
   const disponiveis = exigidos.filter((e) => docsDrive.some((d) => d.tipo === e.tipo)).length;
+  const propsComuns = {
+    docsDrive,
+    enviados: envio?.enviados ?? [],
+    contexto,
+    execucao,
+    emendaId,
+    gestor,
+    pode: envio?.pode ?? false,
+    prontoParaEnviar: envio?.pronto ?? false,
+    contaAtual: envio?.contaAtual ?? null,
+    executar,
+  };
   return (
     <div className="flex flex-col gap-3">
+      {totalHab > 0 && (
+        <div role="tablist" aria-label="Tipo de documento" className="flex gap-1 rounded-lg bg-slate-100 p-1 text-sm">
+          {([["documentos", "Documentos da emenda"], ["habilitacao", `Habilitação (${feitosTotal} de ${totalHab})`]] as const).map(([k, rot]) => (
+            <button key={k} type="button" role="tab" aria-selected={sub === k} onClick={() => definirSub(k)} className={`min-h-9 flex-1 rounded-md px-3 py-1 font-medium ${sub === k ? "bg-white text-cataguases-marinho shadow-sm" : "text-slate-600 hover:text-cataguases-marinho"}`}>
+              {rot}
+            </button>
+          ))}
+        </div>
+      )}
+      {sub === "habilitacao" && totalHab > 0 ? (
+        <>
+          <p className="text-sm text-slate-600">
+            Documentos que habilitam a entidade à parceria. Cada um só fica ligado depois da conferência da gestão, na tela de Aprovações.
+          </p>
+          <DocumentosEmenda {...propsComuns} linhas={linhasHab} outrosTipos={[]} modo="habilitacao" />
+        </>
+      ) : (
+      <>
       {exigidos.length === 0 ? (
         <p className="text-sm text-slate-600">
           {tipoRotulo}: a lei não exige termo de fomento, plano de trabalho ou extrato para este tipo de execução. Os documentos próprios da compra ficam no processo ligado na aba Fases.
@@ -384,6 +421,8 @@ export function AbaDocumentacao({
         executar={executar}
       />
       <PainelAtesto emendaId={emendaId} versao={docsDrive.length} />
+      </>
+      )}
     </div>
   );
 }
