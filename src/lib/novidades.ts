@@ -13,6 +13,12 @@ export type Novidade = {
 
 export const NOVIDADES: Novidade[] = [
   {
+    data: "2026-12-02",
+    titulo: "Emendas: PDFs de habilitação são comprimidos antes de ir para o Drive",
+    descricao:
+      "Ao enviar um documento de habilitação com mais de 5 MB, o PDF é comprimido no próprio navegador (começando pela melhor nitidez) até caber em cerca de 5 MB, para gastar menos espaço do Drive. Se o arquivo já tem 5 MB ou menos, sobe como está. A tela mostra de quanto para quanto ficou. Em PDF digital, a compressão transforma as páginas em imagem, e o texto deixa de ser selecionável.",
+  },
+  {
     data: "2026-12-01",
     titulo: "Emendas: pasta própria no Drive para a habilitação",
     descricao:

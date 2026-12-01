@@ -63,7 +63,8 @@ export function DocumentosEmenda({
   executar: Executar;
 }) {
   const { confirmar } = useDialogos();
-  const [enviando, definirEnviando] = React.useState<{ tipo: TipoDrive; itemChave?: string; pct: number } | null>(null);
+  const [enviando, definirEnviando] = React.useState<{ tipo: TipoDrive; itemChave?: string; pct: number; texto?: string } | null>(null);
+  const [aviso, definirAviso] = React.useState<{ tipo: TipoDrive; itemChave?: string; mensagem: string } | null>(null);
   const [erro, definirErro] = React.useState<{ tipo: TipoDrive; itemChave?: string; mensagem: string } | null>(null);
   const [outroAberto, definirOutroAberto] = React.useState(false);
   const [outroTipo, definirOutroTipo] = React.useState<TipoDrive | "">("");
@@ -71,15 +72,25 @@ export function DocumentosEmenda({
 
   async function enviar(tipo: TipoDrive, arquivo: File, itemChave?: string) {
     definirErro(null);
+    definirAviso(null);
     if (arquivo.type !== "application/pdf") {
       definirErro({ tipo, itemChave, mensagem: "Envie o documento em PDF." });
       return;
     }
     definirEnviando({ tipo, itemChave, pct: 0 });
     try {
-      const ini = await iniciarEnvioDocumento({ emendaId, tipo, itemChave, mime: "application/pdf", tamanho: arquivo.size });
+      // Habilitação: acima de 5 MB o PDF é comprimido aqui, antes de subir, para gastar pouco espaço do Drive.
+      let paraEnviar = arquivo;
+      if (tipo === "habilitacao") {
+        const { comprimirParaHabilitacao } = await import("@/lib/documentos/compressao-cliente");
+        const c = await comprimirParaHabilitacao(arquivo, () => definirEnviando({ tipo, itemChave, pct: 0, texto: "Comprimindo…" }));
+        paraEnviar = c.arquivo;
+        if (c.mensagem) definirAviso({ tipo, itemChave, mensagem: c.mensagem });
+      }
+      definirEnviando({ tipo, itemChave, pct: 0 });
+      const ini = await iniciarEnvioDocumento({ emendaId, tipo, itemChave, mime: "application/pdf", tamanho: paraEnviar.size });
       if (!ini.sucesso) throw new Error(ini.erro);
-      const driveFileId = await enviarParaGoogle(ini.urlEnvio, arquivo, (pct) => definirEnviando({ tipo, itemChave, pct }));
+      const driveFileId = await enviarParaGoogle(ini.urlEnvio, paraEnviar, (pct) => definirEnviando({ tipo, itemChave, pct }));
       const r = await executar(() => concluirEnvioDocumento({ emendaId, tipo, itemChave, driveFileId, nome: ini.nome }));
       if (!r.sucesso) throw new Error(r.erro);
       definirOutroAberto(false);
@@ -106,7 +117,7 @@ export function DocumentosEmenda({
         }}
       />
       <FileUp className="h-4 w-4" aria-hidden />
-      {enviando?.tipo === tipo && enviando.itemChave === itemChave && <span className="tabular-nums">{enviando.pct}%</span>}
+      {enviando?.tipo === tipo && enviando.itemChave === itemChave && <span className="tabular-nums">{enviando.texto ?? `${enviando.pct}%`}</span>}
     </label>
   );
 
@@ -149,6 +160,11 @@ export function DocumentosEmenda({
           {l.bloqueio && !pronto && (
             <p className="mt-1 flex items-start gap-1 rounded-md bg-slate-100 px-2 py-1 text-xs text-slate-700" role="note">
               <Lock className="mt-0.5 h-3.5 w-3.5 flex-none" aria-hidden /> {l.bloqueio}
+            </p>
+          )}
+          {aviso?.tipo === l.tipo && aviso.itemChave === l.itemChave && (
+            <p role="status" className="mt-1 rounded-md bg-sky-50 px-2 py-1 text-xs text-sky-900">
+              {aviso.mensagem}
             </p>
           )}
           {erro?.tipo === l.tipo && erro.itemChave === l.itemChave && (
