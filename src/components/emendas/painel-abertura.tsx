@@ -135,7 +135,7 @@ function Hero({ p, ano, diasFim }: { p: Painel; ano: number; diasFim: number }) 
         ))}
       </div>
 
-      <ul className="mt-4 grid flex-1 auto-rows-fr grid-cols-2 gap-2.5 lg:grid-cols-4">
+      <ul className="mt-4 grid grid-cols-2 gap-2.5 lg:grid-cols-4">
         {partes.map((x) => (
           <li key={x.nome}>
             <CaixaInfo as="div" className="h-full" conteudo={<><CaixaTitulo rotulo={x.nome} valor={brl(x.valor)} lado={pct(x.valor / base, 1)} ladoApoio="do indicado" /><CaixaNota>Clique para abrir estas emendas na lista.</CaixaNota></>}>
@@ -161,12 +161,14 @@ function Hero({ p, ano, diasFim }: { p: Painel; ano: number; diasFim: number }) 
           </span>
         </p>
       )}
+
+      <MetaLegal p={p} escuro />
     </section>
   );
 }
 
 /** Degrau 3: a lei sobre o mesmo dinheiro — pago, restos a pagar e o que falta empenhar, com as marcas dos limites. */
-function MetaLegal({ p }: { p: Painel }) {
+function MetaLegal({ p, escuro = false }: { p: Painel; escuro?: boolean }) {
   const m = p.meta;
   const base = Math.max(m.aprovado, 1);
   const f = (v: number) => Math.max(0, Math.min(100, (v / base) * 100));
@@ -182,13 +184,13 @@ function MetaLegal({ p }: { p: Painel }) {
     { nome: "Mínimo a pagar para o limite", valor: m.minimoAPagar != null ? brlCurto(m.minimoAPagar) : "—", exato: m.minimoAPagar != null ? brl(m.minimoAPagar) : null, risco: (m.minimoAPagar ?? 0) > 0.005, detalhe: "(aprovado − pago) − limite de restos: quanto ainda precisa ser pago para o que sobrar em restos caber no limite." },
   ];
   return (
-    <section aria-label="Meta legal do exercício" className="emd-entra rounded-2xl border border-slate-200 bg-white p-4 sm:p-5" style={{ ["--i" as string]: 3 }}>
+    <section aria-label="Meta legal do exercício" className={escuro ? "mt-4 border-t border-white/15 pt-4" : "emd-entra rounded-2xl border border-slate-200 bg-white p-4 sm:p-5"} style={escuro ? undefined : { ["--i" as string]: 3 }}>
       <div className="flex flex-wrap items-baseline justify-between gap-x-4">
-        <h2 className={ROTULO}>Meta legal do exercício</h2>
-        <span className="text-[0.78125rem] text-slate-600">a mesma régua do dinheiro, com as marcas da lei</span>
+        <h2 className={escuro ? "text-[0.75rem] font-semibold uppercase tracking-[0.09em] text-[#AEBBD0]" : ROTULO}>Meta legal do exercício</h2>
+        <span className={escuro ? "text-[0.78125rem] text-[#AEBBD0]" : "text-[0.78125rem] text-slate-600"}>a mesma régua do dinheiro, com as marcas da lei</span>
       </div>
       <div className="relative mb-9 mt-9">
-        <div className="flex h-3.5 gap-0.5 overflow-hidden rounded-lg bg-slate-200" role="img" aria-label={`Pago ${brl(p.pago)}; em restos a pagar ${brl(m.restosAPagar)}; falta empenhar ${brl(m.semEmpenho)}`}>
+        <div className={`flex h-3.5 gap-0.5 overflow-hidden rounded-lg ${escuro ? "bg-white/10" : "bg-slate-200"}`} role="img" aria-label={`Pago ${brl(p.pago)}; em restos a pagar ${brl(m.restosAPagar)}; falta empenhar ${brl(m.semEmpenho)}`}>
           {[
             { nome: "Pago", v: p.pago, w: pago, cor: COR_DINHEIRO.pago },
             { nome: "Em restos a pagar", v: m.restosAPagar, w: restos, cor: COR_DINHEIRO.empenhado },
@@ -201,18 +203,18 @@ function MetaLegal({ p }: { p: Painel }) {
         </div>
         {alvoPago != null && alvoPago > 0 && (
           <span className="absolute -top-6 flex flex-col items-center" style={{ left: `${alvoPago}%`, transform: "translateX(-50%)" }}>
-            <span className="whitespace-nowrap text-[0.71875rem] font-semibold text-slate-700">Pago precisa chegar a {brlCurto(m.aprovado - (m.tetoRestos ?? 0))}</span>
-            <span className="h-7 w-0.5 bg-slate-700" aria-hidden />
+            <span className={`whitespace-nowrap text-[0.71875rem] font-semibold ${escuro ? "text-[#EAF0F9]" : "text-slate-700"}`}>Pago precisa chegar a {brlCurto(m.aprovado - (m.tetoRestos ?? 0))}</span>
+            <span className={`h-7 w-0.5 ${escuro ? "bg-[#EAF0F9]" : "bg-slate-700"}`} aria-hidden />
           </span>
         )}
         {obrigacao != null && (
           <span className="absolute top-0 flex flex-col items-end" style={{ left: `${obrigacao}%`, transform: "translateX(-100%)" }}>
-            <span className="h-[1.375rem] w-0.5 self-end bg-[#6B4FBB]" aria-hidden />
-            <span className="mt-1 whitespace-nowrap text-[0.71875rem] font-semibold text-[#6B4FBB]">Obrigação legal{m.tetoDescricao ? ` (${m.tetoDescricao})` : ""}: {brlCurto(m.tetoValor ?? 0)}</span>
+            <span className={`h-[1.375rem] w-0.5 self-end ${escuro ? "bg-[#C9B8FF]" : "bg-[#6B4FBB]"}`} aria-hidden />
+            <span className={`mt-1 whitespace-nowrap text-[0.71875rem] font-semibold ${escuro ? "text-[#C9B8FF]" : "text-[#6B4FBB]"}`}>Obrigação legal{m.tetoDescricao ? ` (${m.tetoDescricao})` : ""}: {brlCurto(m.tetoValor ?? 0)}</span>
           </span>
         )}
       </div>
-      <ul className="-mt-4 mb-4 flex flex-wrap gap-x-4 gap-y-1 text-[0.75rem] text-slate-600" aria-label="Legenda da régua">
+      <ul className={`-mt-4 mb-4 flex flex-wrap gap-x-4 gap-y-1 text-[0.75rem] ${escuro ? "text-[#AEBBD0]" : "text-slate-600"}`} aria-label="Legenda da régua">
         {[
           { nome: "Pago", cor: COR_DINHEIRO.pago },
           { nome: "Em restos a pagar (empenhado, ainda não pago)", cor: COR_DINHEIRO.empenhado },
@@ -223,14 +225,14 @@ function MetaLegal({ p }: { p: Painel }) {
             {l.nome}
           </li>
         ))}
-        <li className="text-slate-500">Aqui as cores são o dinheiro; no cartão de cima, a situação de cada emenda.</li>
+        <li className={escuro ? "text-[#AEBBD0]/80" : "text-slate-500"}>Aqui as cores são o dinheiro; no cartão de cima, a situação de cada emenda.</li>
       </ul>
       <ul className="grid grid-cols-2 gap-x-4 gap-y-3 lg:grid-cols-4">
         {numeros.map((n) => (
           <li key={n.nome}>
             <CaixaInfo as="div" conteudo={<><CaixaTitulo rotulo={n.nome} valor={n.exato ?? n.valor} /><CaixaNota>{n.detalhe}</CaixaNota></>}>
-              <span className="block text-[0.75rem] text-slate-600">{n.nome}</span>
-              <b className={cn("block text-[1.25rem] font-semibold tabular-nums tracking-[-0.02em]", n.risco ? "text-[#B91C1C]" : "text-cataguases-marinho")}>{n.valor}</b>
+              <span className={`block text-[0.75rem] ${escuro ? "text-[#AEBBD0]" : "text-slate-600"}`}>{n.nome}</span>
+              <b className={cn("block text-[1.25rem] font-semibold tabular-nums tracking-[-0.02em]", n.risco ? (escuro ? "text-[#FECACA]" : "text-[#B91C1C]") : escuro ? "text-white" : "text-cataguases-marinho")}>{n.valor}</b>
             </CaixaInfo>
           </li>
         ))}
@@ -710,7 +712,6 @@ export function PainelAbertura({ painel: p, ano, saudacao, dataExtenso, diasFim 
         <Atividade p={p} ano={ano} />
         <Prazos p={p} />
       </div>
-      <MetaLegal p={p} />
     </div>
   );
 }

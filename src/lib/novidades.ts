@@ -16,7 +16,7 @@ export const NOVIDADES: Novidade[] = [
     data: "2026-12-01",
     titulo: "Emendas: Painel reorganizado",
     descricao:
-      "A meta legal do exercício foi para o fim do Painel, o quadro de emendas por fase continua ao lado do gráfico de ritmo, e o cartão principal azul preenche o espaço até o fim, sem faixa vazia embaixo.",
+      "A régua da meta legal do exercício agora fica dentro do cartão principal azul, logo abaixo das situações das emendas, e o quadro de emendas por fase continua ao lado do gráfico de ritmo.",
   },
   {
     data: "2026-12-01",
