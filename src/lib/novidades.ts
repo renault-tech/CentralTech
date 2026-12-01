@@ -14,6 +14,12 @@ export type Novidade = {
 export const NOVIDADES: Novidade[] = [
   {
     data: "2026-12-01",
+    titulo: "Emendas: Painel em três degraus e pagamento parcial antes do extrato",
+    descricao:
+      "O Painel das Emendas agora se lê de cima para baixo: uma frase com a situação da meta legal, o cartão do dinheiro (uma régua com pagas, pagas em parte, empenhadas e sem empenho) ao lado de \"O que fazer agora\", e a meta legal numa régua só, com as marcas do limite de restos a pagar e da obrigação legal. Também passou a valer a regra do extrato: pagamento feito antes da publicação do extrato, mesmo parcial, aparece como \"datas fora de ordem\", porque o termo precisa ser saneado.",
+  },
+  {
+    data: "2026-12-01",
     titulo: "Emendas: Panorama, lista e menu mais limpos",
     descricao:
       "No Panorama, os cartões de cada grupo agora preenchem a largura sem deixar espaços em branco, e as emendas ainda não encerradas mostram em que ponto do dinheiro estão (paga, paga em parte, empenhada ou sem empenho) em vez de repetir \"sem situação definida\" em todas as linhas; a situação definida aparece quando o gestor encerra a emenda. Na lista de Emendas, os indicadores do alto não cortam mais o texto e as etiquetas repetidas (OSC duas vezes, Saúde junto de Saúde/SUS) saíram. Na aba Documentos, o bloco de notas fiscais só aparece quando há nota para conferir. E quem só consulta não vê mais o item \"Minhas propostas\" no menu.",

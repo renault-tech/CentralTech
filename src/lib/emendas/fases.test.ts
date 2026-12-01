@@ -122,6 +122,18 @@ describe("datasForaDeOrdem e o extrato", () => {
   });
 });
 
+describe("repasse parcial antes do extrato", () => {
+  it("conta mesmo com o repasse ainda parcial", () => {
+    const f = [
+      { fase: { chave: "extrato", nome: "extrato", derivacao: "extrato" }, situacao: "concluida", data: "2026-03-29", origem: "derivada" },
+      { fase: { chave: "repasse", nome: "repasse", derivacao: "pagamento" }, situacao: "em_andamento", data: null, primeiraData: "2026-03-26", parcial: true, origem: "derivada" },
+    ] as unknown as FaseCalculada[];
+    const fora = datasForaDeOrdem(f);
+    expect(fora).toHaveLength(1);
+    expect(fora[0][1].fase.chave).toBe("repasse");
+  });
+});
+
 describe("tipoDaEmenda", () => {
   it("usa o tipo gravado; sem tipo, deduz pela modalidade", () => {
     expect(tipoDaEmenda({ tipo_execucao: "ente", modalidade: "direta" })).toBe("ente");

@@ -58,6 +58,8 @@ export type FaseCalculada = {
   observacao: string | null;
   /** Fase em andamento com saldo ainda por fazer (ex.: empenho menor que o valor disponível). */
   parcial?: boolean;
+  /** Data do 1º lançamento financeiro da fase (mesmo com a fase ainda parcial): usada para saber se o repasse veio antes do extrato. */
+  primeiraData?: string | null;
   /** Frase para o balão ao passar o mouse: o que está feito e o que falta. */
   resumo: string;
   /** Avisos ligados à fase (pendências); qualquer um troca a bolinha por "!". */
@@ -126,7 +128,7 @@ function menorData(movs: { tipo: string; data: string | null }[], tipo: string):
 
 type Dado =
   | { data: string | null; documento?: string | null; resumo?: string }
-  | { aberta: true; parcial?: boolean; observacao?: string; resumo?: string }
+  | { aberta: true; parcial?: boolean; primeiraData?: string | null; observacao?: string; resumo?: string }
   | null;
 
 const pct = (feito: number, meta: number) => `${Math.min(100, Math.round((feito / meta) * 100))}%`;
@@ -176,6 +178,7 @@ function dadoDerivado(f: FaseFluxo, e: EntradaFases): Dado {
       return {
         aberta: true,
         parcial: true,
+        primeiraData: d || null,
         observacao: `Parcial: ${brl(feito)} de ${brl(meta)}`,
         resumo: `Parcial: ${nome} ${brl(feito)} de ${brl(meta)} (${pct(feito, meta)}). Saldo a ${f.derivacao === "pagamento" ? "pagar do empenhado" : f.derivacao === "liquidacao" ? "liquidar do empenhado" : "empenhar"}: ${brl(meta - feito)}.`,
       };
@@ -252,6 +255,7 @@ export function situacaoFases(entrada: EntradaFases): FaseCalculada[] {
           origem: "derivada",
           observacao: real.observacao ?? null,
           parcial: real.parcial,
+          primeiraData: real.primeiraData ?? null,
           resumo: real.resumo ?? resumoPadrao("em_andamento", "derivada", null, null, real.observacao ?? null),
         };
       }
@@ -300,8 +304,10 @@ export function datasForaDeOrdem(fases: FaseCalculada[]): [FaseCalculada, FaseCa
     if ((sequencia[i].data as string) < (anterior.data as string)) out.push([anterior, sequencia[i]]);
   }
   const extrato = comData.find((f) => f.fase.derivacao === "extrato");
-  const repasse = comData.find((f) => f.fase.derivacao === "pagamento");
-  if (extrato && repasse && (repasse.data as string) < (extrato.data as string) && !out.some(([, d]) => d === repasse)) out.push([extrato, repasse]);
+  // Vale também o repasse PARCIAL: pagou antes do extrato, o termo precisa ser saneado, mesmo que ainda falte pagar.
+  const repasse = fases.find((f) => f.fase.derivacao === "pagamento" && f.origem !== "presumida" && (f.data || f.primeiraData));
+  const dataRepasse = repasse ? (repasse.data || repasse.primeiraData) : null;
+  if (extrato && repasse && dataRepasse && dataRepasse < (extrato.data as string) && !out.some(([, d]) => d === repasse)) out.push([extrato, repasse]);
   return out;
 }
 

@@ -55,141 +55,66 @@ function Anel({ fracao, cor, rotulo }: { fracao: number; cor: string; rotulo: st
 // Faixa de cima: execução do exercício + o que pede atenção
 // ---------------------------------------------------------------------------------------------------------------------
 
-function Hero({ p, ano, diasFim }: { p: Painel; ano: number; diasFim: number }) {
-  const base = Math.max(p.total, p.pago + p.aPagar + p.semEmpenhar) || 1;
-  // A régua segue a situação financeira de cada emenda, com as mesmas cores dos números logo abaixo.
-  const CORES_SITUACAO = ["#34D399", "#FBBF24", "#60A5FA", "#AEBBD0"];
-  const partes = p.situacoes.map((s, i) => ({ nome: s.nome, valor: s.valor, quantidade: s.quantidade, cor: CORES_SITUACAO[i] }));
+
+/** Degrau 1: uma frase de situação do exercício (a primeira coisa que se lê). */
+function Frase({ p, diasFim }: { p: Painel; diasFim: number }) {
   const m = p.meta;
   const ok = m.atingida;
-  const VERDE = { fundo: "rgba(52,211,153,.16)", borda: "rgba(110,231,183,.45)", texto: "#A7F3D0" };
-  const VERMELHO = { fundo: "rgba(248,113,113,.18)", borda: "rgba(252,165,165,.5)", texto: "#FECACA" };
-  type Tom = typeof VERDE;
-  const DETALHE_LEGENDA: Record<string, string> = {
-    "Aprovado (indicado)": "Soma das emendas não canceladas do exercício.",
-    "Pago": "Valor já pago aos beneficiários.",
-    "Em restos a pagar": "Empenhado e ainda não pago (Lei 4.320, art. 36): conta como dentro da lei.",
-    "Falta empenhar p/ a lei": "Valor aprovado sem empenho. Precisa ser empenhado até 31/12 para estar dentro da lei.",
-    "Falta pagar (total)": "Restos a pagar mais o que falta empenhar: tudo o que ainda não foi pago.",
-  };
-  const legenda: { nome: string; valor: number; cor: string; apoio: string; href: string; tom?: Tom }[] = [
-    { nome: "Aprovado (indicado)", valor: p.total, cor: COR_DINHEIRO.indicado, apoio: `${p.quantidade} emendas`, href: `/emendas/lista?ano=${ano}` },
-    { nome: "Pago", valor: p.pago, cor: COR_DINHEIRO.pago, apoio: `${pct(m.fracaoPago, 1)} do aprovado`, href: `/emendas/lista?fin=paga&ano=${ano}`, tom: VERDE },
-    { nome: "Em restos a pagar", valor: m.restosAPagar, cor: "#34D399", apoio: "empenhado, não pago: dentro da lei", href: `/emendas/lista?fin=empenhada_sem_pagamento&ano=${ano}`, tom: VERDE },
-    { nome: "Falta empenhar p/ a lei", valor: m.semEmpenho, cor: ok ? "#34D399" : "#F87171", apoio: ok ? "nada a empenhar: meta atingida" : "ainda fora da lei", href: `/emendas/lista?fin=sem_empenho&ano=${ano}`, tom: ok ? VERDE : VERMELHO },
-    { nome: "Falta pagar (total)", valor: m.faltaPagar, cor: m.faltaPagar > 0 ? "#F87171" : "#34D399", apoio: "restos a pagar + sem empenho", href: `/emendas/lista?ano=${ano}`, tom: m.faltaPagar > 0 ? VERMELHO : VERDE },
-  ];
-  const chips: { nome: string; quantidade: number; cor: string; href: string }[] = [
-    { nome: "Pagas", quantidade: p.situacoes[0].quantidade, cor: "#34D399", href: `/emendas/lista?fin=paga&ano=${ano}` },
-    { nome: "Pagas em parte", quantidade: p.situacoes[1].quantidade, cor: "#FBBF24", href: `/emendas/lista?fin=paga_parcial&ano=${ano}` },
-    { nome: "Empenhadas, sem pagamento", quantidade: p.situacoes[2].quantidade, cor: "#60A5FA", href: `/emendas/lista?fin=empenhada_sem_pagamento&ano=${ano}` },
-    { nome: "Sem empenho", quantidade: p.situacoes[3].quantidade, cor: "#AEBBD0", href: `/emendas/lista?fin=sem_empenho&ano=${ano}` },
-    { nome: "Com pendência", quantidade: p.comPendencia, cor: "#F2B35E", href: `/emendas/pendencias?ano=${ano}` },
-    { nome: "Impedidas", quantidade: p.impedidas, cor: "#F58A8A", href: `/emendas/lista?situacao=impedida&ano=${ano}` },
-  ];
+  return (
+    <section role="status" aria-label="Situação do exercício" className="emd-entra flex flex-wrap items-center gap-x-3 gap-y-1 rounded-2xl border px-4 py-3 text-[0.9375rem]" style={{ backgroundColor: ok ? "rgba(5,150,105,.09)" : "rgba(185,28,28,.07)", borderColor: ok ? "rgba(5,150,105,.35)" : "rgba(185,28,28,.3)", ["--i" as string]: 0 }}>
+      <span aria-hidden className="inline-block h-2.5 w-2.5 flex-none rounded-full" style={{ backgroundColor: ok ? "#059669" : "#B91C1C" }} />
+      <span className="min-w-0 flex-1 text-cataguases-marinho">
+        {ok ? (
+          <>
+            <b>Meta legal atingida:</b> todo o valor aprovado está pago ou empenhado; o que não foi pago fica em restos a pagar.
+          </>
+        ) : (
+          <>
+            <b>Meta legal em risco:</b> faltam <b className="tabular-nums">{brlCurto(m.semEmpenho)}</b> a empenhar até 31/12
+            {m.tetoRestos != null && m.minimoAPagar != null && m.minimoAPagar > 0 && (
+              <>
+                {" "}
+                e, para os restos a pagar caberem no limite, faltam pagar no mínimo <b className="tabular-nums">{brlCurto(m.minimoAPagar)}</b>
+              </>
+            )}
+            .
+          </>
+        )}
+        {m.semEmendaCadastrada > 0.005 && <> {brl(m.semEmendaCadastrada)} do valor aprovado ainda não têm emenda cadastrada.</>}
+      </span>
+      {diasFim >= 0 && <span className="text-[0.8125rem] font-medium tabular-nums text-slate-600">Faltam {diasFim} dias</span>}
+    </section>
+  );
+}
+
+/** Degrau 2: o dinheiro do exercício numa régua só, com as quatro situações financeiras. */
+function Hero({ p, ano, diasFim }: { p: Painel; ano: number; diasFim: number }) {
+  const base = Math.max(p.total, p.pago + p.aPagar + p.semEmpenhar) || 1;
+  const CORES_SITUACAO = ["#34D399", "#FBBF24", "#60A5FA", "#AEBBD0"];
+  const FILTROS = ["paga", "paga_parcial", "empenhada_sem_pagamento", "sem_empenho"];
+  const partes = p.situacoes.map((s, i) => ({ nome: s.nome, valor: s.valor, quantidade: s.quantidade, cor: CORES_SITUACAO[i], href: `/emendas/lista?fin=${FILTROS[i]}&ano=${ano}` }));
   const c = p.curva;
   const insight =
     c.necessarioSemanal !== null && p.pago < p.total
-      ? `Faltam ${diasFim} dias. Para pagar tudo até 31/12 seria preciso pagar ${brlCurto(c.necessarioSemanal)} por semana; nas últimas 8 semanas a média foi ${brlCurto(c.mediaSemanal)}.`
+      ? `Para pagar tudo até 31/12 seria preciso pagar ${brlCurto(c.necessarioSemanal)} por semana; nas últimas 8 semanas a média foi ${brlCurto(c.mediaSemanal)}.`
       : null;
 
-  // Régua do exercício: hoje entre o início do ano e 31/12.
-  const fracaoAno = Math.min(1, Math.max(0, (diasFim >= 0 ? 365 - diasFim : 365) / 365));
-
   return (
-    <section aria-label="Execução do exercício" data-tour="indicadores-emendas" className="emd-entra relative flex flex-col overflow-hidden rounded-2xl p-5 text-[#EAF0F9] sm:p-6" style={{ background: "radial-gradient(120% 140% at 100% 0%, rgba(107,79,187,.55), transparent 55%), linear-gradient(135deg, #0C1D33, #12294A)", ["--i" as string]: 0 }}>
+    <section aria-label="Execução do exercício" data-tour="indicadores-emendas" className="emd-entra relative flex flex-col overflow-hidden rounded-2xl p-5 text-[#EAF0F9] sm:p-6" style={{ background: "radial-gradient(120% 140% at 100% 0%, rgba(107,79,187,.55), transparent 55%), linear-gradient(135deg, #0C1D33, #12294A)", ["--i" as string]: 1 }}>
       <h2 className="flex items-center justify-between gap-3 text-[0.75rem] font-semibold uppercase tracking-[0.09em] text-[#AEBBD0]">
         <span>Execução do exercício</span>
         <span className="font-medium normal-case tracking-normal">{p.quantidade} emendas</span>
       </h2>
       <div className="mt-2 flex flex-wrap items-end justify-between gap-x-8 gap-y-2">
-        <div>
-          <p className="text-[clamp(2.1rem,4.4vw,3.25rem)] font-semibold leading-none tracking-[-0.035em] tabular-nums">
-            <Exato valor={p.total} rotulo="Total indicado">{brlCurto(p.total)}</Exato>
-            <span className="ml-2 text-[0.42em] font-medium tracking-normal text-[#AEBBD0]">indicados</span>
-          </p>
-          <p className="mt-2 text-[0.84375rem] text-[#AEBBD0]">
-            Do total, já foi pago <Exato valor={p.pago} rotulo="Pago"><b className="font-semibold text-white">{brlCurto(p.pago)}</b></Exato> e empenhado <Exato valor={p.empenhado} rotulo="Empenhado"><b className="font-semibold text-white">{brlCurto(p.empenhado)}</b></Exato>.
-          </p>
-        </div>
+        <p className="text-[clamp(2.1rem,4.4vw,3.25rem)] font-semibold leading-none tracking-[-0.035em] tabular-nums">
+          <Exato valor={p.total} rotulo="Total indicado">{brlCurto(p.total)}</Exato>
+          <span className="ml-2 text-[0.42em] font-medium tracking-normal text-[#AEBBD0]">indicados</span>
+        </p>
         <div className="text-right">
           <p className="text-[1.875rem] font-semibold leading-none tracking-[-0.03em] tabular-nums">{pct(p.pago / base, 1)}</p>
           <p className="mt-1 text-[0.78125rem] text-[#AEBBD0]">do indicado já pago</p>
         </div>
       </div>
-
-      <p className="mt-4 flex items-center gap-2 rounded-xl border px-3.5 py-2 text-[0.875rem] font-medium" role="status" style={{ backgroundColor: ok ? VERDE.fundo : VERMELHO.fundo, borderColor: ok ? VERDE.borda : VERMELHO.borda, color: ok ? VERDE.texto : VERMELHO.texto }}>
-        <span aria-hidden className="inline-block h-2.5 w-2.5 flex-none rounded-full" style={{ backgroundColor: ok ? "#34D399" : "#F87171" }} />
-        <span className="min-w-0">
-        {ok
-          ? "Meta legal atingida: todo o valor aprovado está pago ou empenhado; o que não foi pago fica em restos a pagar."
-          : `Meta legal em risco: faltam ${brl(m.semEmpenho)} a empenhar até 31/12 para estar dentro da lei (${pct(m.fracaoDentroDaLei, 1)} já pago ou em restos a pagar).`}
-        {m.semEmendaCadastrada > 0.005 && <> {brl(m.semEmendaCadastrada)} do valor aprovado ainda não têm emenda cadastrada.</>}
-        {m.tetoRestos != null && (
-          <>
-            {" "}
-            Para os restos a pagar caberem no limite de {brl(m.tetoRestos)}, faltam pagar no mínimo <b>{brl(m.minimoAPagar ?? 0)}</b>.
-          </>
-        )}
-        </span>
-      </p>
-
-      <ul className="mt-3 grid gap-2.5 sm:grid-cols-2 lg:grid-cols-5" aria-label="Limites da lei">
-        {[
-          {
-            nome: `Obrigação legal${m.tetoDescricao ? ` (${m.tetoDescricao})` : ""}`,
-            valor: m.tetoValor != null ? brlCurto(m.tetoValor) : "—",
-            exato: m.tetoValor != null ? brl(m.tetoValor) : null,
-            apoio: m.tetoValor == null ? "informe a RCL em Configurações › Exercício" : "o que a lei exige para as emendas",
-            detalhe: "Teto das emendas impositivas: percentual da receita corrente líquida (RCL) do exercício de referência. É a obrigação legal, calculada a partir da RCL e do percentual informados em Configurações › Exercício.",
-            tom: undefined as Tom | undefined,
-          },
-          {
-            nome: "Aprovado pelos vereadores",
-            valor: brlCurto(m.aprovado),
-            exato: brl(m.aprovado),
-            apoio: m.aprovadoOrigem === "emendas" ? "total das emendas cadastradas" : "valor informado em Configurações",
-            detalhe: "Valor efetivamente aprovado pelos vereadores. Sem valor informado em Configurações, é a soma das emendas cadastradas; é a base de \"falta pagar\" e do mínimo a pagar.",
-            tom: undefined as Tom | undefined,
-          },
-          {
-            nome: "Aprovado × obrigação",
-            exato: m.diferencaParaObrigacao == null ? null : `${m.diferencaParaObrigacao < 0 ? "−" : m.diferencaParaObrigacao > 0 ? "+" : ""}${brl(Math.abs(m.diferencaParaObrigacao))}`,
-            valor: m.diferencaParaObrigacao == null ? "—" : `${m.diferencaParaObrigacao > 0 ? "+" : m.diferencaParaObrigacao < 0 ? "−" : ""}${brlCurto(Math.abs(m.diferencaParaObrigacao))}`,
-            apoio: m.diferencaParaObrigacao == null ? "depende da obrigação legal" : m.diferencaParaObrigacao > 0.005 ? "aprovado acima da obrigação" : m.diferencaParaObrigacao < -0.005 ? "aprovado abaixo da obrigação" : "aprovado igual à obrigação",
-            detalhe: "Aprovado menos obrigação legal. Positivo: a Câmara aprovou acima do que a lei exige; negativo: abaixo.",
-            tom: undefined as Tom | undefined,
-          },
-          {
-            nome: "Pode ficar em restos a pagar",
-            valor: m.tetoRestos != null ? brlCurto(m.tetoRestos) : "—",
-            exato: m.tetoRestos != null ? brl(m.tetoRestos) : null,
-            apoio: m.tetoRestos != null ? (m.tetoRestosDescricao ?? "limite informado") : "limite não informado",
-            detalhe: "Máximo que pode permanecer empenhado e não pago (restos a pagar) ao fim do exercício, em percentual da RCL ou valor informado em Configurações.",
-            tom: undefined as Tom | undefined,
-          },
-          {
-            nome: "Mínimo a pagar para esse limite",
-            valor: m.minimoAPagar != null ? brlCurto(m.minimoAPagar) : "—",
-            exato: m.minimoAPagar != null ? brl(m.minimoAPagar) : null,
-            apoio: m.minimoAPagar == null ? "depende do limite de restos" : m.minimoAPagar > 0 ? "ainda falta pagar" : "já está dentro do limite",
-            detalhe: "Quanto ainda precisa ser pago, no mínimo, para que o restante (empenhado) caiba no limite de restos a pagar: (aprovado − pago) − limite de restos.",
-            tom: m.minimoAPagar == null ? undefined : m.minimoAPagar > 0 ? VERMELHO : VERDE,
-          },
-        ].map((c) => (
-          <li key={c.nome}>
-            <CaixaInfo as="div" className="h-full" conteudo={<><CaixaTitulo rotulo={c.nome} valor={c.exato ?? c.valor} /><CaixaNota>{c.detalhe}</CaixaNota></>}>
-              <div className="flex h-full flex-col rounded-xl border px-3 py-2.5" style={c.tom ? { backgroundColor: c.tom.fundo, borderColor: c.tom.borda } : { backgroundColor: "rgba(255,255,255,.07)", borderColor: "transparent" }}>
-                <span className="block min-h-[2.25rem] text-[0.75rem] leading-[1.15rem] text-[#AEBBD0]">{c.nome}</span>
-                <span className="mt-0.5 block text-[1.25rem] font-semibold leading-tight tabular-nums tracking-[-0.02em]" style={c.tom ? { color: c.tom.texto } : undefined}>
-                  {c.valor}
-                </span>
-                <span className="mt-1 block text-[0.75rem] leading-snug text-[#AEBBD0]">{c.apoio}</span>
-              </div>
-            </CaixaInfo>
-          </li>
-        ))}
-      </ul>
 
       <div className="mt-5 flex h-4 gap-0.5 overflow-hidden rounded-lg bg-white/10" role="img" aria-label={partes.map((x) => `${x.nome}: ${pct(x.valor / base, 1)}`).join("; ")}>
         {partes.map((x) => (
@@ -210,32 +135,19 @@ function Hero({ p, ano, diasFim }: { p: Painel; ano: number; diasFim: number }) 
         ))}
       </div>
 
-      <ul className="mt-4 grid grid-cols-2 gap-2.5 lg:grid-cols-5">
-        {legenda.map((l) => (
-          <li key={l.nome}>
-            <CaixaInfo as="div" className="h-full" conteudo={<><CaixaTitulo rotulo={l.nome} valor={brl(l.valor)} lado={pct(p.total ? l.valor / p.total : 0, 1)} ladoApoio="do indicado" /><CaixaNota>{DETALHE_LEGENDA[l.nome] ?? l.apoio}</CaixaNota></>}>
-            <Link href={l.href} className="flex h-full flex-col rounded-xl border px-3 py-2.5 transition-colors hover:brightness-125" style={l.tom ? { backgroundColor: l.tom.fundo, borderColor: l.tom.borda } : { backgroundColor: "rgba(255,255,255,.07)", borderColor: "transparent" }}>
-              <span className="flex min-h-[2.25rem] items-start gap-1.5 text-[0.75rem] leading-[1.15rem] text-[#AEBBD0]">
-                <i className="mt-[0.3rem] inline-block h-2 w-2 flex-none rounded-[3px]" style={{ backgroundColor: l.cor }} aria-hidden />
-                {l.nome}
-              </span>
-              <span className="mt-0.5 block text-[1.25rem] font-semibold leading-tight tracking-[-0.02em] tabular-nums" style={l.tom ? { color: l.tom.texto } : undefined}>{brlCurto(l.valor)}</span>
-              <span className="mt-1 block text-[0.75rem] leading-snug tabular-nums text-[#AEBBD0]">{l.apoio}</span>
-            </Link>
-            </CaixaInfo>
-          </li>
-        ))}
-      </ul>
-
-      <ul className="mt-4 flex flex-wrap gap-2" aria-label="Emendas por situação">
-        {chips.map((x) => (
+      <ul className="mt-4 grid grid-cols-2 gap-2.5 lg:grid-cols-4">
+        {partes.map((x) => (
           <li key={x.nome}>
-            <Link href={x.href} className="inline-flex items-center gap-2 rounded-full border border-white/15 py-1 pl-1.5 pr-3 text-[0.8125rem] transition-colors hover:bg-white/10">
-              <b className="grid h-[1.375rem] min-w-6 place-items-center rounded-full bg-white/15 px-1.5 text-[0.75rem] tabular-nums" style={{ color: x.cor }}>
-                {x.quantidade}
-              </b>
-              {x.nome}
-            </Link>
+            <CaixaInfo as="div" className="h-full" conteudo={<><CaixaTitulo rotulo={x.nome} valor={brl(x.valor)} lado={pct(x.valor / base, 1)} ladoApoio="do indicado" /><CaixaNota>Clique para abrir estas emendas na lista.</CaixaNota></>}>
+              <Link href={x.href} className="flex h-full flex-col rounded-xl bg-white/[0.07] px-3 py-2.5 transition-colors hover:bg-white/[0.13]">
+                <span className="flex min-h-[2.25rem] items-start gap-1.5 text-[0.75rem] leading-[1.15rem] text-[#AEBBD0]">
+                  <i className="mt-[0.3rem] inline-block h-2 w-2 flex-none rounded-[3px]" style={{ backgroundColor: x.cor }} aria-hidden />
+                  {x.nome}
+                </span>
+                <span className="mt-0.5 block text-[1.5rem] font-semibold leading-tight tracking-[-0.02em] tabular-nums">{x.quantidade}</span>
+                <span className="block text-[0.75rem] text-[#AEBBD0]">emendas · {brlCurto(x.valor)}</span>
+              </Link>
+            </CaixaInfo>
           </li>
         ))}
       </ul>
@@ -243,24 +155,73 @@ function Hero({ p, ano, diasFim }: { p: Painel; ano: number; diasFim: number }) 
       {insight && (
         <p className="mt-4 flex items-start gap-2.5 rounded-xl bg-white/[0.07] px-3.5 py-2.5 text-[0.84375rem] leading-snug text-[#D6DEEB]">
           <ArrowRight className="mt-0.5 h-4 w-4 flex-none text-[#E9A63B]" aria-hidden />
-          <span>{insight}</span>
+          <span>
+            {diasFim >= 0 && <>Faltam {diasFim} dias. </>}
+            {insight}
+          </span>
         </p>
       )}
+    </section>
+  );
+}
 
-      <div className="mt-auto border-t border-white/15 pt-4">
-        <div className="relative mx-2 mb-8 mt-7 h-1.5 rounded-full bg-white/15" role="img" aria-label={`Faltam ${diasFim} dias para o fim do exercício`}>
-          <span className="absolute inset-y-0 left-0 rounded-full" style={{ width: `${fracaoAno * 100}%`, background: "linear-gradient(90deg, #6B4FBB, #B9A6F2)" }} />
-          <span className="absolute left-0 top-5 text-[0.71875rem] leading-tight text-[#AEBBD0]">
-            <b className="block font-semibold text-[#EAF0F9]">1º de janeiro</b>
-          </span>
-          <span className="absolute -top-2 h-[1.375rem] w-0.5 bg-[#E9A63B]" style={{ left: `${fracaoAno * 100}%` }}>
-            <span className="absolute bottom-[1.75rem] left-1/2 -translate-x-1/2 whitespace-nowrap text-[0.71875rem] font-semibold text-[#E9A63B]">Hoje</span>
-          </span>
-          <span className="absolute right-0 top-5 text-right text-[0.71875rem] leading-tight text-[#AEBBD0]">
-            <b className="block font-semibold text-[#EAF0F9]">31/12</b>
-          </span>
-        </div>
+/** Degrau 3: a lei sobre o mesmo dinheiro — pago, restos a pagar e o que falta empenhar, com as marcas dos limites. */
+function MetaLegal({ p }: { p: Painel }) {
+  const m = p.meta;
+  const base = Math.max(m.aprovado, 1);
+  const f = (v: number) => Math.max(0, Math.min(100, (v / base) * 100));
+  const pago = f(p.pago);
+  const restos = f(m.restosAPagar);
+  const sem = f(m.semEmpenho);
+  const alvoPago = m.tetoRestos != null ? f(m.aprovado - m.tetoRestos) : null;
+  const obrigacao = m.tetoValor != null ? f(m.tetoValor) : null;
+  const numeros: { nome: string; valor: string; exato: string | null; risco?: boolean; detalhe: string }[] = [
+    { nome: "Aprovado pelos vereadores", valor: brlCurto(m.aprovado), exato: brl(m.aprovado), detalhe: m.aprovadoOrigem === "emendas" ? "Soma das emendas cadastradas (sem valor informado em Configurações)." : "Valor informado em Configurações › Exercício." },
+    { nome: "Pode ficar em restos a pagar", valor: m.tetoRestos != null ? brlCurto(m.tetoRestos) : "—", exato: m.tetoRestos != null ? brl(m.tetoRestos) : null, detalhe: m.tetoRestos != null ? (m.tetoRestosDescricao ?? "Limite informado em Configurações.") : "Limite não informado em Configurações › Exercício." },
+    { nome: "Falta empenhar para a lei", valor: brlCurto(m.semEmpenho), exato: brl(m.semEmpenho), risco: m.semEmpenho > 0.005, detalhe: "Valor aprovado sem empenho. Precisa ser empenhado até 31/12 para estar dentro da lei." },
+    { nome: "Mínimo a pagar para o limite", valor: m.minimoAPagar != null ? brlCurto(m.minimoAPagar) : "—", exato: m.minimoAPagar != null ? brl(m.minimoAPagar) : null, risco: (m.minimoAPagar ?? 0) > 0.005, detalhe: "(aprovado − pago) − limite de restos: quanto ainda precisa ser pago para o que sobrar em restos caber no limite." },
+  ];
+  return (
+    <section aria-label="Meta legal do exercício" className="emd-entra rounded-2xl border border-slate-200 bg-white p-4 sm:p-5" style={{ ["--i" as string]: 3 }}>
+      <div className="flex flex-wrap items-baseline justify-between gap-x-4">
+        <h2 className={ROTULO}>Meta legal do exercício</h2>
+        <span className="text-[0.78125rem] text-slate-600">a mesma régua do dinheiro, com as marcas da lei</span>
       </div>
+      <div className="relative mb-9 mt-9">
+        <div className="flex h-3.5 gap-0.5 overflow-hidden rounded-lg bg-slate-200" role="img" aria-label={`Pago ${brl(p.pago)}; em restos a pagar ${brl(m.restosAPagar)}; falta empenhar ${brl(m.semEmpenho)}`}>
+          {[
+            { nome: "Pago", v: p.pago, w: pago, cor: COR_DINHEIRO.pago },
+            { nome: "Em restos a pagar", v: m.restosAPagar, w: restos, cor: COR_DINHEIRO.empenhado },
+            { nome: "Falta empenhar", v: m.semEmpenho, w: sem, cor: COR_DINHEIRO.semEmpenhar },
+          ].map((x) => (
+            <CaixaInfo key={x.nome} as="span" className="block h-full" style={{ width: `${x.w}%` }} conteudo={<CaixaTitulo rotulo={x.nome} valor={brl(x.v)} lado={pct(x.v / base, 1)} ladoApoio="do aprovado" />}>
+              <span className="emd-preenche block h-full" style={{ backgroundColor: x.cor }} />
+            </CaixaInfo>
+          ))}
+        </div>
+        {alvoPago != null && alvoPago > 0 && (
+          <span className="absolute -top-6 flex flex-col items-center" style={{ left: `${alvoPago}%`, transform: "translateX(-50%)" }}>
+            <span className="whitespace-nowrap text-[0.71875rem] font-semibold text-slate-700">Pago precisa chegar a {brlCurto(m.aprovado - (m.tetoRestos ?? 0))}</span>
+            <span className="h-7 w-0.5 bg-slate-700" aria-hidden />
+          </span>
+        )}
+        {obrigacao != null && (
+          <span className="absolute top-0 flex flex-col items-end" style={{ left: `${obrigacao}%`, transform: "translateX(-100%)" }}>
+            <span className="h-[1.375rem] w-0.5 self-end bg-[#6B4FBB]" aria-hidden />
+            <span className="mt-1 whitespace-nowrap text-[0.71875rem] font-semibold text-[#6B4FBB]">Obrigação legal{m.tetoDescricao ? ` (${m.tetoDescricao})` : ""}: {brlCurto(m.tetoValor ?? 0)}</span>
+          </span>
+        )}
+      </div>
+      <ul className="grid grid-cols-2 gap-x-4 gap-y-3 lg:grid-cols-4">
+        {numeros.map((n) => (
+          <li key={n.nome}>
+            <CaixaInfo as="div" conteudo={<><CaixaTitulo rotulo={n.nome} valor={n.exato ?? n.valor} /><CaixaNota>{n.detalhe}</CaixaNota></>}>
+              <span className="block text-[0.75rem] text-slate-600">{n.nome}</span>
+              <b className={cn("block text-[1.25rem] font-semibold tabular-nums tracking-[-0.02em]", n.risco ? "text-[#B91C1C]" : "text-cataguases-marinho")}>{n.valor}</b>
+            </CaixaInfo>
+          </li>
+        ))}
+      </ul>
     </section>
   );
 }
@@ -269,7 +230,7 @@ function Atencao({ itens }: { itens: ItemAtencao[] }) {
   return (
     <section aria-label="O que precisa da sua atenção" data-tour="atencao-emendas" className="emd-entra flex flex-col rounded-2xl border border-slate-200 bg-white" style={{ ["--i" as string]: 1 }}>
       <div className="px-5 pb-1 pt-4">
-        <Titulo ver={{ href: "/emendas/pendencias", rotulo: "Ver pendências" }}>Precisa da sua atenção</Titulo>
+        <Titulo ver={{ href: "/emendas/pendencias", rotulo: "Ver pendências" }}>O que fazer agora</Titulo>
       </div>
       {itens.length === 0 ? (
         <p className="flex flex-1 items-center justify-center px-5 py-10 text-center text-sm text-slate-600">Nada pedindo atenção agora. Bom sinal.</p>
@@ -718,10 +679,12 @@ export function PainelAbertura({ painel: p, ano, saudacao, dataExtenso, diasFim 
         </div>
       </header>
 
+      <Frase p={p} diasFim={diasFim} />
       <div className="grid gap-3.5 lg:grid-cols-[minmax(0,1fr)_minmax(15rem,19rem)]">
         <Hero p={p} ano={ano} diasFim={diasFim} />
         <Atencao itens={p.atencao} />
       </div>
+      <MetaLegal p={p} />
       <Tipos p={p} ano={ano} />
       <div className="grid gap-3.5 lg:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]">
         <Ritmo p={p} ano={ano} diasFim={diasFim} />
