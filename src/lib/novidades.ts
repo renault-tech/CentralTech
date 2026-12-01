@@ -13,6 +13,12 @@ export type Novidade = {
 
 export const NOVIDADES: Novidade[] = [
   {
+    data: "2026-12-01",
+    titulo: "Portal: plano de trabalho e relatório de gestão do Drive passam a contar",
+    descricao:
+      "A verificação do Portal público só olhava o cadastro antigo de documentos e ignorava os planos de trabalho, relatórios de gestão e anuências do SUS anexados pelo Drive. Por isso ela acusava, por exemplo, mais de 100 repasses sem plano quando só 39 realmente não têm. Agora o Portal usa os mesmos documentos que Pendências e Conformidade, e o alerta some assim que o documento é anexado.",
+  },
+  {
     data: "2026-11-30",
     titulo: "Emendas: nota fiscal e atesto só ficam anexados depois da conferência",
     descricao:
