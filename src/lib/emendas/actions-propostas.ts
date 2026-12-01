@@ -192,7 +192,9 @@ export async function apagarPropostas(dados: z.input<typeof esquemaApagar>): Pro
   const ctx = await exigirGestor();
   if (!ctx) return { sucesso: false, erro: "Só gestores apagam propostas." };
   const emendas = await criarClienteEmendas();
-  const { data, error } = await emendas.from("propostas").delete().in("id", a.data.ids).select("id");
+  // Apagar propostas já decididas (histórico de aprovações) é só do administrador da Central.
+  const consulta = emendas.from("propostas").delete().in("id", a.data.ids);
+  const { data, error } = await (ctx.usuario.admin_hub ? consulta : consulta.in("status", ["pendente", "conflito"])).select("id");
   if (error) {
     console.error("[apagarPropostas]", error);
     return { sucesso: false, erro: "Não foi possível apagar as propostas." };

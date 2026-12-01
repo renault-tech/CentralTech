@@ -442,6 +442,8 @@ export type PropostaListada = Proposta & {
   emenda_numero: number;
   emenda_objeto: string;
   autor_nome: string | null;
+  /** Quem aprovou ou rejeitou (nulo enquanto pendente). */
+  decisor_nome: string | null;
   /** Só para o gestor: o processo do Compras proposto, por extenso, para conferir se é o certo. */
   processo_proposto?: string;
 };
@@ -457,7 +459,7 @@ export async function listarPropostas(status: "pendente" | "decididas"): Promise
   const ids = Array.from(new Set(propostas.map((p) => p.emenda_id)));
   const { data: ems } = await emendas.from("v_emendas").select("id,numero,objeto").in("id", ids.slice(0, 150));
   const porId = new Map((ems ?? []).map((e) => [e.id, e]));
-  const autores = Array.from(new Set(propostas.map((p) => p.autor).filter((x): x is string => !!x)));
+  const autores = Array.from(new Set(propostas.flatMap((p) => [p.autor, p.decidido_por]).filter((x): x is string => !!x)));
   const nomes = new Map<string, string>();
   if (autores.length) {
     const hub = await (await import("@/lib/supabase/server")).criarClienteServidor();
@@ -485,6 +487,7 @@ export async function listarPropostas(status: "pendente" | "decididas"): Promise
     emenda_numero: porId.get(p.emenda_id)?.numero ?? 0,
     emenda_objeto: porId.get(p.emenda_id)?.objeto ?? "",
     autor_nome: p.autor ? (nomes.get(p.autor) ?? null) : null,
+    decisor_nome: p.decidido_por ? (nomes.get(p.decidido_por) ?? null) : null,
   }));
 }
 

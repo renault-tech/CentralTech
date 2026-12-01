@@ -67,7 +67,7 @@ function mostrar(p: PropostaListada, v: unknown): string {
   return JSON.stringify(v);
 }
 
-export function ListaAprovacoes({ pendentes, decididas, gestor }: { pendentes: PropostaListada[]; decididas: PropostaListada[]; gestor: boolean }) {
+export function ListaAprovacoes({ pendentes, decididas, gestor, admin }: { pendentes: PropostaListada[]; decididas: PropostaListada[]; gestor: boolean; admin: boolean }) {
   const { confirmar } = useDialogos();
   const [marcadas, setMarcadas] = React.useState<Set<string>>(new Set());
   const [pendente, iniciar] = React.useTransition();
@@ -176,7 +176,7 @@ export function ListaAprovacoes({ pendentes, decididas, gestor }: { pendentes: P
       {decididas.length > 0 && (
         <details className="rounded-xl border border-slate-200 bg-white">
           <summary className="cursor-pointer px-4 py-3 text-sm font-medium text-cataguases-marinho">Decididas recentemente ({decididas.length})</summary>
-          {gestor && (
+          {admin && (
             <div className="border-t border-slate-100 px-4 py-2.5">
               <button type="button" className={cn(BOTAO_SECUNDARIO, "h-8 border-red-200 px-3 text-red-800 hover:bg-red-50")} disabled={pendente} onClick={() => apagar(decididas.map((p) => p.id), `as ${decididas.length} propostas decididas`)}>
                 Apagar todas as decididas
@@ -187,6 +187,10 @@ export function ListaAprovacoes({ pendentes, decididas, gestor }: { pendentes: P
             {decididas.map((p) => (
               <li key={p.id} className="px-4 py-2.5 text-[0.8125rem] text-slate-700">
                 <span className={p.status === "aprovada" ? "text-green-700" : "text-slate-500"}>{p.status === "aprovada" ? "Aprovada" : "Rejeitada"}</span> · nº {p.emenda_numero} · {rotulo(p)}: {mostrar(p, p.valor_proposto)}
+                <span className="block text-xs text-slate-500">
+                  {p.decidido_em ? new Date(p.decidido_em).toLocaleString("pt-BR", { dateStyle: "short", timeStyle: "short", timeZone: "America/Sao_Paulo" }) : "data não registrada"}
+                  {" · por "}{p.decisor_nome ?? "responsável não identificado"}
+                </span>
               </li>
             ))}
           </ul>
