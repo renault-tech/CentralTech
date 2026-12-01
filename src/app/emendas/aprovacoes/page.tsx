@@ -16,7 +16,7 @@ export default async function PaginaAprovacoes() {
         <h1 className="text-2xl font-semibold tracking-tight text-cataguases-marinho">{gestor ? "Aprovações" : "Minhas propostas"}</h1>
       </div>
       <ListaEnvios envios={envios} gestor={gestor} />
-      <ListaAprovacoes pendentes={pendentes} decididas={decididas} gestor={gestor} />
+      <ListaAprovacoes pendentes={pendentes} decididas={decididas} gestor={gestor} admin={ctx.situacao === "ok" && !!ctx.usuario.admin_hub} />
     </div>
   );
 }

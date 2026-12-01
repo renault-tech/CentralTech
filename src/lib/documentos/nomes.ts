@@ -8,6 +8,7 @@ const NOME_CURTO: Record<TipoDrive, string> = {
   termo: "TERMO",
   plano_trabalho: "PLANO DE TRABALHO",
   extrato: "EXTRATO",
+  extrato_saneador: "EXTRATO SANEADOR",
   anuencia_sus: "ANUENCIA SUS",
   relatorio_gestao: "RELATORIO DE GESTAO",
   jornal_edicao: "JORNAL OFICIAL",

@@ -327,7 +327,7 @@ export function AbaDocumentacao({
 }: {
   envio?: { pronto: boolean; pode: boolean; enviados: DocumentoEnviadoRow[]; contaAtual: string | null; habilitacao?: ItemHabilitacao[] } | null;
   nomes?: Record<string, string>;
-  execucao?: { numero_termo?: string | null; data_publicacao_extrato?: string | null } | null;
+  execucao?: { numero_termo?: string | null; data_publicacao_extrato?: string | null; data_extrato_saneador?: string | null } | null;
   exigidos: DocumentoExigido[];
   /** O que comprova o cumprimento: nota fiscal e atesto (execução direta) ou prestação de contas (repasse). */
   comprovacao?: { tipo: TipoDrive; rotulo: string; dica: string; obrigatorio: boolean }[];
