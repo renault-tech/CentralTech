@@ -135,7 +135,7 @@ function Hero({ p, ano, diasFim }: { p: Painel; ano: number; diasFim: number }) 
         ))}
       </div>
 
-      <ul className="mt-4 grid grid-cols-2 gap-2.5 lg:grid-cols-4">
+      <ul className="mt-4 grid flex-1 auto-rows-fr grid-cols-2 gap-2.5 lg:grid-cols-4">
         {partes.map((x) => (
           <li key={x.nome}>
             <CaixaInfo as="div" className="h-full" conteudo={<><CaixaTitulo rotulo={x.nome} valor={brl(x.valor)} lado={pct(x.valor / base, 1)} ladoApoio="do indicado" /><CaixaNota>Clique para abrir estas emendas na lista.</CaixaNota></>}>
@@ -693,11 +693,10 @@ export function PainelAbertura({ painel: p, ano, saudacao, dataExtenso, diasFim 
       </header>
 
       <Frase p={p} diasFim={diasFim} />
-      <div className="grid gap-3.5 lg:grid-cols-[minmax(0,1fr)_minmax(15rem,19rem)]">
+      <div className="grid gap-3.5 lg:grid-cols-[minmax(0,1fr)_minmax(17rem,22rem)]">
         <Hero p={p} ano={ano} diasFim={diasFim} />
         <Atencao itens={p.atencao} />
       </div>
-      <MetaLegal p={p} />
       <Tipos p={p} ano={ano} />
       <div className="grid gap-3.5 lg:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]">
         <Ritmo p={p} ano={ano} diasFim={diasFim} />
@@ -711,6 +710,7 @@ export function PainelAbertura({ painel: p, ano, saudacao, dataExtenso, diasFim 
         <Atividade p={p} ano={ano} />
         <Prazos p={p} />
       </div>
+      <MetaLegal p={p} />
     </div>
   );
 }
