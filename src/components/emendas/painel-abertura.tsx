@@ -189,7 +189,7 @@ function MetaLegal({ p, escuro = false }: { p: Painel; escuro?: boolean }) {
         <h2 className={escuro ? "text-[0.75rem] font-semibold uppercase tracking-[0.09em] text-[#AEBBD0]" : ROTULO}>Meta legal do exercício</h2>
         <span className={escuro ? "text-[0.78125rem] text-[#AEBBD0]" : "text-[0.78125rem] text-slate-600"}>a mesma régua do dinheiro, com as marcas da lei</span>
       </div>
-      <div className="relative mb-9 mt-9">
+      <div className="relative mb-14 mt-9">
         <div className={`flex h-3.5 gap-0.5 overflow-hidden rounded-lg ${escuro ? "bg-white/10" : "bg-slate-200"}`} role="img" aria-label={`Pago ${brl(p.pago)}; em restos a pagar ${brl(m.restosAPagar)}; falta empenhar ${brl(m.semEmpenho)}`}>
           {[
             { nome: "Pago", v: p.pago, w: pago, cor: COR_DINHEIRO.pago },
@@ -214,7 +214,7 @@ function MetaLegal({ p, escuro = false }: { p: Painel; escuro?: boolean }) {
           </span>
         )}
       </div>
-      <ul className={`-mt-4 mb-4 flex flex-wrap gap-x-4 gap-y-1 text-[0.75rem] ${escuro ? "text-[#AEBBD0]" : "text-slate-600"}`} aria-label="Legenda da régua">
+      <ul className={`mb-4 flex flex-wrap gap-x-4 gap-y-1 text-[0.75rem] ${escuro ? "text-[#AEBBD0]" : "text-slate-600"}`} aria-label="Legenda da régua">
         {[
           { nome: "Pago", cor: COR_DINHEIRO.pago },
           { nome: "Em restos a pagar (empenhado, ainda não pago)", cor: COR_DINHEIRO.empenhado },
