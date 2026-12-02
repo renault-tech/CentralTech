@@ -101,12 +101,13 @@ const LinhaEmenda = React.memo(function LinhaEmenda({ r, res, sel, primeiraSemSe
               {r.saude && r.beneficiario_categoria !== "saude_sus" && <Chip tom="saude">Saúde</Chip>}
               {r.remanejada && <Chip tom="amarelo">Remanejada</Chip>}
               <SeloPendencias quantidade={res?.abertas ?? 0} gravidade={res?.gravidade ?? null} itens={res?.pendencias} />
-              <span className="ml-auto"><SeloCumprida cumprida={res?.cumprida} /></span>
             </div>
           </div>
-          <div className="flex flex-col items-end gap-1.5">
+          <div className="flex flex-col items-end gap-1.5 self-stretch">
             <span className="whitespace-nowrap text-[0.875rem] font-semibold tabular-nums text-cataguases-marinho">{brl(r.valor)}</span>
             <SeloEtapa etapa={r.etapa} situacao={r.situacao} catalogo={catalogo} financeiro={{ valor: r.valor, empenhado: r.empenhado, pago: r.pago, regras: res?.regras }} />
+            {/* No canto direito, na mesma linha dos selos da esquerda (fica no pé da coluna). */}
+            <span className="mt-auto"><SeloCumprida cumprida={res?.cumprida} /></span>
           </div>
         </div>
   );
