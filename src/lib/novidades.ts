@@ -14,6 +14,12 @@ export type Novidade = {
 export const NOVIDADES: Novidade[] = [
   {
     data: "2026-12-02",
+    titulo: "Devolver documento direto da tela de análise",
+    descricao:
+      "Na tela “Tratar e publicar” há o botão “Devolver a quem enviou”: informe o motivo e o documento volta sem precisar passar por Aprovações. O aviso no sino de quem enviou agora abre a aba Documentação da emenda, e não o resumo.",
+  },
+  {
+    data: "2026-12-02",
     titulo: "Emendas: PDFs de habilitação são comprimidos antes de ir para o Drive",
     descricao:
       "Ao enviar um documento de habilitação com mais de 5 MB, o PDF é comprimido no próprio navegador (começando pela melhor nitidez) até caber em cerca de 5 MB, para gastar menos espaço do Drive. Se o arquivo já tem 5 MB ou menos, sobe como está. A tela mostra de quanto para quanto ficou. Em PDF digital, a compressão transforma as páginas em imagem, e o texto deixa de ser selecionável.",

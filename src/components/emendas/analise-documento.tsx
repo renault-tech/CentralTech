@@ -2,6 +2,7 @@
 
 import * as React from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 
 import { useDialogos } from "@/components/ui/dialogos";
 import { enviarParaGoogle } from "@/lib/documentos/enviar-navegador";
@@ -9,6 +10,7 @@ import { criarOcr, type LeituraPagina } from "@/lib/documentos/ocr-cliente";
 import { PreviaPdf } from "@/components/emendas/previa-pdf";
 import { abrirPdf, gerarPdfTratado, renderizarPagina, type PdfAberto } from "@/lib/documentos/pdf-cliente";
 import { ROTULO_DADO, acrescentarSugestoes, buscarTexto, caixaDeDoisPontos, chaveDoTexto, sugerirIdenticos, caixaUtil, faltaConferir, mesclarSugestoes, sugerirTarjas, type Caixa, type Tarja } from "@/lib/documentos/tarja";
+import { decidirDocumentoEnviado } from "@/lib/emendas/actions-envio";
 import { concluirPublicacao, iniciarPublicacao, publicarOriginal } from "@/lib/emendas/actions-publicacao";
 
 const BOTAO = "inline-flex min-h-10 items-center justify-center rounded-lg bg-[#6B4FBB] px-4 py-1 text-sm font-medium text-white hover:bg-[#5B3FA8] disabled:opacity-50";
@@ -40,7 +42,8 @@ function mb(bytes: number) {
  * publicado não guarda o texto escondido. O arquivo nunca passa pelo servidor da plataforma: vai do navegador ao Drive.
  */
 export function AnaliseDocumento({ envioId, rotuloTipo, emendaNumero, extrato, nomeArquivo, existentes, podeSubstituir, voltarHref }: Props) {
-  const { confirmar, avisar } = useDialogos();
+  const { confirmar, avisar, pedirTexto } = useDialogos();
+  const roteador = useRouter();
   const [original, definirOriginal] = React.useState<Uint8Array | null>(null);
   const [pdf, definirPdf] = React.useState<PdfAberto | null>(null);
   const [erro, definirErro] = React.useState<string | null>(null);
@@ -254,6 +257,23 @@ export function AnaliseDocumento({ envioId, rotuloTipo, emendaNumero, extrato, n
     } catch (e) {
       console.error("[analise:gerar]", e);
       await avisar({ titulo: "Não foi possível gerar o PDF", mensagem: e instanceof Error ? e.message : "Tente de novo.", tom: "erro" });
+    } finally {
+      definirTrabalhando(null);
+    }
+  }
+
+  /** Devolve o envio a quem mandou, com o motivo, sem voltar à tela de aprovações. */
+  async function devolver() {
+    const motivo = await pedirTexto({ titulo: "Devolver o documento", mensagem: "Diga o que precisa ser corrigido. Quem enviou recebe o aviso com este texto.", rotuloConfirmar: "Devolver", minimo: 5, multilinha: true });
+    if (!motivo) return;
+    definirTrabalhando("Devolvendo…");
+    try {
+      const r = await decidirDocumentoEnviado({ id: envioId, decisao: "devolver", motivo });
+      if (!r.sucesso) {
+        await avisar({ titulo: "Não foi possível devolver", mensagem: r.erro, tom: "erro" });
+        return;
+      }
+      roteador.push(voltarHref);
     } finally {
       definirTrabalhando(null);
     }
@@ -493,6 +513,9 @@ export function AnaliseDocumento({ envioId, rotuloTipo, emendaNumero, extrato, n
           </button>
           {faltam.length > 0 && <p className="mt-1.5 text-xs text-amber-700">Veja todas as páginas antes de publicar.</p>}
           {semDecisao > 0 && <p className="mt-1.5 text-xs text-amber-700">Decida as {semDecisao} sugestão(ões) pendente(s) (✓ ou ✕) antes de publicar.</p>}
+          <button type="button" className={`${BOTAO_2} mt-3 w-full`} disabled={Boolean(trabalhando)} onClick={devolver}>
+            Devolver a quem enviou
+          </button>
         </div>
       </aside>
       {previaAberta && final && <PreviaPdf bytes={final.bytes} titulo={`Prévia do que será publicado · ${rotuloTipo} · emenda nº ${emendaNumero}`} urlOutraAba={final.url} ocupado={Boolean(trabalhando)} aoFechar={() => definirPrevia(false)} aoPublicar={() => void publicar()} />}
