@@ -14,6 +14,12 @@ export type Novidade = {
 export const NOVIDADES: Novidade[] = [
   {
     data: "2026-12-02",
+    titulo: "Pendências explicadas ao passar o mouse e selo de cumprida sob a etapa",
+    descricao:
+      "Na lista de Emendas, ao passar o mouse sobre o selo vermelho de pendências abre uma caixa com cada pendência, a gravidade e a explicação. O selo verde de \"Cumprida\" passou para o canto direito da linha, logo abaixo da etapa (Paga), onde chama mais atenção.",
+  },
+  {
+    data: "2026-12-02",
     titulo: "Emenda cumprida ganha destaque verde",
     descricao:
       "Emendas cumpridas (repasse feito ou execução comprovada) aparecem com barra e selo verdes na lista e com uma faixa no Resumo, com a data e a observação do encerramento. A faixa entra com um pequeno movimento só na primeira vez que você abre a emenda na sessão. Estar em acompanhamento não tira o destaque: o repasse foi feito.",

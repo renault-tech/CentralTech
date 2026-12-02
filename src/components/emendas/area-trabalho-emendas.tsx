@@ -95,18 +95,18 @@ const LinhaEmenda = React.memo(function LinhaEmenda({ r, res, sel, primeiraSemSe
               </HoverAndamento>
             )}
             <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
-              <SeloCumprida cumprida={res?.cumprida} />
               <TipoSelo tipo={tipo} />
               {/* A categoria só aparece quando diz algo além do tipo (OSC a OSC e órgão da Prefeitura na execução direta já estão no tipo). */}
               <CategoriaSelo categoria={r.beneficiario_categoria} tipo={tipo} />
               {r.saude && r.beneficiario_categoria !== "saude_sus" && <Chip tom="saude">Saúde</Chip>}
               {r.remanejada && <Chip tom="amarelo">Remanejada</Chip>}
-              <SeloPendencias quantidade={res?.abertas ?? 0} gravidade={res?.gravidade ?? null} />
+              <SeloPendencias quantidade={res?.abertas ?? 0} gravidade={res?.gravidade ?? null} itens={res?.pendencias} />
             </div>
           </div>
           <div className="flex flex-col items-end gap-1.5">
             <span className="whitespace-nowrap text-[0.875rem] font-semibold tabular-nums text-cataguases-marinho">{brl(r.valor)}</span>
             <SeloEtapa etapa={r.etapa} situacao={r.situacao} catalogo={catalogo} financeiro={{ valor: r.valor, empenhado: r.empenhado, pago: r.pago, regras: res?.regras }} />
+            <SeloCumprida cumprida={res?.cumprida} />
           </div>
         </div>
   );

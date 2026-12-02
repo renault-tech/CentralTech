@@ -48,7 +48,7 @@ export type ResumoLinha = {
   /** Fases do fluxo da emenda (nome e estado), para o painel de detalhe ao lado da lista. */
   fases?: { nome: string; estado: "feita" | "parcial" | "andamento" | "pendente"; alerta: boolean; alertas?: string[] }[];
   /** Pendências abertas (as 4 mais graves), para o mesmo painel. */
-  pendencias?: { titulo: string; gravidade: Gravidade }[];
+  pendencias?: { titulo: string; gravidade: Gravidade; detalhe?: string }[];
   /** Emenda cumprida: para o destaque verde na lista e no painel. */
   cumprida?: Cumprida | null;
 };
@@ -221,8 +221,8 @@ export function resumoDaLinha(c: CalculoEmenda): ResumoLinha {
     pendencias: c.pendencias
       .filter((x) => !x.justificativa)
       .sort((a, b) => ORDEM_GRAVIDADE[a.gravidade] - ORDEM_GRAVIDADE[b.gravidade])
-      .slice(0, 4)
-      .map((x) => ({ titulo: x.titulo, gravidade: x.gravidade })),
+      .slice(0, 6)
+      .map((x) => ({ titulo: x.titulo, gravidade: x.gravidade, detalhe: x.detalhe })),
     cumprida: c.cumprida,
   };
 }
