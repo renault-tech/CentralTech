@@ -120,6 +120,8 @@ export async function carregarDetalheCompleto(id: string): Promise<ResultadoDeta
     movimentos,
     compras: processoCompras && execucao?.processo_id ? new Map([[execucao.processo_id, resumoDoProcesso(processoCompras)]]) : undefined,
     execucoes: execucao ? [execucao] : [],
+    conciliacoes: detalhe.conciliacao ? [detalhe.conciliacao] : [],
+    encerramentos: detalhe.encerramento ? [detalhe.encerramento] : [],
     exercicio,
     pareceres,
     justificadas: detalhe.justificadas,

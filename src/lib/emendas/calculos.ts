@@ -98,6 +98,8 @@ export async function calcularDaEmenda(emendaId: string) {
     movimentos: detalhe.movimentos,
     compras,
     execucoes: execucao ? [execucao] : [],
+    conciliacoes: detalhe.conciliacao ? [detalhe.conciliacao] : [],
+    encerramentos: detalhe.encerramento ? [detalhe.encerramento] : [],
     exercicio,
     pareceres,
     justificadas: detalhe.justificadas,
