@@ -1,6 +1,7 @@
 "use client";
 
 import * as React from "react";
+import { createPortal } from "react-dom";
 import { Download, X } from "lucide-react";
 
 import { abrirPdf, renderizarPagina } from "@/lib/documentos/pdf-cliente";
@@ -133,8 +134,10 @@ export function PreviaExportacao({ origem, aoFechar }: { origem: OrigemExportaca
   const colunas = tabela ? Math.min(Math.max(...tabela.linhas.map((l) => l.length), 1), LIMITE_COLUNAS_PREVIA) : 0;
   const total = tabela ? Math.max(tabela.totalLinhas - 1, 0) : 0;
 
-  return (
-    <div className="fixed inset-0 z-50 grid place-items-center bg-slate-900/60 p-3" role="dialog" aria-modal="true" aria-label={`Prévia: ${titulo}`} onMouseDown={(e) => e.target === e.currentTarget && aoFechar()}>
+  // Portal no body: um ancestral com backdrop-filter (vidro) prende o `fixed` e a prévia ficava atrás do texto da página.
+  if (typeof document === "undefined") return null;
+  return createPortal(
+    <div className="fixed inset-0 z-[100] grid place-items-center bg-slate-900/60 p-3" role="dialog" aria-modal="true" aria-label={`Prévia: ${titulo}`} onMouseDown={(e) => e.target === e.currentTarget && aoFechar()}>
       <div className="flex h-[92vh] w-full max-w-5xl flex-col overflow-hidden rounded-2xl bg-white shadow-xl">
         <header className="flex flex-wrap items-center gap-2 border-b border-slate-200 px-4 py-3">
           <div className="min-w-0 flex-1">
@@ -219,7 +222,8 @@ export function PreviaExportacao({ origem, aoFechar }: { origem: OrigemExportaca
           {pronto?.tipo === "outro" && <p className="text-sm text-slate-600">Este tipo de arquivo não tem prévia. Baixe para abrir.</p>}
         </div>
       </div>
-    </div>
+    </div>,
+    document.body
   );
 }
 
