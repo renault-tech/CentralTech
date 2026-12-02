@@ -345,7 +345,7 @@ export function AbaDocumentacao({
     ...comprovacao.map((c) => ({
       tipo: c.tipo,
       rotulo: c.rotulo,
-      detalhe: `${c.obrigatorio ? "Exigido para concluir a emenda" : "Apoio (opcional neste tipo de execução)"} · ${c.dica}`,
+      detalhe: `${c.obrigatorio ? "Exigido para concluir a emenda" : "Opcional para encerrar; entra depois, no acompanhamento"} · ${c.dica}`,
       bloqueio:
         c.tipo === "prestacao_contas"
           ? (bloqueioPrestacao ?? undefined)

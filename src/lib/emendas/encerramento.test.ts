@@ -4,6 +4,14 @@ import { agrupar, linhasPanorama, pertenceAoCartao, rotuloSituacao, sugerirSitua
 
 const fin = (valor: number, empenhado: number, pago: number) => ({ valor, empenhado, pago });
 
+describe("repasse encerra sem prestação de contas", () => {
+  it("cumprida em OSC/ente não exige a prestação; direta ainda exige nota e atesto", () => {
+    expect(validarEncerramento({ situacao: "cumprida", tipo: "osc", financeiro: fin(100, 100, 100), documentosLigados: [] })).toBeNull();
+    expect(validarEncerramento({ situacao: "cumprida", tipo: "ente", financeiro: fin(100, 100, 100), documentosLigados: [] })).toBeNull();
+    expect(validarEncerramento({ situacao: "cumprida", tipo: "direta", financeiro: fin(100, 100, 100), documentosLigados: [] })).toMatch(/Falta ligar/);
+  });
+});
+
 describe("validarEncerramento", () => {
   it("execução direta exige nota fiscal e atesto", () => {
     expect(validarEncerramento({ situacao: "cumprida_economia", tipo: "direta", financeiro: fin(100, 80, 80), documentosLigados: ["nota_fiscal"] })).toMatch(/atesto/i);
@@ -11,7 +19,6 @@ describe("validarEncerramento", () => {
   });
   it("exige o documento comprobatório para marcar cumprida", () => {
     expect(validarEncerramento({ situacao: "cumprida", tipo: "direta", financeiro: fin(100, 100, 100), documentosLigados: [] })).toMatch(/nota fiscal/i);
-    expect(validarEncerramento({ situacao: "cumprida", tipo: "osc", financeiro: fin(100, 100, 100), documentosLigados: [] })).toMatch(/prestação de contas/i);
     expect(validarEncerramento({ situacao: "cumprida", tipo: "direta", financeiro: fin(100, 100, 100), documentosLigados: ["nota_fiscal", "atesto", "prestacao_contas"] })).toBeNull();
   });
   it("cumprida exige tudo empenhado e pago; economia cobre o valor sem empenhar", () => {

@@ -40,15 +40,21 @@ export const COR_SITUACAO: Record<SituacaoEncerramento, { selo: string; ponto: s
   restos_a_pagar: { selo: "bg-blue-50 text-blue-800", ponto: "#1D4ED8" },
 };
 
-/** Documentos que comprovam o cumprimento (todos obrigatórios para marcar cumprida). */
+/** Documentos que comprovam o cumprimento (todos obrigatórios para marcar cumprida; no repasse a prestação de contas é opcional aqui). */
+export const PROVA_PRESTACAO = { tipo: "prestacao_contas" as const, rotulo: "Prestação de contas aprovada", dica: "Prestação de contas da entidade. Pode ser anexada depois do encerramento, quando a emenda estiver em acompanhamento." };
 export type TipoProva = "nota_fiscal" | "atesto" | "prestacao_contas";
 const PROVAS: Record<TipoProva, { rotulo: string; dica: string }> = {
   nota_fiscal: { rotulo: "Nota fiscal", dica: "Nota fiscal da compra ou do serviço." },
   atesto: { rotulo: "Atesto de recebimento", dica: "Documento que atesta que o serviço ou a compra foi atendido." },
-  prestacao_contas: { rotulo: "Prestação de contas aprovada", dica: "Prestação de contas da entidade, já aprovada." },
+  prestacao_contas: { rotulo: "Prestação de contas aprovada", dica: "Prestação de contas da entidade. Pode ser anexada depois do encerramento, quando a emenda estiver em acompanhamento." },
 };
+/**
+ * Só a execução direta tem comprovação para encerrar (nota fiscal + atesto). No REPASSE a emenda encerra no financeiro e a
+ * prestação de contas é feita depois (muitas vezes no ano seguinte), acompanhada em "Em acompanhamento": ela NÃO impede o
+ * encerramento (decisão do dono, 30/11/2026; corrigido em 02/12/2026, quando ainda bloqueava).
+ */
 export function documentosComprobatorios(tipo: TipoExecucaoEnc): { tipo: TipoProva; rotulo: string; dica: string }[] {
-  const chaves: TipoProva[] = tipo === "direta" ? ["nota_fiscal", "atesto"] : ["prestacao_contas"];
+  const chaves: TipoProva[] = tipo === "direta" ? ["nota_fiscal", "atesto"] : [];
   return chaves.map((t) => ({ tipo: t, ...PROVAS[t] }));
 }
 

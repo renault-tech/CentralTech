@@ -24,9 +24,9 @@ describe("motivoPrestacaoAntecipada", () => {
 });
 
 describe("documentação em ordem", () => {
-  it("execução direta exige nota fiscal e atesto; repasse exige a prestação de contas", () => {
+  it("execução direta exige nota fiscal e atesto; repasse não exige a prestação de contas para encerrar", () => {
     expect(documentosEmFalta({ exigidosFaltando: [], tipo: "direta", ligados: ["nota_fiscal"] })).toEqual(["Atesto de recebimento"]);
-    expect(documentosEmFalta({ exigidosFaltando: [], tipo: "ente", ligados: ["nota_fiscal", "atesto"] })).toEqual(["Prestação de contas aprovada"]);
+    expect(documentosEmFalta({ exigidosFaltando: [], tipo: "ente", ligados: [] })).toEqual([]);
   });
   it("soma o que a lei exige e ainda falta", () => {
     expect(documentosEmFalta({ exigidosFaltando: [{ tipo: "termo", rotulo: "Termo de fomento" }], tipo: "osc", ligados: ["prestacao_contas"] })).toEqual(["Termo de fomento"]);

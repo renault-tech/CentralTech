@@ -14,6 +14,12 @@ export type Novidade = {
 export const NOVIDADES: Novidade[] = [
   {
     data: "2026-12-02",
+    titulo: "Emenda de repasse encerra sem a prestação de contas",
+    descricao:
+      "Ao encerrar uma emenda de repasse (OSC ou ente) como cumprida, a plataforma não exige mais a prestação de contas: ela é feita depois e acompanhada na aba Em acompanhamento. A execução direta continua exigindo nota fiscal e atesto.",
+  },
+  {
+    data: "2026-12-02",
     titulo: "Prévia antes de exportar",
     descricao:
       "Em todos os botões de exportar (Excel, PDF, CSV e ZIP) agora abre uma prévia do arquivo: páginas do PDF, tabela da planilha ou lista do ZIP. Confira e clique em “Baixar”, ou cancele. O arquivo baixado é exatamente o que você viu.",
