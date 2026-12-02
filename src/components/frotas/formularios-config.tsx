@@ -19,11 +19,12 @@ export function FormularioParametros({ params }: { params: ParametrosFrotas }) {
     orcamentoAcimaPct: params.orcamento_acima_pct,
     combustivelAcimaPct: params.combustivel_acima_pct,
     inativoDias: params.inativo_dias,
+    issPadraoPct: Number(params.iss_padrao_pct ?? 0),
   });
   const [msg, setMsg] = React.useState<{ tipo: "erro" | "ok"; texto: string } | null>(null);
   const [pendente, iniciar] = React.useTransition();
 
-  const campos: { chave: keyof typeof v; rotulo: string; dica: string }[] = [
+  const campos: { chave: Exclude<keyof typeof v, "issPadraoPct">; rotulo: string; dica: string }[] = [
     { chave: "diasAtencao", rotulo: "Alerta amarelo a partir de (dias)", dica: "Documento parado na mesma etapa." },
     { chave: "diasCritico", rotulo: "Alerta vermelho a partir de (dias)", dica: "Igual ou maior que o amarelo." },
     { chave: "pctAtencao", rotulo: "Manutenção em atenção a partir de (% do valor)", dica: "Gasto de 12 meses ÷ valor do veículo." },
@@ -62,6 +63,20 @@ export function FormularioParametros({ params }: { params: ParametrosFrotas }) {
             />
           </Campo>
         ))}
+        <Campo rotulo="ISS padrão das notas de serviço (%)" htmlFor="p-issPadraoPct" dica="Sugestão ao registrar a NF: a NF vem líquida e a OC não tem o desconto. O valor de cada NF continua editável.">
+          <input
+            id="p-issPadraoPct"
+            type="number"
+            inputMode="decimal"
+            min={0}
+            max={20}
+            step="0.01"
+            required
+            value={v.issPadraoPct}
+            onChange={(e) => setV({ ...v, issPadraoPct: Number(e.target.value) })}
+            className={`${ESTILO_CAMPO_PADRAO} tabular-nums`}
+          />
+        </Campo>
       </div>
       {msg && <Mensagem tipo={msg.tipo}>{msg.texto}</Mensagem>}
       <div>

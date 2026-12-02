@@ -117,6 +117,10 @@ export const listarManutencoes = cache(
         orcamento_valor: Number(m.orcamento_valor),
         oc_valor: num(m.oc_valor),
         nf_valor: num(m.nf_valor),
+        oc2_valor: num(m.oc2_valor ?? null),
+        nf2_valor: num(m.nf2_valor ?? null),
+        nf_iss_valor: Number(m.nf_iss_valor ?? 0),
+        nf2_iss_valor: Number(m.nf2_iss_valor ?? 0),
       }));
     })
 );

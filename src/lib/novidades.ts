@@ -14,6 +14,18 @@ export type Novidade = {
 export const NOVIDADES: Novidade[] = [
   {
     data: "2026-12-02",
+    titulo: "Frotas: duas OC e duas NF por manutenção, com ISS retido",
+    descricao:
+      "Quando o orçamento se divide em peças e serviço, a manutenção aceita uma segunda OC e uma segunda NF, cada par marcado como peças ou serviço. O alerta de \"NF acima da OC\" compara par a par. Na NF de serviço dá para informar o ISS retido (valor livre): a NF vem líquida, a OC não tem o desconto, então o ISS entra na comparação e não gera divergência falsa. O percentual padrão de ISS fica em Configurações › Limites dos alertas e só sugere o valor.",
+  },
+  {
+    data: "2026-12-02",
+    titulo: "Prévia de exportação sempre à frente da tela",
+    descricao:
+      "A janela de prévia antes de baixar uma exportação (Feedback, listas e relatórios) estava aparecendo atrás do texto da página em algumas telas. Agora ela abre por cima de tudo.",
+  },
+  {
+    data: "2026-12-02",
     titulo: "Pendências explicadas ao passar o mouse e selo de cumprida sob a etapa",
     descricao:
       "Na lista de Emendas, ao passar o mouse sobre o selo vermelho de pendências abre uma caixa com cada pendência, a gravidade e a explicação. O selo verde de \"Cumprida\" passou para o canto direito da linha, logo abaixo da etapa (Paga), onde chama mais atenção.",

@@ -26,6 +26,7 @@ export const PARAMETROS_PADRAO: ParametrosFrotas = {
   orcamento_acima_pct: 15,
   combustivel_acima_pct: 20,
   inativo_dias: 90,
+  iss_padrao_pct: 0,
   atualizado_em: "",
 };
 
@@ -187,7 +188,13 @@ type CamposManutencao = Pick<
   | "nf_numero"
   | "nf_emissao"
   | "enviada_contabilidade_em"
->;
+> &
+  Partial<Pick<Manutencao, "oc2_numero" | "nf2_numero">>;
+
+/** A NF só está completa quando cada OC registrada (1 ou 2) já tem a sua nota. */
+export function nfsCompletas(m: Pick<Manutencao, "nf_numero"> & Partial<Pick<Manutencao, "oc2_numero" | "nf2_numero">>): boolean {
+  return !!m.nf_numero && (!m.oc2_numero || !!m.nf2_numero);
+}
 
 export type SituacaoManutencao = { etapa: EtapaManutencao; rotulo: string; desde: string; emAndamento: boolean };
 
@@ -203,7 +210,7 @@ export function situacaoManutencao(m: CamposManutencao): SituacaoManutencao {
   if (m.status_analise === "a_analisar") return faz("a_analisar", m.orcamento_recebido_em);
   const liberadoEm = m.analisado_em ?? m.orcamento_recebido_em;
   if (m.enviada_contabilidade_em) return faz("concluida", m.enviada_contabilidade_em, false);
-  if (m.nf_numero) return faz("nf_registrada", m.nf_emissao ?? m.oc_emitida_em ?? liberadoEm);
+  if (nfsCompletas(m)) return faz("nf_registrada", m.nf_emissao ?? m.oc_emitida_em ?? liberadoEm);
   if (m.oc_numero) return faz("oc_emitida", m.oc_emitida_em ?? liberadoEm);
   return faz("liberada", liberadoEm);
 }
@@ -227,7 +234,7 @@ export function passosManutencao(m: CamposManutencao): PassoManutencao[] {
     liberada || recusada,
     liberada,
     !!m.oc_numero,
-    !!m.nf_numero,
+    nfsCompletas(m),
     !!m.enviada_contabilidade_em,
   ];
   const primeiroPendente = feitos.findIndex((f) => !f);
@@ -237,22 +244,74 @@ export function passosManutencao(m: CamposManutencao): PassoManutencao[] {
   }));
 }
 
-/**
- * Quanto a manutenção pesa nas contas. Só conta o que foi liberado: a NF
- * registrada, ou o valor da OC (ou do orçamento liberado) enquanto a NF não chega.
- */
-export function custoManutencao(
-  m: Pick<Manutencao, "status_analise" | "nf_valor" | "oc_valor" | "orcamento_valor">
-): number | null {
-  if (m.status_analise !== "liberado") return null;
-  return m.nf_valor ?? m.oc_valor ?? m.orcamento_valor;
+type CamposDocs = Pick<
+  Manutencao,
+  "oc_valor" | "nf_valor" | "oc2_valor" | "nf2_valor" | "nf_iss_valor" | "nf2_iss_valor"
+>;
+
+const arred = (n: number) => Math.round(n * 100) / 100;
+
+/** Valor bruto de uma NF: o valor da nota mais o ISS retido (a OC é emitida sem esse desconto). */
+function nfBruta(valor: number | null | undefined, iss: number | null | undefined): number | null {
+  return valor === null || valor === undefined ? null : arred(valor + (iss ?? 0));
 }
 
-/** Quanto a NF passa do valor da OC (em reais), ou null quando não passa ou falta um dos valores. */
-export function nfAcimaDaOc(m: Pick<Manutencao, "oc_valor" | "nf_valor">): number | null {
-  if (m.oc_valor === null || m.nf_valor === null) return null;
-  const diferenca = Math.round((m.nf_valor - m.oc_valor) * 100) / 100;
-  return diferenca > 0 ? diferenca : null;
+/** Soma das OCs registradas (1 ou 2), ou null se não há OC. */
+export function totalOc(m: Pick<Manutencao, "oc_valor" | "oc2_valor">): number | null {
+  if (m.oc_valor === null && (m.oc2_valor ?? null) === null) return null;
+  return arred((m.oc_valor ?? 0) + (m.oc2_valor ?? 0));
+}
+
+/** Soma das NFs registradas (1 ou 2) em valor bruto (com o ISS retido), ou null se não há NF. */
+export function totalNf(m: Pick<Manutencao, "nf_valor" | "nf2_valor" | "nf_iss_valor" | "nf2_iss_valor">): number | null {
+  const a = nfBruta(m.nf_valor, m.nf_iss_valor);
+  const b = nfBruta(m.nf2_valor, m.nf2_iss_valor);
+  if (a === null && b === null) return null;
+  return arred((a ?? 0) + (b ?? 0));
+}
+
+/** Números das OC (ou NF) de uma manutenção em texto: "1841/2026 · 1842/2026". */
+export function numerosJuntos(a: string | null | undefined, b: string | null | undefined): string | null {
+  const l = [a, b].filter((x): x is string => !!x);
+  return l.length ? l.join(" · ") : null;
+}
+
+/** Soma dos valores das NF como saem na nota (líquidos, sem somar o ISS retido). */
+export function totalNfLiquida(m: Pick<Manutencao, "nf_valor" | "nf2_valor">): number | null {
+  if (m.nf_valor === null && (m.nf2_valor ?? null) === null) return null;
+  return arred((m.nf_valor ?? 0) + (m.nf2_valor ?? 0));
+}
+
+/**
+ * Quanto a manutenção pesa nas contas. Só conta o que foi liberado: a NF
+ * registrada (valor bruto, ISS retido incluído), ou o valor da OC (ou do orçamento liberado) enquanto a NF não chega.
+ */
+export function custoManutencao(
+  m: Pick<Manutencao, "status_analise" | "orcamento_valor"> & Partial<CamposDocs> & Pick<Manutencao, "nf_valor" | "oc_valor">
+): number | null {
+  if (m.status_analise !== "liberado") return null;
+  const nf = totalNf({ nf_valor: m.nf_valor, nf2_valor: m.nf2_valor ?? null, nf_iss_valor: m.nf_iss_valor, nf2_iss_valor: m.nf2_iss_valor });
+  if (nf !== null) return nf;
+  return totalOc({ oc_valor: m.oc_valor, oc2_valor: m.oc2_valor ?? null }) ?? m.orcamento_valor;
+}
+
+/**
+ * Quanto as NFs passam do valor das OCs (em reais), ou null quando não passam ou falta um dos valores.
+ * Compara par a par (peças com peças, serviço com serviço) e em valor bruto: o ISS retido não conta como diferença.
+ */
+export function nfAcimaDaOc(m: Pick<Manutencao, "oc_valor" | "nf_valor"> & Partial<CamposDocs>): number | null {
+  const pares: Array<[number | null, number | null]> = [
+    [m.oc_valor, nfBruta(m.nf_valor, m.nf_iss_valor)],
+    [m.oc2_valor ?? null, nfBruta(m.nf2_valor ?? null, m.nf2_iss_valor)],
+  ];
+  let soma = 0;
+  for (const [oc, nf] of pares) {
+    if (oc === null || nf === null) continue;
+    const dif = arred(nf - oc);
+    if (dif > 0) soma += dif;
+  }
+  soma = arred(soma);
+  return soma > 0 ? soma : null;
 }
 
 /** Data de referência do custo (para janelas de 12 meses etc.). */
