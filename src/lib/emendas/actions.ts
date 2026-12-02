@@ -785,6 +785,7 @@ export async function salvarEncerramento(dados: z.input<typeof esquemaEncerramen
     documentosLigados: (docs ?? []).map((d) => d.tipo as string),
     devolucaoValor: a.data.devolucaoValor ?? null,
     devolucaoData: a.data.devolucaoData ?? null,
+    observacao: a.data.observacao ?? null,
   });
   if (impedimento) return { sucesso: false, erro: impedimento };
   // Concluir (cumprida) exige a documentação toda em ordem; sem ela, nem o saldo da conciliação é gravado (regra do dono, 29/11/2026).

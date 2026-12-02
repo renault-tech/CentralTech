@@ -1,13 +1,15 @@
 "use client";
 
 import * as React from "react";
+
+import { CampoDocumento } from "@/components/modulo/campo-documento";
 import Link from "next/link";
 
 import { useDialogos } from "@/components/ui/dialogos";
 import { CAMPO } from "@/components/emendas/detalhe-emenda";
 import { decidirDocumentoEnviado } from "@/lib/emendas/actions-envio";
-import { lerNotaFiscalDoEnvio } from "@/lib/emendas/actions-notas";
-import { formatarCnpj } from "@/lib/emendas/nota-fiscal";
+import { contextoNotasDoEnvio, lerNotaFiscalDoEnvio } from "@/lib/emendas/actions-notas";
+import { compararNotasComEmenda, formatarCnpj } from "@/lib/emendas/nota-fiscal";
 import type { EnvioListado } from "@/lib/emendas/dados-envios";
 import { ROTULO_DRIVE } from "@/lib/emendas/documentos-drive";
 import { dataBr } from "@/lib/emendas/regras";
@@ -118,13 +120,32 @@ function ConferirNota({ envioId, pendente, aoCancelar, aoAprovar }: { envioId: s
   const [fornecedor, setFornecedor] = React.useState("");
   const [cnpj, setCnpj] = React.useState("");
   const [aviso, setAviso] = React.useState<string | null>("Lendo a nota…");
+  const [contexto, setContexto] = React.useState<{ jaConferido: number; valorEmenda: number; empenhado: number } | null>(null);
 
   React.useEffect(() => {
     let vivo = true;
+    void contextoNotasDoEnvio(envioId).then((c) => vivo && c.sucesso && setContexto(c));
     lerNotaFiscalDoEnvio(envioId).then((r) => {
       if (!vivo) return;
       if (!r.sucesso) return setAviso(r.erro);
-      if (r.semTexto) return setAviso("Este PDF não tem texto (digitalizado). Preencha os dados à mão.");
+      if (r.semTexto) {
+        // Nota escaneada: tenta o reconhecimento de imagem aqui no navegador; se não der, preenche à mão.
+        setAviso("PDF digitalizado: lendo a imagem da nota… (pode levar alguns segundos)");
+        void import("@/lib/emendas/nota-ocr-cliente")
+          .then((m) => m.lerNotaPorOcr(`/api/documentos/arquivo/${envioId}`))
+          .then((n) => {
+            if (!vivo) return;
+            if (!n || (!n.numero && !n.valor && !n.emissao)) return setAviso("Não consegui ler a imagem da nota. Preencha os dados à mão.");
+            setNumero(n.numero ?? "");
+            setEmissao(n.emissao ?? "");
+            setValor(n.valor ? String(n.valor).replace(".", ",") : "");
+            setFornecedor(n.fornecedor ?? "");
+            setCnpj(n.cnpj ? formatarCnpj(n.cnpj) : "");
+            setAviso("Dados lidos da IMAGEM da nota (reconhecimento automático, pode errar dígitos). Confira cada campo com o PDF.");
+          })
+          .catch(() => vivo && setAviso("Não consegui ler a imagem da nota. Preencha os dados à mão."));
+        return;
+      }
       setNumero(r.nota.numero ?? "");
       setEmissao(r.nota.emissao ?? "");
       setValor(r.nota.valor ? String(r.nota.valor).replace(".", ",") : "");
@@ -137,6 +158,8 @@ function ConferirNota({ envioId, pendente, aoCancelar, aoAprovar }: { envioId: s
     };
   }, [envioId]);
 
+  const valorDigitado = Number(valor.replace(/\./g, "").replace(",", ".")) || 0;
+  const comparacao = contexto && valorDigitado > 0 ? compararNotasComEmenda(contexto.jaConferido + valorDigitado, contexto.valorEmenda, contexto.empenhado) : null;
   const rotulo = "flex flex-col gap-1 text-xs font-medium text-slate-600";
   return (
     <form
@@ -151,7 +174,12 @@ function ConferirNota({ envioId, pendente, aoCancelar, aoAprovar }: { envioId: s
       <label className={rotulo}>Emissão<input type="date" className={CAMPO} value={emissao} onChange={(e) => setEmissao(e.target.value)} /></label>
       <label className={rotulo}>Valor (R$)<input className={CAMPO} inputMode="decimal" value={valor} onChange={(e) => setValor(e.target.value)} /></label>
       <label className={rotulo}>Fornecedor<input className={CAMPO} value={fornecedor} onChange={(e) => setFornecedor(e.target.value)} maxLength={200} /></label>
-      <label className={rotulo}>CNPJ do fornecedor<input className={CAMPO} value={cnpj} onChange={(e) => setCnpj(e.target.value)} maxLength={20} /></label>
+      <label className={rotulo}>CNPJ do fornecedor<CampoDocumento tipo="cnpj" className={CAMPO} value={cnpj} onChange={setCnpj} /></label>
+      {comparacao?.situacao === "diferente" && (
+        <p role="alert" className="col-span-full rounded-md bg-amber-50 px-2.5 py-1.5 text-xs text-amber-900">
+          <strong>Atenção:</strong> {comparacao.mensagem} <span className="text-amber-800">(Já conferido nesta emenda: {contexto && contexto.jaConferido.toLocaleString("pt-BR", { style: "currency", currency: "BRL" })}.) Pode aprovar mesmo assim, por exemplo se faltam notas a anexar.</span>
+        </p>
+      )}
       <div className="col-span-full flex justify-end gap-2">
         <button type="button" className={BOTAO_2} onClick={aoCancelar}>Cancelar</button>
         <button type="submit" className={BOTAO} disabled={pendente}>Confirmar dados e aprovar</button>

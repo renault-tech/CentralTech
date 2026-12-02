@@ -1,6 +1,8 @@
 "use client";
 
 import * as React from "react";
+
+import { CampoDocumento } from "@/components/modulo/campo-documento";
 import { FileUp, Pencil, Plus } from "lucide-react";
 
 import { CategoriaSelo } from "@/components/emendas/categoria-selo";
@@ -235,7 +237,7 @@ function FormBeneficiario({ beneficiario, aoFechar }: { beneficiario: Beneficiar
         </label>
         <label className={rotulo}>
           {tipo === "pessoa_fisica" ? "CPF" : tipo === "orgao_publico" ? "CNPJ (opcional)" : "CNPJ"}
-          <input className={CAMPO} placeholder={tipo === "pessoa_fisica" ? "000.000.000-00" : "00.000.000/0000-00"} value={documento} onChange={(e) => setDocumento(e.target.value)} />
+          <CampoDocumento tipo={tipo === "pessoa_fisica" ? "cpf" : "cnpj"} className={CAMPO} value={documento} onChange={setDocumento} required={tipo !== "orgao_publico"} />
           {tipo !== "pessoa_fisica" && !beneficiario && (
             <button type="button" className={cn(BOTAO, "mt-1 w-fit", (!cnpjCompleto || consultando) && "pointer-events-none opacity-50")} onClick={() => void preencherPeloCnpj()} disabled={!cnpjCompleto || consultando}>
               {consultando ? "Consultando a Receita…" : "Preencher pelo CNPJ"}

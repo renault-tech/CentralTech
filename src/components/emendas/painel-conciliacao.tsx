@@ -6,7 +6,7 @@ import { CheckCircle2, Undo2 } from "lucide-react";
 import { BOTAO_PRIMARIO, BOTAO_SECUNDARIO, CAMPO } from "@/components/emendas/detalhe-emenda";
 import { DicaAjuda } from "@/components/emendas/dica-ajuda";
 import { desfazerConciliacao, desfazerEncerramento, salvarConciliacao, salvarEncerramento } from "@/lib/emendas/actions";
-import { COR_SITUACAO, documentosComprobatorios, rotuloSituacao, type Encerramento, type SituacaoEncerramento, type TipoExecucaoEnc } from "@/lib/emendas/encerramento";
+import { COR_SITUACAO, documentosComprobatorios, justificativaObrigatoria, rotuloSituacao, type Encerramento, type SituacaoEncerramento, type TipoExecucaoEnc } from "@/lib/emendas/encerramento";
 import { situacaoConciliacao, type Conciliacao } from "@/lib/emendas/conciliacao";
 import { brl, dataBr } from "@/lib/emendas/regras";
 import { cn } from "@/lib/utils";
@@ -261,10 +261,10 @@ function FormEncerramento({ emendaId, tipo, provasLigadas, executar, opcoes, fec
         </div>
       )}
       <label className={ROTULO}>
-        Justificativa (opcional)
-        <textarea className={CAMPO} rows={2} maxLength={2000} value={obs} onChange={(e) => setObs(e.target.value)} />
+        {justificativaObrigatoria(situacao) ? "Justificativa (obrigatória: sobra, devolução, restos a pagar ou não cumprimento)" : "Justificativa (opcional)"}
+        <textarea className={CAMPO} rows={2} maxLength={2000} value={obs} required={justificativaObrigatoria(situacao)} aria-required={justificativaObrigatoria(situacao)} onChange={(e) => setObs(e.target.value)} />
       </label>
-      <Botoes pendente={pendente} fechar={fechar} confirmar={confirmar} desabilitar={comDevolucao && !!dev && (!(devNum > 0) || !devData)} />
+      <Botoes pendente={pendente} fechar={fechar} confirmar={confirmar} desabilitar={(comDevolucao && !!dev && (!(devNum > 0) || !devData)) || (justificativaObrigatoria(situacao) && obs.trim().length < 5)} />
       {erro && <p role="alert" className="text-xs text-red-700">{erro}</p>}
     </fieldset>
   );

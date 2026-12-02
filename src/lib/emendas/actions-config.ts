@@ -4,6 +4,8 @@ import { revalidateTag } from "next/cache";
 import { revalidarCaminho as revalidatePath } from "@/lib/emendas/invalidar";
 import { z } from "zod";
 
+import { cnpjValido } from "@/lib/emendas/portal-verificacao";
+
 import { TAG_PORTAL } from "@/lib/emendas/portal-tag";
 
 import { criarClienteEmendas } from "@/lib/supabase/emendas-cliente";
@@ -160,7 +162,7 @@ const esquemaDadosPublicacao = z.object({
     .string()
     .trim()
     .transform((v) => (v === "" ? null : v))
-    .refine((v) => v === null || /^\d{2}\.?\d{3}\.?\d{3}\/?\d{4}-?\d{2}$/.test(v), "CNPJ inválido (use 00.000.000/0000-00)"),
+    .refine((v) => v === null || (/^\d{2}\.?\d{3}\.?\d{3}\/?\d{4}-?\d{2}$/.test(v) && cnpjValido(v)), "CNPJ inválido (14 números, use 00.000.000/0000-00)"),
   unidadeParlamentar: opcional,
 });
 

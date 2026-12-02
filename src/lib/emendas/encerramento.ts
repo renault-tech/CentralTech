@@ -70,12 +70,22 @@ export type EntradaEncerramento = {
   documentosLigados: string[];
   devolucaoValor?: number | null;
   devolucaoData?: string | null;
+  /** Justificativa: opcional só quando a emenda foi cumprida por inteiro. */
+  observacao?: string | null;
 };
+
+/**
+ * Cumprida por inteiro: justificativa opcional. Sobra de valor (economia ou devolução de saldo), não cumprimento e restos a pagar
+ * têm de explicar o motivo (regra do dono, 02/12/2026).
+ */
+export const justificativaObrigatoria = (situacao: SituacaoEncerramento) => situacao !== "cumprida";
+export const JUSTIFICATIVA_OBRIGATORIA = "Informe a justificativa (obrigatória quando há sobra, devolução, restos a pagar ou não cumprimento).";
 
 /** Devolve a mensagem do que impede o encerramento, ou null se pode gravar. */
 export function validarEncerramento(e: EntradaEncerramento): string | null {
   const { valor, empenhado, pago } = e.financeiro;
   const comprova = e.situacao === "cumprida" || e.situacao === "cumprida_economia";
+  if (justificativaObrigatoria(e.situacao) && (e.observacao ?? "").trim().length < 5) return JUSTIFICATIVA_OBRIGATORIA;
   const faltam = documentosComprobatorios(e.tipo).filter((d) => !e.documentosLigados.includes(d.tipo));
   if (comprova && faltam.length > 0) return `Falta ligar: ${faltam.map((d) => d.rotulo.toLowerCase()).join(" e ")}.`;
   if (e.situacao === "cumprida" && r2(valor - empenhado) > 0.005) return "A emenda ainda tem valor sem empenhar: use “Cumprida com economia” para registrar a economia.";

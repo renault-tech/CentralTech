@@ -14,6 +14,12 @@ export type Novidade = {
 export const NOVIDADES: Novidade[] = [
   {
     data: "2026-12-02",
+    titulo: "Notas fiscais em lote, conferência melhor e CNPJ com máscara",
+    descricao:
+      "Dá para escolher várias notas fiscais de uma vez. A leitura da nota ficou mais completa (inclusive nota escaneada) e avisa quando o total das notas não bate com o valor da emenda. No encerramento, a justificativa só é opcional quando a emenda foi cumprida por inteiro; sobra, devolução, restos a pagar ou não cumprimento exigem justificativa. Todo campo de CNPJ ou CPF agora formata sozinho e não aceita número a mais nem a menos.",
+  },
+  {
+    data: "2026-12-02",
     titulo: "Emenda de repasse encerra sem a prestação de contas",
     descricao:
       "Ao encerrar uma emenda de repasse (OSC ou ente) como cumprida, a plataforma não exige mais a prestação de contas: ela é feita depois e acompanhada na aba Em acompanhamento. A execução direta continua exigindo nota fiscal e atesto.",

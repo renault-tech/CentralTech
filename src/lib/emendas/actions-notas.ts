@@ -18,7 +18,7 @@ import { criarClienteEmendas } from "@/lib/supabase/emendas-cliente";
  */
 
 export type NotaDaEmenda = { documentoId: string; titulo: string; conferida: NotaConferida | null };
-export type EstadoNotas = { direta: boolean; podeConferir: boolean; notas: NotaDaEmenda[]; podeGerar: boolean; motivo: string | null };
+export type EstadoNotas = { direta: boolean; podeConferir: boolean; notas: NotaDaEmenda[]; podeGerar: boolean; motivo: string | null; valorEmenda: number; empenhado: number };
 
 const LIMITE_BYTES = 10 * 1024 * 1024;
 
@@ -28,7 +28,7 @@ export async function listarNotasDaEmenda(emendaId: string): Promise<EstadoNotas
   if (ctx.situacao !== "ok") return null;
   const db = await criarClienteEmendas();
   const [em, docs, notas] = await Promise.all([
-    db.from("v_emendas").select("tipo_execucao,modalidade").eq("id", emendaId).maybeSingle(),
+    db.from("v_emendas").select("tipo_execucao,modalidade,valor,empenhado").eq("id", emendaId).maybeSingle(),
     db.from("documentos_drive").select("id,titulo").eq("emenda_id", emendaId).eq("tipo", "nota_fiscal").order("criado_em"),
     db.from("notas_fiscais").select("id,numero,emissao,valor,fornecedor,cnpj").eq("emenda_id", emendaId),
   ]);
@@ -37,7 +37,7 @@ export async function listarNotasDaEmenda(emendaId: string): Promise<EstadoNotas
   const conf = new Map((notas.data ?? []).map((n) => [n.id as string, { id: n.id as string, numero: n.numero as string, emissao: n.emissao as string, valor: Number(n.valor), fornecedor: n.fornecedor as string, cnpj: (n.cnpj as string | null) ?? null } satisfies NotaConferida]));
   const lista: NotaDaEmenda[] = (docs.data ?? []).map((d) => ({ documentoId: d.id as string, titulo: String(d.titulo), conferida: conf.get(d.id as string) ?? null }));
   const estado = podeGerarAtesto(lista.length, lista.filter((n) => n.conferida).length);
-  return { direta, podeConferir: ehGestor(ctx.perfil), notas: lista, podeGerar: estado.pode, motivo: estado.motivo };
+  return { direta, podeConferir: ehGestor(ctx.perfil), notas: lista, podeGerar: estado.pode, motivo: estado.motivo, valorEmenda: Number(em.data.valor ?? 0), empenhado: Number(em.data.empenhado ?? 0) };
 }
 
 export type LeituraNota = { sucesso: true; semTexto: boolean; nota: NotaLida } | { sucesso: false; erro: string };
@@ -121,4 +121,20 @@ export async function confirmarNotaFiscal(dados: z.input<typeof esquema>): Promi
   }
   revalidatePath(`/emendas/${d.emenda_id}`, "page");
   return { sucesso: true };
+}
+
+/** Para a conferência na tela de Aprovações: o que já foi conferido nesta emenda e o valor dela, para avisar se o total das notas não bate. */
+export async function contextoNotasDoEnvio(envioId: string): Promise<{ sucesso: true; jaConferido: number; valorEmenda: number; empenhado: number } | { sucesso: false }> {
+  if (!z.uuid().safeParse(envioId).success) return { sucesso: false };
+  const ctx = await obterContextoEmendas();
+  if (ctx.situacao !== "ok" || !ehGestor(ctx.perfil)) return { sucesso: false };
+  const db = await criarClienteEmendas();
+  const { data: env } = await db.from("documentos_enviados").select("emenda_id,tipo").eq("id", envioId).maybeSingle();
+  if (!env || env.tipo !== "nota_fiscal") return { sucesso: false };
+  const [em, notas] = await Promise.all([
+    db.from("v_emendas").select("valor,empenhado").eq("id", env.emenda_id).maybeSingle(),
+    db.from("notas_fiscais").select("valor").eq("emenda_id", env.emenda_id),
+  ]);
+  if (!em.data) return { sucesso: false };
+  return { sucesso: true, jaConferido: (notas.data ?? []).reduce((s, n) => s + Number(n.valor), 0), valorEmenda: Number(em.data.valor ?? 0), empenhado: Number(em.data.empenhado ?? 0) };
 }

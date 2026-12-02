@@ -102,18 +102,46 @@ export function DocumentosEmenda({
     }
   }
 
+  /** Vários PDFs de uma vez (tipos que aceitam mais de um, como a nota fiscal): um depois do outro, mostrando "2/5". */
+  async function enviarVarios(tipo: TipoDrive, arquivos: File[], itemChave?: string) {
+    if (arquivos.length === 1) return enviar(tipo, arquivos[0], itemChave);
+    const falhas: string[] = [];
+    for (let i = 0; i < arquivos.length; i++) {
+      const rotuloLote = `${i + 1}/${arquivos.length}`;
+      definirEnviando({ tipo, itemChave, pct: 0, texto: rotuloLote });
+      const arq = arquivos[i];
+      if (arq.type !== "application/pdf") {
+        falhas.push(`${arq.name}: envie em PDF`);
+        continue;
+      }
+      try {
+        const ini = await iniciarEnvioDocumento({ emendaId, tipo, itemChave, mime: "application/pdf", tamanho: arq.size });
+        if (!ini.sucesso) throw new Error(ini.erro);
+        const driveFileId = await enviarParaGoogle(ini.urlEnvio, arq, (pct) => definirEnviando({ tipo, itemChave, pct, texto: `${rotuloLote} · ${pct}%` }));
+        const r = await executar(() => concluirEnvioDocumento({ emendaId, tipo, itemChave, driveFileId, nome: ini.nome }));
+        if (!r.sucesso) throw new Error(r.erro);
+      } catch (e) {
+        falhas.push(`${arq.name}: ${e instanceof Error ? e.message : "não foi possível enviar"}`);
+      }
+    }
+    definirEnviando(null);
+    if (falhas.length > 0) definirErro({ tipo, itemChave, mensagem: `${arquivos.length - falhas.length} de ${arquivos.length} enviados. Não enviou: ${falhas.join("; ")}` });
+    else definirAviso({ tipo, itemChave, mensagem: `${arquivos.length} arquivos enviados. Cada um passa pela conferência da gestão em Aprovações.` });
+  }
+
   const botaoEnviar = (tipo: TipoDrive, itemChave?: string, rotulo?: string) => (
-    <label className={BOTAO_ENVIAR} title={`Enviar ${(rotulo ?? ROTULO_DRIVE[tipo]).toLowerCase()} (PDF até 25 MB)`}>
+    <label className={BOTAO_ENVIAR} title={`Enviar ${(rotulo ?? ROTULO_DRIVE[tipo]).toLowerCase()} (PDF até 25 MB${(TIPOS_DRIVE_MULTIPLOS as readonly string[]).includes(tipo) ? "; pode escolher vários de uma vez" : ""})`}>
       <input
         type="file"
         accept="application/pdf"
+        multiple={(TIPOS_DRIVE_MULTIPLOS as readonly string[]).includes(tipo)}
         className="sr-only"
-        aria-label={`Enviar ${(rotulo ?? ROTULO_DRIVE[tipo]).toLowerCase()}`}
+        aria-label={`Enviar ${(rotulo ?? ROTULO_DRIVE[tipo]).toLowerCase()}${(TIPOS_DRIVE_MULTIPLOS as readonly string[]).includes(tipo) ? " (pode escolher vários PDFs)" : ""}`}
         disabled={enviando !== null}
         onChange={(e) => {
-          const f = e.target.files?.[0];
+          const fs = Array.from(e.target.files ?? []);
           e.target.value = "";
-          if (f) void enviar(tipo, f, itemChave);
+          if (fs.length > 0) void enviarVarios(tipo, fs, itemChave);
         }}
       />
       <FileUp className="h-4 w-4" aria-hidden />
@@ -223,7 +251,7 @@ export function DocumentosEmenda({
           {docs.length === 0 && pendentes.length === 0 && (mostrarEnviar ? botaoEnviar(l.tipo, l.itemChave, l.rotulo) : <span className="text-xs text-slate-600">{l.bloqueio ? "Bloqueado" : "Pendente"}</span>)}
           {(TIPOS_DRIVE_MULTIPLOS as readonly string[]).includes(l.tipo) && docs.length > 0 && pendentes.length === 0 && podeEnviar && !l.bloqueio && (
             <div className="flex items-center gap-1.5 text-xs text-slate-600">
-              Outra nota fiscal da mesma execução {botaoEnviar(l.tipo)}
+              Mais notas fiscais (pode escolher várias) {botaoEnviar(l.tipo)}
             </div>
           )}
         </div>
