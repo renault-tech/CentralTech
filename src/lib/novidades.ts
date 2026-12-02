@@ -14,6 +14,12 @@ export type Novidade = {
 export const NOVIDADES: Novidade[] = [
   {
     data: "2026-12-02",
+    titulo: "Emenda cumprida ganha destaque verde",
+    descricao:
+      "Emendas cumpridas (repasse feito ou execução comprovada) aparecem com barra e selo verdes na lista e com uma faixa no Resumo, com a data e a observação do encerramento. A faixa entra com um pequeno movimento só na primeira vez que você abre a emenda na sessão. Estar em acompanhamento não tira o destaque: o repasse foi feito.",
+  },
+  {
+    data: "2026-12-02",
     titulo: "Atesto só com a emenda paga, aviso de saldos e emendas novas no acompanhamento",
     descricao:
       "O atesto da execução direta só é liberado quando a emenda está totalmente paga e a soma das notas conferidas é igual ao valor pago. Ao gerar o atesto, um aviso lembra dos saldos (sem empenhar ou empenhado e não pago) que ainda pedem ação. Emendas que acabaram de entrar em Em acompanhamento ganham o selo \"Nova\" na lista e um contador no menu por 14 dias. E o selo do beneficiário não repete mais o tipo (OSC a OSC) nem o \"Saúde\".",

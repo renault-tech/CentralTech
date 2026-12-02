@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import { AlertTriangle, CheckCircle2, ChevronDown, Maximize2, Minimize2, Pencil, Plus, X } from "lucide-react";
 
 import { CaixaInfo, CaixaLinhas, CaixaNota, CaixaTitulo } from "@/components/modulo/caixa-info";
+import { FaixaCumprida } from "@/components/emendas/selo-cumprida";
 import { corDoSegmento, macrosDoResumo } from "@/components/emendas/barra-fases";
 import { useCatalogo } from "@/components/emendas/catalogo-etapas";
 import { CategoriaSelo } from "@/components/emendas/categoria-selo";
@@ -273,6 +274,7 @@ function PainelCorpo({
 
   const blocoResumo = (
     <div className="space-y-4">
+      {resumo?.cumprida && <FaixaCumprida emendaId={e.id} cumprida={resumo.cumprida} acompanhamento={tipo !== "direta"} />}
       <section aria-label="Próximo passo" className="flex flex-wrap items-center gap-x-4 gap-y-3 rounded-xl bg-[color-mix(in_srgb,var(--modulo)_9%,transparent)] px-4 py-3.5">
         <div className="min-w-[14rem] flex-1">
           <p className="text-[0.75rem] font-semibold uppercase tracking-[0.08em] text-[color:var(--modulo-tinta)]">Próximo passo</p>

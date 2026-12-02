@@ -7,6 +7,7 @@ import { Plus, Search, SearchX, X } from "lucide-react";
 import { BarraFases, macrosDoResumo } from "@/components/emendas/barra-fases";
 import { useCatalogo } from "@/components/emendas/catalogo-etapas";
 import { CategoriaSelo } from "@/components/emendas/categoria-selo";
+import { SeloCumprida } from "@/components/emendas/selo-cumprida";
 import { HoverAndamento } from "@/components/emendas/hover-andamento";
 import { MenuExportar } from "@/components/emendas/menu-exportar";
 import { EscolherColunas, comColunas, lerColunasGuardadas } from "@/components/emendas/escolher-colunas";
@@ -67,10 +68,10 @@ const LinhaEmenda = React.memo(function LinhaEmenda({ r, res, sel, primeiraSemSe
               escolher(r.id);
             }
           }}
-          style={{ ["--tipo" as string]: cor }}
-          className={cn("emd-item group relative grid cursor-pointer grid-cols-[2.25rem_minmax(0,1fr)_auto] items-start gap-x-2.5 border-b border-slate-100 py-3 pl-4 pr-4 outline-none", sel && "emd-item-sel")}
+          style={{ ["--tipo" as string]: res?.cumprida ? "#059669" : cor }}
+          className={cn(res?.cumprida && "bg-gradient-to-r from-emerald-50/70 to-transparent", "emd-item group relative grid cursor-pointer grid-cols-[2.25rem_minmax(0,1fr)_auto] items-start gap-x-2.5 border-b border-slate-100 py-3 pl-4 pr-4 outline-none", sel && "emd-item-sel")}
         >
-          <span aria-hidden className="emd-item-faixa absolute inset-y-2 left-0 w-1 rounded-r-full" style={{ backgroundColor: cor }} />
+          <span aria-hidden className="emd-item-faixa absolute inset-y-2 left-0 w-1 rounded-r-full" style={{ backgroundColor: res?.cumprida ? "#059669" : cor }} />
           <span className="pt-0.5 font-mono text-xs tabular-nums text-slate-500">{r.numero}</span>
           <div className="min-w-0">
             {res && res.total > 0 ? (
@@ -94,6 +95,7 @@ const LinhaEmenda = React.memo(function LinhaEmenda({ r, res, sel, primeiraSemSe
               </HoverAndamento>
             )}
             <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
+              <SeloCumprida cumprida={res?.cumprida} />
               <TipoSelo tipo={tipo} />
               {/* A categoria só aparece quando diz algo além do tipo (OSC a OSC e órgão da Prefeitura na execução direta já estão no tipo). */}
               <CategoriaSelo categoria={r.beneficiario_categoria} tipo={tipo} />

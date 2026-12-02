@@ -1,3 +1,4 @@
+import { FaixaCumprida } from "@/components/emendas/selo-cumprida";
 import { CategoriaSelo } from "@/components/emendas/categoria-selo";
 import { INFO_CATEGORIA } from "@/lib/emendas/categorias";
 import Link from "next/link";
@@ -42,6 +43,8 @@ export default async function PaginaEmenda({ params, searchParams }: { params: P
   return (
     <div className="flex flex-col gap-5">
       <LinkVoltar href={`/emendas/lista?ano=${emenda.ano}`}>Voltar para a lista</LinkVoltar>
+
+      {calculo.cumprida && <FaixaCumprida emendaId={emenda.id} cumprida={calculo.cumprida} acompanhamento={tipo !== "direta"} />}
 
       <section className="flex flex-col gap-5 rounded-2xl border border-slate-200 bg-white p-5 sm:p-6">
         <div className="flex flex-wrap justify-between gap-4">
