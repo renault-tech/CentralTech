@@ -7,6 +7,7 @@ import { ChevronRight, Download, Maximize2, Minimize2, Search, SearchX, X } from
 import { EspacoTrabalho } from "@/components/modulo/espaco-trabalho";
 import { GraficoDimensao } from "@/components/modulo/grafico-dimensao";
 import { useFiltrosUrl } from "@/components/modulo/use-filtros-url";
+import { PreviaExportacao, type OrigemExportacao } from "@/components/modulo/previa-exportacao";
 import { CLASSE_BOTAO_COMPACTO } from "@/components/modulo/ui";
 import { VoltarAoTopo } from "@/components/modulo/voltar-ao-topo";
 import { listaParaCsv, type ColunaCsv } from "@/lib/modulo/csv";
@@ -15,15 +16,6 @@ import { cn } from "@/lib/utils";
 
 const CAMPO =
   "h-10 min-w-0 rounded-[0.75rem] border border-slate-300 bg-white px-3 text-sm text-cataguases-marinho outline-none transition-shadow focus:border-[color:var(--modulo)] focus:ring-2 focus:ring-[color:var(--modulo)]/25";
-
-function baixarCsv(nome: string, texto: string) {
-  const url = URL.createObjectURL(new Blob([texto], { type: "text/csv;charset=utf-8" }));
-  const a = document.createElement("a");
-  a.href = url;
-  a.download = nome;
-  a.click();
-  setTimeout(() => URL.revokeObjectURL(url), 1000);
-}
 
 export type Kpi = { rotulo: string; valor: string; apoio?: string };
 export type OrdemLista<T> = { chave: string; rotulo: string; comparar: (a: T, b: T) => number };
@@ -110,6 +102,8 @@ export function AreaTrabalhoLista<T>(p: PropsAreaTrabalho<T>) {
   const aberto = !!escolhida;
   // Detalhe expandido (largura toda): guarda o item expandido, então trocar de item ou fechar volta ao normal.
   const [expandidaId, setExpandidaId] = React.useState("");
+  const [previaCsv, definirPreviaCsv] = React.useState<OrigemExportacao | null>(null);
+  const fecharPreviaCsv = React.useCallback(() => definirPreviaCsv(null), []);
   const expandido = aberto && expandidaId === escolhidaId;
   const definir = React.useCallback((m: Record<string, string>) => definirUrl(m), [definirUrl]);
   const busca = { texto: p.textoBusca, q };
@@ -163,7 +157,7 @@ export function AreaTrabalhoLista<T>(p: PropsAreaTrabalho<T>) {
               <button
                 type="button"
                 title={`Baixa as ${ordenados.length} ${p.unidades.plural} que estão na lista, com os filtros atuais`}
-                onClick={() => baixarCsv(`${p.exportar!.arquivo}-${new Date().toISOString().slice(0, 10)}.csv`, listaParaCsv(p.exportar!.colunas, ordenados))}
+                onClick={() => definirPreviaCsv({ titulo: `Lista filtrada de ${p.titulo}`, arquivo: { nome: `${p.exportar!.arquivo}-${new Date().toISOString().slice(0, 10)}.csv`, blob: new Blob([listaParaCsv(p.exportar!.colunas, ordenados)], { type: "text/csv;charset=utf-8" }) } })}
                 className={cn(CLASSE_BOTAO_COMPACTO, "gap-1.5")}
               >
                 <Download className="h-4 w-4" aria-hidden />
@@ -293,6 +287,7 @@ export function AreaTrabalhoLista<T>(p: PropsAreaTrabalho<T>) {
           )
         }
       />
+      {previaCsv && <PreviaExportacao origem={previaCsv} aoFechar={fecharPreviaCsv} />}
     </div>
   );
 }

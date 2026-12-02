@@ -14,6 +14,12 @@ export type Novidade = {
 export const NOVIDADES: Novidade[] = [
   {
     data: "2026-12-02",
+    titulo: "Prévia antes de exportar",
+    descricao:
+      "Em todos os botões de exportar (Excel, PDF, CSV e ZIP) agora abre uma prévia do arquivo: páginas do PDF, tabela da planilha ou lista do ZIP. Confira e clique em “Baixar”, ou cancele. O arquivo baixado é exatamente o que você viu.",
+  },
+  {
+    data: "2026-12-02",
     titulo: "Devolver documento direto da tela de análise",
     descricao:
       "Na tela “Tratar e publicar” há o botão “Devolver a quem enviou”: informe o motivo e o documento volta sem precisar passar por Aprovações. O aviso no sino de quem enviou agora abre a aba Documentação da emenda, e não o resumo.",

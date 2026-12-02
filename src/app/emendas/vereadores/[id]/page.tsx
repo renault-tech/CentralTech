@@ -1,3 +1,4 @@
+import { BotaoExportarPrevia } from "@/components/modulo/previa-exportacao";
 import Link from "next/link";
 import { LinhaLink } from "@/components/emendas/linha-link";
 import { notFound } from "next/navigation";
@@ -56,12 +57,13 @@ export default async function PaginaVereador({ params, searchParams }: { params:
         </div>
         <div className="flex flex-wrap gap-2 print:hidden">
           <BotaoImprimir className="inline-flex min-h-9 py-1 items-center gap-1.5 rounded-lg border border-white/25 bg-white/10 px-3.5 text-sm text-white hover:bg-white/15" />
-          <a
-            href={`/emendas/exportar?ano=${exercicio.ano}&v=${vereador.id}`}
+          <BotaoExportarPrevia
+            url={`/emendas/exportar?ano=${exercicio.ano}&v=${vereador.id}`}
+            titulo="Emendas (Excel)"
             className="inline-flex min-h-9 py-1 items-center gap-1.5 rounded-lg border border-white/25 bg-white/10 px-3.5 text-sm text-white hover:bg-white/15"
           >
             <Download className="h-4 w-4" aria-hidden /> Exportar Excel
-          </a>
+          </BotaoExportarPrevia>
         </div>
       </section>
 

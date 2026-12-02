@@ -1,3 +1,4 @@
+import { BotaoExportarPrevia } from "@/components/modulo/previa-exportacao";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Download, ListFilter } from "lucide-react";
@@ -69,12 +70,13 @@ export default async function PaginaSecretaria({ params, searchParams }: { param
             <ListFilter className="h-4 w-4" aria-hidden /> Abrir na lista
           </Link>
           <BotaoImprimir className="inline-flex min-h-9 py-1 items-center gap-1.5 rounded-lg border border-white/25 bg-white/10 px-3.5 text-sm text-white hover:bg-white/15" />
-          <a
-            href={`/emendas/exportar?ano=${exercicio.ano}&s=${id}`}
+          <BotaoExportarPrevia
+            url={`/emendas/exportar?ano=${exercicio.ano}&s=${id}`}
+            titulo="Emendas (Excel)"
             className="inline-flex min-h-9 py-1 items-center gap-1.5 rounded-lg border border-white/25 bg-white/10 px-3.5 text-sm text-white hover:bg-white/15"
           >
             <Download className="h-4 w-4" aria-hidden /> Exportar Excel
-          </a>
+          </BotaoExportarPrevia>
         </div>
       </section>
 
