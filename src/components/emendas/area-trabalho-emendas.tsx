@@ -96,7 +96,7 @@ const LinhaEmenda = React.memo(function LinhaEmenda({ r, res, sel, primeiraSemSe
             <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
               <TipoSelo tipo={tipo} />
               {/* A categoria só aparece quando diz algo além do tipo (OSC a OSC e órgão da Prefeitura na execução direta já estão no tipo). */}
-              {!((tipo === "osc" && r.beneficiario_categoria === "osc") || (tipo === "direta" && r.beneficiario_categoria === "orgao_municipal")) && <CategoriaSelo categoria={r.beneficiario_categoria} />}
+              <CategoriaSelo categoria={r.beneficiario_categoria} tipo={tipo} />
               {r.saude && r.beneficiario_categoria !== "saude_sus" && <Chip tom="saude">Saúde</Chip>}
               {r.remanejada && <Chip tom="amarelo">Remanejada</Chip>}
               <SeloPendencias quantidade={res?.abertas ?? 0} gravidade={res?.gravidade ?? null} />

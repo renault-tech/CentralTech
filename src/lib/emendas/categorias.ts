@@ -127,3 +127,11 @@ export function conflitoInstrumento(categoria: CategoriaBeneficiario | null | un
   }
   return null;
 }
+
+/**
+ * A categoria do beneficiário só vale ser mostrada quando diz algo além do tipo de execução:
+ * "Repasse a OSC" já diz OSC, e a execução direta já diz que o destino é órgão da Prefeitura.
+ */
+export function categoriaRedundante(tipo: TipoExecucao, categoria: CategoriaBeneficiario | null | undefined): boolean {
+  return (tipo === "osc" && categoria === "osc") || (tipo === "direta" && categoria === "orgao_municipal");
+}

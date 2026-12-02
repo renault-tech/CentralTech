@@ -19,6 +19,8 @@ import { contarEnviosAguardando, contarPropostasPendentes, obterCatalogoEtapas, 
 import { COR_MODULO, ehGestor } from "@/lib/emendas/regras";
 import { anosDoPortal, metaDoPortal, pacoteDoPortal } from "@/lib/emendas/portal";
 import { contarPorGravidade, verificarPortal } from "@/lib/emendas/portal-verificacao";
+import { carregarAcompanhamento } from "@/lib/emendas/acompanhamento-dados";
+import { ehNovaNoAcompanhamento } from "@/lib/emendas/acompanhamento";
 
 export const dynamic = "force-dynamic";
 
@@ -98,12 +100,13 @@ export default async function LayoutEmendas({ children }: { children: React.Reac
   }
 
   const gestor = ehGestor(ctx.perfil);
-  const [catalogo, propostasPendentes, enviosAguardando, alertasPortal, { exercicio: exercicioAtual, exercicios }] = await Promise.all([
+  const [catalogo, propostasPendentes, enviosAguardando, alertasPortal, { exercicio: exercicioAtual, exercicios }, acompanhamentoNovas] = await Promise.all([
     promessaCatalogo,
     contarPropostasPendentes().catch(() => 0),
     contarEnviosAguardando().catch(() => 0),
     criticosDoPortal().catch(() => 0),
     resolverExercicio(null),
+    carregarAcompanhamento().then((l) => l.filter((x) => ehNovaNoAcompanhamento(x.encerradaEm, new Date().toISOString().slice(0, 10))).length).catch(() => 0),
   ]);
   const itens = [
     { href: "/emendas", rotulo: "Painel", exato: true },
@@ -111,7 +114,7 @@ export default async function LayoutEmendas({ children }: { children: React.Reac
     { href: "/emendas/pendencias", rotulo: "Pendências" },
     { href: "/emendas/conformidade", rotulo: "Conformidade" },
     { href: "/emendas/panorama", rotulo: "Panorama" },
-    { href: "/emendas/acompanhamento", rotulo: "Em acompanhamento" },
+    { href: "/emendas/acompanhamento", rotulo: "Em acompanhamento", selo: acompanhamentoNovas },
     // Quem só consulta não propõe nada: o item só aparece para quem edita (propostas e envios) ou decide (gestão).
     ...(ctx.perfil === "consulta" ? [] : [{ href: "/emendas/aprovacoes", rotulo: gestor ? "Aprovações" : "Minhas propostas", selo: propostasPendentes + enviosAguardando }]),
     { href: "/emendas/relatorios", rotulo: "Relatórios" },

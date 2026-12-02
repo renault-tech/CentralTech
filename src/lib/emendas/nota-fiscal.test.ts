@@ -100,3 +100,16 @@ describe("texto do atesto", () => {
     expect(c.complementos.join(" ")).not.toContain("economia");
   });
 });
+
+describe("podeGerarAtesto com o financeiro", () => {
+  const f = (totalNotas: number, pago: number, empenhado: number) => podeGerarAtesto(2, 2, { totalNotas, pago, empenhado });
+  it("libera com a emenda totalmente paga e as notas somando o pago", () => {
+    expect(f(1000, 1000, 1000).pode).toBe(true);
+  });
+  it("barra sem pagamento, com pagamento parcial ou notas diferentes do pago", () => {
+    expect(f(0, 0, 0).pode).toBe(false);
+    expect(f(500, 500, 1000).motivo).toMatch(/totalmente paga/);
+    expect(f(900, 1000, 1000).motivo).toMatch(/igual ao valor pago/);
+    expect(f(1100, 1000, 1000).motivo).toMatch(/sobram/);
+  });
+});

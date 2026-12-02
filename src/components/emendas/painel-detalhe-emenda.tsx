@@ -451,8 +451,8 @@ function PainelCorpo({
           <div className="flex flex-wrap items-center gap-1.5 text-xs">
             <span className="rounded-md bg-white/70 px-2 py-0.5 font-mono font-semibold text-cataguases-marinho ring-1 ring-slate-200">Nº {e.numero}</span>
             <TipoSelo tipo={tipo} />
-            <CategoriaSelo categoria={e.beneficiario_categoria} />
-            {e.saude && <Chip tom="saude">Saúde</Chip>}
+            <CategoriaSelo categoria={e.beneficiario_categoria} tipo={tipo} />
+            {e.saude && e.beneficiario_categoria !== "saude_sus" && <Chip tom="saude">Saúde</Chip>}
             {e.remanejada && <Chip tom="amarelo">Remanejada</Chip>}
           </div>
           <div className="-mr-1.5 flex flex-none items-center gap-0.5">

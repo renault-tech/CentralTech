@@ -31,12 +31,13 @@ export async function motivoDocumentacaoFalta(emendaId: string, acao: "concluir"
  */
 export async function motivoAtestoBloqueado(emendaId: string): Promise<string | null> {
   const db = await criarClienteEmendas();
-  const [docs, notas] = await Promise.all([
+  const [docs, notas, em] = await Promise.all([
     db.from("documentos_drive").select("id").eq("emenda_id", emendaId).eq("tipo", "nota_fiscal"),
-    db.from("notas_fiscais").select("id").eq("emenda_id", emendaId),
+    db.from("notas_fiscais").select("id,valor").eq("emenda_id", emendaId),
+    db.from("v_emendas").select("empenhado,pago").eq("id", emendaId).maybeSingle(),
   ]);
   const ids = new Set((docs.data ?? []).map((d) => d.id as string));
-  const conferidas = (notas.data ?? []).filter((n) => ids.has(n.id as string)).length;
-  const estado = podeGerarAtesto(ids.size, conferidas);
+  const doAtesto = (notas.data ?? []).filter((n) => ids.has(n.id as string));
+  const estado = podeGerarAtesto(ids.size, doAtesto.length, { totalNotas: doAtesto.reduce((t, n) => t + Number(n.valor), 0), pago: Number(em.data?.pago ?? 0), empenhado: Number(em.data?.empenhado ?? 0) });
   return estado.pode ? null : `O atesto só pode ser anexado depois de gerado. ${estado.motivo ?? "Anexe a nota fiscal primeiro."}`;
 }

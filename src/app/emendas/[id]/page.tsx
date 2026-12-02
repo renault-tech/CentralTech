@@ -49,9 +49,9 @@ export default async function PaginaEmenda({ params, searchParams }: { params: P
             <div className="flex flex-wrap items-center gap-1.5 text-xs">
               <span className="rounded-md bg-violet-50 px-2 py-0.5 font-mono font-medium text-violet-900">Emenda nº {emenda.numero}</span>
               <TipoSelo tipo={tipo} />
-              <CategoriaSelo categoria={emenda.beneficiario_categoria} />
+              <CategoriaSelo categoria={emenda.beneficiario_categoria} tipo={tipo} />
               <Chip tom="azul">{NOME_MODALIDADE[emenda.modalidade]}</Chip>
-              {emenda.saude && <Chip tom="saude">Saúde</Chip>}
+              {emenda.saude && emenda.beneficiario_categoria !== "saude_sus" && <Chip tom="saude">Saúde</Chip>}
               {emenda.remanejada && <Chip tom="amarelo">Remanejada</Chip>}
               {emenda.situacao === "cancelada" && <Chip>Cancelada</Chip>}
             </div>

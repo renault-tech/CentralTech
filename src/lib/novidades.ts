@@ -14,6 +14,12 @@ export type Novidade = {
 export const NOVIDADES: Novidade[] = [
   {
     data: "2026-12-02",
+    titulo: "Atesto só com a emenda paga, aviso de saldos e emendas novas no acompanhamento",
+    descricao:
+      "O atesto da execução direta só é liberado quando a emenda está totalmente paga e a soma das notas conferidas é igual ao valor pago. Ao gerar o atesto, um aviso lembra dos saldos (sem empenhar ou empenhado e não pago) que ainda pedem ação. Emendas que acabaram de entrar em Em acompanhamento ganham o selo \"Nova\" na lista e um contador no menu por 14 dias. E o selo do beneficiário não repete mais o tipo (OSC a OSC) nem o \"Saúde\".",
+  },
+  {
+    data: "2026-12-02",
     titulo: "Notas fiscais em lote, conferência melhor e CNPJ com máscara",
     descricao:
       "Dá para escolher várias notas fiscais de uma vez. A leitura da nota ficou mais completa (inclusive nota escaneada) e avisa quando o total das notas não bate com o valor da emenda. No encerramento, a justificativa só é opcional quando a emenda foi cumprida por inteiro; sobra, devolução, restos a pagar ou não cumprimento exigem justificativa. Todo campo de CNPJ ou CPF agora formata sozinho e não aceita número a mais nem a menos.",
