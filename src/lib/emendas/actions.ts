@@ -304,7 +304,7 @@ export async function removerJustificativa(emendaId: string, regra: string): Pro
 }
 
 /** Bloqueia lançamento acima do disponível: empenho até o valor da emenda; liquidação, pagamento e anulação até o empenhado. */
-async function conferirSaldo(emendas: Awaited<ReturnType<typeof criarClienteEmendas>>, emendaId: string, tipo: string, valor: number): Promise<string | null> {
+async function conferirSaldo(emendas: Awaited<ReturnType<typeof criarClienteEmendas>>, emendaId: string, tipo: string, valor: number, comFonteDoExcesso = false): Promise<string | null> {
   const [{ data: em }, { data: movs }] = await Promise.all([
     emendas.from("emendas").select("valor").eq("id", emendaId).maybeSingle(),
     emendas.from("movimentos_financeiros").select("tipo,valor").eq("emenda_id", emendaId),
@@ -312,8 +312,9 @@ async function conferirSaldo(emendas: Awaited<ReturnType<typeof criarClienteEmen
   if (!em) return null;
   const t = totaisFinanceiros(movs ?? []);
   const fmt = (v: number) => brl(Math.max(0, v));
-  if (tipo === "empenho" && valor > Number(em.valor) - t.empenhado + 0.005)
-    return `O empenho de ${brl(valor)} passa do disponível para empenhar (${fmt(Number(em.valor) - t.empenhado)}).`;
+  // Com a fonte de recurso do excesso informada, o empenho pode passar do valor da emenda (o banco confere a mesma regra).
+  if (tipo === "empenho" && !comFonteDoExcesso && valor > Number(em.valor) - t.empenhado + 0.005)
+    return `O empenho de ${brl(valor)} passa do disponível para empenhar (${fmt(Number(em.valor) - t.empenhado)}). Para empenhar além do valor da emenda, informe a fonte de recurso que cobre o excesso.`;
   if (tipo === "liquidacao" && valor > t.empenhado - t.liquidado + 0.005)
     return `A liquidação de ${brl(valor)} passa do disponível para liquidar (${fmt(t.empenhado - t.liquidado)} do empenhado).`;
   if (tipo === "pagamento" && valor > t.empenhado - t.pago + 0.005)
@@ -330,6 +331,9 @@ const esquemaMovimento = z.object({
   data: data.nullable(),
   valor: z.number().positive("Informe um valor maior que zero"),
   observacao: textoOpcional(1000),
+  /** Só no empenho que passa do valor da emenda: a fonte de recurso que cobre o excesso (gestor). */
+  excessoFonte: z.string().trim().max(300).optional(),
+  excessoDocumento: z.string().trim().max(200).optional(),
 });
 
 export async function registrarMovimento(dados: z.input<typeof esquemaMovimento>): Promise<Resultado> {
@@ -339,7 +343,10 @@ export async function registrarMovimento(dados: z.input<typeof esquemaMovimento>
   if (!ctx) return { sucesso: false, erro: "Sem acesso ao módulo." };
 
   const emendas = await criarClienteEmendas();
-  const barrado = await conferirSaldo(emendas, a.data.emendaId, a.data.tipo, a.data.valor);
+  const { data: concAtual } = await emendas.from("conciliacoes").select("excesso_fonte").eq("id", a.data.emendaId).maybeSingle();
+  const fonteExistente = !!(concAtual?.excesso_fonte ?? "").trim();
+  const fonteNova = a.data.tipo === "empenho" ? (a.data.excessoFonte ?? "").trim() : "";
+  const barrado = await conferirSaldo(emendas, a.data.emendaId, a.data.tipo, a.data.valor, fonteExistente || (!!fonteNova && ehGestor(ctx.perfil)));
   if (barrado) return { sucesso: false, erro: barrado };
   // Perfis de secretaria não lançam direto: o lançamento espera a aprovação do gestor.
   if (!ehGestor(ctx.perfil)) {
@@ -355,6 +362,20 @@ export async function registrarMovimento(dados: z.input<typeof esquemaMovimento>
     if (falha) return { sucesso: false, erro: falha };
     revalidar(a.data.emendaId);
     return { sucesso: true, aviso: "Lançamento enviado para aprovação do gestor. Ele só passa a valer depois de aprovado." };
+  }
+  // Excesso informado junto do empenho: grava antes a fonte de recurso (o banco só aceita o excesso com ela).
+  if (fonteNova && !fonteExistente) {
+    const { error: erroFonte } = await emendas.from("conciliacoes").upsert({
+      id: a.data.emendaId,
+      excesso_fonte: fonteNova,
+      excesso_documento: (a.data.excessoDocumento ?? "").trim() || null,
+      atualizado_em: new Date().toISOString(),
+      atualizado_por: ctx.usuario.id,
+    });
+    if (erroFonte) {
+      console.error("[registrarMovimento/fonte]", erroFonte);
+      return { sucesso: false, erro: traduzir(erroFonte) };
+    }
   }
   const { error } = await emendas.from("movimentos_financeiros").insert({
     emenda_id: a.data.emendaId,
@@ -690,7 +711,9 @@ export async function salvarConciliacao(dados: z.input<typeof esquemaConciliacao
     emendas.from("conciliacoes").select("*").eq("id", a.data.emendaId).maybeSingle(),
   ]);
   if (!em) return { sucesso: false, erro: "Emenda não encontrada." };
-  const faltaDoc = await motivoDocumentacaoFalta(a.data.emendaId, "conciliar");
+  // A fonte do excesso é pré-requisito para empenhar além do valor; não depende da documentação final.
+  const soExcesso = !a.data.registrarSaldo && a.data.saldoObservacao === undefined && a.data.anulacaoSolicitadaEm === undefined && a.data.anulacaoDocumento === undefined && a.data.conciliadoIpmEm === undefined;
+  const faltaDoc = soExcesso ? null : await motivoDocumentacaoFalta(a.data.emendaId, "conciliar");
   if (faltaDoc) return { sucesso: false, erro: faltaDoc };
   const t = totaisFinanceiros(movs ?? []);
   const sit = situacaoConciliacao({ valor: Number(em.valor), empenhado: t.empenhado, pago: t.pago, etapa: em.etapa }, atual ?? null);

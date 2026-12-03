@@ -9,6 +9,7 @@ import { MarcaEstado } from "@/components/emendas/ui";
 import { useDialogos } from "@/components/ui/dialogos";
 import { enviarParaGoogle } from "@/lib/documentos/enviar-navegador";
 import { removerDocumentoDrive } from "@/lib/emendas/actions-drive";
+import { listarNotasDaEmenda } from "@/lib/emendas/actions-notas";
 import { concluirEnvioDocumento, iniciarEnvioDocumento } from "@/lib/emendas/actions-envio";
 import { ROTULO_DRIVE, TIPOS_DRIVE_MULTIPLOS, TIPOS_DRIVE_PUBLICOS, avisosDoDocumento, montarFicha, urlDocumento, type ContextoFicha, type DocumentoDrive, type TipoDrive } from "@/lib/emendas/documentos-drive";
 import { dataBr } from "@/lib/emendas/regras";
@@ -164,6 +165,21 @@ export function DocumentosEmenda({
 
   const habilitacaoModo = modo === "habilitacao";
   const tiposDasLinhas = new Set<TipoDrive>(linhas.map((l) => l.tipo));
+  // Número da nota fiscal (dado conferido na aprovação) ao lado do nome do arquivo, para achar uma nota entre várias.
+  const [numerosNotas, setNumerosNotas] = React.useState<Record<string, string | null>>({});
+  const temNota = docsDrive.some((d) => d.tipo === "nota_fiscal");
+  const idsNotas = docsDrive.filter((d) => d.tipo === "nota_fiscal").map((d) => d.id).join(",");
+  React.useEffect(() => {
+    if (!temNota) return;
+    let vivo = true;
+    void listarNotasDaEmenda(emendaId).then((r) => {
+      if (!vivo || !r) return;
+      setNumerosNotas(Object.fromEntries(r.notas.map((n) => [n.documentoId, n.conferida?.numero ?? null])));
+    });
+    return () => {
+      vivo = false;
+    };
+  }, [emendaId, temNota, idsNotas]);
   const outrosDisponiveis = habilitacaoModo ? [] : outrosTipos.filter((t) => !docsDrive.some((d) => d.tipo === t) && !enviados.some((e) => e.tipo === t && e.status === "aguardando"));
   const outrosLigados = habilitacaoModo ? [] : docsDrive.filter((d) => !tiposDasLinhas.has(d.tipo) && d.tipo !== "habilitacao");
 
@@ -209,6 +225,14 @@ export function DocumentosEmenda({
                 <a href={urlDocumento(d)} target="_blank" rel="noopener noreferrer" className="text-xs font-medium text-[#5B3FA8] hover:underline">
                   Ver original
                 </a>
+                {d.tipo === "nota_fiscal" && (
+                  <span
+                    className={`flex-none rounded-full px-2 py-0.5 text-xs font-semibold ${numerosNotas[d.id] ? "bg-slate-100 text-slate-800" : "bg-amber-50 text-amber-900"}`}
+                    title={numerosNotas[d.id] ? `Nota fiscal nº ${numerosNotas[d.id]}` : "O número será preenchido quando a gestão conferir a nota."}
+                  >
+                    {numerosNotas[d.id] ? `NF nº ${numerosNotas[d.id]}` : "NF sem nº conferido"}
+                  </span>
+                )}
                 <span className={NOME} title={d.titulo}>
                   {d.titulo}
                 </span>
