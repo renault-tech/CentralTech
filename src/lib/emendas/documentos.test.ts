@@ -23,3 +23,20 @@ describe("documentos", () => {
     expect(extrairDaDescricao("Reforço de dotação.")).toEqual({ cnpj: null, localidade: null });
   });
 });
+
+import { mascararCnpjDigitando, mascararCpfDigitando, problemaDoDocumento } from "./documentos";
+describe("máscara e conferência de CNPJ/CPF", () => {
+  it("formata enquanto digita e corta o excesso", () => {
+    expect(mascararCnpjDigitando("12345678000195")).toBe("12.345.678/0001-95");
+    expect(mascararCnpjDigitando("1234567800019599999")).toBe("12.345.678/0001-95");
+    expect(mascararCnpjDigitando("12.34a")).toBe("12.34");
+    expect(mascararCpfDigitando("12345678909")).toBe("123.456.789-09");
+  });
+  it("diz o que falta ou está errado", () => {
+    expect(problemaDoDocumento("cnpj", "")).toBeNull();
+    expect(problemaDoDocumento("cnpj", "12.345.678/0001")).toMatch(/14 números \(faltam 2\)/);
+    expect(problemaDoDocumento("cnpj", "11.111.111/1111-11")).toMatch(/inválido/);
+    expect(problemaDoDocumento("cnpj", "12.345.678/0001-95")).toBeNull();
+    expect(problemaDoDocumento("cpf", "123")).toMatch(/11 números/);
+  });
+});

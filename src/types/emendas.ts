@@ -37,7 +37,10 @@ export type Exercicio = {
   ano: number;
   cota_por_vereador: number;
   percentual_saude_min: number;
+  /** RCL do ano anterior ao envio da emenda (base do teto). */
   rcl: number | null;
+  /** RCL do ano corrente ao envio da emenda (base dos restos a pagar). */
+  rcl_restos: number | null;
   percentual_rcl: number | null;
   /** Máximo (R$) que pode ficar em restos a pagar em 31/12; null = não informado. */
   restos_teto_valor: number | null;
@@ -420,7 +423,7 @@ export type DocumentoEnviadoRow = {
   tipo: DocumentoDriveRow["tipo"];
   nome: string;
   drive_file_id: string;
-  pasta: "originais" | "internos";
+  pasta: "originais" | "internos" | "habilitacao";
   tamanho: number | null;
   status: "aguardando" | "aprovado" | "devolvido";
   enviado_por: string;

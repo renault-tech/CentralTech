@@ -155,3 +155,16 @@ export function validarPrestacao(e: { situacao: SituacaoPrestacao; entregueEm?: 
   if (e.entregueEm && e.decisaoEm && e.decisaoEm < e.entregueEm) return "A decisão não pode ser anterior à entrega.";
   return null;
 }
+
+/** Dias em que uma emenda recém-encerrada aparece como "nova" na aba de acompanhamento. */
+export const DIAS_COMO_NOVA = 14;
+
+/** Entrou no acompanhamento há pouco: encerrada nos últimos DIAS_COMO_NOVA dias (data AAAA-MM-DD, ou ISO completa). */
+export function ehNovaNoAcompanhamento(encerradaEm: string | null | undefined, hoje: string): boolean {
+  if (!encerradaEm) return false;
+  const a = Date.parse(encerradaEm.slice(0, 10));
+  const b = Date.parse(hoje.slice(0, 10));
+  if (Number.isNaN(a) || Number.isNaN(b)) return false;
+  const dias = Math.floor((b - a) / 86_400_000);
+  return dias >= 0 && dias <= DIAS_COMO_NOVA;
+}

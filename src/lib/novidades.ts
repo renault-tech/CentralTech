@@ -17,6 +17,70 @@ export const NOVIDADES: Novidade[] = [
     titulo: "Emendas: empenho acima do valor, pagamento sem número e nº da nota fiscal",
     descricao:
       "Ao lançar um empenho que passa do valor da emenda, o gestor agora informa ali mesmo a fonte de recurso que cobre o excesso (antes ela só podia ser informada depois, e o empenho era barrado). O número do documento deixou de ser cobrado nos pagamentos. Em Documentos, cada nota fiscal mostra o número da nota ao lado do nome do arquivo, para achar a certa quando há várias.",
+    data: "2026-12-02",
+    titulo: "Frotas: duas OC e duas NF por manutenção, com ISS retido",
+    descricao:
+      "Quando o orçamento se divide em peças e serviço, a manutenção aceita uma segunda OC e uma segunda NF, cada par marcado como peças ou serviço. O alerta de \"NF acima da OC\" compara par a par. Na NF de serviço dá para informar o ISS retido (valor livre): a NF vem líquida, a OC não tem o desconto, então o ISS entra na comparação e não gera divergência falsa. O percentual padrão de ISS fica em Configurações › Limites dos alertas e só sugere o valor.",
+  },
+  {
+    data: "2026-12-02",
+    titulo: "Prévia de exportação sempre à frente da tela",
+    descricao:
+      "A janela de prévia antes de baixar uma exportação (Feedback, listas e relatórios) estava aparecendo atrás do texto da página em algumas telas. Agora ela abre por cima de tudo.",
+  },
+  {
+    data: "2026-12-02",
+    titulo: "Pendências explicadas ao passar o mouse e selo de cumprida sob a etapa",
+    descricao:
+      "Na lista de Emendas, ao passar o mouse sobre o selo vermelho de pendências abre uma caixa com cada pendência, a gravidade e a explicação. O selo verde de \"Cumprida\" passou para o canto direito da linha, logo abaixo da etapa (Paga), onde chama mais atenção.",
+  },
+  {
+    data: "2026-12-02",
+    titulo: "Emenda cumprida ganha destaque verde",
+    descricao:
+      "Emendas cumpridas (repasse feito ou execução comprovada) aparecem com barra e selo verdes na lista e com uma faixa no Resumo, com a data e a observação do encerramento. A faixa entra com um pequeno movimento só na primeira vez que você abre a emenda na sessão. Estar em acompanhamento não tira o destaque: o repasse foi feito.",
+  },
+  {
+    data: "2026-12-02",
+    titulo: "Atesto só com a emenda paga, aviso de saldos e emendas novas no acompanhamento",
+    descricao:
+      "O atesto da execução direta só é liberado quando a emenda está totalmente paga e a soma das notas conferidas é igual ao valor pago. Ao gerar o atesto, um aviso lembra dos saldos (sem empenhar ou empenhado e não pago) que ainda pedem ação. Emendas que acabaram de entrar em Em acompanhamento ganham o selo \"Nova\" na lista e um contador no menu por 14 dias. E o selo do beneficiário não repete mais o tipo (OSC a OSC) nem o \"Saúde\".",
+  },
+  {
+    data: "2026-12-02",
+    titulo: "Notas fiscais em lote, conferência melhor e CNPJ com máscara",
+    descricao:
+      "Dá para escolher várias notas fiscais de uma vez. A leitura da nota ficou mais completa (inclusive nota escaneada) e avisa quando o total das notas não bate com o valor da emenda. No encerramento, a justificativa só é opcional quando a emenda foi cumprida por inteiro; sobra, devolução, restos a pagar ou não cumprimento exigem justificativa. Todo campo de CNPJ ou CPF agora formata sozinho e não aceita número a mais nem a menos.",
+  },
+  {
+    data: "2026-12-02",
+    titulo: "Emenda de repasse encerra sem a prestação de contas",
+    descricao:
+      "Ao encerrar uma emenda de repasse (OSC ou ente) como cumprida, a plataforma não exige mais a prestação de contas: ela é feita depois e acompanhada na aba Em acompanhamento. A execução direta continua exigindo nota fiscal e atesto.",
+  },
+  {
+    data: "2026-12-02",
+    titulo: "Prévia antes de exportar",
+    descricao:
+      "Em todos os botões de exportar (Excel, PDF, CSV e ZIP) agora abre uma prévia do arquivo: páginas do PDF, tabela da planilha ou lista do ZIP. Confira e clique em “Baixar”, ou cancele. O arquivo baixado é exatamente o que você viu.",
+  },
+  {
+    data: "2026-12-02",
+    titulo: "Devolver documento direto da tela de análise",
+    descricao:
+      "Na tela “Tratar e publicar” há o botão “Devolver a quem enviou”: informe o motivo e o documento volta sem precisar passar por Aprovações. O aviso no sino de quem enviou agora abre a aba Documentação da emenda, e não o resumo.",
+  },
+  {
+    data: "2026-12-02",
+    titulo: "Emendas: PDFs de habilitação são comprimidos antes de ir para o Drive",
+    descricao:
+      "Ao enviar um documento de habilitação com mais de 5 MB, o PDF é comprimido no próprio navegador (começando pela melhor nitidez) até caber em cerca de 5 MB, para gastar menos espaço do Drive. Se o arquivo já tem 5 MB ou menos, sobe como está. A tela mostra de quanto para quanto ficou. Em PDF digital, a compressão transforma as páginas em imagem, e o texto deixa de ser selecionável.",
+  },
+  {
+    data: "2026-12-01",
+    titulo: "Emendas: pasta própria no Drive para a habilitação",
+    descricao:
+      "Os documentos da sub-aba Habilitação agora vão para uma pasta própria no Drive, \"Habilitação (interna)\", organizada por ano e secretaria e criada automaticamente no primeiro envio. São documentos internos, sem tarja. Por enquanto eles não impedem a conclusão da emenda nem a prestação de contas: as fases \"Documentação\" e \"Pareceres\" aparecem na linha do tempo, mas não travam nada.",
   },
   {
     data: "2026-12-01",

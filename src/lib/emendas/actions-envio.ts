@@ -95,7 +95,7 @@ export async function iniciarEnvioDocumento(dados: z.input<typeof esquemaInicio>
   try {
     const { token } = await tokenDeAcesso();
     const publico = (TIPOS_DRIVE_PUBLICOS as readonly string[]).includes(a.data.tipo);
-    const pastaSecretaria = await pastaDestinoEmendas(token, { pasta: publico ? "originais" : "internos", ano: emenda.ano, secretaria: emenda.secretaria_nome });
+    const pastaSecretaria = await pastaDestinoEmendas(token, { pasta: publico ? "originais" : a.data.tipo === "habilitacao" ? "habilitacao" : "internos", ano: emenda.ano, secretaria: emenda.secretaria_nome });
     if (!pastaSecretaria) return { sucesso: false, erro: "As pastas do Drive ainda não foram preparadas. Peça ao administrador." };
 
     let nome = nomeDocumento({ tipo: a.data.tipo, numeroEmenda: emenda.numero, ano: emenda.ano, numeroTermo: exec?.numero_termo ?? null, item: a.data.tipo === "habilitacao" ? a.data.itemChave : null, sufixo: publico ? "original" : null });
@@ -159,7 +159,7 @@ export async function concluirEnvioDocumento(dados: z.input<typeof esquemaFim>):
     item_chave: a.data.tipo === "habilitacao" ? (a.data.itemChave ?? null) : null,
     nome: a.data.nome,
     drive_file_id: a.data.driveFileId,
-    pasta: publico ? "originais" : "internos",
+    pasta: publico ? "originais" : a.data.tipo === "habilitacao" ? "habilitacao" : "internos",
     tamanho,
     conta_email: contaEmail,
     enviado_por: p.ctx.usuario.id,

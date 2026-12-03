@@ -15,7 +15,7 @@ type DefinicaoModulo = {
 };
 
 export const MODULOS_ARMAZENAMENTO: Record<ModuloArmazenamento, DefinicaoModulo> = {
-  emendas: { nome: "Emendas", categorias: { originais: "Originais (privada)", publicada: "Publicada", internos: "Internos" } },
+  emendas: { nome: "Emendas", categorias: { originais: "Originais (privada)", publicada: "Publicada", internos: "Internos", habilitacao: "Habilitação (interna)" } },
   frotas: { nome: "Frotas", categorias: {} },
   imoveis: { nome: "Imóveis", categorias: {} },
 };

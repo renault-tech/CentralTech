@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import { calcularLimites } from "./limites-exercicio";
 
-const base = { rcl: null, percentualTeto: 2, percentualRestos: 0.5, restosValorManual: null, aprovadoLoa: null, somaEmendas: 5157490.05 };
+const base = { rcl: null, rclRestos: null, percentualTeto: 2, percentualRestos: 0.5, restosValorManual: null, aprovadoLoa: null, somaEmendas: 5157490.05 };
 
 describe("limites do exercício", () => {
   it("sem a RCL não inventa teto nem limite de restos", () => {
@@ -13,12 +13,18 @@ describe("limites do exercício", () => {
     expect(l.acimaDoTeto).toBeNull();
   });
   it("com a RCL calcula teto e restos e acusa o que a Câmara aprovou acima do teto", () => {
-    const l = calcularLimites({ ...base, rcl: 200000000 });
+    const l = calcularLimites({ ...base, rcl: 200000000, rclRestos: 200000000 });
     expect(l.tetoValor).toBe(4000000);
     expect(l.tetoDescricao).toBe("2% da RCL");
     expect(l.restosTeto).toBe(1000000);
-    expect(l.restosDescricao).toBe("0,5% da RCL");
+    expect(l.restosDescricao).toBe("0,5% da RCL do ano corrente");
     expect(l.acimaDoTeto).toBeCloseTo(1157490.05, 2);
+  });
+  it("restos usam a RCL do ano corrente, separada da RCL do teto", () => {
+    const l = calcularLimites({ ...base, rcl: 200000000, rclRestos: 300000000 });
+    expect(l.tetoValor).toBe(4000000);
+    expect(l.restosTeto).toBe(1500000);
+    expect(calcularLimites({ ...base, rcl: 200000000 }).restosTeto).toBeNull();
   });
   it("valor aprovado da lei prevalece sobre a soma das emendas", () => {
     const l = calcularLimites({ ...base, rcl: 200000000, aprovadoLoa: 4000000 });

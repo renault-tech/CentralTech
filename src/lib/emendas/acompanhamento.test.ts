@@ -92,3 +92,13 @@ describe("decisão da prestação", () => {
     expect(validarPrestacao({ situacao: "aprovada", entregueEm: "2028-03-02", decisaoEm: "2028-03-01" })).toMatch(/anterior/);
   });
 });
+
+describe("ehNovaNoAcompanhamento", () => {
+  it("só vale para encerramento recente", async () => {
+    const { ehNovaNoAcompanhamento } = await import("./acompanhamento");
+    expect(ehNovaNoAcompanhamento("2026-12-02", "2026-12-02")).toBe(true);
+    expect(ehNovaNoAcompanhamento("2026-11-20T10:00:00Z", "2026-12-02")).toBe(true);
+    expect(ehNovaNoAcompanhamento("2026-11-10", "2026-12-02")).toBe(false);
+    expect(ehNovaNoAcompanhamento(null, "2026-12-02")).toBe(false);
+  });
+});

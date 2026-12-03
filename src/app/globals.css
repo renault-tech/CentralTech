@@ -734,6 +734,21 @@ html.dark .emd .bg-white[class*="rounded-2xl"] { box-shadow: 0 1px 0 rgb(255 255
 /* Títulos de tela do módulo Emendas: um só tamanho e ritmo em todas as abas (as telas antigas têm o próprio <h1>). */
 .emd h1 { font-size: 1.625rem; line-height: 1.2; font-weight: 600; letter-spacing: -0.02em; text-wrap: balance; }
 
+/* ===== Emendas — emenda cumprida: movimento só na primeira vez ===== */
+@keyframes emd-cump-entra { from { opacity: 0; transform: translateY(-6px); } }
+@keyframes emd-cump-pop { from { transform: scale(0.3); opacity: 0; } }
+@keyframes emd-cump-traco { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
+@keyframes emd-cump-brilho { from { transform: translateX(-110%); } to { transform: translateX(110%); } }
+@keyframes emd-cump-calma { to { background-color: rgb(236 253 245 / 0.55); } }
+.emd .emd-cumprida { position: relative; overflow: hidden; }
+.emd .emd-cumprida::after { content: ""; position: absolute; inset: 0; pointer-events: none; background: linear-gradient(100deg, transparent 30%, rgb(255 255 255 / 0.6) 50%, transparent 70%); transform: translateX(-110%); }
+@media (prefers-reduced-motion: no-preference) {
+  .emd .emd-cumprida-anima { animation: emd-cump-entra 0.5s ease both, emd-cump-calma 1.2s 2.6s ease forwards; }
+  .emd .emd-cumprida-anima .emd-cumprida-ic { animation: emd-cump-pop 0.5s 0.15s cubic-bezier(0.2, 1.6, 0.4, 1) both; }
+  .emd .emd-cumprida-anima path { stroke-dasharray: 1; animation: emd-cump-traco 0.5s 0.45s ease both; }
+  .emd .emd-cumprida-anima::after { animation: emd-cump-brilho 1.1s 0.7s ease; }
+}
+
 /* ===== Emendas — gráficos, tabelas e botões vivos ===== */
 @property --emd-n { syntax: "<integer>"; initial-value: 0; inherits: false; }
 @keyframes emd-conta { from { --emd-n: 0; } }

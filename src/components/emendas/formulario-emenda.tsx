@@ -1,6 +1,8 @@
 "use client";
 
 import * as React from "react";
+
+import { CampoDocumento } from "@/components/modulo/campo-documento";
 import { useRouter } from "next/navigation";
 
 import { salvarEmenda } from "@/lib/emendas/actions";
@@ -186,7 +188,7 @@ export function FormularioEmenda({
                     </option>
                   ))}
                 </select>
-                <input required={benefTipo !== "orgao_publico"} className={CAMPO} placeholder={benefTipo === "pessoa_fisica" ? "000.000.000-00" : "00.000.000/0000-00"} value={benefDoc} onChange={(e) => setBenefDoc(e.target.value)} />
+                <CampoDocumento tipo={benefTipo === "pessoa_fisica" ? "cpf" : "cnpj"} required={benefTipo !== "orgao_publico"} className={CAMPO} value={benefDoc} onChange={setBenefDoc} />
               </div>
             </Campo>
           )}

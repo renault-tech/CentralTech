@@ -1,6 +1,9 @@
 "use client";
 
 import * as React from "react";
+
+import { CampoDocumento } from "@/components/modulo/campo-documento";
+import { problemaDoDocumento } from "@/lib/emendas/documentos";
 import { useRouter } from "next/navigation";
 import { Check, Trash2 } from "lucide-react";
 
@@ -30,7 +33,7 @@ export function EditorDadosPublicacao({ exercicio }: { exercicio: Exercicio }) {
         </label>
         <label className="flex flex-col gap-1 text-xs font-medium text-slate-600">
           CNPJ do Município
-          <input className={CAMPO} maxLength={20} value={cnpj} placeholder="00.000.000/0000-00" onChange={(e) => { setCnpj(e.target.value); mudou(); }} />
+          <CampoDocumento tipo="cnpj" className={CAMPO} value={cnpj} onChange={(v) => { setCnpj(v); mudou(); }} />
         </label>
         <label className="flex flex-col gap-1 text-xs font-medium text-slate-600">
           Unidade parlamentar
@@ -39,7 +42,7 @@ export function EditorDadosPublicacao({ exercicio }: { exercicio: Exercicio }) {
       </div>
       <BaseLegalLinha chave="publicidade" className="mt-2" />
       <div className="mt-3 flex items-center gap-3">
-        <button type="button" className={BOTAO} disabled={salvando} onClick={() => void salvar(() => salvarDadosPublicacao({ ano: exercicio.ano, municipioNome: nome, municipioCnpj: cnpj, unidadeParlamentar: unidade }), () => setSalvo(true))}>
+        <button type="button" className={BOTAO} disabled={salvando || problemaDoDocumento("cnpj", cnpj) !== null} onClick={() => void salvar(() => salvarDadosPublicacao({ ano: exercicio.ano, municipioNome: nome, municipioCnpj: cnpj, unidadeParlamentar: unidade }), () => setSalvo(true))}>
           {salvando ? "Salvando…" : "Salvar"}
         </button>
         {salvo && <span className="text-sm text-green-700">Salvo.</span>}

@@ -1,4 +1,5 @@
 import type { FaseCalculada } from "@/lib/emendas/fases";
+import { FASES_QUE_NAO_IMPEDEM } from "@/lib/emendas/habilitacao";
 import { documentosComprobatorios, type TipoExecucaoEnc } from "@/lib/emendas/encerramento";
 
 /**
@@ -12,7 +13,7 @@ import { documentosComprobatorios, type TipoExecucaoEnc } from "@/lib/emendas/en
  */
 export function motivoPrestacaoAntecipada(fases: FaseCalculada[] | null | undefined): string | null {
   if (!fases) return null;
-  const faltam = fases.filter((f) => f.fase.etapa !== "prestacao_contas" && f.fase.etapa !== "concluida" && f.situacao !== "nao_se_aplica" && !(f.situacao === "concluida" && !f.parcial));
+  const faltam = fases.filter((f) => f.fase.etapa !== "prestacao_contas" && f.fase.etapa !== "concluida" && !FASES_QUE_NAO_IMPEDEM.has(f.fase.chave) && f.situacao !== "nao_se_aplica" && !(f.situacao === "concluida" && !f.parcial));
   if (faltam.length === 0) return null;
   const nomes = faltam.slice(0, 3).map((f) => f.fase.nome).join(", ");
   return `A prestação de contas só pode ser anexada depois que todas as fases anteriores estiverem cumpridas. Faltam: ${nomes}${faltam.length > 3 ? ` e mais ${faltam.length - 3}` : ""}.`;

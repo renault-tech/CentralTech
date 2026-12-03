@@ -7,9 +7,11 @@ import { EspacoTrabalho } from "@/components/modulo/espaco-trabalho";
 import { PainelDetalheEmenda } from "@/components/emendas/painel-detalhe-emenda";
 import { VoltarAoTopo } from "@/components/modulo/voltar-ao-topo";
 import { useFiltrosUrl } from "@/components/modulo/use-filtros-url";
-import { ORDEM_FASES, ROTULO_FASE, ROTULO_PRESTACAO, contarPorFase, type FaseAcompanhamento, type LinhaAcompanhamento } from "@/lib/emendas/acompanhamento";
+import { ORDEM_FASES, ehNovaNoAcompanhamento, ROTULO_FASE, ROTULO_PRESTACAO, contarPorFase, type FaseAcompanhamento, type LinhaAcompanhamento } from "@/lib/emendas/acompanhamento";
 import { brl, dataBr } from "@/lib/emendas/regras";
 import { cn } from "@/lib/utils";
+
+const hojeIso = new Date().toISOString().slice(0, 10);
 
 const COR_FASE: Record<FaseAcompanhamento, string> = {
   prestacao_atrasada: "#B91C1C",
@@ -143,7 +145,7 @@ export function AreaTrabalhoAcompanhamento({ linhas }: { linhas: LinhaAcompanham
                 <li key={l.id} className="border-b border-slate-100">
                   <button type="button" aria-pressed={l.id === escolhidaId} onClick={() => definir({ e: l.id === escolhidaId ? "" : l.id })} className={cn("emd-item relative grid w-full grid-cols-[minmax(0,1fr)_auto] items-start gap-x-3 py-2.5 pl-5 pr-4 text-left outline-none", l.id === escolhidaId && "emd-item-sel")}>
                     <span className="min-w-0">
-                      <span className="block truncate text-[0.875rem] font-medium text-cataguases-marinho" title={l.objeto}><span className="font-mono text-xs text-slate-600">{l.ano} · {l.numero}</span> {l.beneficiario_nome || l.objeto}</span>
+                      <span className="block truncate text-[0.875rem] font-medium text-cataguases-marinho" title={l.objeto}><span className="font-mono text-xs text-slate-600">{l.ano} · {l.numero}</span> {l.beneficiario_nome || l.objeto}{ehNovaNoAcompanhamento(l.encerradaEm, hojeIso) && <span className="ml-1.5 rounded-full bg-emerald-100 px-1.5 py-px align-middle text-[0.6875rem] font-semibold text-emerald-800" title="Entrou no acompanhamento nos últimos 14 dias">Nova</span>}</span>
                       <span className="block truncate text-xs text-slate-600">{l.secretaria_nome} · {l.vereador_nome}</span>
                       <span className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs">
                         <span className="inline-block rounded-full px-2 py-0.5 font-medium text-white" style={{ background: COR_FASE[l.fase] }}>{ROTULO_FASE[l.fase]}</span>

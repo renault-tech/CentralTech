@@ -236,13 +236,14 @@ export default async function PaginaManutencao({ searchParams }: { searchParams:
               {atual.status_analise === "liberado" && (
                 <Cartao titulo="Documentação" apoio={gestor ? undefined : "Somente leitura"}>
                   {gestor ? (
-                    <EtapasDocumentacao manutencao={atual} dataHoje={hoje} />
+                    <EtapasDocumentacao manutencao={atual} dataHoje={hoje} issPadraoPct={Number(params.iss_padrao_pct ?? 0)} />
                   ) : (
                     <dl className="grid gap-x-6 gap-y-2 text-sm sm:grid-cols-2">
                       {[
-                        ["OC (IPM)", atual.oc_numero ?? "—"],
-                        ["Valor da OC", brl(atual.oc_valor)],
-                        ["NF da oficina", atual.nf_numero ? `${atual.nf_numero} · ${brl(atual.nf_valor)} · ${formatarData(atual.nf_emissao)}` : "—"],
+                        ["OC (IPM)", atual.oc_numero ? `${atual.oc_numero} · ${brl(atual.oc_valor)}${atual.oc_tipo ? ` · ${atual.oc_tipo === "peca" ? "peças" : "serviço"}` : ""}` : "—"],
+                        ...(atual.oc2_numero ? [["Segunda OC", `${atual.oc2_numero} · ${brl(atual.oc2_valor ?? null)}${atual.oc2_tipo ? ` · ${atual.oc2_tipo === "peca" ? "peças" : "serviço"}` : ""}`]] : []),
+                        ["NF da oficina", atual.nf_numero ? `${atual.nf_numero} · ${brl(atual.nf_valor)}${(atual.nf_iss_valor ?? 0) > 0 ? ` (+ ISS ${brl(atual.nf_iss_valor ?? 0)})` : ""} · ${formatarData(atual.nf_emissao)}` : "—"],
+                        ...(atual.nf2_numero ? [["Segunda NF", `${atual.nf2_numero} · ${brl(atual.nf2_valor ?? null)}${(atual.nf2_iss_valor ?? 0) > 0 ? ` (+ ISS ${brl(atual.nf2_iss_valor ?? 0)})` : ""} · ${formatarData(atual.nf2_emissao ?? null)}`]] : []),
                         ["Enviada à Contabilidade", formatarData(atual.enviada_contabilidade_em)],
                       ].map(([r, v]) => (
                         <div key={r}>

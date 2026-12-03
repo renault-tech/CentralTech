@@ -45,3 +45,26 @@ export function extrairDaDescricao(descricao: string): { cnpj: string | null; lo
   }
   return { cnpj: cnpjs.length === 1 ? formatarCnpj(cnpjs[0].replace(/\D/g, "")) : null, localidade };
 }
+
+/** Máscara enquanto digita: só números, no máximo 14 (CNPJ) ou 11 (CPF), com pontos, barra e traço nos lugares certos. */
+export function mascararCnpjDigitando(bruto: string): string {
+  const d = bruto.replace(/\D/g, "").slice(0, 14);
+  const p = [d.slice(0, 2), d.slice(2, 5), d.slice(5, 8), d.slice(8, 12), d.slice(12, 14)];
+  return [p[0], p[1] && `.${p[1]}`, p[2] && `.${p[2]}`, p[3] && `/${p[3]}`, p[4] && `-${p[4]}`].filter(Boolean).join("");
+}
+export function mascararCpfDigitando(bruto: string): string {
+  const d = bruto.replace(/\D/g, "").slice(0, 11);
+  const p = [d.slice(0, 3), d.slice(3, 6), d.slice(6, 9), d.slice(9, 11)];
+  return [p[0], p[1] && `.${p[1]}`, p[2] && `.${p[2]}`, p[3] && `-${p[3]}`].filter(Boolean).join("");
+}
+
+/** Mensagem do que está errado no CNPJ/CPF digitado (null = vazio ou correto). Vazio não é erro: quem exige o campo decide. */
+export function problemaDoDocumento(tipo: "cnpj" | "cpf", valor: string): string | null {
+  const d = valor.replace(/\D/g, "");
+  if (!d) return null;
+  const n = tipo === "cnpj" ? 14 : 11;
+  const nome = tipo === "cnpj" ? "O CNPJ" : "O CPF";
+  if (d.length !== n) return `${nome} precisa ter ${n} números (${d.length < n ? `faltam ${n - d.length}` : `sobram ${d.length - n}`}).`;
+  const ok = tipo === "cnpj" ? cnpjValido(d) : cpfValido(d);
+  return ok ? null : `${tipo === "cnpj" ? "CNPJ" : "CPF"} inválido: confira os dígitos.`;
+}

@@ -21,7 +21,7 @@ export async function GET(_req: NextRequest, { params }: { params: Promise<{ id:
   if (ctx.situacao !== "ok") return new NextResponse("Entre na plataforma para gerar o atesto.", { status: 401 });
 
   const db = await criarClienteEmendas();
-  const { data: e } = await db.from("v_emendas").select("id,ano,numero,objeto,valor,ficha,tipo_execucao,modalidade,vereador_nome,secretaria_id,secretaria_nome").eq("id", id).maybeSingle();
+  const { data: e } = await db.from("v_emendas").select("id,ano,numero,objeto,valor,empenhado,pago,ficha,tipo_execucao,modalidade,vereador_nome,secretaria_id,secretaria_nome").eq("id", id).maybeSingle();
   if (!e) return new NextResponse("Emenda não encontrada.", { status: 404 });
   if (!(ehGestor(ctx.perfil) || podeEditarSecretaria(ctx, e.secretaria_id as string))) return new NextResponse("Sem permissão para gerar o atesto desta emenda.", { status: 403 });
   if (tipoDaEmenda({ tipo_execucao: e.tipo_execucao, modalidade: e.modalidade } as never) !== "direta") return new NextResponse("O atesto vale só para emendas de execução direta.", { status: 400 });
@@ -33,7 +33,7 @@ export async function GET(_req: NextRequest, { params }: { params: Promise<{ id:
     db.from("execucao").select("processo_licitatorio,numero_contrato").eq("id", id).maybeSingle(),
   ]);
   const conferidas: NotaConferida[] = (notas.data ?? []).map((n) => ({ id: n.id as string, numero: n.numero as string, emissao: n.emissao as string, valor: Number(n.valor), fornecedor: n.fornecedor as string, cnpj: (n.cnpj as string | null) ?? null }));
-  const estado = podeGerarAtesto(docs.data?.length ?? 0, conferidas.length);
+  const estado = podeGerarAtesto(docs.data?.length ?? 0, conferidas.length, { totalNotas: conferidas.reduce((t, n) => t + n.valor, 0), pago: Number(e.pago ?? 0), empenhado: Number(e.empenhado ?? 0) });
   if (!estado.pode) return new NextResponse(estado.motivo ?? "Não é possível gerar o atesto.", { status: 409 });
 
   const conteudo = montarAtesto({

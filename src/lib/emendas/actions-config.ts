@@ -4,6 +4,8 @@ import { revalidateTag } from "next/cache";
 import { revalidarCaminho as revalidatePath } from "@/lib/emendas/invalidar";
 import { z } from "zod";
 
+import { cnpjValido } from "@/lib/emendas/portal-verificacao";
+
 import { TAG_PORTAL } from "@/lib/emendas/portal-tag";
 
 import { criarClienteEmendas } from "@/lib/supabase/emendas-cliente";
@@ -107,6 +109,7 @@ export async function salvarDatasExercicio(dados: z.input<typeof esquemaDatasExe
 const esquemaLimites = z.object({
   ano: z.number().int().min(2020).max(2100),
   rcl: z.number().positive().nullable(),
+  rclRestos: z.number().positive().nullable(),
   percentualTeto: z.number().min(0).max(100).nullable(),
   percentualRestos: z.number().min(0).max(100).nullable(),
   restosValor: z.number().min(0).nullable(),
@@ -124,6 +127,7 @@ export async function salvarLimitesExercicio(dados: z.input<typeof esquemaLimite
     .from("exercicios")
     .update({
       rcl: a.data.rcl,
+      rcl_restos: a.data.rclRestos,
       percentual_rcl: a.data.percentualTeto,
       restos_teto_pct: a.data.percentualRestos,
       restos_teto_valor: a.data.restosValor,
@@ -160,7 +164,7 @@ const esquemaDadosPublicacao = z.object({
     .string()
     .trim()
     .transform((v) => (v === "" ? null : v))
-    .refine((v) => v === null || /^\d{2}\.?\d{3}\.?\d{3}\/?\d{4}-?\d{2}$/.test(v), "CNPJ inválido (use 00.000.000/0000-00)"),
+    .refine((v) => v === null || (/^\d{2}\.?\d{3}\.?\d{3}\/?\d{4}-?\d{2}$/.test(v) && cnpjValido(v)), "CNPJ inválido (14 números, use 00.000.000/0000-00)"),
   unidadeParlamentar: opcional,
 });
 

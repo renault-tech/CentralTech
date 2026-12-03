@@ -28,7 +28,11 @@ export type CalculoEmenda = {
   conformidade: ItemConformidade[];
   /** Documentos exigidos por lei ainda não ligados no Drive (relatório de gestão fica de fora: tem prazo próprio). */
   documentosFaltando: { tipo: string; rotulo: string }[];
+  /** Emenda cumprida (repasse feito ou execução comprovada): quando e com que situação. O acompanhamento posterior não desfaz isso. */
+  cumprida: Cumprida | null;
 };
+
+export type Cumprida = { em: string; situacao: "cumprida" | "cumprida_economia"; observacao: string | null };
 
 /** O que a lista precisa por linha (vai para o navegador, então enxuto). */
 export type ResumoLinha = {
@@ -44,7 +48,9 @@ export type ResumoLinha = {
   /** Fases do fluxo da emenda (nome e estado), para o painel de detalhe ao lado da lista. */
   fases?: { nome: string; estado: "feita" | "parcial" | "andamento" | "pendente"; alerta: boolean; alertas?: string[] }[];
   /** Pendências abertas (as 4 mais graves), para o mesmo painel. */
-  pendencias?: { titulo: string; gravidade: Gravidade }[];
+  pendencias?: { titulo: string; gravidade: Gravidade; detalhe?: string }[];
+  /** Emenda cumprida: para o destaque verde na lista e no painel. */
+  cumprida?: Cumprida | null;
 };
 
 export type EntradaResumos = {
@@ -57,6 +63,8 @@ export type EntradaResumos = {
   execucoes: ExecucaoEmenda[];
   /** Conciliação com o IPM (saldo, anulação, fonte do excesso); só há linha onde houve o que registrar. */
   conciliacoes?: Conciliacao[];
+  /** Situação de encerramento de cada emenda (só há linha onde foi definida). */
+  encerramentos?: { id: string; situacao: string; definida_em: string; observacao: string | null }[];
   exercicio: Pick<Exercicio, "data_aprovacao_loa" | "prazo_exequibilidade" | "numero_lei_loa" | "municipio_nome" | "municipio_cnpj" | "unidade_parlamentar"> | null;
   /** Partido por vereador (id → partido). */
   partidos?: Map<string, string | null>;
@@ -119,6 +127,7 @@ export function calcularEmendas(e: EntradaResumos): Map<string, CalculoEmenda> {
   const movs = agrupar(e.movimentos, (m) => m.emenda_id);
   const execucoes = new Map(e.execucoes.map((x) => [x.id, x]));
   const conciliacoes = new Map((e.conciliacoes ?? []).map((c) => [c.id, c]));
+  const encerramentos = new Map((e.encerramentos ?? []).map((c) => [c.id, c]));
   const pareceres = new Map(e.pareceres.map((p) => [p.secretaria_id, p]));
   const justificadas = agrupar(e.justificadas, (j) => j.emenda_id);
   const docs = agrupar(e.documentos ?? [], (d) => d.emenda_id);
@@ -179,6 +188,10 @@ export function calcularEmendas(e: EntradaResumos): Map<string, CalculoEmenda> {
       conformidade: itens,
       pendencias: pend,
       documentosFaltando,
+      cumprida: (() => {
+        const enc = encerramentos.get(emenda.id);
+        return enc && (enc.situacao === "cumprida" || enc.situacao === "cumprida_economia") ? { em: enc.definida_em, situacao: enc.situacao, observacao: enc.observacao } : null;
+      })(),
     });
   }
   return saida;
@@ -208,7 +221,8 @@ export function resumoDaLinha(c: CalculoEmenda): ResumoLinha {
     pendencias: c.pendencias
       .filter((x) => !x.justificativa)
       .sort((a, b) => ORDEM_GRAVIDADE[a.gravidade] - ORDEM_GRAVIDADE[b.gravidade])
-      .slice(0, 4)
-      .map((x) => ({ titulo: x.titulo, gravidade: x.gravidade })),
+      .slice(0, 6)
+      .map((x) => ({ titulo: x.titulo, gravidade: x.gravidade, detalhe: x.detalhe })),
+    cumprida: c.cumprida,
   };
 }

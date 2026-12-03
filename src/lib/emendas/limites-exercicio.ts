@@ -5,7 +5,10 @@
  * um valor manual em R$ de restos a pagar substitui o percentual.
  */
 export type EntradaLimites = {
+  /** RCL do ano ANTERIOR ao envio da emenda: base do teto (valor a aprovar). */
   rcl: number | null;
+  /** RCL do ano CORRENTE ao envio da emenda: base do limite de restos a pagar. */
+  rclRestos?: number | null;
   percentualTeto: number | null;
   percentualRestos: number | null;
   restosValorManual: number | null;
@@ -20,6 +23,8 @@ export type LimitesExercicio = {
   aprovadoOrigem: "lei" | "emendas";
   /** RCL informada (base dos percentuais); nula = ainda não informada. */
   baseRcl: number | null;
+  /** RCL usada nos restos a pagar; nula = ainda não informada. */
+  baseRclRestos: number | null;
   /** Teto das emendas em R$ (percentual × RCL). */
   tetoValor: number | null;
   /** Texto curto do teto, ex.: "2% da RCL". */
@@ -45,6 +50,7 @@ export function calcularLimites(e: EntradaLimites): LimitesExercicio {
   const tetoValor = baseRcl != null && positivo(e.percentualTeto) ? casas(baseRcl * (e.percentualTeto / 100)) : null;
   const tetoDescricao = tetoValor != null && positivo(e.percentualTeto) ? `${pctTexto(e.percentualTeto)} da RCL` : null;
 
+  const baseRclRestos = positivo(e.rclRestos) ? e.rclRestos : null;
   let restosTeto: number | null = null;
   let restosOrigem: LimitesExercicio["restosOrigem"] = null;
   let restosDescricao: string | null = null;
@@ -52,13 +58,13 @@ export function calcularLimites(e: EntradaLimites): LimitesExercicio {
     restosTeto = casas(e.restosValorManual);
     restosOrigem = "manual";
     restosDescricao = "valor informado";
-  } else if (baseRcl != null && typeof e.percentualRestos === "number" && e.percentualRestos >= 0) {
-    restosTeto = casas(baseRcl * (e.percentualRestos / 100));
+  } else if (baseRclRestos != null && typeof e.percentualRestos === "number" && e.percentualRestos >= 0) {
+    restosTeto = casas(baseRclRestos * (e.percentualRestos / 100));
     restosOrigem = "percentual";
-    restosDescricao = `${pctTexto(e.percentualRestos)} da RCL`;
+    restosDescricao = `${pctTexto(e.percentualRestos)} da RCL do ano corrente`;
   }
 
   const acimaDoTeto = tetoValor != null ? casas(Math.max(0, aprovadoReferencia - tetoValor)) : null;
 
-  return { aprovadoReferencia, aprovadoOrigem, baseRcl, tetoValor, tetoDescricao, restosTeto, restosOrigem, restosDescricao, acimaDoTeto };
+  return { aprovadoReferencia, aprovadoOrigem, baseRcl, baseRclRestos, tetoValor, tetoDescricao, restosTeto, restosOrigem, restosDescricao, acimaDoTeto };
 }

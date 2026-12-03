@@ -5,7 +5,7 @@
  */
 import type { PDFDocumentProxy } from "pdfjs-dist";
 
-import { ALVO_BYTES, PASSOS_COMPRESSAO, type Tarja } from "@/lib/documentos/tarja";
+import { ALVO_BYTES, PASSOS_COMPRESSAO, type PassoCompressao, type Tarja } from "@/lib/documentos/tarja";
 
 type PdfJs = typeof import("pdfjs-dist");
 let carga: Promise<PdfJs> | null = null;
@@ -65,9 +65,10 @@ export type ResultadoPdf = { bytes: Uint8Array; tamanho: number; dpi: number; qu
 export async function gerarPdfTratado(
   pdf: PdfAberto,
   tarjas: Tarja[],
-  opcoes: { alvoBytes?: number; aoProgresso?: (texto: string) => void } = {}
+  opcoes: { alvoBytes?: number; passos?: PassoCompressao[]; aoProgresso?: (texto: string) => void } = {}
 ): Promise<ResultadoPdf> {
   const alvo = opcoes.alvoBytes ?? ALVO_BYTES;
+  const PASSOS = opcoes.passos ?? PASSOS_COMPRESSAO;
   const { jsPDF } = await import("jspdf");
   const ativas = tarjas.filter((t) => t.ativa);
   let menor: ResultadoPdf | null = null;
@@ -75,8 +76,8 @@ export async function gerarPdfTratado(
   // Cada passo refaz todas as páginas (o que demora). Em vez de tentar um por um, depois do primeiro resultado estima-se o tamanho dos
   // próximos (proporcional a dpi² × qualidade) e pula direto para o primeiro que deve caber.
   let i = 0;
-  while (i < PASSOS_COMPRESSAO.length) {
-    const passo = PASSOS_COMPRESSAO[i];
+  while (i < PASSOS.length) {
+    const passo = PASSOS[i];
     let saida: InstanceType<typeof jsPDF> | null = null;
     for (let n = 1; n <= pdf.paginas; n++) {
       opcoes.aoProgresso?.(`Gerando página ${n} de ${pdf.paginas}${i > 0 ? " (reduzindo o tamanho)" : ""}…`);
@@ -95,10 +96,10 @@ export async function gerarPdfTratado(
     const bytes = new Uint8Array(saida.output("arraybuffer"));
     const r: ResultadoPdf = { bytes, tamanho: bytes.length, dpi: passo.dpi, qualidade: passo.qualidade, acimaDoAlvo: bytes.length > alvo };
     if (!menor || r.tamanho < menor.tamanho) menor = r;
-    if (!r.acimaDoAlvo || i === PASSOS_COMPRESSAO.length - 1) break;
-    let proximo = PASSOS_COMPRESSAO.length - 1;
-    for (let k = i + 1; k < PASSOS_COMPRESSAO.length; k++) {
-      const estimado = r.tamanho * (PASSOS_COMPRESSAO[k].dpi / passo.dpi) ** 2 * (PASSOS_COMPRESSAO[k].qualidade / passo.qualidade);
+    if (!r.acimaDoAlvo || i === PASSOS.length - 1) break;
+    let proximo = PASSOS.length - 1;
+    for (let k = i + 1; k < PASSOS.length; k++) {
+      const estimado = r.tamanho * (PASSOS[k].dpi / passo.dpi) ** 2 * (PASSOS[k].qualidade / passo.qualidade);
       if (estimado <= alvo * 0.95) {
         proximo = k;
         break;

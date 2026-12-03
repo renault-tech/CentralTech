@@ -40,15 +40,21 @@ export const COR_SITUACAO: Record<SituacaoEncerramento, { selo: string; ponto: s
   restos_a_pagar: { selo: "bg-blue-50 text-blue-800", ponto: "#1D4ED8" },
 };
 
-/** Documentos que comprovam o cumprimento (todos obrigatórios para marcar cumprida). */
+/** Documentos que comprovam o cumprimento (todos obrigatórios para marcar cumprida; no repasse a prestação de contas é opcional aqui). */
+export const PROVA_PRESTACAO = { tipo: "prestacao_contas" as const, rotulo: "Prestação de contas aprovada", dica: "Prestação de contas da entidade. Pode ser anexada depois do encerramento, quando a emenda estiver em acompanhamento." };
 export type TipoProva = "nota_fiscal" | "atesto" | "prestacao_contas";
 const PROVAS: Record<TipoProva, { rotulo: string; dica: string }> = {
   nota_fiscal: { rotulo: "Nota fiscal", dica: "Nota fiscal da compra ou do serviço." },
   atesto: { rotulo: "Atesto de recebimento", dica: "Documento que atesta que o serviço ou a compra foi atendido." },
-  prestacao_contas: { rotulo: "Prestação de contas aprovada", dica: "Prestação de contas da entidade, já aprovada." },
+  prestacao_contas: { rotulo: "Prestação de contas aprovada", dica: "Prestação de contas da entidade. Pode ser anexada depois do encerramento, quando a emenda estiver em acompanhamento." },
 };
+/**
+ * Só a execução direta tem comprovação para encerrar (nota fiscal + atesto). No REPASSE a emenda encerra no financeiro e a
+ * prestação de contas é feita depois (muitas vezes no ano seguinte), acompanhada em "Em acompanhamento": ela NÃO impede o
+ * encerramento (decisão do dono, 30/11/2026; corrigido em 02/12/2026, quando ainda bloqueava).
+ */
 export function documentosComprobatorios(tipo: TipoExecucaoEnc): { tipo: TipoProva; rotulo: string; dica: string }[] {
-  const chaves: TipoProva[] = tipo === "direta" ? ["nota_fiscal", "atesto"] : ["prestacao_contas"];
+  const chaves: TipoProva[] = tipo === "direta" ? ["nota_fiscal", "atesto"] : [];
   return chaves.map((t) => ({ tipo: t, ...PROVAS[t] }));
 }
 
@@ -64,12 +70,22 @@ export type EntradaEncerramento = {
   documentosLigados: string[];
   devolucaoValor?: number | null;
   devolucaoData?: string | null;
+  /** Justificativa: opcional só quando a emenda foi cumprida por inteiro. */
+  observacao?: string | null;
 };
+
+/**
+ * Cumprida por inteiro: justificativa opcional. Sobra de valor (economia ou devolução de saldo), não cumprimento e restos a pagar
+ * têm de explicar o motivo (regra do dono, 02/12/2026).
+ */
+export const justificativaObrigatoria = (situacao: SituacaoEncerramento) => situacao !== "cumprida";
+export const JUSTIFICATIVA_OBRIGATORIA = "Informe a justificativa (obrigatória quando há sobra, devolução, restos a pagar ou não cumprimento).";
 
 /** Devolve a mensagem do que impede o encerramento, ou null se pode gravar. */
 export function validarEncerramento(e: EntradaEncerramento): string | null {
   const { valor, empenhado, pago } = e.financeiro;
   const comprova = e.situacao === "cumprida" || e.situacao === "cumprida_economia";
+  if (justificativaObrigatoria(e.situacao) && (e.observacao ?? "").trim().length < 5) return JUSTIFICATIVA_OBRIGATORIA;
   const faltam = documentosComprobatorios(e.tipo).filter((d) => !e.documentosLigados.includes(d.tipo));
   if (comprova && faltam.length > 0) return `Falta ligar: ${faltam.map((d) => d.rotulo.toLowerCase()).join(" e ")}.`;
   if (e.situacao === "cumprida" && r2(valor - empenhado) > 0.005) return "A emenda ainda tem valor sem empenhar: use “Cumprida com economia” para registrar a economia.";
