@@ -14,6 +14,12 @@ export type Novidade = {
 export const NOVIDADES: Novidade[] = [
   {
     data: "2026-12-03",
+    titulo: "Emenda cumprida: faixa verde também em Financeiro",
+    descricao:
+      "A faixa verde de emenda cumprida agora aparece também na aba Financeiro do painel. Ao concluir uma emenda como cumprida, o painel volta sozinho para o Resumo, com o balanço do que foi feito.",
+  },
+  {
+    data: "2026-12-03",
     titulo: "Emendas: a etapa agora acompanha sempre os dados",
     descricao:
       "Corrigimos emendas que apareciam em uma etapa na lista e no portal (por exemplo, \"Processo de compra\") e em outra no Financeiro e nas Fases (paga). A etapa passa a avançar sozinha quando há empenho e pagamento totais, número do termo ou processo do Compras vinculado, de onde quer que o dado venha.",
