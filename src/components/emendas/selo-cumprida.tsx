@@ -25,9 +25,10 @@ export function SeloCumprida({ cumprida }: { cumprida: Cumprida | null | undefin
  * Faixa do Resumo: entra com movimento uma única vez por emenda em cada sessão do navegador (o ✓ se desenha e passa um brilho);
  * nas outras vezes já aparece quieta. Sem movimento com "reduzir movimento" ligado.
  */
-export function FaixaCumprida({ emendaId, cumprida, acompanhamento }: { emendaId: string; cumprida: Cumprida; acompanhamento: boolean }) {
+export function FaixaCumprida({ emendaId, cumprida, acompanhamento, semAnimacao }: { emendaId: string; cumprida: Cumprida; acompanhamento: boolean; semAnimacao?: boolean }) {
   const [animar, setAnimar] = React.useState(false);
   React.useEffect(() => {
+    if (semAnimacao) return;
     const chave = `emenda-cumprida-vista:${emendaId}`;
     try {
       if (!sessionStorage.getItem(chave)) {
@@ -37,7 +38,7 @@ export function FaixaCumprida({ emendaId, cumprida, acompanhamento }: { emendaId
     } catch {
       setAnimar(false);
     }
-  }, [emendaId]);
+  }, [emendaId, semAnimacao]);
   return (
     <section aria-label="Emenda cumprida" className={`emd-cumprida ${animar ? "emd-cumprida-anima" : ""} flex items-center gap-3 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3`}>
       <span className="emd-cumprida-ic grid h-9 w-9 flex-none place-items-center rounded-full bg-emerald-600">

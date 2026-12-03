@@ -14,6 +14,18 @@ export type Novidade = {
 export const NOVIDADES: Novidade[] = [
   {
     data: "2026-12-03",
+    titulo: "Emenda cumprida: faixa verde também em Financeiro",
+    descricao:
+      "A faixa verde de emenda cumprida agora aparece também na aba Financeiro do painel. Ao concluir uma emenda como cumprida, o painel volta sozinho para o Resumo, com o balanço do que foi feito.",
+  },
+  {
+    data: "2026-12-03",
+    titulo: "Emendas: a etapa agora acompanha sempre os dados",
+    descricao:
+      "Corrigimos emendas que apareciam em uma etapa na lista e no portal (por exemplo, \"Processo de compra\") e em outra no Financeiro e nas Fases (paga). A etapa passa a avançar sozinha quando há empenho e pagamento totais, número do termo ou processo do Compras vinculado, de onde quer que o dado venha.",
+  },
+  {
+    data: "2026-12-03",
     titulo: "Emendas: empenho acima do valor, pagamento sem número e nº da nota fiscal",
     descricao:
       "Ao lançar um empenho que passa do valor da emenda, o gestor agora informa ali mesmo a fonte de recurso que cobre o excesso (antes ela só podia ser informada depois, e o empenho era barrado). O número do documento deixou de ser cobrado nos pagamentos. Em Documentos, cada nota fiscal mostra o número da nota ao lado do nome do arquivo, para achar a certa quando há várias.",

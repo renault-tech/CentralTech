@@ -222,6 +222,13 @@ function PainelCorpo({
     setAba(destino);
     if (destino !== "resumo" && !pacote && !erro) void carregar();
   };
+  // Ao cumprir a emenda, volta ao Resumo: lá está o balanço do que foi feito e a faixa verde.
+  const eraCumprida = React.useRef(!!resumo?.cumprida);
+  React.useEffect(() => {
+    const agora = !!resumo?.cumprida;
+    if (agora && !eraCumprida.current) setAba("resumo");
+    eraCumprida.current = agora;
+  }, [resumo?.cumprida]);
   const irParaAba = (destino: string) => {
     if (["resumo", "fases", "documentacao", "pendencias", "financeiro", "andamentos", "parceria", "historico"].includes(destino)) abrirAba(destino as AbaPainel);
     else if (destino === "execucao" || destino === "transparencia") abrirAba("parceria");
@@ -523,6 +530,9 @@ function PainelCorpo({
         )}
         {aba === "resumo" && blocoResumo}
         {aba !== "resumo" && !pacote && !erro && <Esqueleto />}
+        {aba === "financeiro" && resumo?.cumprida && (
+          <div className="mb-4"><FaixaCumprida emendaId={e.id} cumprida={resumo.cumprida} acompanhamento={tipo !== "direta"} semAnimacao /></div>
+        )}
         {pacote && (
           <>
             <DetalheEmendaCliente
