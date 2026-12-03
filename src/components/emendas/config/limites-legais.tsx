@@ -19,6 +19,7 @@ const texto = (v: number | null | undefined, casas = 2) => (v == null ? "" : Num
  */
 export function EditorLimitesLegais({ exercicio, somaEmendas }: { exercicio: Exercicio; somaEmendas: number }) {
   const [rcl, setRcl] = React.useState(texto(exercicio.rcl));
+  const [rclRestos, setRclRestos] = React.useState(texto(exercicio.rcl_restos));
   const [pTeto, setPTeto] = React.useState(texto(exercicio.percentual_rcl, 4).replace(/,?0+$/, ""));
   const [pRestos, setPRestos] = React.useState(texto(exercicio.restos_teto_pct, 4).replace(/,?0+$/, ""));
   const [restosValor, setRestosValor] = React.useState(texto(exercicio.restos_teto_valor));
@@ -32,6 +33,7 @@ export function EditorLimitesLegais({ exercicio, somaEmendas }: { exercicio: Exe
 
   const limites = calcularLimites({
     rcl: paraNumero(rcl),
+    rclRestos: paraNumero(rclRestos),
     percentualTeto: paraNumero(pTeto),
     percentualRestos: paraNumero(pRestos),
     restosValorManual: paraNumero(restosValor),
@@ -54,8 +56,12 @@ export function EditorLimitesLegais({ exercicio, somaEmendas }: { exercicio: Exe
           <input className={CAMPO} inputMode="decimal" placeholder="Ex.: 0,5" value={pRestos} onChange={mudou(setPRestos)} />
         </label>
         <label className="flex flex-col gap-1 text-xs font-medium text-slate-600">
-          RCL (R$) — base dos percentuais
-          <input className={CAMPO} inputMode="decimal" placeholder="Ex.: RCL de 2024 do Município" value={rcl} onChange={mudou(setRcl)} />
+          {`RCL do ano anterior ao envio da emenda (${exercicio.ano - 2}) — base do teto`}
+          <input className={CAMPO} inputMode="decimal" placeholder={`RCL de ${exercicio.ano - 2} do Município`} value={rcl} onChange={mudou(setRcl)} />
+        </label>
+        <label className="flex flex-col gap-1 text-xs font-medium text-slate-600">
+          {`RCL do ano corrente ao envio da emenda (${exercicio.ano - 1}) — base dos restos a pagar`}
+          <input className={CAMPO} inputMode="decimal" placeholder={`RCL de ${exercicio.ano - 1} do Município`} value={rclRestos} onChange={mudou(setRclRestos)} />
         </label>
         <label className="flex flex-col gap-1 text-xs font-medium text-slate-600">
           Valor efetivamente aprovado pela Câmara (R$)
@@ -81,7 +87,8 @@ export function EditorLimitesLegais({ exercicio, somaEmendas }: { exercicio: Exe
 
       <dl className="mt-4 grid gap-x-6 gap-y-1.5 rounded-xl border border-slate-200 bg-slate-50 p-3 text-[0.8125rem] sm:grid-cols-2">
         <Linha rotulo="Aprovado pela Câmara (base das contas)" valor={brl(limites.aprovadoReferencia)} apoio={limites.aprovadoOrigem === "lei" ? "informado" : "soma das emendas cadastradas"} />
-        <Linha rotulo="RCL informada" valor={limites.baseRcl != null ? brl(limites.baseRcl) : "—"} apoio={limites.baseRcl == null ? "informe a RCL: sem ela o teto e o limite de restos não são calculados" : undefined} alerta={limites.baseRcl == null} />
+        <Linha rotulo="RCL do teto (ano anterior ao envio)" valor={limites.baseRcl != null ? brl(limites.baseRcl) : "—"} apoio={limites.baseRcl == null ? "informe a RCL: sem ela o teto não é calculado" : undefined} alerta={limites.baseRcl == null} />
+        <Linha rotulo="RCL dos restos (ano corrente ao envio)" valor={limites.baseRclRestos != null ? brl(limites.baseRclRestos) : "—"} apoio={limites.baseRclRestos == null ? "informe a RCL: sem ela o limite de restos não é calculado" : undefined} alerta={limites.baseRclRestos == null && paraNumero(restosValor) == null} />
         <Linha rotulo="Obrigação legal (o que a lei exige)" valor={limites.tetoValor != null ? brl(limites.tetoValor) : "—"} apoio={limites.tetoDescricao ?? undefined} />
         <Linha
           rotulo="Aprovado × obrigação"
@@ -106,6 +113,7 @@ export function EditorLimitesLegais({ exercicio, somaEmendas }: { exercicio: Exe
                 salvarLimitesExercicio({
                   ano: exercicio.ano,
                   rcl: paraNumero(rcl),
+                  rclRestos: paraNumero(rclRestos),
                   percentualTeto: paraNumero(pTeto),
                   percentualRestos: paraNumero(pRestos),
                   restosValor: paraNumero(restosValor),

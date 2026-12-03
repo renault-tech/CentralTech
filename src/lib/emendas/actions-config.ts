@@ -109,6 +109,7 @@ export async function salvarDatasExercicio(dados: z.input<typeof esquemaDatasExe
 const esquemaLimites = z.object({
   ano: z.number().int().min(2020).max(2100),
   rcl: z.number().positive().nullable(),
+  rclRestos: z.number().positive().nullable(),
   percentualTeto: z.number().min(0).max(100).nullable(),
   percentualRestos: z.number().min(0).max(100).nullable(),
   restosValor: z.number().min(0).nullable(),
@@ -126,6 +127,7 @@ export async function salvarLimitesExercicio(dados: z.input<typeof esquemaLimite
     .from("exercicios")
     .update({
       rcl: a.data.rcl,
+      rcl_restos: a.data.rclRestos,
       percentual_rcl: a.data.percentualTeto,
       restos_teto_pct: a.data.percentualRestos,
       restos_teto_valor: a.data.restosValor,

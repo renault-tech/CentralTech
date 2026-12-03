@@ -80,6 +80,7 @@ export default async function PaginaPainelEmendas({
 
   const limites = calcularLimites({
     rcl: exercicio.rcl == null ? null : Number(exercicio.rcl),
+    rclRestos: exercicio.rcl_restos == null ? null : Number(exercicio.rcl_restos),
     percentualTeto: exercicio.percentual_rcl == null ? null : Number(exercicio.percentual_rcl),
     percentualRestos: exercicio.restos_teto_pct == null ? null : Number(exercicio.restos_teto_pct),
     restosValorManual: exercicio.restos_teto_valor == null ? null : Number(exercicio.restos_teto_valor),
