@@ -13,6 +13,12 @@ export type Novidade = {
 
 export const NOVIDADES: Novidade[] = [
   {
+    data: "2026-12-03",
+    titulo: "Emendas: empenho acima do valor, pagamento sem número e nº da nota fiscal",
+    descricao:
+      "Ao lançar um empenho que passa do valor da emenda, o gestor agora informa ali mesmo a fonte de recurso que cobre o excesso (antes ela só podia ser informada depois, e o empenho era barrado). O número do documento deixou de ser cobrado nos pagamentos. Em Documentos, cada nota fiscal mostra o número da nota ao lado do nome do arquivo, para achar a certa quando há várias.",
+  },
+  {
     data: "2026-12-01",
     titulo: "Emendas: Painel reorganizado",
     descricao:

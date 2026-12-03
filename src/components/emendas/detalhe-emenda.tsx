@@ -630,6 +630,8 @@ export function DetalheEmendaCliente({
         key={tipoMov}
         tipoInicial={tipoMov}
         aberto={dialogo === "movimento"}
+        gestor={gestor}
+        fonteExistente={!!(detalhe.conciliacao?.excesso_fonte ?? "").trim()}
         saldos={(() => {
           const t = totaisFinanceiros(movimentos);
           return { empenhar: Math.max(0, emenda.valor - t.empenhado), liquidar: Math.max(0, t.empenhado - t.liquidado), pagar: Math.max(0, t.empenhado - t.pago) };
@@ -833,20 +835,30 @@ function DialogoMovimento({
   aberto,
   tipoInicial,
   saldos,
+  gestor,
+  fonteExistente,
   aoFechar,
   aoSalvar,
 }: {
   aberto: boolean;
   tipoInicial: "empenho" | "pagamento";
   saldos: { empenhar: number; liquidar: number; pagar: number };
+  gestor: boolean;
+  fonteExistente: boolean;
   aoFechar: () => void;
-  aoSalvar: (d: { tipo: "empenho" | "liquidacao" | "pagamento" | "anulacao"; numero?: string; data: string | null; valor: number }) => Promise<Resultado>;
+  aoSalvar: (d: { tipo: "empenho" | "liquidacao" | "pagamento" | "anulacao"; numero?: string; data: string | null; valor: number; excessoFonte?: string; excessoDocumento?: string }) => Promise<Resultado>;
 }) {
   const [tipo, setTipo] = React.useState<"empenho" | "liquidacao" | "pagamento" | "anulacao">(tipoInicial);
   const [numero, setNumero] = React.useState("");
   const [data, setData] = React.useState(hojeLocal());
   const [valor, setValor] = React.useState("");
+  const [fonte, setFonte] = React.useState("");
+  const [docFonte, setDocFonte] = React.useState("");
   const { enviando, erro, setErro, enviar } = useEnvio();
+  const valorNum = paraNumero(valor) ?? 0;
+  // Empenho que passa do valor da emenda: precisa da fonte de recurso que cobre o excesso (já registrada ou informada aqui).
+  const passaDoValor = tipo === "empenho" && valorNum > saldos.empenhar + 0.005;
+  const pedeFonte = passaDoValor && !fonteExistente;
   return (
     <Dialog open={aberto} onOpenChange={(v) => !v && aoFechar()}>
       <DialogContent>
@@ -855,7 +867,7 @@ function DialogoMovimento({
           <DialogDescription>Para pagamentos parciais, anulações ou complementos. O sistema não deixa o pago passar do empenhado.</DialogDescription>
           <p className="mt-1 rounded-md bg-slate-50 px-3 py-2 text-xs text-slate-700">
             Disponível: <strong>{brl(saldos.empenhar)}</strong> para empenhar · <strong>{brl(saldos.liquidar)}</strong> para liquidar · <strong>{brl(saldos.pagar)}</strong> para pagar.
-            Valor acima disso é bloqueado.
+            {gestor ? "Para empenhar acima do valor da emenda, informe a fonte de recurso que cobre o excesso." : "Valor acima disso é bloqueado."}
           </p>
           <BaseLegalLinha chave="empenho" className="mt-1" />
           <BaseLegalLinha chave="liquidacao" />
@@ -867,9 +879,12 @@ function DialogoMovimento({
             e.preventDefault();
             const v = paraNumero(valor);
             if (!v) return setErro("Informe o valor.");
-            void enviar(() => aoSalvar({ tipo, numero, data, valor: v }), () => {
+            if (pedeFonte && !fonte.trim()) return setErro("Informe a fonte de recurso que cobre o excesso do empenho.");
+            void enviar(() => aoSalvar({ tipo, numero, data, valor: v, ...(pedeFonte ? { excessoFonte: fonte, excessoDocumento: docFonte } : {}) }), () => {
               setValor("");
               setNumero("");
+              setFonte("");
+              setDocFonte("");
               aoFechar();
             });
           }}
@@ -882,7 +897,7 @@ function DialogoMovimento({
                 ))}
               </select>
             </Campo>
-            <Campo rotulo="Nº do documento">
+            <Campo rotulo={tipo === "pagamento" ? "Nº do documento (opcional)" : "Nº do documento"}>
               <input className={CAMPO} value={numero} onChange={(e) => setNumero(e.target.value)} maxLength={40} />
             </Campo>
             <Campo rotulo="Data">
@@ -892,6 +907,18 @@ function DialogoMovimento({
               <input inputMode="decimal" required className={CAMPO} value={valor} onChange={(e) => setValor(e.target.value)} />
             </Campo>
           </div>
+          {passaDoValor && !gestor && <p className="text-sm text-amber-800" role="status">Este empenho passa do valor da emenda. Só o gestor pode empenhar acima do valor, informando a fonte de recurso do excesso.</p>}
+          {pedeFonte && gestor && (
+            <div className="grid gap-3.5 rounded-lg border border-amber-300 bg-amber-50 p-3 grid-cols-[repeat(auto-fit,minmax(min(100%,15rem),1fr))]">
+              <p className="col-span-full text-xs text-amber-900">Este empenho passa o valor da emenda em {brl(valorNum - saldos.empenhar)}. Informe a fonte de recurso que cobre o excesso (como consta no IPM).</p>
+              <Campo rotulo="Fonte de recurso do excesso">
+                <input className={CAMPO} value={fonte} onChange={(e) => setFonte(e.target.value)} maxLength={300} />
+              </Campo>
+              <Campo rotulo="Documento (opcional)">
+                <input className={CAMPO} value={docFonte} onChange={(e) => setDocFonte(e.target.value)} maxLength={200} />
+              </Campo>
+            </div>
+          )}
           {erro && <p className="text-sm text-red-700" role="alert">{erro}</p>}
           <div className="flex justify-end gap-2">
             <button type="button" className={BOTAO_SECUNDARIO} onClick={aoFechar}>Cancelar</button>
@@ -1108,7 +1135,9 @@ function LinhaMovimento({
   const [data, setData] = React.useState(movimento.data ?? "");
   const [salvando, setSalvando] = React.useState(false);
   const [erro, setErro] = React.useState<string | null>(null);
-  const faltando = !movimento.numero || !movimento.data;
+  // Pagamento não exige número (o IPM nem sempre o informa); os demais tipos continuam pedindo.
+  const exigeNumero = movimento.tipo !== "pagamento";
+  const faltando = (exigeNumero && !movimento.numero) || !movimento.data;
 
   function abrir() {
     // Sempre parte do que está gravado agora (a linha pode ter sido atualizada depois da última edição).
@@ -1158,7 +1187,7 @@ function LinhaMovimento({
       <td className="px-3 py-2.5">
         <span className={cn("inline-flex rounded-full px-2 py-0.5 text-xs font-medium", COR_TIPO_MOV[movimento.tipo] ?? "bg-slate-100 text-slate-700")}>{nome}</span>
       </td>
-      <td className="px-3 py-2.5 font-mono">{movimento.numero ?? <span className="font-sans text-amber-800">sem nº</span>}</td>
+      <td className="px-3 py-2.5 font-mono">{movimento.numero ?? (exigeNumero ? <span className="font-sans text-amber-800">sem nº</span> : <span className="font-sans text-slate-400">—</span>)}</td>
       <td className="px-3 py-2.5">{movimento.data ? dataBr(movimento.data) : <span className="text-amber-800">sem data</span>}</td>
       <td className="px-3 py-2.5 text-right tabular-nums">{brl(movimento.valor)}</td>
       {podeCorrigir && (
