@@ -123,6 +123,28 @@ describe("datasForaDeOrdem", () => {
   });
 });
 
+describe("termo e extrato: o dado e o PDF contam a mesma história", () => {
+  const FS: FaseFluxo[] = [...FASES, f("extrato", "plano_trabalho", 45, "extrato")];
+  const ex = (ext: string | null) => ({ numero_termo: "12/2026", vigencia_inicio: "2026-03-05", data_publicacao_extrato: ext });
+  it("data informada e PDF anexado: concluída, sem alerta", () => {
+    const r = situacaoFases(base({ fases: FS, execucao: ex("2026-03-10"), docsLigados: ["termo", "extrato"] }));
+    expect(por(r, "extrato")).toMatchObject({ situacao: "concluida", alertas: [] });
+  });
+  it("data informada sem PDF: concluída, mas com alerta (a aba Documentos também diz que falta)", () => {
+    const r = situacaoFases(base({ fases: FS, execucao: ex("2026-03-10"), docsLigados: ["termo"] }));
+    expect(por(r, "extrato").situacao).toBe("concluida");
+    expect(por(r, "extrato").alertas[0]).toMatch(/PDF do extrato/);
+  });
+  it("PDF anexado sem data: em andamento, não concluída", () => {
+    const r = situacaoFases(base({ fases: FS, execucao: ex(null), docsLigados: ["termo", "extrato"] }));
+    expect(por(r, "extrato").situacao).toBe("em_andamento");
+  });
+  it("termo cadastrado sem PDF também avisa", () => {
+    const r = situacaoFases(base({ fases: FS, execucao: ex("2026-03-10"), docsLigados: ["extrato"] }));
+    expect(por(r, "termo").alertas[0]).toMatch(/PDF do termo/);
+  });
+});
+
 describe("datasForaDeOrdem e o extrato", () => {
   const fase = (chave: string, derivacao: string | null, data: string) =>
     ({ fase: { chave, nome: chave, derivacao }, situacao: "concluida", data, origem: "dado" }) as unknown as FaseCalculada;

@@ -1,5 +1,7 @@
 "use client";
 
+import { enviarParaGoogle } from "@/lib/documentos/enviar-navegador";
+import { concluirEnvioDocumento, iniciarEnvioDocumento } from "@/lib/emendas/actions-envio";
 import * as React from "react";
 import { useRouter } from "next/navigation";
 import { AlertTriangle, Check, Download, FileUp, Paperclip, Pencil, Trash2, X } from "lucide-react";
@@ -147,7 +149,7 @@ function paraNumero(t: string): number | null {
 }
 
 /** Comandos que o painel ao lado da lista dá ao detalhe (abrir os diálogos de gravação sem repetir a barra de botões). */
-export type ControleDetalhe = { abrir: (dialogo: "andamento" | "movimento", opcoes?: { tipoMovimento?: "empenho" | "pagamento" }) => void };
+export type ControleDetalhe = { abrir: (dialogo: "andamento" | "movimento" | "impedimento" | "remanejar", opcoes?: { tipoMovimento?: "empenho" | "pagamento" }) => void };
 
 export type AbaEmenda = "fases" | "andamentos" | "financeiro" | "documentacao" | "documentos" | "pendencias" | "historico";
 const ABAS_VALIDAS: AbaEmenda[] = ["fases", "andamentos", "financeiro", "documentacao", "documentos", "pendencias", "historico"];
@@ -329,7 +331,7 @@ export function DetalheEmendaCliente({
           {aba === "documentacao" && (
             <AbaDocumentacao
               exigidos={documentosExigidos(tipoDaEmenda(emenda), { saude: emenda.saude, anuenciaSus: detalhe.execucao?.anuencia_sus ?? null, instrumento: detalhe.execucao?.instrumento ?? null })}
-              comprovacao={[...documentosComprobatorios(tipoDaEmenda(emenda)).map((c) => ({ ...c, obrigatorio: true })), ...(tipoDaEmenda(emenda) === "direta" ? [] : [{ ...PROVA_PRESTACAO, obrigatorio: false }])]}
+              comprovacao={[...documentosComprobatorios(tipoDaEmenda(emenda), emenda.ano).map((c) => ({ ...c, obrigatorio: true })), ...(tipoDaEmenda(emenda) === "direta" ? [] : [{ ...PROVA_PRESTACAO, obrigatorio: false }])]}
               bloqueioPrestacao={motivoPrestacaoAntecipada(fases)}
               docsDrive={detalhe.docsDrive}
               envio={envio ?? null}
@@ -424,7 +426,7 @@ export function DetalheEmendaCliente({
 
           {aba === "financeiro" && (
             <div className="flex flex-col gap-4">
-              <CartoesFinanceiros emendaId={emenda.id} valor={emenda.valor} empenhado={emenda.empenhado} pago={emenda.pago} etapa={emenda.etapa} conciliacao={detalhe.conciliacao} encerramento={detalhe.encerramento} tipo={tipoDaEmenda(emenda)} provasLigadas={detalhe.docsDrive.map((d) => d.tipo as string)} gestor={gestor} executar={executar} />
+              <CartoesFinanceiros emendaId={emenda.id} valor={emenda.valor} empenhado={emenda.empenhado} pago={emenda.pago} etapa={emenda.etapa} conciliacao={detalhe.conciliacao} encerramento={detalhe.encerramento} tipo={tipoDaEmenda(emenda)} ano={emenda.ano} provasLigadas={detalhe.docsDrive.map((d) => d.tipo as string)} gestor={gestor} executar={executar} />
               <div className="overflow-x-auto">
                 <table className="w-full min-w-[560px] border-collapse text-[0.8125rem]">
                   <thead>
@@ -624,6 +626,7 @@ export function DetalheEmendaCliente({
       <DialogoImpedimento
         aberto={dialogo === "impedimento"}
         aoFechar={() => setDialogo(null)}
+        emendaId={emenda.id}
         aoSalvar={(d) => executar(() => registrarImpedimento({ emendaId: emenda.id, ...d }))}
       />
       <DialogoMovimento
@@ -782,7 +785,11 @@ function DialogoAndamento({
   );
 }
 
-function DialogoImpedimento({ aberto, aoFechar, aoSalvar }: { aberto: boolean; aoFechar: () => void; aoSalvar: (d: { tipo: "tecnico" | "legal" | "documentacao"; justificativa: string; data: string }) => Promise<Resultado> }) {
+function DialogoImpedimento({ aberto, aoFechar, aoSalvar, emendaId }: { aberto: boolean; aoFechar: () => void; emendaId: string; aoSalvar: (d: { id: string; tipo: "tecnico" | "legal" | "documentacao"; justificativa: string; data: string }) => Promise<Resultado> }) {
+  const [idImpedimento, setIdImpedimento] = React.useState(() => crypto.randomUUID());
+  const [arquivo, setArquivo] = React.useState<File | null>(null);
+  const [anexado, setAnexado] = React.useState(false); // já subiu: uma nova tentativa não envia o arquivo de novo
+  const [progresso, setProgresso] = React.useState<number | null>(null);
   const [tipo, setTipo] = React.useState<"tecnico" | "legal" | "documentacao">("tecnico");
   const [data, setData] = React.useState(hojeLocal());
   const [justificativa, setJustificativa] = React.useState("");
@@ -799,8 +806,31 @@ function DialogoImpedimento({ aberto, aoFechar, aoSalvar }: { aberto: boolean; a
           className="mt-4 flex flex-col gap-3.5"
           onSubmit={(e) => {
             e.preventDefault();
-            void enviar(() => aoSalvar({ tipo, justificativa, data }), () => {
+            void enviar(async () => {
+              if (!arquivo && !anexado) return { sucesso: false, erro: "Anexe o documento que justifica o impedimento." };
+              if (!anexado && arquivo) {
+                if (arquivo.type !== "application/pdf" && !arquivo.name.toLowerCase().endsWith(".pdf")) return { sucesso: false, erro: "O documento precisa ser um PDF." };
+                try {
+                  const chave = `imp_${idImpedimento.replace(/-/g, "")}`;
+                  setProgresso(0);
+                  const ini = await iniciarEnvioDocumento({ emendaId, tipo: "impedimento", itemChave: chave, mime: "application/pdf", tamanho: arquivo.size });
+                  if (!ini.sucesso) return { sucesso: false, erro: ini.erro };
+                  const driveFileId = await enviarParaGoogle(ini.urlEnvio, arquivo, (pct) => setProgresso(pct));
+                  const fim = await concluirEnvioDocumento({ emendaId, tipo: "impedimento", itemChave: chave, driveFileId, nome: ini.nome });
+                  if (!fim.sucesso) return fim;
+                  setAnexado(true);
+                } catch (err) {
+                  return { sucesso: false, erro: err instanceof Error ? err.message : "Não foi possível enviar o documento." };
+                } finally {
+                  setProgresso(null);
+                }
+              }
+              return aoSalvar({ id: idImpedimento, tipo, justificativa, data });
+            }, () => {
               setJustificativa("");
+              setArquivo(null);
+              setAnexado(false);
+              setIdImpedimento(crypto.randomUUID());
               aoFechar();
             });
           }}
@@ -820,6 +850,11 @@ function DialogoImpedimento({ aberto, aoFechar, aoSalvar }: { aberto: boolean; a
           <Campo rotulo="Justificativa (obrigatória)">
             <textarea rows={4} required minLength={10} className={CAMPO} value={justificativa} onChange={(e) => setJustificativa(e.target.value)} />
           </Campo>
+          <Campo rotulo="Documento que justifica (PDF, obrigatório)" dica="Ex.: negativa da entidade, relatório técnico, parecer. Fica guardado na aba Documentos da emenda (uso interno).">
+            <input type="file" accept="application/pdf,.pdf" required={!anexado} disabled={anexado} className={CAMPO} onChange={(e) => setArquivo(e.target.files?.[0] ?? null)} />
+          </Campo>
+          {anexado && <p className="text-sm text-emerald-700">Documento enviado. Falta só concluir o registro.</p>}
+          {progresso !== null && <p className="text-sm text-slate-600" aria-live="polite">Enviando documento… {Math.round(progresso)}%</p>}
           {erro && <p className="text-sm text-red-700" role="alert">{erro}</p>}
           <div className="flex justify-end gap-2">
             <button type="button" className={BOTAO_SECUNDARIO} onClick={aoFechar}>Cancelar</button>

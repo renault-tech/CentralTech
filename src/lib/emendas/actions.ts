@@ -794,7 +794,7 @@ export async function salvarEncerramento(dados: z.input<typeof esquemaEncerramen
   const ctx = decisor.ctx;
   const emendas = await criarClienteEmendas();
   const [{ data: em }, { data: movs }, { data: docs }] = await Promise.all([
-    emendas.from("v_emendas").select("valor,etapa,tipo_execucao,modalidade").eq("id", a.data.emendaId).maybeSingle(),
+    emendas.from("v_emendas").select("valor,etapa,tipo_execucao,modalidade,ano").eq("id", a.data.emendaId).maybeSingle(),
     emendas.from("movimentos_financeiros").select("tipo,valor").eq("emenda_id", a.data.emendaId),
     emendas.from("documentos_drive").select("tipo").eq("emenda_id", a.data.emendaId).in("tipo", ["nota_fiscal", "atesto", "prestacao_contas"]),
   ]);
@@ -806,6 +806,7 @@ export async function salvarEncerramento(dados: z.input<typeof esquemaEncerramen
     tipo,
     financeiro: { valor: Number(em.valor), empenhado: t.empenhado, pago: t.pago },
     documentosLigados: (docs ?? []).map((d) => d.tipo as string),
+    ano: Number(em.ano),
     devolucaoValor: a.data.devolucaoValor ?? null,
     devolucaoData: a.data.devolucaoData ?? null,
     observacao: a.data.observacao ?? null,
@@ -994,6 +995,8 @@ export async function excluirEmenda(dados: { emendaId: string; numeroConfirmado:
 
 const esquemaImpedimento = z.object({
   emendaId: z.uuid(),
+  /** Id escolhido pelo navegador: o documento enviado antes leva "imp_" + este id (sem hífens) como chave. */
+  id: z.uuid(),
   tipo: z.enum(["tecnico", "legal", "documentacao"]),
   justificativa: z.string().trim().min(10, "Descreva o impedimento (mínimo 10 caracteres)").max(4000),
   data,
@@ -1006,7 +1009,15 @@ export async function registrarImpedimento(dados: z.input<typeof esquemaImpedime
   if (!ctx) return { sucesso: false, erro: "Sem acesso ao módulo." };
 
   const emendas = await criarClienteEmendas();
+  // Sem o documento que justifica (negativa da entidade, relatório técnico…) não há impedimento.
+  const chave = `imp_${a.data.id.replace(/-/g, "")}`;
+  const [lig, env] = await Promise.all([
+    emendas.from("documentos_drive").select("id", { count: "exact", head: true }).eq("emenda_id", a.data.emendaId).eq("tipo", "impedimento").eq("item_chave", chave),
+    emendas.from("documentos_enviados").select("id", { count: "exact", head: true }).eq("emenda_id", a.data.emendaId).eq("tipo", "impedimento").eq("item_chave", chave).in("status", ["aguardando", "aprovado"]),
+  ]);
+  if (!(lig.count ?? 0) && !(env.count ?? 0)) return { sucesso: false, erro: "Anexe o documento que justifica o impedimento (negativa da entidade, relatório técnico etc.)." };
   const { error } = await emendas.from("impedimentos").insert({
+    id: a.data.id,
     emenda_id: a.data.emendaId,
     tipo: a.data.tipo,
     justificativa: a.data.justificativa,

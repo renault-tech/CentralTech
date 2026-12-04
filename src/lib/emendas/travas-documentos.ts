@@ -23,9 +23,9 @@ export function motivoPrestacaoAntecipada(fases: FaseCalculada[] | null | undefi
  * Documentos que ainda faltam para a documentação estar em ordem: os exigidos por lei (já sem o relatório de gestão, que só vence
  * depois da execução) mais os que comprovam o cumprimento neste tipo de execução.
  */
-export function documentosEmFalta(entrada: { exigidosFaltando: { tipo: string; rotulo: string }[]; tipo: TipoExecucaoEnc; ligados: readonly string[] }): string[] {
+export function documentosEmFalta(entrada: { exigidosFaltando: { tipo: string; rotulo: string }[]; tipo: TipoExecucaoEnc; ligados: readonly string[]; ano?: number | null }): string[] {
   const faltam = entrada.exigidosFaltando.map((d) => d.rotulo);
-  for (const p of documentosComprobatorios(entrada.tipo)) if (!entrada.ligados.includes(p.tipo)) faltam.push(p.rotulo);
+  for (const p of documentosComprobatorios(entrada.tipo, entrada.ano)) if (!entrada.ligados.includes(p.tipo)) faltam.push(p.rotulo);
   return faltam;
 }
 
@@ -33,4 +33,14 @@ export function motivoDocumentacaoIncompleta(faltam: string[], acao: "concluir" 
   if (faltam.length === 0) return null;
   const o = acao === "concluir" ? "concluir a emenda" : "conciliar os valores";
   return `Para ${o}, a documentação precisa estar em ordem. Faltam: ${faltam.slice(0, 4).join(", ")}${faltam.length > 4 ? ` e mais ${faltam.length - 4}` : ""}.`;
+}
+
+/**
+ * Pendência de datas fora de ordem (ainda sem justificativa) impede concluir a emenda: as datas precisam ser corrigidas, ou
+ * justificadas na própria pendência, antes de fechar (regra do dono, 04/12/2026).
+ */
+export function motivoDatasForaDeOrdem(pendencias: { regra: string; titulo: string; detalhe: string; justificativa?: string }[] | null | undefined): string | null {
+  const abertas = (pendencias ?? []).filter((p) => p.regra.startsWith("data_fora_de_ordem") && !p.justificativa);
+  if (abertas.length === 0) return null;
+  return `Há pendência de datas fora de ordem: ${abertas[0].detalhe.split(". ")[0].replace(/\.$/, "")}${abertas.length > 1 ? ` (e mais ${abertas.length - 1})` : ""}. Corrija as datas, ou justifique na pendência, antes de concluir a emenda.`;
 }

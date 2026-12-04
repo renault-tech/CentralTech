@@ -133,11 +133,17 @@ export function compararNotasComEmenda(totalNotas: number, valorEmenda: number, 
  * O atesto só pode ser gerado com pelo menos uma nota, todas conferidas, a emenda totalmente paga (o pago alcança o empenhado)
  * e a soma das notas igual ao valor pago (nota ligada sem dados conferidos não conta).
  */
+export const ANO_EXIGE_NOTAS = 2027;
+/** Até 2026 o atesto sai sem as notas fiscais (decisão do dono, 04/12/2026: não dá para reunir as notas neste exercício); a partir de 2027 volta a exigir. */
+export const exigeNotasNoAtesto = (ano: number | null | undefined) => ano === null || ano === undefined || ano >= ANO_EXIGE_NOTAS;
+
 export function podeGerarAtesto(
   documentosNotaFiscal: number,
   conferidas: number,
   financeiro?: { totalNotas: number; pago: number; empenhado: number },
+  ano?: number | null,
 ): { pode: boolean; motivo: string | null } {
+  if (!exigeNotasNoAtesto(ano)) return { pode: true, motivo: null };
   if (documentosNotaFiscal === 0) return { pode: false, motivo: "Anexe pelo menos uma nota fiscal para gerar o atesto." };
   if (conferidas < documentosNotaFiscal) {
     const faltam = documentosNotaFiscal - conferidas;

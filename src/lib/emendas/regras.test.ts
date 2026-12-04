@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import {
+  quitadaDentroDaVigencia,
   CATALOGO_PADRAO,
   alertas,
   brlCurto,
@@ -310,5 +311,22 @@ describe("etapa × lançamentos", () => {
     expect(etapaAposExclusao("empenhada", ["empenho"])).toBeNull();
     expect(etapaAposExclusao("indicada", [])).toBeNull();
     expect(etapaAposExclusao("prestacao_contas", ["empenho"])).toBeNull();
+  });
+});
+
+describe("quitadaDentroDaVigencia", () => {
+  const q = (fim: string | null, hoje: string, p: { empenhado: number; pago: number; ultimoPagamento?: string | null }) => quitadaDentroDaVigencia(fim, hoje, p);
+  it("pago por inteiro até o fim da vigência", () => {
+    expect(q("2027-08-04", "2026-12-04", { empenhado: 100, pago: 100, ultimoPagamento: "2026-08-19" })).toBe(true);
+    expect(q("2026-06-01", "2026-12-04", { empenhado: 100, pago: 100, ultimoPagamento: "2026-05-10" })).toBe(true);
+  });
+  it("pagou depois do fim, pagou em parte ou nada empenhado: não", () => {
+    expect(q("2026-06-01", "2026-12-04", { empenhado: 100, pago: 100, ultimoPagamento: "2026-07-10" })).toBe(false);
+    expect(q("2027-08-04", "2026-12-04", { empenhado: 100, pago: 50, ultimoPagamento: "2026-08-19" })).toBe(false);
+    expect(q("2027-08-04", "2026-12-04", { empenhado: 0, pago: 0 })).toBe(false);
+  });
+  it("sem data de pagamento: só vale se a vigência ainda não terminou", () => {
+    expect(q("2027-08-04", "2026-12-04", { empenhado: 100, pago: 100 })).toBe(true);
+    expect(q("2026-06-01", "2026-12-04", { empenhado: 100, pago: 100 })).toBe(false);
   });
 });

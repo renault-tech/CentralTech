@@ -2578,3 +2578,19 @@ Caso real (emenda 58): paga no Financeiro e nas Fases, mas a lista e o portal mo
 - **Regra**: um dado só, uma fonte. Etapa de lista, painel, Panorama, exportações e portal = `emendas.etapa`; qualquer dado novo que defina uma fase precisa entrar nessa função (ou a etapa volta a divergir). Emenda 17 segue "Paga" com pagamento parcial (selo âmbar "pagamento parcial" já avisa).
 
 - **Faixa de cumprida em Financeiro e volta ao Resumo (03/12/2026)**: `PainelCorpo` mostra `FaixaCumprida` (com `semAnimacao`, para não gastar a animação única do Resumo) também na aba Financeiro e, quando `resumo.cumprida` passa de vazio a preenchido, troca para a aba Resumo. Só no painel; a página `/emendas/[id]` já tem a faixa no topo de todas as abas.
+
+## Emendas — uma regra, todas as telas (04/12/2026)
+
+- **Vigência**: `quitadaDentroDaVigencia` (`regras.ts`) — repasse com pago ≥ empenhado até o fim da vigência (pelo último pagamento; sem data, fim ≥ hoje) não gera alerta. Usada em pendências, aba Parceria, Painel de abertura e verificação do portal.
+- **Extrato/termo**: `docsLigados` entra em `situacaoFases` e `pendencias`; dado sem PDF ou PDF sem dado = fase com "!" + pendência + nota na linha da aba Documentos.
+- **Execução direta cumprida** (`encerramentos`) conclui a fase `conclusao`; no repasse segue manual (a prestação é acompanhada em "Em acompanhamento").
+- Fase de repasse é derivada dos lançamentos (concluída quando pago cobre o empenhado); nunca marcada à mão.
+
+- **Atesto sem notas até 2026 e trava de datas (04/12/2026, pedido do dono)**: `ANO_EXIGE_NOTAS = 2027` (`nota-fiscal.ts`, `exigeNotasNoAtesto`): para emendas com `ano < 2027` `podeGerarAtesto` libera sem nota/pago e `documentosComprobatorios(tipo, ano)` não exige `nota_fiscal` (o `atesto` assinado continua exigido). O termo sem notas (`montarAtestoSemNotas`, `atesto.ts`) lista os lançamentos (empenho, anulação, pagamento) e traz empenhado, pago, saldo não empenhado e empenhado a pagar. **Em 2027 a exigência volta sozinha.** Pendência `data_fora_de_ordem` sem justificativa impede concluir (`motivoDatasForaDeOrdem`, aplicada em `motivoDocumentacaoFalta(…, "concluir")`: andamento/fase Encerramento e `salvarEncerramento` cumprida).
+
+## Emendas — impedimento com documento, chips no resumo e extrato anexado (04/12/2026)
+
+- **Extrato anexado resolve a pendência**: `termo_sem_extrato` só dispara sem data **e** sem PDF de extrato ligado (`docsLigados`). Auditoria de 2026: das 8 parcerias com termo e sem data, 7 tinham o PDF (Administração 5, Esporte 2); só a nº 29 não (relatório em `docs/relatorio-pendencias-extrato-2026-12-04.md`). A data continua editável na aba Parceria (alimenta o portal).
+- **Impedimento exige documento**: tipo novo `impedimento` em `documentos_drive`/`documentos_enviados` (migration `20261204000000`, aplicada; interno, pasta Internos, nunca no portal). O diálogo "Registrar impedimento" gera o id no navegador, sobe o PDF com `item_chave = 'imp_' + id sem hífens` e só então chama `registrarImpedimento({id, …})`, que recusa se não achar o documento (ligado ou enviado/aguardando). Gestor liga na hora; secretaria cai em Aprovações. O documento aparece em Documentos > "Outros documentos ligados". Impedimento em lote (parecer) não usa isso.
+- **Chips no pé do Resumo** (`PainelDetalheEmenda`): "Registrar impedimento" (todos) e "Remanejar" (gestor), via `controleRef.abrir`. **Selo "Impedimento"** na lista, acima do selo de cumprida (`r.impedimentos_abertos`).
+- Não testado no navegador nem contra o Drive real (sandbox sem acesso).

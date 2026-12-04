@@ -22,7 +22,7 @@ import { identificadorDaFicha } from "@/lib/emendas/conformidade";
 import { TIPOS_EXECUCAO, tipoDaEmenda } from "@/lib/emendas/fases";
 import { alertasDaMacro, indiceDaProxima, NOME_CURTO_MACRO, proximoPasso } from "@/lib/emendas/fases-resumo";
 import { NOME_GRAVIDADE } from "@/lib/emendas/pendencias";
-import { brl, numeroVereador, pct } from "@/lib/emendas/regras";
+import { brl, numeroVereador, pct, ultimoPagamento } from "@/lib/emendas/regras";
 import type { ResumoLinha } from "@/lib/emendas/resumo";
 import { AbasComMais } from "@/components/modulo/abas-com-mais";
 import { cn } from "@/lib/utils";
@@ -448,6 +448,16 @@ function PainelCorpo({
           )}
         </section>
       )}
+      <div className="flex flex-wrap gap-2 border-t border-slate-200 pt-3" aria-label="Ocorrências da emenda">
+        <button type="button" disabled={!pacote} onClick={() => abrirDialogo("impedimento")} className="inline-flex min-h-8 items-center rounded-full border border-amber-300 bg-amber-50 px-3 py-1 text-[0.8125rem] font-medium text-amber-900 hover:bg-amber-100 disabled:opacity-50">
+          Registrar impedimento
+        </button>
+        {pacote?.gestor && (
+          <button type="button" onClick={() => abrirDialogo("remanejar")} className="inline-flex min-h-8 items-center rounded-full border border-slate-300 bg-white px-3 py-1 text-[0.8125rem] font-medium text-slate-700 hover:bg-slate-50">
+            Remanejar
+          </button>
+        )}
+      </div>
     </div>
   );
 
@@ -560,7 +570,7 @@ function PainelCorpo({
             />
             {aba === "parceria" && (
               <div className="space-y-4">
-                <PainelParceria emendaId={e.id} modalidade={tipo === "direta" ? "direta" : "repasse"} execucao={pacote.detalhe.execucao} podeEditar={pacote.podeEditar} permiteConvenio={tipo === "ente"} />
+                <PainelParceria emendaId={e.id} modalidade={tipo === "direta" ? "direta" : "repasse"} execucao={pacote.detalhe.execucao} podeEditar={pacote.podeEditar} permiteConvenio={tipo === "ente"} pagamentos={{ empenhado: e.empenhado, pago: e.pago, ultimoPagamento: ultimoPagamento(pacote.detalhe.movimentos) }} />
                 <PainelTransparencia emendaId={e.id} execucao={pacote.detalhe.execucao} itens={pacote.conformidade} saude={e.saude} podeEditar={pacote.podeEditar} identificadorDaDotacao={identificadorDaFicha(e.ficha, e.natureza_despesa)} />
                 {tipo !== "direta" && vinculo}
               </div>

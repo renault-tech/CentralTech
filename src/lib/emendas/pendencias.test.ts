@@ -129,6 +129,24 @@ describe("pendencias", () => {
     expect(p.detalhe).toContain("art. 69");
   });
 
+  it("repasse todo pago dentro da vigência: sem aviso de vigência (encerrada ou terminando)", () => {
+    const execucao = { numero_termo: "9", vigencia_fim: "2026-06-01", data_publicacao_extrato: "2026-01-01", conta_bancaria: "x" };
+    const pago = { ...emenda, etapa: "paga", empenhado: 500, pago: 500 };
+    const movs = [{ emenda_id: "e1", tipo: "pagamento", numero: null, data: "2026-05-10" }];
+    expect(regras({ execucao, emenda: pago, movimentos: movs })).not.toContain("vigencia");
+    // pagou depois do fim da vigência: continua sendo problema
+    expect(regras({ execucao, emenda: pago, movimentos: [{ emenda_id: "e1", tipo: "pagamento", numero: null, data: "2026-07-10" }] })).toContain("vigencia");
+    // pago em parte: o prazo importa
+    expect(regras({ execucao, emenda: { ...pago, pago: 200 }, movimentos: movs })).toContain("vigencia");
+  });
+
+  it("extrato anexado resolve a pendência mesmo sem data; sem nada, é 'sem extrato publicado'", () => {
+    const execucao = { numero_termo: "9/2026", vigencia_fim: null, data_publicacao_extrato: null, conta_bancaria: "x" };
+    expect(pendencias(entrada({ execucao, docsLigados: ["termo", "extrato"] })).find((p) => p.regra === "termo_sem_extrato")).toBeUndefined();
+    const semPdf = pendencias(entrada({ execucao })).find((p) => p.regra === "termo_sem_extrato")!;
+    expect(semPdf.titulo).toMatch(/sem extrato publicado/);
+  });
+
   it("tipo incoerente com a natureza", () => {
     expect(regras({ emenda: { ...emenda, tipo_execucao: "direta", modalidade: "repasse" } })).toContain("tipo_incoerente");
     expect(regras({ emenda: { ...emenda, tipo_execucao: "ente", modalidade: "direta" } })).not.toContain("tipo_incoerente");

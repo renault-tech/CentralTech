@@ -1,0 +1,4 @@
+-- Documento que justifica um impedimento (negativa da entidade, relatório técnico…). Fica ligado ao impedimento por
+-- item_chave = 'imp_' + id do impedimento sem hífens; é interno (nunca vai ao portal).
+alter table emendas.documentos_enviados drop constraint documentos_enviados_tipo_check, add constraint documentos_enviados_tipo_check check (tipo = any (array['termo','plano_trabalho','extrato','anuencia_sus','relatorio_gestao','jornal_edicao','convenio','nota_fiscal','atesto','prestacao_contas','habilitacao','impedimento']));
+alter table emendas.documentos_drive drop constraint documentos_drive_tipo_check, add constraint documentos_drive_tipo_check check (tipo = any (array['termo','plano_trabalho','extrato','extrato_saneador','anuencia_sus','relatorio_gestao','jornal_edicao','convenio','nota_fiscal','atesto','prestacao_contas','habilitacao','impedimento']));
