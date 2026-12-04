@@ -27,10 +27,10 @@ export function PainelAtesto({ emendaId, versao }: { emendaId: string; versao: n
   }, [emendaId, versao]);
 
   // Sem nota anexada a lista de documentos já diz o que falta (e o atesto aparece bloqueado com o motivo): o bloco só entra quando há nota para conferir.
-  if (!estado || !estado.direta || estado.notas.length === 0) return null;
+  if (!estado || !estado.direta || (estado.notas.length === 0 && estado.exigeNotas)) return null;
 
   const total = estado.notas.reduce((s, n) => s + (n.conferida?.valor ?? 0), 0);
-  const comparacao = compararNotasComEmenda(total, estado.valorEmenda, estado.empenhado);
+  const comparacao = estado.notas.length === 0 ? { situacao: "sem_notas" as const, diferenca: 0, mensagem: null } : compararNotasComEmenda(total, estado.valorEmenda, estado.empenhado);
   const recarregar = async () => setEstado(await listarNotasDaEmenda(emendaId));
 
   return (
@@ -39,6 +39,9 @@ export function PainelAtesto({ emendaId, versao }: { emendaId: string; versao: n
         Notas fiscais e atesto
         <DicaAjuda texto="A execução pode ter mais de uma nota fiscal: anexe todas em Documentos. Cada nota só fica anexada depois que a gestão confere os dados na tela de Aprovações; só então o atesto pode ser gerado, relacionando as notas, e o atesto assinado também passa pela aprovação." rotulo="Como funciona" alinhar="inicio" />
       </h2>
+      {estado.notas.length === 0 && (
+        <p className="mt-2 rounded-md bg-sky-50 px-2.5 py-1.5 text-xs text-sky-900">Neste exercício o atesto sai sem as notas fiscais: o termo traz os valores registrados (empenhado, pago e saldos). A nota fiscal volta a ser exigida a partir de 2027.</p>
+      )}
       <ul className="mt-3 flex flex-col divide-y divide-slate-100 text-[0.8125rem]">
           {estado.notas.map((n) => (
             <li key={n.documentoId} className="py-2.5">

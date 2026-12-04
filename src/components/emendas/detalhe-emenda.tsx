@@ -329,7 +329,7 @@ export function DetalheEmendaCliente({
           {aba === "documentacao" && (
             <AbaDocumentacao
               exigidos={documentosExigidos(tipoDaEmenda(emenda), { saude: emenda.saude, anuenciaSus: detalhe.execucao?.anuencia_sus ?? null, instrumento: detalhe.execucao?.instrumento ?? null })}
-              comprovacao={[...documentosComprobatorios(tipoDaEmenda(emenda)).map((c) => ({ ...c, obrigatorio: true })), ...(tipoDaEmenda(emenda) === "direta" ? [] : [{ ...PROVA_PRESTACAO, obrigatorio: false }])]}
+              comprovacao={[...documentosComprobatorios(tipoDaEmenda(emenda), emenda.ano).map((c) => ({ ...c, obrigatorio: true })), ...(tipoDaEmenda(emenda) === "direta" ? [] : [{ ...PROVA_PRESTACAO, obrigatorio: false }])]}
               bloqueioPrestacao={motivoPrestacaoAntecipada(fases)}
               docsDrive={detalhe.docsDrive}
               envio={envio ?? null}
@@ -424,7 +424,7 @@ export function DetalheEmendaCliente({
 
           {aba === "financeiro" && (
             <div className="flex flex-col gap-4">
-              <CartoesFinanceiros emendaId={emenda.id} valor={emenda.valor} empenhado={emenda.empenhado} pago={emenda.pago} etapa={emenda.etapa} conciliacao={detalhe.conciliacao} encerramento={detalhe.encerramento} tipo={tipoDaEmenda(emenda)} provasLigadas={detalhe.docsDrive.map((d) => d.tipo as string)} gestor={gestor} executar={executar} />
+              <CartoesFinanceiros emendaId={emenda.id} valor={emenda.valor} empenhado={emenda.empenhado} pago={emenda.pago} etapa={emenda.etapa} conciliacao={detalhe.conciliacao} encerramento={detalhe.encerramento} tipo={tipoDaEmenda(emenda)} ano={emenda.ano} provasLigadas={detalhe.docsDrive.map((d) => d.tipo as string)} gestor={gestor} executar={executar} />
               <div className="overflow-x-auto">
                 <table className="w-full min-w-[560px] border-collapse text-[0.8125rem]">
                   <thead>

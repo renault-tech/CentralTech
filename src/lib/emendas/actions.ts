@@ -794,7 +794,7 @@ export async function salvarEncerramento(dados: z.input<typeof esquemaEncerramen
   const ctx = decisor.ctx;
   const emendas = await criarClienteEmendas();
   const [{ data: em }, { data: movs }, { data: docs }] = await Promise.all([
-    emendas.from("v_emendas").select("valor,etapa,tipo_execucao,modalidade").eq("id", a.data.emendaId).maybeSingle(),
+    emendas.from("v_emendas").select("valor,etapa,tipo_execucao,modalidade,ano").eq("id", a.data.emendaId).maybeSingle(),
     emendas.from("movimentos_financeiros").select("tipo,valor").eq("emenda_id", a.data.emendaId),
     emendas.from("documentos_drive").select("tipo").eq("emenda_id", a.data.emendaId).in("tipo", ["nota_fiscal", "atesto", "prestacao_contas"]),
   ]);
@@ -806,6 +806,7 @@ export async function salvarEncerramento(dados: z.input<typeof esquemaEncerramen
     tipo,
     financeiro: { valor: Number(em.valor), empenhado: t.empenhado, pago: t.pago },
     documentosLigados: (docs ?? []).map((d) => d.tipo as string),
+    ano: Number(em.ano),
     devolucaoValor: a.data.devolucaoValor ?? null,
     devolucaoData: a.data.devolucaoData ?? null,
     observacao: a.data.observacao ?? null,

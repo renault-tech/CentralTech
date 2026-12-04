@@ -103,9 +103,11 @@ export function CartoesFinanceiros({
   encerramento,
   tipo,
   provasLigadas,
+  ano,
   gestor,
   executar,
 }: {
+  ano?: number | null;
   emendaId: string;
   valor: number;
   empenhado: number;
@@ -124,7 +126,7 @@ export function CartoesFinanceiros({
   const semEmpenhar = Math.round((valor - empenhado) * 100) / 100;
   const acima = semEmpenhar < -0.005;
   const semSaldoPendente = semEmpenhar <= 0.005 && aPagar <= 0.005;
-  const form = { emendaId, tipo, provasLigadas, gestor, executar, valor, empenhado, pago };
+  const form = { emendaId, tipo, provasLigadas, ano, gestor, executar, valor, empenhado, pago };
   return (
     <div className="flex flex-col gap-2">
       {encerramento && <FaixaEncerramento enc={encerramento} tipo={tipo} gestor={gestor} emendaId={emendaId} executar={executar} />}
@@ -160,7 +162,7 @@ export function CartoesFinanceiros({
 
 type Sit = ReturnType<typeof situacaoConciliacao>;
 
-type PropsForm = { emendaId: string; tipo: TipoExecucaoEnc; provasLigadas: string[]; gestor: boolean; executar: Executar; valor: number; empenhado: number; pago: number };
+type PropsForm = { ano?: number | null; emendaId: string; tipo: TipoExecucaoEnc; provasLigadas: string[]; gestor: boolean; executar: Executar; valor: number; empenhado: number; pago: number };
 
 function AcaoSaldo({ sit, c, falta, empenhado, gestor, semEncerramento, form }: { sit: Sit; c: Conciliacao | null; falta: number; empenhado: number; gestor: boolean; semEncerramento: boolean; form: PropsForm }) {
   const { pendente, erro, enviar } = useEnvio(form.executar);
@@ -192,14 +194,14 @@ const DESCRICAO_SITUACAO: Record<SituacaoEncerramento, (tipo: TipoExecucaoEnc) =
 };
 
 /** Janela de encerramento: situação, comprovante (nota fiscal ou prestação de contas), devolução no repasse e observação. */
-function FormEncerramento({ emendaId, tipo, provasLigadas, executar, opcoes, fechar }: PropsForm & { opcoes: SituacaoEncerramento[]; fechar: () => void }) {
+function FormEncerramento({ emendaId, tipo, provasLigadas, ano, executar, opcoes, fechar }: PropsForm & { opcoes: SituacaoEncerramento[]; fechar: () => void }) {
   const { pendente, erro, enviar } = useEnvio(executar);
   const [situacao, setSituacao] = React.useState<SituacaoEncerramento>(opcoes[0]);
   const [obs, setObs] = React.useState("");
   const [dev, setDev] = React.useState("");
   const [devData, setDevData] = React.useState("");
   const [devDoc, setDevDoc] = React.useState("");
-  const provas = documentosComprobatorios(tipo);
+  const provas = documentosComprobatorios(tipo, ano);
   const faltam = provas.filter((p) => !provasLigadas.includes(p.tipo));
   const exigeProva = situacao === "cumprida" || situacao === "cumprida_economia";
   const comDevolucao = situacao === "cumprida_economia" && tipo !== "direta";

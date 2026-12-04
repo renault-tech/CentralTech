@@ -29,11 +29,11 @@ export async function GET(_req: NextRequest, { params }: { params: Promise<{ id:
   const [docs, notas, movs, ex] = await Promise.all([
     db.from("documentos_drive").select("id").eq("emenda_id", id).eq("tipo", "nota_fiscal"),
     db.from("notas_fiscais").select("id,numero,emissao,valor,fornecedor,cnpj").eq("emenda_id", id).order("emissao"),
-    db.from("movimentos_financeiros").select("tipo,numero").eq("emenda_id", id).eq("tipo", "empenho"),
+    db.from("movimentos_financeiros").select("tipo,numero,data,valor").eq("emenda_id", id).order("data", { nullsFirst: false }),
     db.from("execucao").select("processo_licitatorio,numero_contrato").eq("id", id).maybeSingle(),
   ]);
   const conferidas: NotaConferida[] = (notas.data ?? []).map((n) => ({ id: n.id as string, numero: n.numero as string, emissao: n.emissao as string, valor: Number(n.valor), fornecedor: n.fornecedor as string, cnpj: (n.cnpj as string | null) ?? null }));
-  const estado = podeGerarAtesto(docs.data?.length ?? 0, conferidas.length, { totalNotas: conferidas.reduce((t, n) => t + n.valor, 0), pago: Number(e.pago ?? 0), empenhado: Number(e.empenhado ?? 0) });
+  const estado = podeGerarAtesto(docs.data?.length ?? 0, conferidas.length, { totalNotas: conferidas.reduce((t, n) => t + n.valor, 0), pago: Number(e.pago ?? 0), empenhado: Number(e.empenhado ?? 0) }, Number(e.ano));
   if (!estado.pode) return new NextResponse(estado.motivo ?? "Não é possível gerar o atesto.", { status: 409 });
 
   const conteudo = montarAtesto({
@@ -44,7 +44,8 @@ export async function GET(_req: NextRequest, { params }: { params: Promise<{ id:
     objeto: String(e.objeto ?? ""),
     valorEmenda: Number(e.valor),
     dotacao: (e.ficha as string | null) ?? null,
-    empenhos: [...new Set((movs.data ?? []).map((m) => String(m.numero ?? "")).filter(Boolean))],
+    empenhos: [...new Set((movs.data ?? []).filter((m) => m.tipo === "empenho").map((m) => String(m.numero ?? "")).filter(Boolean))],
+    movimentos: (movs.data ?? []).map((m) => ({ tipo: String(m.tipo), numero: (m.numero as string | null) ?? null, data: (m.data as string | null) ?? null, valor: Number(m.valor ?? 0) })),
     processo: (ex.data?.processo_licitatorio as string | null) ?? null,
     notas: conferidas,
     emitidoEm: new Date().toISOString().slice(0, 10),

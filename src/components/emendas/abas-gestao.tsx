@@ -349,7 +349,7 @@ export function AbaDocumentacao({
       bloqueio:
         c.tipo === "prestacao_contas"
           ? (bloqueioPrestacao ?? undefined)
-          : c.tipo === "atesto" && !docsDrive.some((d) => d.tipo === "nota_fiscal")
+          : c.tipo === "atesto" && comprovacao.some((x) => x.tipo === "nota_fiscal") && !docsDrive.some((d) => d.tipo === "nota_fiscal")
             ? "Anexe a nota fiscal primeiro: o atesto só é gerado depois dela, e só então pode ser anexado assinado."
             : undefined,
     })),

@@ -73,6 +73,8 @@ export type DadosAtesto = {
   empenhos: string[];
   processo: string | null;
   notas: NotaConferida[];
+  /** Lançamentos financeiros registrados (empenho, anulação, pagamento): saem no termo quando não há notas fiscais (exercícios até 2026). */
+  movimentos?: { tipo: string; numero: string | null; data: string | null; valor: number }[];
   emitidoEm: string; // AAAA-MM-DD
 };
 
@@ -93,6 +95,41 @@ export function dataPorExtenso(iso: string): string {
   return `${d} de ${MESES[m - 1]} de ${a}`;
 }
 
+const ROTULO_MOV: Record<string, string> = { empenho: "Empenho", anulacao: "Anulação de empenho", pagamento: "Pagamento", liquidacao: "Liquidação" };
+
+/** Sem notas fiscais (até 2026): o termo traz os valores registrados na plataforma, os saldos e o que ainda está a pagar. */
+function montarAtestoSemNotas(d: DadosAtesto, base: string[]): ConteudoAtesto {
+  const r2 = (n: number) => Math.round(n * 100) / 100;
+  const movs = (d.movimentos ?? []).filter((m) => m.tipo in ROTULO_MOV && m.tipo !== "liquidacao");
+  const empenhado = r2(movs.reduce((s, m) => s + (m.tipo === "empenho" ? m.valor : m.tipo === "anulacao" ? -m.valor : 0), 0));
+  const pago = r2(movs.reduce((s, m) => s + (m.tipo === "pagamento" ? m.valor : 0), 0));
+  const semEmpenhar = r2(d.valorEmenda - empenhado);
+  const aPagar = r2(empenhado - pago);
+  const complementos = [...base.filter((c) => !c.startsWith("O valor de ") && !c.startsWith("Atesto, ainda"))];
+  if (semEmpenhar > 0.005) complementos.push(`Valor da emenda não empenhado: ${brl(semEmpenhar)}, que constitui saldo não executado (economia).`);
+  else if (semEmpenhar < -0.005) complementos.push(`O valor empenhado excede o valor da emenda em ${brl(-semEmpenhar)}.`);
+  if (aPagar > 0.005) complementos.push(`Valor empenhado e ainda não pago: ${brl(aPagar)}.`);
+  complementos.push("Os valores acima são os registrados na plataforma de acompanhamento das emendas. As notas fiscais serão reunidas e juntadas ao processo oportunamente.");
+  return {
+    titulo: "ATESTO DE CUMPRIMENTO DE EMENDA IMPOSITIVA",
+    abertura:
+      `Atesto, para os devidos fins, que a Emenda Impositiva nº ${d.numeroEmenda}/${d.ano}, de autoria do(a) Vereador(a) ${d.vereador}, no valor de ${brl(d.valorEmenda)} (${valorPorExtenso(d.valorEmenda)}), ` +
+      `com o objeto "${d.objeto}", destinada à ${d.secretaria}, foi cumprida, tendo o objeto sido recebido e conferido quanto à quantidade, à especificação e à qualidade, ` +
+      `conforme os valores registrados abaixo:`,
+    tabela: {
+      cabecalho: ["Lançamento", "Nº", "Data", "Situação", "Valor"],
+      linhas: movs.length
+        ? movs.map((m) => [ROTULO_MOV[m.tipo], m.numero || "—", m.data ? dataBr(m.data) : "—", m.tipo === "anulacao" ? "Reduz o empenho" : "Registrado", m.tipo === "anulacao" ? `- ${brl(m.valor)}` : brl(m.valor)])
+        : [["—", "—", "—", "Sem lançamentos", brl(0)]],
+    },
+    total: `Valor da emenda: ${brl(d.valorEmenda)}  |  Empenhado: ${brl(empenhado)}  |  Pago: ${brl(pago)}`,
+    complementos,
+    fechamento: "",
+    local: `Cataguases, ${dataPorExtenso(d.emitidoEm)}.`,
+    cargo: `Secretário(a) Municipal de ${d.secretaria.replace(/^Secretaria (Municipal )?de /i, "")}`,
+  };
+}
+
 export function montarAtesto(d: DadosAtesto): ConteudoAtesto {
   const total = Math.round(d.notas.reduce((s, n) => s + n.valor, 0) * 100) / 100;
   const economia = Math.round((d.valorEmenda - total) * 100) / 100;
@@ -102,6 +139,7 @@ export function montarAtesto(d: DadosAtesto): ConteudoAtesto {
   if (economia > 0.005) complementos.push(`O valor de ${brl(economia)} não foi utilizado e constitui economia da emenda.`);
   complementos.push("Atesto, ainda, que as notas fiscais correspondem ao objeto da emenda e que não há pendência de entrega.");
   const plural = d.notas.length > 1;
+  if (d.notas.length === 0) return montarAtestoSemNotas(d, complementos);
   return {
     titulo: "ATESTO DE CUMPRIMENTO DE EMENDA IMPOSITIVA",
     abertura:
