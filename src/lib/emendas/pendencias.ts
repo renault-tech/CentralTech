@@ -6,13 +6,18 @@
  */
 
 import { baseDaPendencia } from "@/lib/emendas/base-legal";
-import { conflitoInstrumento } from "@/lib/emendas/categorias";
+import { conflitoInstrumento, INFO_CATEGORIA } from "@/lib/emendas/categorias";
 import { bancoOficial, faltas, type ItemConformidade, type SituacaoRelatorio } from "@/lib/emendas/conformidade";
 import { datasForaDeOrdem, tipoDaEmenda, type FaseCalculada } from "@/lib/emendas/fases";
-import { dataBr, diasAteFimDoAno, situacaoVigencia } from "@/lib/emendas/regras";
+import { brl, dataBr, diasAteFimDoAno, quitadaDentroDaVigencia, situacaoVigencia, ultimoPagamento } from "@/lib/emendas/regras";
+import type { SituacaoConciliacao } from "@/lib/emendas/conciliacao";
+import { objetoDaDescricao } from "@/lib/emendas/objeto-da-descricao";
 import type { EmendaResumo, ExecucaoEmenda, Exercicio, PendenciaJustificada } from "@/types/emendas";
 
 export type Gravidade = "alta" | "media" | "baixa";
+
+/** Motivo específico dentro de um assunto (ex.: "Pagamento antes do extrato" em "Datas fora de ordem"). */
+export type Motivo = { chave: string; rotulo: string };
 
 export type Pendencia = {
   regra: string;
@@ -23,6 +28,11 @@ export type Pendencia = {
   assinatura: string;
   /** Aba do detalhe onde se resolve. */
   aba: "fases" | "documentacao" | "financeiro" | "execucao" | "transparencia" | "documentos";
+  /**
+   * O que, exatamente, causa a pendência. Um assunto agrupa várias causas (datas fora de ordem: quais datas;
+   * publicidade incompleta: quais itens). A chave começa pela da regra, então é única entre assuntos.
+   */
+  motivos?: Motivo[];
   /** Fundamento legal da regra, quando houver. */
   base?: string;
   justificativa?: string;
@@ -58,8 +68,18 @@ export const ASSUNTO_DA_REGRA: Record<string, { area: (typeof AREAS_PENDENCIA)[n
   conta_banco_nao_oficial: { area: "Publicidade e conta", nome: "Conta em banco não oficial" },
   tipo_incoerente: { area: "Cadastro", nome: "Tipo incoerente com a natureza" },
   objeto_generico: { area: "Cadastro", nome: "Objeto pouco descritivo" },
+  saldo_nao_executado: { area: "Execução", nome: "Saldo não executado a registrar" },
+  anular_saldo_empenho: { area: "Execução", nome: "Saldo do empenho a anular" },
+  excesso_sem_fonte: { area: "Execução", nome: "Excesso sem fonte de recurso" },
   sem_beneficiario: { area: "Cadastro", nome: "Sem beneficiário" },
 };
+
+/** Objeto que só nomeia o órgão/entidade ou é curto demais. Usado também para decidir quando buscar a descrição. */
+export function objetoGenerico(objeto: string): boolean {
+  const o = objeto.trim();
+  const soNomeDoOrgao = /^(a|o)\s+(secretaria|fundo|departamento|prefeitura|casa|associa[cç][aã]o)\b/i.test(o) && o.split(/\s+/).length <= 8;
+  return o.length < 25 || soNomeDoOrgao;
+}
 
 export type EntradaPendencias = {
   emenda: EmendaResumo;
@@ -67,15 +87,19 @@ export type EntradaPendencias = {
   execucao: Pick<
     ExecucaoEmenda,
     "numero_termo" | "vigencia_fim" | "data_publicacao_extrato" | "conta_bancaria"
-  > & { processo_licitatorio?: string | null; processo_id?: string | null } & { instrumento?: ExecucaoEmenda["instrumento"] } | null;
+  > & { data_extrato_saneador?: string | null } & { processo_licitatorio?: string | null; processo_id?: string | null } & { instrumento?: ExecucaoEmenda["instrumento"] } | null;
   exercicio: Pick<Exercicio, "prazo_exequibilidade"> | null;
   temParecer: boolean;
+  /** Conciliação com o IPM (saldo não executado, anulação do saldo do empenho, fonte do excesso). */
+  conciliacao?: SituacaoConciliacao;
   /** Autor da emenda fora do exercício (cassado, licenciado, substituído): a emenda segue com ele. */
   justificadas?: PendenciaJustificada[];
   /** Movimentos financeiros da emenda (para achar lançamentos sem data ou sem número). */
   movimentos?: { emenda_id: string; tipo: string; numero?: string | null; data: string | null }[];
   /** IN TCE-MG 05/2025: itens do art. 7º já avaliados, relatórios de gestão e conta repetida. */
   conformidade?: { itens: ItemConformidade[]; relatorios: SituacaoRelatorio[]; contaRepetida: boolean };
+  /** Tipos de documento ligados à emenda: distingue "extrato não publicado" de "PDF anexado, falta a data". */
+  docsLigados?: string[];
   /** AAAA-MM-DD */
   hoje: string;
 };
@@ -104,12 +128,43 @@ export function pendencias(e: EntradaPendencias): Pendencia[] {
     });
   }
 
-  if (emenda.empenhado > emenda.valor + 0.005) {
+  if (emenda.empenhado > emenda.valor + 0.005 && !e.conciliacao?.fonteExcessoInformada) {
     add({
       regra: "empenho_maior",
       gravidade: "alta",
       titulo: "Empenhado acima do valor da emenda",
-      detalhe: `Empenhado ${emenda.empenhado.toFixed(2)} para valor ${emenda.valor.toFixed(2)}.`,
+      detalhe: `Empenhado ${emenda.empenhado.toFixed(2)} para valor ${emenda.valor.toFixed(2)}. Informe em Financeiro > Conciliação com o IPM a fonte de recurso que cobriu o excesso.`,
+      aba: "financeiro",
+    });
+  }
+  const conc = e.conciliacao;
+  if (conc && conc.saldoNaoExecutado > 0 && !conc.saldoRegistrado) {
+    add({
+      regra: "saldo_nao_executado",
+      gravidade: "media",
+      titulo: "Saldo da emenda não executado: registrar",
+      detalhe: `Valor da emenda ${brl(emenda.valor)}, empenhado ${brl(emenda.empenhado)}: ${brl(conc.saldoNaoExecutado)} não executados. Conferir no IPM e registrar o saldo (Financeiro > Conciliação com o IPM). O valor contábil não é arredondado.`,
+      assinatura: `saldo|${conc.saldoNaoExecutado.toFixed(2)}`,
+      aba: "financeiro",
+    });
+  }
+  if (conc && conc.saldoEmpenho > 0) {
+    add({
+      regra: "anular_saldo_empenho",
+      gravidade: "media",
+      titulo: "Anular no IPM o saldo do empenho",
+      detalhe: `Empenhado ${brl(emenda.empenhado)} e pago ${brl(emenda.pago)}: sobram ${brl(conc.saldoEmpenho)} no empenho. ${conc.anulacaoSolicitada ? "Anulação já solicitada; lance a Anulação de empenho depois de feita no IPM." : "A Contabilidade deve anular o saldo; registre a solicitação em Financeiro > Conciliação com o IPM."}`,
+      assinatura: `anulacao|${conc.saldoEmpenho.toFixed(2)}|${conc.anulacaoSolicitada ? "s" : "n"}`,
+      aba: "financeiro",
+    });
+  }
+  if (conc && conc.excesso > 0 && !conc.fonteExcessoInformada) {
+    add({
+      regra: "excesso_sem_fonte",
+      gravidade: "alta",
+      titulo: "Excesso sobre o valor da emenda sem fonte de recurso",
+      detalhe: `O empenhado passa o valor da emenda em ${brl(conc.excesso)}. Registrar em Financeiro > Conciliação com o IPM a fonte de recurso que cobriu o excesso.`,
+      assinatura: `excesso|${conc.excesso.toFixed(2)}`,
       aba: "financeiro",
     });
   }
@@ -134,6 +189,11 @@ export function pendencias(e: EntradaPendencias): Pendencia[] {
         tipo === "direta"
           ? "Marcada como execução direta, mas a natureza é de transferência (grupo 50): confirmar o tipo ou a dotação."
           : "Marcada como repasse a OSC, mas a natureza é de aplicação direta (grupo 90): confirmar o tipo ou a dotação.",
+      motivos: [
+        tipo === "direta"
+          ? { chave: "tipo_incoerente:direta_com_repasse", rotulo: "Direta, mas a natureza é de repasse (50)" }
+          : { chave: "tipo_incoerente:osc_com_direta", rotulo: "Repasse a OSC, mas a natureza é de aplicação direta (90)" },
+      ],
       aba: "fases",
     });
   }
@@ -147,6 +207,12 @@ export function pendencias(e: EntradaPendencias): Pendencia[] {
       titulo: "Instrumento incompatível com o beneficiário",
       detalhe: conflito,
       assinatura: `instrumento|${emenda.beneficiario_categoria}|${execucao?.instrumento ?? "termo_fomento"}`,
+      motivos: [
+        {
+          chave: `instrumento_incompativel:${emenda.beneficiario_categoria ?? "sem_categoria"}:${convenio ? "convenio" : "termo_fomento"}`,
+          rotulo: `${(emenda.beneficiario_categoria ? INFO_CATEGORIA[emenda.beneficiario_categoria]?.nome : null) ?? "Beneficiário"} com ${convenio ? "convênio" : "termo de fomento"}`,
+        },
+      ],
       aba: "execucao",
     });
   }
@@ -176,14 +242,18 @@ export function pendencias(e: EntradaPendencias): Pendencia[] {
   // Andamento = qualquer fase depois da indicação e da análise (plano, processo, termo, empenho…). Análise sozinha não conta.
   const jaIniciou = (emenda.etapa !== "indicada" && emenda.etapa !== "analise") || temAtividade;
 
-  if (tipo !== "direta" && execucao?.numero_termo && !execucao.data_publicacao_extrato) {
+  // O PDF do extrato anexado na plataforma já comprova a publicação: só falta o dado (data) quando NÃO há documento.
+  const pdfAnexado = !!e.docsLigados?.includes("extrato");
+  if (tipo !== "direta" && execucao?.numero_termo && !execucao.data_publicacao_extrato && !pdfAnexado) {
     add({
       regra: "termo_sem_extrato",
       gravidade: "media",
-      titulo: convenio ? "Convênio assinado sem publicação" : "Termo assinado sem extrato publicado",
-      detalhe: convenio
-        ? `Convênio ${execucao.numero_termo} sem data de publicação (publicidade do instrumento, IN TCE-MG 05/2025, art. 7º, VIII).`
-        : `Termo ${execucao.numero_termo} sem data de publicação do extrato (Lei 13.019, art. 38).`,
+      titulo: pdfAnexado ? (convenio ? "Publicação do convênio anexada sem data" : "Extrato anexado sem data de publicação") : convenio ? "Convênio assinado sem publicação" : "Termo assinado sem extrato publicado",
+      detalhe: pdfAnexado
+        ? `O PDF do ${convenio ? "convênio publicado" : "extrato"} do termo ${execucao.numero_termo} está anexado, mas falta informar a data de publicação (aba Parceria).`
+        : convenio
+          ? `Convênio ${execucao.numero_termo} sem data de publicação (publicidade do instrumento, IN TCE-MG 05/2025, art. 7º, VIII).`
+          : `Termo ${execucao.numero_termo} sem data de publicação do extrato (Lei 13.019, art. 38).`,
       aba: "execucao",
     });
   }
@@ -199,7 +269,8 @@ export function pendencias(e: EntradaPendencias): Pendencia[] {
   }
 
   const vig = situacaoVigencia(execucao?.vigencia_fim, e.hoje);
-  if (vig?.alerta && !concluiuTudo) {
+  const quitada = quitadaDentroDaVigencia(execucao?.vigencia_fim, e.hoje, { empenhado: emenda.empenhado, pago: emenda.pago, ultimoPagamento: ultimoPagamento(movsDaEmenda) });
+  if (vig?.alerta && !concluiuTudo && !quitada) {
     const venceu = (execucao?.vigencia_fim ?? "") < e.hoje;
     const depoisDeVencer = venceu && execucao?.vigencia_fim ? diasEntre(execucao.vigencia_fim, e.hoje) : 0;
     const prestacao = tipo !== "direta" && !convenio && venceu && emenda.etapa !== "prestacao_contas";
@@ -210,6 +281,15 @@ export function pendencias(e: EntradaPendencias): Pendencia[] {
       detalhe: prestacao
         ? `${vig.texto}. Prestação de contas em até 90 dias do término (Lei 13.019, art. 69): ${depoisDeVencer} dia(s) decorridos.`
         : vig.texto,
+      motivos: [
+        !venceu
+          ? { chave: "vigencia:terminando", rotulo: "Vigência terminando" }
+          : prestacao && depoisDeVencer > 90
+            ? { chave: "vigencia:prestacao_atrasada", rotulo: "Encerrada há mais de 90 dias, sem prestação de contas" }
+            : prestacao
+              ? { chave: "vigencia:prestacao_no_prazo", rotulo: "Encerrada, prestação de contas no prazo de 90 dias" }
+              : { chave: "vigencia:encerrada", rotulo: "Vigência encerrada" },
+      ],
       aba: "execucao",
     });
   }
@@ -243,14 +323,15 @@ export function pendencias(e: EntradaPendencias): Pendencia[] {
     });
   }
 
-  for (const [antes, depois] of datasForaDeOrdem(e.fases)) {
+  for (const [antes, depois] of datasForaDeOrdem(e.fases, execucao?.data_extrato_saneador)) {
     add({
       regra: `data_fora_de_ordem:${depois.fase.chave}`,
       gravidade: "media",
       titulo: "Datas fora de ordem",
-      detalhe: `${depois.fase.nome} (${dataBr(depois.data)}) é anterior a ${antes.fase.nome} (${dataBr(antes.data)}).${
-        antes.fase.derivacao === "extrato" ? " O termo só produz efeitos depois da publicação do extrato (Lei 13.019/2014, art. 38): confira a data do pagamento ou a da publicação." : ""
+      detalhe: `${depois.fase.nome} (${dataBr(depois.data || depois.primeiraData || null)}) é anterior a ${antes.fase.nome} (${dataBr(antes.data)}).${
+        antes.fase.derivacao === "extrato" ? " O termo só produz efeitos depois da publicação do extrato (Lei 13.019/2014, art. 38): confira a data do pagamento ou a da publicação. Se as datas estão corretas, a saída indicada pelo Controle Interno é a publicação de um extrato saneador (registre a data dela na aba Parceria, campo “Publicação do extrato saneador”, e anexe o PDF em Documentação)." : ""
       }`,
+      motivos: [{ chave: `data_fora_de_ordem:${antes.fase.chave}>${depois.fase.chave}`, rotulo: `${depois.fase.nome} antes de ${antes.fase.nome}` }],
       aba: "fases",
     });
   }
@@ -329,6 +410,7 @@ export function pendencias(e: EntradaPendencias): Pendencia[] {
         titulo: iniciou ? "Execução sem publicidade completa (IN TCE-MG 05/2025)" : "Publicidade incompleta (IN TCE-MG 05/2025)",
         detalhe: `Faltam para a divulgação obrigatória: ${faltando.map((f) => `${f.codigo === "art5" ? "art. 5º" : `item ${f.codigo}`} — ${f.nome}`).join("; ")}.${iniciou ? " As informações devem ser divulgadas antes da execução (art. 7º, § 2º)." : ""}`,
         assinatura: `publicidade|${faltando.map((f) => f.codigo).join(",")}|${iniciou ? "exec" : "pre"}`,
+        motivos: faltando.map((f) => ({ chave: `publicidade_incompleta:${f.codigo}`, rotulo: `${f.codigo === "art5" ? "Art. 5º" : `Art. 7º, ${f.codigo}`} · ${f.nome}` })),
         aba: "transparencia",
       });
     }
@@ -360,14 +442,15 @@ export function pendencias(e: EntradaPendencias): Pendencia[] {
         titulo: r.situacao === "vencido" ? `Relatório de gestão ${r.competencia} em atraso` : `Relatório de gestão ${r.competencia} vence em breve`,
         detalhe: `O relatório de gestão dos recursos de ${r.competencia} deve estar disponível até ${dataBr(r.prazo)} (IN TCE-MG 05/2025, art. 7º, X e § 1º). Anexe-o em Anexos, tipo “Relatório de gestão”, informando o ano.`,
         assinatura: `relatorio|${r.competencia}|${r.situacao}`,
+        motivos: [{ chave: `relatorio_gestao:${r.situacao}`, rotulo: r.situacao === "vencido" ? "Relatório em atraso" : "Relatório vence em breve" }],
         aba: "documentos",
       });
     }
   }
 
   const objeto = emenda.objeto.trim();
-  const soNomeDoOrgao = /^(a|o)\s+(secretaria|fundo|departamento|prefeitura|casa|associa[cç][aã]o)\b/i.test(objeto) && objeto.split(/\s+/).length <= 8;
-  if (objeto.length < 25 || soNomeDoOrgao) {
+  // A finalidade pode já estar na descrição da planilha: então a informação existe e não é pendência.
+  if (objetoGenerico(objeto) && !objetoDaDescricao(emenda.descricao)) {
     add({
       regra: "objeto_generico",
       gravidade: "baixa",

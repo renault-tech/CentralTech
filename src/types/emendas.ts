@@ -37,8 +37,17 @@ export type Exercicio = {
   ano: number;
   cota_por_vereador: number;
   percentual_saude_min: number;
+  /** RCL do ano anterior ao envio da emenda (base do teto). */
   rcl: number | null;
+  /** RCL do ano corrente ao envio da emenda (base dos restos a pagar). */
+  rcl_restos: number | null;
   percentual_rcl: number | null;
+  /** Máximo (R$) que pode ficar em restos a pagar em 31/12; null = não informado. */
+  restos_teto_valor: number | null;
+  /** % da RCL que pode ficar em restos a pagar (ex.: 0,5). */
+  restos_teto_pct: number | null;
+  /** Valor aprovado na lei (opcional; sem ele vale a soma das emendas). */
+  aprovado_loa_valor: number | null;
   situacao: "aberto" | "encerrado";
   criado_em: string;
   data_aprovacao_loa: string | null;
@@ -235,6 +244,8 @@ export type ExecucaoEmenda = {
   vigencia_inicio: string | null;
   vigencia_fim: string | null;
   data_publicacao_extrato: string | null;
+  /** Publicação do extrato saneador: regulariza o termo cujo extrato saiu depois do repasse (Lei 13.019, art. 38). */
+  data_extrato_saneador: string | null;
   conta_bancaria: string | null;
   gestor_osc: string | null;
   gestor_pmc: string | null;
@@ -389,17 +400,46 @@ export type Proposta = {
 export type DocumentoDriveRow = {
   id: string;
   emenda_id: string;
-  tipo: "termo" | "plano_trabalho" | "extrato" | "anuencia_sus" | "relatorio_gestao" | "jornal_edicao" | "convenio";
+  tipo: "termo" | "plano_trabalho" | "extrato" | "extrato_saneador" | "anuencia_sus" | "relatorio_gestao" | "jornal_edicao" | "convenio" | "nota_fiscal" | "atesto" | "prestacao_contas" | "habilitacao" | "impedimento";
+  item_chave: string | null;
   titulo: string;
   drive_file_id: string;
   drive_versao: string | null;
   publico: boolean;
+  /** true = cópia guardada na pasta Publicada criada pela plataforma; abre pelo app, não por link do Drive. */
+  no_app: boolean;
   leitura_aviso: string | null;
   ficha: Record<string, unknown>;
   conferido_em: string | null;
   conferido_por: string | null;
   criado_em: string;
   atualizado_em: string;
+};
+
+/** Documento enviado pela plataforma ao Drive (`emendas.documentos_enviados`); o arquivo fica no Drive, nunca no banco. */
+export type DocumentoEnviadoRow = {
+  id: string;
+  emenda_id: string;
+  tipo: DocumentoDriveRow["tipo"];
+  nome: string;
+  drive_file_id: string;
+  pasta: "originais" | "internos" | "habilitacao";
+  tamanho: number | null;
+  status: "aguardando" | "aprovado" | "devolvido";
+  enviado_por: string;
+  enviado_em: string;
+  decidido_por: string | null;
+  decidido_em: string | null;
+  motivo: string | null;
+  /** Conta do Google onde o arquivo foi guardado. Diferente da conta conectada agora = arquivo na conta anterior. */
+  conta_email: string | null;
+  /** Cópia tratada (tarjada e comprimida) na pasta Publicada; o original segue em Originais. */
+  publicado_drive_file_id: string | null;
+  publicado_em: string | null;
+  publicado_por: string | null;
+  publicado_tamanho: number | null;
+  tarjas: number | null;
+  item_chave: string | null;
 };
 
 type Tabela<Row, Obrigatorios extends keyof Row, Gerados extends keyof Row> = {
@@ -425,9 +465,15 @@ export type DatabaseEmendas = {
       andamentos: Tabela<Andamento, "emenda_id" | "etapa", "id" | "criado_em">;
       movimentos_financeiros: Tabela<MovimentoFinanceiro, "emenda_id" | "tipo" | "valor", "id" | "criado_em">;
       exclusoes_justificadas: Tabela<ExclusaoJustificada, "tipo" | "emenda_id" | "emenda_numero" | "ano" | "justificativa" | "detalhe" | "usuario_id", "id" | "em">;
-      impedimentos: Tabela<Impedimento, "emenda_id" | "tipo" | "justificativa", "id" | "criado_em">;
+      impedimentos: Tabela<Impedimento, "emenda_id" | "tipo" | "justificativa", "criado_em">;
       remanejamentos: Tabela<Remanejamento, "emenda_id" | "antes" | "depois", "id" | "criado_em">;
       execucao: Tabela<ExecucaoEmenda, "id", never>;
+      conciliacoes: Tabela<ConciliacaoRow, "id", never>;
+      encerramentos: Tabela<EncerramentoRow, "id" | "situacao", never>;
+      acompanhamentos: Tabela<AcompanhamentoRow, "id", never>;
+      config_avisos: Tabela<ConfigAvisosRow, "id", never>;
+      notas_fiscais: Tabela<NotaFiscalRow, "id" | "emenda_id" | "numero" | "emissao" | "valor" | "fornecedor", never>;
+      masters: Tabela<{ usuario_id: string; designado_por: string | null; designado_em: string }, "usuario_id", "designado_por" | "designado_em">;
       documentos: Tabela<DocumentoEmenda, "emenda_id" | "tipo" | "nome_arquivo" | "caminho", "id" | "criado_em">;
       usuarios: Tabela<UsuarioEmendas, "id" | "perfil", "criado_em">;
       permissoes: Tabela<PermissaoSecretaria, "usuario_id" | "secretaria_id", never>;
@@ -443,6 +489,7 @@ export type DatabaseEmendas = {
       propostas: Tabela<Proposta, "emenda_id" | "alvo" | "valor_proposto", "id" | "criado_em">;
       pendencias_justificadas: Tabela<PendenciaJustificada, "emenda_id" | "regra" | "assinatura" | "justificativa", never>;
       documentos_drive: Tabela<DocumentoDriveRow, "emenda_id" | "tipo" | "titulo" | "drive_file_id", "id" | "criado_em" | "atualizado_em">;
+      documentos_enviados: Tabela<DocumentoEnviadoRow, "emenda_id" | "tipo" | "nome" | "drive_file_id" | "pasta", "id" | "enviado_em">;
     };
     Views: {
       v_emendas: { Row: EmendaResumo; Relationships: [] };
@@ -490,4 +537,69 @@ export type DatabaseEmendas = {
     Enums: Record<string, never>;
     CompositeTypes: Record<string, never>;
   };
+};
+
+/** Conciliação com o IPM (`emendas.conciliacoes`): saldo não executado, anulação do saldo do empenho e fonte do excesso. */
+export type ConciliacaoRow = {
+  id: string;
+  saldo_registrado_em: string | null;
+  saldo_valor: number | string | null;
+  saldo_observacao: string | null;
+  anulacao_solicitada_em: string | null;
+  anulacao_documento: string | null;
+  anulacao_valor: number | string | null;
+  excesso_valor: number | string | null;
+  excesso_fonte: string | null;
+  excesso_documento: string | null;
+  conciliado_ipm_em: string | null;
+  observacao: string | null;
+  atualizado_em: string;
+  atualizado_por: string | null;
+};
+
+/** Situação de encerramento da emenda (`emendas.encerramentos`): cumprida, cumprida com economia, não cumprida ou restos a pagar. */
+export type EncerramentoRow = {
+  id: string;
+  situacao: "cumprida" | "cumprida_economia" | "nao_cumprida" | "restos_a_pagar";
+  definida_em: string;
+  observacao: string | null;
+  devolucao_valor: number | string | null;
+  devolucao_data: string | null;
+  devolucao_documento: string | null;
+  definida_por: string | null;
+  atualizado_em: string;
+};
+
+/** Situação da prestação de contas de um repasse (`emendas.acompanhamentos`): só existe depois que o repasse é encerrado. */
+export type AcompanhamentoRow = {
+  id: string;
+  prestacao_situacao: "pendente" | "entregue" | "em_analise" | "aprovada" | "rejeitada";
+  prestacao_entregue_em: string | null;
+  prestacao_decisao_em: string | null;
+  prestacao_observacao: string | null;
+  definida_por: string | null;
+  atualizado_em: string;
+};
+
+/** Dados conferidos de uma nota fiscal ligada à emenda (`emendas.notas_fiscais`): o atesto lê daqui. */
+export type NotaFiscalRow = {
+  id: string;
+  emenda_id: string;
+  numero: string;
+  emissao: string;
+  valor: number | string;
+  fornecedor: string;
+  cnpj: string | null;
+  conferida_por: string | null;
+  conferida_em: string;
+};
+
+/** Aviso antecipado dos prazos das parcerias (`emendas.config_avisos`, uma linha só). */
+export type ConfigAvisosRow = {
+  id: number;
+  dias_antecedencia: number;
+  avisar_inicio: boolean;
+  avisar_prestacao: boolean;
+  atualizado_em: string;
+  atualizado_por: string | null;
 };

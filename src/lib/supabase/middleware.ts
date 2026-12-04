@@ -19,6 +19,8 @@ const ROTAS_PUBLICAS = [
   "/auth/confirm",
   "/primeiro-acesso",
   "/solicitar-acesso",
+  // Exigida pelo Google para publicar o app OAuth do Drive (também serve de página inicial do app).
+  "/privacidade",
   // Prefixo, não rota exata: todo endpoint sob /api/numera/* é chamado sem
   // sessão (fetch cross-origin do site estático do Numera) — listar cada
   // rota nova aqui uma a uma é como o bug acima aconteceu.
@@ -59,9 +61,11 @@ export async function atualizarSessao(request: NextRequest) {
     }
   );
 
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  // getClaims() confere a assinatura do token localmente (chaves públicas do projeto, em cache) e só vai ao servidor
+  // de login quando o token precisa ser renovado; getUser() fazia essa ida em TODA requisição (navegação, clique,
+  // Server Action). Com chave simétrica (HS256), o próprio getClaims cai para getUser: nunca fica menos seguro.
+  const { data: dadosToken } = await supabase.auth.getClaims();
+  const user = dadosToken?.claims?.sub ? { id: dadosToken.claims.sub } : null;
 
   const { pathname } = request.nextUrl;
   // Rota exata ou subcaminho dela ("/login" não libera "/login-qualquer-coisa").

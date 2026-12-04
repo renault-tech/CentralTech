@@ -4,7 +4,7 @@ import type { TipoExecucao } from "@/types/emendas";
 /** Tipos do portal público (sem `server-only`: usados também no navegador e nos testes). */
 export type DocumentoPortal = { id: string; tipo: "plano_trabalho" | "relatorio_gestao" | "anuencia_sus"; rotulo: string; competencia: number | null; nome: string };
 /** Documento de publicação guardado no Drive da Prefeitura: o portal mostra a ficha e um link para o original. */
-export type DocDrivePortal = { id: string; tipo: TipoDrive; titulo: string; fileId: string; versao: string | null };
+export type DocDrivePortal = { id: string; tipo: TipoDrive; titulo: string; fileId: string; versao: string | null; noApp: boolean };
 export type MovimentoPortal = { tipo: "empenho" | "liquidacao" | "pagamento" | "anulacao"; data: string | null; valor: number; numero: string | null };
 
 /** Documentos que o portal publica por exigência da IN TCE-MG 05/2025 (art. 7º, IX, X e XVII). Nenhum outro anexo sai daqui. */

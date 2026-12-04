@@ -7,7 +7,8 @@ import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } f
 import { BOTAO_PRIMARIO, BOTAO_SECUNDARIO, CAMPO } from "@/components/emendas/detalhe-emenda";
 import { salvarExecucao } from "@/lib/emendas/actions";
 import { BaseLegalDica } from "@/components/emendas/base-legal";
-import { dataBr, situacaoVigencia } from "@/lib/emendas/regras";
+import { PainelPrestacao } from "@/components/emendas/painel-prestacao";
+import { dataBr, quitadaDentroDaVigencia, situacaoVigencia } from "@/lib/emendas/regras";
 import type { ExecucaoEmenda, Modalidade } from "@/types/emendas";
 
 type Campos = {
@@ -17,6 +18,7 @@ type Campos = {
   vigenciaInicio: string;
   vigenciaFim: string;
   dataPublicacaoExtrato: string;
+  dataExtratoSaneador: string;
   contaBancaria: string;
   gestorOsc: string;
   gestorPmc: string;
@@ -36,6 +38,7 @@ function paraCampos(x: ExecucaoEmenda | null): Campos {
     vigenciaInicio: x?.vigencia_inicio ?? "",
     vigenciaFim: x?.vigencia_fim ?? "",
     dataPublicacaoExtrato: x?.data_publicacao_extrato ?? "",
+    dataExtratoSaneador: x?.data_extrato_saneador ?? "",
     contaBancaria: x?.conta_bancaria ?? "",
     gestorOsc: x?.gestor_osc ?? "",
     gestorPmc: x?.gestor_pmc ?? "",
@@ -54,6 +57,7 @@ export function PainelParceria({
   execucao,
   podeEditar,
   permiteConvenio = false,
+  pagamentos,
 }: {
   emendaId: string;
   modalidade: Modalidade;
@@ -61,11 +65,15 @@ export function PainelParceria({
   podeEditar: boolean;
   /** Emendas de ente/consórcio podem ter convênio (contrato de rateio) no lugar do termo de fomento. */
   permiteConvenio?: boolean;
+  /** Valores e data do último pagamento: se o repasse foi todo pago dentro da vigência, o prazo não é alerta (mesma regra da pendência). */
+  pagamentos?: { empenhado: number; pago: number; ultimoPagamento: string | null };
 }) {
   const [editando, setEditando] = React.useState(false);
   const [aviso, setAviso] = React.useState<string | null>(null);
   const repasse = modalidade === "repasse";
-  const vigencia = situacaoVigencia(execucao?.vigencia_fim, hojeLocal());
+  const vigenciaBruta = situacaoVigencia(execucao?.vigencia_fim, hojeLocal());
+  const quitada = !!pagamentos && quitadaDentroDaVigencia(execucao?.vigencia_fim, hojeLocal(), pagamentos);
+  const vigencia = vigenciaBruta && quitada ? { texto: `${vigenciaBruta.texto.replace(" — acompanhar a prestação de contas", "")} · repasse pago dentro da vigência`, alerta: false } : vigenciaBruta;
   const convenio = execucao?.instrumento === "convenio";
   const semExtrato = repasse && !!execucao?.numero_termo && !execucao.data_publicacao_extrato;
 
@@ -77,6 +85,7 @@ export function PainelParceria({
           execucao?.vigencia_inicio || execucao?.vigencia_fim ? `${dataBr(execucao?.vigencia_inicio)} a ${dataBr(execucao?.vigencia_fim)}` : null,
         ],
         [convenio ? "Publicação do convênio" : "Publicação do extrato", execucao?.data_publicacao_extrato ? dataBr(execucao.data_publicacao_extrato) : null],
+        ...(execucao?.data_extrato_saneador ? ([["Publicação do extrato saneador", dataBr(execucao.data_extrato_saneador)]] as [string, string][]) : []),
         ["Conta bancária da entidade", execucao?.conta_bancaria ?? null],
         ["Gestor da parceria na entidade", execucao?.gestor_osc ?? null],
         ["Gestor da parceria na Prefeitura", execucao?.gestor_pmc ?? null],
@@ -87,6 +96,7 @@ export function PainelParceria({
       ];
 
   return (
+    <div className="flex flex-col gap-4">
     <section className="rounded-xl border border-slate-200 bg-white p-4">
       <div className="mb-3 flex items-center justify-between gap-2">
         <h2 className="flex items-center gap-1.5 text-sm font-semibold text-cataguases-marinho">
@@ -119,7 +129,7 @@ export function PainelParceria({
         </ul>
       )}
 
-      <dl className="flex flex-col gap-2.5 text-[13px]">
+      <dl className="flex flex-col gap-2.5 text-[0.8125rem]">
         {linhas.map(([k, v]) => (
           <div key={k}>
             <dt className="text-xs text-slate-500">{k}</dt>
@@ -149,6 +159,8 @@ export function PainelParceria({
         />
       )}
     </section>
+    {repasse && <PainelPrestacao emendaId={emendaId} />}
+    </div>
   );
 }
 
@@ -191,7 +203,7 @@ function DialogoParceria({
   }
 
   const convenio = c.instrumento === "convenio";
-  const rotulo = "flex flex-col gap-1.5 text-[13px] font-medium text-cataguases-marinho";
+  const rotulo = "flex flex-col gap-1.5 text-[0.8125rem] font-medium text-cataguases-marinho";
   return (
     <Dialog open={aberto} onOpenChange={(v) => !v && aoFechar()}>
       <DialogContent>
@@ -202,7 +214,7 @@ function DialogoParceria({
           </DialogDescription>
         </DialogHeader>
         <form className="mt-4 flex flex-col gap-3.5" onSubmit={salvar}>
-          <div className="grid gap-3.5 sm:grid-cols-2">
+          <div className="grid gap-3.5 grid-cols-[repeat(auto-fit,minmax(min(100%,15rem),1fr))]">
             {repasse && permiteConvenio && (
               <label className={`${rotulo} sm:col-span-2`}>
                 Instrumento da parceria
@@ -230,6 +242,13 @@ function DialogoParceria({
                 <label className={rotulo}>
                   <span className="flex items-center gap-1.5">{convenio ? "Publicação do convênio" : "Publicação do extrato"} <BaseLegalDica chave={convenio ? "convenio_publicacao" : "termo_extrato"} /></span>
                   <input type="date" className={CAMPO} {...campo("dataPublicacaoExtrato")} />
+                </label>
+                <label className={`${rotulo} sm:col-span-2`}>
+                  Publicação do extrato saneador
+                  <input type="date" className={CAMPO} {...campo("dataExtratoSaneador")} />
+                  <span className="text-xs font-normal text-slate-600">
+                    Só quando o extrato do termo saiu depois do repasse: a publicação do extrato saneador (decisão do Controle Interno) regulariza a situação e baixa a pendência “Datas fora de ordem”. Anexe o PDF em Documentação.
+                  </span>
                 </label>
                 <label className={rotulo}>
                   Início da vigência

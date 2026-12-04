@@ -1,17 +1,23 @@
 "use server";
 
-import { revalidatePath, revalidateTag } from "next/cache";
+import { revalidateTag } from "next/cache";
+import { revalidarCaminho as revalidatePath } from "@/lib/emendas/invalidar";
 import { z } from "zod";
+
+import { cnpjValido } from "@/lib/emendas/portal-verificacao";
 
 import { TAG_PORTAL } from "@/lib/emendas/portal-tag";
 
 import { criarClienteEmendas } from "@/lib/supabase/emendas-cliente";
 import { obterContextoEmendas } from "@/lib/emendas/dados";
+import { exigirDecisor } from "@/lib/emendas/master";
 import { ehGestor } from "@/lib/emendas/regras";
 import { validarDocumento } from "@/lib/emendas/documentos";
 import { CATEGORIAS, tipoDaCategoria } from "@/lib/emendas/categorias";
 import { lerPlanilha, type LinhaImportacao } from "@/lib/emendas/importacao/planilha";
+import { compararPlanilha, novoDoRemanejamento, type EmendaCadastrada, type ResultadoComparacao } from "@/lib/emendas/importacao/ajustes";
 import type { Resultado } from "@/lib/emendas/actions";
+import type { Exercicio } from "@/types/emendas";
 
 /**
  * Configurações do módulo Emendas (catálogos, permissões, importação).
@@ -58,7 +64,8 @@ const esquemaExercicio = z.object({
 export async function salvarExercicio(dados: z.input<typeof esquemaExercicio>): Promise<Resultado> {
   const a = esquemaExercicio.safeParse(dados);
   if (!a.success) return { sucesso: false, erro: a.error.issues[0]?.message ?? "Dados inválidos" };
-  if (!(await exigirGestor())) return { sucesso: false, erro: "Só gestores configuram o módulo." };
+  const decisor = await exigirDecisor("configuram exercícios");
+  if (decisor.erro !== undefined) return { sucesso: false, erro: decisor.erro };
   const emendas = await criarClienteEmendas();
   const { error } = await emendas.from("exercicios").upsert({
     ano: a.data.ano,
@@ -99,6 +106,41 @@ export async function salvarDatasExercicio(dados: z.input<typeof esquemaDatasExe
   return { sucesso: true };
 }
 
+const esquemaLimites = z.object({
+  ano: z.number().int().min(2020).max(2100),
+  rcl: z.number().positive().nullable(),
+  rclRestos: z.number().positive().nullable(),
+  percentualTeto: z.number().min(0).max(100).nullable(),
+  percentualRestos: z.number().min(0).max(100).nullable(),
+  restosValor: z.number().min(0).nullable(),
+  aprovadoLoa: z.number().min(0).nullable(),
+});
+
+/** Limites legais do ano (teto das emendas, restos a pagar, RCL e valor aprovado). Mesma regra de quem decide do exercício. */
+export async function salvarLimitesExercicio(dados: z.input<typeof esquemaLimites>): Promise<Resultado> {
+  const a = esquemaLimites.safeParse(dados);
+  if (!a.success) return { sucesso: false, erro: a.error.issues[0]?.message ?? "Dados inválidos" };
+  const decisor = await exigirDecisor("configuram exercícios");
+  if (decisor.erro !== undefined) return { sucesso: false, erro: decisor.erro };
+  const emendas = await criarClienteEmendas();
+  const { data: linhas, error } = await emendas
+    .from("exercicios")
+    .update({
+      rcl: a.data.rcl,
+      rcl_restos: a.data.rclRestos,
+      percentual_rcl: a.data.percentualTeto,
+      restos_teto_pct: a.data.percentualRestos,
+      restos_teto_valor: a.data.restosValor,
+      aprovado_loa_valor: a.data.aprovadoLoa,
+    })
+    .eq("ano", a.data.ano)
+    .select("ano");
+  if (error) return { sucesso: false, erro: traduzir(error) };
+  if (!linhas?.length) return { sucesso: false, erro: "Nada foi gravado: o exercício não foi encontrado ou você não tem permissão para alterá-lo." };
+  revalidar();
+  return { sucesso: true };
+}
+
 /** Liga/desliga a correção de lançamentos (número e data) pelas secretarias, no exercício. */
 export async function salvarPermissaoLancamentos(dados: { ano: number; permitir: boolean }): Promise<Resultado> {
   if (!Number.isInteger(dados.ano) || typeof dados.permitir !== "boolean") return { sucesso: false, erro: "Dados inválidos" };
@@ -122,7 +164,7 @@ const esquemaDadosPublicacao = z.object({
     .string()
     .trim()
     .transform((v) => (v === "" ? null : v))
-    .refine((v) => v === null || /^\d{2}\.?\d{3}\.?\d{3}\/?\d{4}-?\d{2}$/.test(v), "CNPJ inválido (use 00.000.000/0000-00)"),
+    .refine((v) => v === null || (/^\d{2}\.?\d{3}\.?\d{3}\/?\d{4}-?\d{2}$/.test(v) && cnpjValido(v)), "CNPJ inválido (14 números, use 00.000.000/0000-00)"),
   unidadeParlamentar: opcional,
 });
 
@@ -683,7 +725,8 @@ async function lerArquivo(formData: FormData) {
 /** Passo 1: lê a planilha e confere contra o cadastro (vereadores,
  * unidades, cota, números já usados) — nada é gravado. */
 export async function previaImportacao(formData: FormData): Promise<PreviaImportacao> {
-  if (!(await exigirGestor())) return { sucesso: false, erro: "Só gestores importam planilhas." };
+  const decisor = await exigirDecisor("importam planilhas");
+  if (decisor.erro !== undefined) return { sucesso: false, erro: decisor.erro };
   const ano = Number(formData.get("ano"));
   if (!Number.isInteger(ano)) return { sucesso: false, erro: "Escolha o exercício." };
   const r = await lerArquivo(formData);
@@ -741,7 +784,8 @@ export async function previaImportacao(formData: FormData): Promise<PreviaImport
 export async function confirmarImportacao(formData: FormData): Promise<
   { sucesso: true; criadas: number; ignoradas: number; remanejamentos: number; movimentos: number } | { sucesso: false; erro: string }
 > {
-  if (!(await exigirGestor())) return { sucesso: false, erro: "Só gestores importam planilhas." };
+  const decisor = await exigirDecisor("importam planilhas");
+  if (decisor.erro !== undefined) return { sucesso: false, erro: decisor.erro };
   const ano = Number(formData.get("ano"));
   const r = await lerArquivo(formData);
   if ("erro" in r) return { sucesso: false, erro: r.erro as string };
@@ -776,4 +820,195 @@ export async function confirmarImportacao(formData: FormData): Promise<
   }
   revalidar();
   return { sucesso: true, ...data };
+}
+
+// ------------------------------------------------- abertura e fechamento de exercício
+
+const esquemaAbrirExercicio = z.object({
+  ano: z.number().int().min(2020).max(2100),
+  /** Exercício de onde copiar cota, mínimo da Saúde, RCL e os dados de publicação (nunca LOA, lei, prazo nem publicação do portal). */
+  copiarDe: z.number().int().min(2020).max(2100).nullable().optional(),
+});
+
+/**
+ * Abre um novo exercício copiando os parâmetros do anterior (cota por vereador, mínimo da Saúde, RCL, nome e CNPJ do Município,
+ * unidade parlamentar), para ninguém redigitar. LOA, lei, prazo de exequibilidade e a publicação do portal NÃO são copiados: são
+ * de cada ano. Só gestor; recusa ano que já existe.
+ */
+export async function abrirExercicio(dados: z.input<typeof esquemaAbrirExercicio>): Promise<Resultado> {
+  const a = esquemaAbrirExercicio.safeParse(dados);
+  if (!a.success) return { sucesso: false, erro: a.error.issues[0]?.message ?? "Dados inválidos" };
+  const decisor = await exigirDecisor("abrem exercícios");
+  if (decisor.erro !== undefined) return { sucesso: false, erro: decisor.erro };
+  const emendas = await criarClienteEmendas();
+  const { data: ja } = await emendas.from("exercicios").select("ano").eq("ano", a.data.ano).maybeSingle();
+  if (ja) return { sucesso: false, erro: `O exercício ${a.data.ano} já existe.` };
+  let base: Partial<Omit<Exercicio, "ano" | "criado_em">> & { cota_por_vereador: number } = { cota_por_vereador: 0, percentual_saude_min: 50 };
+  if (a.data.copiarDe) {
+    const { data: origem } = await emendas.from("exercicios").select("*").eq("ano", a.data.copiarDe).maybeSingle();
+    if (!origem) return { sucesso: false, erro: `Exercício ${a.data.copiarDe} não encontrado para copiar.` };
+    base = {
+      cota_por_vereador: origem.cota_por_vereador,
+      percentual_saude_min: origem.percentual_saude_min,
+      rcl: origem.rcl,
+      percentual_rcl: origem.percentual_rcl,
+      municipio_nome: origem.municipio_nome,
+      municipio_cnpj: origem.municipio_cnpj,
+      unidade_parlamentar: origem.unidade_parlamentar,
+      secretaria_edita_lancamentos: origem.secretaria_edita_lancamentos,
+    };
+  }
+  const { error } = await emendas.from("exercicios").insert({ ano: a.data.ano, situacao: "aberto", ...base });
+  if (error) return { sucesso: false, erro: traduzir(error) };
+  revalidar();
+  return { sucesso: true, aviso: `Exercício ${a.data.ano} aberto. Confira a cota por vereador e preencha a LOA e o prazo de exequibilidade.` };
+}
+
+const esquemaFecharExercicio = z.object({
+  ano: z.number().int().min(2020).max(2100),
+  justificativa: z.string().trim().max(2000).optional(),
+});
+
+/**
+ * Fecha o exercício. Só gestor/admin (ponto único para o futuro "gestor master"). Se ainda há emenda sem situação de encerramento,
+ * é preciso justificar: a justificativa fica na auditoria do exercício. Fechar não impede pagar restos a pagar depois.
+ */
+export async function fecharExercicio(dados: z.input<typeof esquemaFecharExercicio>): Promise<Resultado> {
+  const a = esquemaFecharExercicio.safeParse(dados);
+  if (!a.success) return { sucesso: false, erro: a.error.issues[0]?.message ?? "Dados inválidos" };
+  const decisor = await exigirDecisor("fecham exercícios");
+  if (decisor.erro !== undefined) return { sucesso: false, erro: decisor.erro };
+  const { carregarPanorama } = await import("@/lib/emendas/panorama-dados");
+  const { linhas } = await carregarPanorama(a.data.ano);
+  const semSituacao = linhas.filter((l) => !l.encerramento).length;
+  if (semSituacao > 0 && (a.data.justificativa ?? "").length < 10) {
+    return { sucesso: false, erro: `${semSituacao} emenda(s) ainda estão sem situação de encerramento. Defina a situação de cada uma ou escreva a justificativa (mínimo de 10 caracteres) para fechar mesmo assim.` };
+  }
+  const emendas = await criarClienteEmendas();
+  const { data, error } = await emendas.from("exercicios").update({ situacao: "encerrado" }).eq("ano", a.data.ano).select("ano");
+  if (error) return { sucesso: false, erro: traduzir(error) };
+  if (!data?.length) return { sucesso: false, erro: "Exercício não encontrado ou sem permissão." };
+  revalidar();
+  return { sucesso: true, aviso: semSituacao > 0 ? `Exercício ${a.data.ano} fechado com ${semSituacao} emenda(s) sem situação definida.` : `Exercício ${a.data.ano} fechado.` };
+}
+
+export async function reabrirExercicio(ano: number): Promise<Resultado> {
+  if (!Number.isInteger(ano)) return { sucesso: false, erro: "Exercício inválido." };
+  const decisor = await exigirDecisor("reabrem exercícios");
+  if (decisor.erro !== undefined) return { sucesso: false, erro: decisor.erro };
+  const emendas = await criarClienteEmendas();
+  const { data, error } = await emendas.from("exercicios").update({ situacao: "aberto" }).eq("ano", ano).select("ano");
+  if (error) return { sucesso: false, erro: traduzir(error) };
+  if (!data?.length) return { sucesso: false, erro: "Exercício não encontrado ou sem permissão." };
+  revalidar();
+  return { sucesso: true };
+}
+
+// ------------------------------------------------- ajustes pós-exequibilidade (planilha atualizada)
+
+export type PreviaAjustes =
+  | { sucesso: true; ano: number; comparacao: ResultadoComparacao; erros: string[] }
+  | { sucesso: false; erro: string };
+
+async function compararArquivo(formData: FormData) {
+  const ano = Number(formData.get("ano"));
+  if (!Number.isInteger(ano)) return { erro: "Escolha o exercício." } as const;
+  const r = await lerArquivo(formData);
+  if ("erro" in r) return { erro: r.erro as string } as const;
+  const { listarEmendas } = await import("@/lib/emendas/dados");
+  const existentes = await listarEmendas(ano);
+  const cadastradas: EmendaCadastrada[] = existentes.map((e) => ({ id: e.id, numero: e.numero, situacao: e.situacao, valor: e.valor, objeto: e.objeto, ficha: e.ficha ?? null, dotacao_texto: e.dotacao_texto ?? null, beneficiario_nome: e.beneficiario_nome }));
+  return { ano, leitura: r.leitura, comparacao: compararPlanilha(r.leitura.linhas, cadastradas) } as const;
+}
+
+/** Passo 1 dos ajustes: compara a planilha atualizada com o que já está cadastrado (nada é gravado). */
+export async function previaAjustes(formData: FormData): Promise<PreviaAjustes> {
+  const decisor = await exigirDecisor("importam planilhas");
+  if (decisor.erro !== undefined) return { sucesso: false, erro: decisor.erro };
+  const c = await compararArquivo(formData);
+  if ("erro" in c) return { sucesso: false, erro: c.erro as string };
+  return { sucesso: true, ano: c.ano, comparacao: c.comparacao, erros: c.leitura.erros };
+}
+
+export type RelatorioAjustes = { numero: number; acao: "remanejada" | "criada" | "cancelada"; ok: boolean; detalhe?: string };
+
+/**
+ * Passo 2 dos ajustes: relê o arquivo no servidor (não confia na prévia do navegador) e aplica SÓ o que o gestor marcou:
+ * mudanças viram remanejamentos com o ato e o motivo informados (ficam no histórico da emenda); emendas novas entram pela mesma
+ * importação transacional; as que sumiram da planilha são canceladas se marcadas. Cada item tem o próprio resultado.
+ */
+export async function aplicarAjustes(formData: FormData): Promise<{ sucesso: true; itens: RelatorioAjustes[] } | { sucesso: false; erro: string }> {
+  const decisor = await exigirDecisor("aplicam ajustes");
+  if (decisor.erro !== undefined) return { sucesso: false, erro: decisor.erro };
+  const ato = String(formData.get("ato") ?? "").trim();
+  const motivo = String(formData.get("motivo") ?? "").trim();
+  if (ato.length < 3) return { sucesso: false, erro: "Informe o ato (ex.: Decreto, Ofício da Câmara)." };
+  if (motivo.length < 5) return { sucesso: false, erro: "Informe o motivo dos ajustes." };
+  const lista = (nome: string): number[] => {
+    try {
+      const v = JSON.parse(String(formData.get(nome) ?? "[]"));
+      return Array.isArray(v) ? v.filter((n) => Number.isInteger(n)) : [];
+    } catch {
+      return [];
+    }
+  };
+  const marcadas = new Set(lista("alteradas"));
+  const novasMarcadas = new Set(lista("novas"));
+  const canceladas = new Set(lista("canceladas"));
+  const c = await compararArquivo(formData);
+  if ("erro" in c) return { sucesso: false, erro: c.erro as string };
+  const { remanejarEmenda, definirCancelamento } = await import("@/lib/emendas/actions");
+  const itens: RelatorioAjustes[] = [];
+
+  for (const alt of c.comparacao.alteradas.filter((x) => marcadas.has(x.numero))) {
+    const { novo, erros } = novoDoRemanejamento(alt.mudancas.filter((m) => m.campo !== "beneficiario"));
+    const benef = alt.mudancas.find((m) => m.campo === "beneficiario");
+    if (erros.length) {
+      itens.push({ numero: alt.numero, acao: "remanejada", ok: false, detalhe: erros.join("; ") });
+      continue;
+    }
+    const r = await remanejarEmenda({ emendaId: alt.id, ato, motivo, novo: { ...novo, ...(benef ? { beneficiarioNovo: benef.depois } : {}) } });
+    itens.push({ numero: alt.numero, acao: "remanejada", ok: r.sucesso, detalhe: r.sucesso ? alt.mudancas.map((m) => m.rotulo).join(", ") : r.erro });
+  }
+
+  const linhasNovas = c.leitura.linhas.filter((l) => c.comparacao.novas.includes(l.numero) && novasMarcadas.has(l.numero));
+  if (linhasNovas.length) {
+    const emendas = await criarClienteEmendas();
+    const payload = linhasNovas.map((l) => ({
+      numero: l.numero, numero_vereador: l.numero_vereador, vereador_numero: l.vereador_numero, objeto: l.objeto, descricao: l.descricao, valor: l.valor,
+      beneficiario: l.beneficiario, unidade_codigo: l.unidade_codigo, saude: l.saude, funcional: l.funcional, natureza: l.natureza, dotacao_texto: l.dotacao_texto,
+      ficha: l.ficha, status_original: l.status_original, etapa: l.etapa, empenho: l.empenho, data_pagamento: l.data_pagamento, remanejamento: null,
+    }));
+    const { error } = await emendas.rpc("importar", { p_ano: c.ano, p_emendas: payload });
+    for (const l of linhasNovas) itens.push({ numero: l.numero, acao: "criada", ok: !error, detalhe: error ? traduzir(error) : undefined });
+  }
+
+  for (const aus of c.comparacao.ausentes.filter((x) => canceladas.has(x.numero))) {
+    const r = await definirCancelamento(aus.id, true);
+    itens.push({ numero: aus.numero, acao: "cancelada", ok: r.sucesso, detalhe: r.sucesso ? undefined : r.erro });
+  }
+  revalidar();
+  return { sucesso: true, itens };
+}
+
+/**
+ * Designa ou retira um gestor master. Só o administrador da Central (também garantido pela RLS de `emendas.masters`).
+ * A pessoa precisa ter perfil de gestor. Enquanto não houver nenhum master, gestores seguem decidindo (ver `master-regra.ts`).
+ */
+export async function definirMaster(dados: { usuarioId: string; master: boolean }): Promise<Resultado> {
+  if (!z.uuid().safeParse(dados.usuarioId).success) return { sucesso: false, erro: "Usuário inválido." };
+  const ctx = await obterContextoEmendas();
+  if (ctx.situacao !== "ok" || !ctx.usuario.admin_hub) return { sucesso: false, erro: "Só o administrador da Central designa o gestor master." };
+  const emendas = await criarClienteEmendas();
+  if (dados.master) {
+    const { data: u } = await emendas.from("usuarios").select("perfil,ativo").eq("id", dados.usuarioId).maybeSingle();
+    if (!u || u.perfil !== "gestor" || !u.ativo) return { sucesso: false, erro: "Só quem tem perfil de gestor ativo pode ser gestor master." };
+    const { error } = await emendas.from("masters").upsert({ usuario_id: dados.usuarioId });
+    if (error) return { sucesso: false, erro: traduzir(error) };
+  } else {
+    const { error } = await emendas.from("masters").delete().eq("usuario_id", dados.usuarioId);
+    if (error) return { sucesso: false, erro: traduzir(error) };
+  }
+  revalidar();
+  return { sucesso: true };
 }

@@ -1,7 +1,6 @@
 "use client";
 
 import * as React from "react";
-import { useRouter } from "next/navigation";
 
 import { anosDoModeloFipe, aplicarFipe, buscarModelosFipe, modelosDaMarcaFipe, type BuscaFipe } from "@/lib/frotas/actions-importacao";
 import type { ItemFipe } from "@/lib/frotas/fipe-parse";
@@ -14,7 +13,6 @@ const ROTULO_TIPO: Record<TipoFipe, string> = { carros: "Carros e utilitários",
 
 /** Vincula o veículo à tabela FIPE: acha marca e modelo parecidos, a pessoa confere e o valor do mês vai para o cadastro. */
 export function BuscaFipeVeiculo({ veiculoId, tipoInicial }: { veiculoId: string; tipoInicial: TipoFipe | null }) {
-  const router = useRouter();
   const [tipo, setTipo] = React.useState<TipoFipe>(tipoInicial ?? "carros");
   const [busca, setBusca] = React.useState<BuscaFipe | null>(null);
   const [marcaId, setMarcaId] = React.useState("");
@@ -74,13 +72,12 @@ export function BuscaFipeVeiculo({ veiculoId, tipoInicial }: { veiculoId: string
       const r = await aplicarFipe({ veiculoId, tipo, marcaId, modeloId, anoId });
       if (!r.sucesso) return setMsg({ tipo: "erro", texto: r.erro });
       setMsg({ tipo: "ok", texto: `Valor da FIPE gravado: ${brl(r.valor)} (${r.referencia}).` });
-      router.refresh();
     });
   }
 
   return (
     <div className="flex flex-col gap-2.5 rounded-lg border border-slate-200 bg-slate-50 p-3">
-      <p className="text-[13px] font-semibold text-slate-700">Buscar o valor na tabela FIPE</p>
+      <p className="text-[0.8125rem] font-semibold text-slate-700">Buscar o valor na tabela FIPE</p>
       <div className="flex flex-wrap items-end gap-2">
         <label className="flex flex-col gap-1 text-xs font-semibold text-slate-600">
           Tipo de veículo

@@ -5,6 +5,7 @@
  * aqui elas só antecipam o aviso na tela e calculam os painéis.
  */
 
+import { brlCurto } from "@/lib/moeda";
 import type { EmendaResumo, EtapaEmenda, Modalidade, PerfilEfetivo } from "@/types/emendas";
 
 export const COR_MODULO = "#6B4FBB";
@@ -196,15 +197,7 @@ export function brl(v: number): string {
   return BRL.format(v);
 }
 
-/** "R$ 5,16 mi" / "R$ 425 mil" — para KPIs e rótulos de barra. */
-export function brlCurto(v: number): string {
-  const abs = Math.abs(v);
-  if (abs >= 1e6) {
-    return `R$ ${(v / 1e6).toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} mi`;
-  }
-  if (abs >= 1e3) return `R$ ${Math.round(v / 1e3).toLocaleString("pt-BR")} mil`;
-  return brl(v);
-}
+export { brlCurto };
 
 export function pct(x: number, casas = 1): string {
   const v = Number.isFinite(x) ? x * 100 : 0;
@@ -223,6 +216,29 @@ export function situacaoVigencia(
   if (dias === 0) return { texto: "Vigência termina hoje", alerta: true };
   if (dias <= 30) return { texto: `Vigência termina em ${dias} dia${dias === 1 ? "" : "s"}`, alerta: true };
   return { texto: `Em vigência até ${dataBr(fim)}`, alerta: false };
+}
+
+/**
+ * Regra ÚNICA do aviso de vigência (pendência, aba Parceria e prazos do Painel): se o repasse já foi todo pago
+ * dentro da vigência, o prazo do termo deixou de ser um problema — a prestação de contas é acompanhada em
+ * "Em acompanhamento". Sem data de pagamento só vale quando a vigência ainda não terminou (então o pagamento
+ * foi, por força, dentro dela).
+ */
+export function quitadaDentroDaVigencia(
+  fim: string | null | undefined,
+  hoje: string,
+  p: { empenhado: number; pago: number; ultimoPagamento?: string | null }
+): boolean {
+  if (!fim || p.empenhado <= 0 || p.pago + 0.005 < p.empenhado) return false;
+  if (p.ultimoPagamento) return p.ultimoPagamento.slice(0, 10) <= fim.slice(0, 10);
+  return fim.slice(0, 10) >= hoje.slice(0, 10);
+}
+
+/** Data do último pagamento lançado (ou null se nenhum tem data). */
+export function ultimoPagamento(movs: { tipo: string; data: string | null }[]): string | null {
+  let u: string | null = null;
+  for (const m of movs) if (m.tipo === "pagamento" && m.data && (!u || m.data > u)) u = m.data;
+  return u;
 }
 
 export function dataBr(iso: string | null | undefined): string {
@@ -505,15 +521,6 @@ export function alertas(
   return out;
 }
 
-
-/** Situação financeira de uma emenda, para filtros (lista e exportação). */
-export const SITUACOES_FINANCEIRAS = [
-  ["paga", "Totalmente paga"],
-  ["paga_parcial", "Paga em parte"],
-  ["empenhada_sem_pagamento", "Empenhada, sem pagamento"],
-  ["sem_empenho", "Sem empenho"],
-  ["sem_data_pagamento", "Paga, sem data de pagamento"],
-] as const;
 
 export function combinaSituacaoFinanceira(
   chave: string,

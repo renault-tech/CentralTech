@@ -5,6 +5,9 @@ import {
   chaveServico,
   custoManutencao,
   nfAcimaDaOc,
+  nfsCompletas,
+  totalNf,
+  totalOc,
   dataDoCusto,
   diasEntre,
   formatarData,
@@ -171,5 +174,28 @@ describe("custo da manutenção", () => {
   it("compara serviços sem acento nem pontuação", () => {
     expect(chaveServico("  Troca de Embreagem. ")).toBe("troca de embreagem");
     expect(chaveServico("Suspensão/Freios")).toBe("suspensao freios");
+  });
+});
+
+describe("duas OC e duas NF, com ISS retido", () => {
+  const base = { oc_valor: 1000, nf_valor: 1000, oc2_valor: 500, nf2_valor: 500, nf_iss_valor: 0, nf2_iss_valor: 0 };
+  it("o ISS retido entra na comparação: NF líquida + ISS = OC não é divergência", () => {
+    expect(nfAcimaDaOc({ ...base, nf_valor: 950, nf_iss_valor: 50 })).toBeNull();
+    expect(nfAcimaDaOc({ ...base, nf_valor: 960, nf_iss_valor: 50 })).toBe(10);
+  });
+  it("compara par a par: peças com peças, serviço com serviço", () => {
+    // 1º par abaixo e 2º acima: a sobra de um não compensa o outro
+    expect(nfAcimaDaOc({ ...base, nf_valor: 900, nf2_valor: 520 })).toBe(20);
+  });
+  it("soma as OC e as NF (bruto) e usa o total como custo", () => {
+    expect(totalOc(base)).toBe(1500);
+    expect(totalNf({ ...base, nf_valor: 950, nf_iss_valor: 50 })).toBe(1500);
+    expect(custoManutencao({ ...base, status_analise: "liberado", orcamento_valor: 1400 })).toBe(1500);
+    expect(custoManutencao({ ...base, nf_valor: null, nf2_valor: null, status_analise: "liberado", orcamento_valor: 1400 })).toBe(1500);
+  });
+  it("a NF só está completa quando cada OC tem a sua", () => {
+    expect(nfsCompletas({ nf_numero: "1", oc2_numero: "B", nf2_numero: null })).toBe(false);
+    expect(nfsCompletas({ nf_numero: "1", oc2_numero: "B", nf2_numero: "2" })).toBe(true);
+    expect(nfsCompletas({ nf_numero: "1" })).toBe(true);
   });
 });

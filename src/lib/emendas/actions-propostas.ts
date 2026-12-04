@@ -2,7 +2,8 @@
 
 import { createHash } from "node:crypto";
 
-import { revalidatePath, revalidateTag } from "next/cache";
+import { revalidateTag } from "next/cache";
+import { revalidarCaminho as revalidatePath } from "@/lib/emendas/invalidar";
 import { z } from "zod";
 
 import { TAG_PORTAL } from "@/lib/emendas/portal-tag";
@@ -72,11 +73,11 @@ async function valorAtualDe(emendas: Cliente, p: Linha): Promise<unknown> {
 // só campos conhecidos e valores no formato esperado chegam a ser aplicados pelo gestor.
 const CAMPOS_EXECUCAO = new Set([
   "numero_termo", "processo_licitatorio", "processo_id", "data_envio_pagamento", "vigencia_inicio", "vigencia_fim",
-  "data_publicacao_extrato", "conta_bancaria", "gestor_osc", "gestor_pmc", "observacao", "numero_contrato",
+  "data_publicacao_extrato", "data_extrato_saneador", "conta_bancaria", "gestor_osc", "gestor_pmc", "observacao", "numero_contrato",
   "localidade", "inicio_previsto", "termino_previsto", "plano_metas", "plano_outras_fontes", "anuencia_sus",
   "anuencia_sus_data", "identificador_contabil", "fonte_recurso", "instrumento",
 ]);
-const CAMPOS_DATA = new Set(["data_envio_pagamento", "vigencia_inicio", "vigencia_fim", "data_publicacao_extrato", "inicio_previsto", "termino_previsto", "anuencia_sus_data"]);
+const CAMPOS_DATA = new Set(["data_envio_pagamento", "vigencia_inicio", "vigencia_fim", "data_publicacao_extrato", "data_extrato_saneador", "inicio_previsto", "termino_previsto", "anuencia_sus_data"]);
 const SITUACOES_FASE = new Set(["pendente", "em_andamento", "concluida", "nao_se_aplica"]);
 const ESTADOS_CHECK = new Set(["conferido", "presumido", "pendente", "nao_se_aplica"]);
 const CHAVE_OK = /^[a-z][a-z0-9_]{1,40}$/;
@@ -178,6 +179,30 @@ const esquemaDecisao = z.object({
   aprovar: z.boolean(),
   motivo: z.string().trim().max(500).optional(),
 });
+
+const esquemaApagar = z.object({ ids: z.array(z.string().uuid()).min(1, "Marque ao menos uma proposta.").max(500) });
+
+/**
+ * Apaga propostas (pendentes, em conflito ou já decididas). Só gestor/admin; a RLS (`gestor_apaga_propostas`) confirma.
+ * Apagar uma proposta pendente não altera nada na emenda: o dado proposto simplesmente não entra.
+ */
+export async function apagarPropostas(dados: z.input<typeof esquemaApagar>): Promise<Resultado & { apagadas?: number }> {
+  const a = esquemaApagar.safeParse(dados);
+  if (!a.success) return { sucesso: false, erro: a.error.issues[0]?.message ?? "Dados inválidos" };
+  const ctx = await exigirGestor();
+  if (!ctx) return { sucesso: false, erro: "Só gestores apagam propostas." };
+  const emendas = await criarClienteEmendas();
+  // Apagar propostas já decididas (histórico de aprovações) é só do administrador da Central.
+  const consulta = emendas.from("propostas").delete().in("id", a.data.ids);
+  const { data, error } = await (ctx.usuario.admin_hub ? consulta : consulta.in("status", ["pendente", "conflito"])).select("id");
+  if (error) {
+    console.error("[apagarPropostas]", error);
+    return { sucesso: false, erro: "Não foi possível apagar as propostas." };
+  }
+  revalidatePath("/emendas/aprovacoes");
+  revalidatePath("/emendas", "layout");
+  return { sucesso: true, apagadas: data?.length ?? 0 };
+}
 
 export async function decidirPropostas(dados: z.input<typeof esquemaDecisao>): Promise<Resultado & { aprovadas?: number; conflitos?: number; falhas?: number }> {
   const a = esquemaDecisao.safeParse(dados);

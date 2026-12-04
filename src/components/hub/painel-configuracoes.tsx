@@ -5,13 +5,15 @@ import { Check, Copy, Plus, Search, ShieldCheck } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import { ESTILO_CAMPO_PADRAO as ESTILO_CAMPO } from "@/lib/utils";
-import { definirAcesso, enviarLinkPrimeiroAcessoPorEmail, obterLinkPrimeiroAcesso, removerUsuario } from "@/lib/actions/configuracoes";
+import { definirAcesso, definirPermissoesContratos, liberarLeituraContratosDoSetor, enviarLinkPrimeiroAcessoPorEmail, obterLinkPrimeiroAcesso, removerUsuario } from "@/lib/actions/configuracoes";
+import { PermissoesCompras } from "@/components/hub/permissoes-compras";
 import { FormularioDecisaoModulos } from "@/components/hub/formulario-decisao-modulos";
 import type { CatalogoItem, DocumentoNumera } from "@/lib/catalogos-solicitacao";
 import { MODULOS, moduloInfo } from "@/lib/modulos-info";
 import type { UsuarioComAcessos } from "@/lib/dados/usuarios";
 import type { DecisaoAprovacao, ResultadoModulo } from "@/lib/actions/provisionamento-modulos";
 import type { Modulo } from "@/types/database";
+import { useDialogos } from "@/components/ui/dialogos";
 
 const TODOS_MODULOS = Object.values(MODULOS);
 
@@ -44,6 +46,7 @@ export function PainelConfiguracoes({
   // linha (mesmo padrão de linha expansível já usado em Processos/Contratos
   // no App-Compras), sem precisar rolar até o fim da tabela.
   const [editandoId, setEditandoId] = React.useState<string | null>(null);
+  const semLeitura = usuarios.filter((u) => u.ativo && u.contratos?.deContratos && !u.contratos.ver && !u.contratos.editar).length;
   const [criandoNovo, setCriandoNovo] = React.useState(abrirNovo);
   const [busca, setBusca] = React.useState("");
   const [mostrarInativos, setMostrarInativos] = React.useState(false);
@@ -123,6 +126,8 @@ export function PainelConfiguracoes({
         </Button>
       </div>
 
+      {semLeitura > 0 && <LiberarContratosEmLote quantidade={semLeitura} />}
+
       {criandoNovo && (
         <div className="mt-3">
           <FormularioAcesso usuario={null} {...catalogos} onFechar={() => setCriandoNovo(false)} />
@@ -145,7 +150,7 @@ export function PainelConfiguracoes({
       <div className="mt-1 max-h-[65vh] overflow-auto rounded-md border border-slate-100">
         <table className="w-full table-fixed text-sm">
           <thead className="sticky top-0 z-10 bg-white">
-            <tr className="text-left text-[11px] text-slate-400">
+            <tr className="text-left text-[0.6875rem] text-slate-400">
               <th className="w-0 p-0" />
               <th
                 colSpan={TODOS_MODULOS.length}
@@ -158,7 +163,7 @@ export function PainelConfiguracoes({
             <tr className="border-b border-slate-200 text-left text-xs text-slate-500">
               <th className="w-0 p-0" aria-label="Usuário" />
               {TODOS_MODULOS.map((m) => (
-                <th key={m.chave} className="px-0.5 py-1.5 text-center text-[10px] font-medium [overflow-wrap:anywhere]" title={m.nome}>
+                <th key={m.chave} className="px-0.5 py-1.5 text-center text-[0.625rem] font-medium [overflow-wrap:anywhere]" title={m.nome}>
                   <span
                     className="inline-flex h-1.5 w-1.5 rounded-full align-middle"
                     style={{ backgroundColor: m.cor }}
@@ -182,6 +187,7 @@ export function PainelConfiguracoes({
                       <p className="text-sm font-medium text-slate-800">
                         {u.nome} <span className="text-xs font-normal text-slate-500">· {u.email}</span>
                       </p>
+                      {u.contratos?.deContratos && !u.contratos.ver && !u.contratos.editar && <AvisoSemLeituraContratos usuarioId={u.id} />}
                       {u.nuncaEntrou && <PrimeiroAcessoPendente usuarioId={u.id} linkInicial={u.linkPrimeiroAcesso} />}
                     </td>
                   </tr>
@@ -226,7 +232,7 @@ export function PainelConfiguracoes({
                     <td className="px-1 py-2 text-center">
                       {u.adminHub ? (
                         <span
-                          className="inline-flex items-center gap-1 rounded-full bg-[rgba(233,166,59,0.14)] px-2 py-0.5 text-[11px] font-medium text-[#9C6A17]"
+                          className="inline-flex items-center gap-1 rounded-full bg-[rgba(233,166,59,0.14)] px-2 py-0.5 text-[0.6875rem] font-medium text-[#9C6A17]"
                           title="Administrador do Hub"
                         >
                           <ShieldCheck className="h-3 w-3" aria-hidden />
@@ -242,8 +248,8 @@ export function PainelConfiguracoes({
                       <span
                         className={
                           u.ativo
-                            ? "inline-block rounded-full bg-green-50 px-2 py-0.5 text-[11px] font-medium text-green-700"
-                            : "inline-block rounded-full bg-slate-100 px-2 py-0.5 text-[11px] font-medium text-slate-500"
+                            ? "inline-block rounded-full bg-green-50 px-2 py-0.5 text-[0.6875rem] font-medium text-green-700"
+                            : "inline-block rounded-full bg-slate-100 px-2 py-0.5 text-[0.6875rem] font-medium text-slate-500"
                         }
                       >
                         {u.ativo ? "Ativo" : "Inativo"}
@@ -294,6 +300,7 @@ function FormularioAcesso({
   usuario: UsuarioComAcessos | null;
   onFechar: () => void;
 } & Catalogos) {
+  const { confirmar } = useDialogos();
   const [email, setEmail] = React.useState(usuario?.email ?? "");
   const [nome, setNome] = React.useState(usuario?.nome ?? "");
   const [adminHub, setAdminHub] = React.useState(usuario?.adminHub ?? false);
@@ -346,9 +353,12 @@ function FormularioAcesso({
 
   async function remover() {
     if (!usuario) return;
-    const ok = window.confirm(
-      `Remover ${usuario.nome}?\n\nTira o acesso a todos os módulos (inclusive Numera) e bloqueia o login. O histórico (processos, logs, documentos) é mantido com o nome. Dá para reativar depois, marcando Ativo e os módulos.`
-    );
+    const ok = await confirmar({
+      titulo: `Remover ${usuario.nome}?`,
+      mensagem: "Tira o acesso a todos os módulos (inclusive Numera) e bloqueia o login. O histórico (processos, logs, documentos) é mantido com o nome. Dá para reativar depois, marcando Ativo e os módulos.",
+      rotuloConfirmar: "Remover",
+      tom: "perigo",
+    });
     if (!ok) return;
     setPendente(true);
     setErro(null);
@@ -435,7 +445,7 @@ function FormularioAcesso({
                 />
                 <span className="h-2 w-2 shrink-0 rounded-full" style={{ backgroundColor: m.cor }} aria-hidden />
                 <span className={marcado ? "font-medium text-slate-700" : undefined}>{m.nome}</span>
-                {!marcado && adminHub && <span className="ml-auto text-[11px] text-slate-500">acesso pleno de administrador</span>}
+                {!marcado && adminHub && <span className="ml-auto text-[0.6875rem] text-slate-500">acesso pleno de administrador</span>}
               </label>
             );
           })}
@@ -453,6 +463,8 @@ function FormularioAcesso({
           </p>
         )}
       </div>
+
+      {usuario?.compras && <PermissoesCompras usuarioId={usuario.id} nome={usuario.nome} perfil={usuario.compras.perfil} inicial={usuario.compras.ligadas} retiradas={usuario.compras.retiradas} />}
 
       {modulosParaDecisao.length > 0 && (
         <div className="mt-3">
@@ -540,7 +552,7 @@ function PrimeiroAcessoPendente({ usuarioId, linkInicial }: { usuarioId: string;
 
   return (
     <div className="mt-1 max-w-sm">
-      <p className="text-[11px] font-medium text-amber-700">
+      <p className="text-[0.6875rem] font-medium text-amber-700">
         Ainda não acessou{link ? " — envie este link de primeiro acesso (vale para todos os módulos):" : ""}
       </p>
       {link ? (
@@ -550,7 +562,7 @@ function PrimeiroAcessoPendente({ usuarioId, linkInicial }: { usuarioId: string;
           type="button"
           onClick={gerar}
           disabled={gerando}
-          className="mt-0.5 text-[11px] font-medium text-cataguases-azul hover:underline disabled:opacity-50"
+          className="mt-0.5 text-[0.6875rem] font-medium text-cataguases-azul hover:underline disabled:opacity-50"
         >
           {gerando ? "Gerando…" : "Gerar link de primeiro acesso"}
         </button>
@@ -559,12 +571,12 @@ function PrimeiroAcessoPendente({ usuarioId, linkInicial }: { usuarioId: string;
         type="button"
         onClick={enviarPorEmail}
         disabled={enviando}
-        className="mt-1 text-[11px] font-medium text-cataguases-azul hover:underline disabled:opacity-50"
+        className="mt-1 text-[0.6875rem] font-medium text-cataguases-azul hover:underline disabled:opacity-50"
       >
         {enviando ? "Enviando…" : link ? "Reenviar por e-mail" : "Enviar por e-mail"}
       </button>
-      {enviadoPara && <p className="mt-0.5 text-[11px] text-green-700">Enviado para {enviadoPara}.</p>}
-      {erro && <p className="mt-0.5 text-[11px] text-red-700">{erro}</p>}
+      {enviadoPara && <p className="mt-0.5 text-[0.6875rem] text-green-700">Enviado para {enviadoPara}.</p>}
+      {erro && <p className="mt-0.5 text-[0.6875rem] text-red-700">{erro}</p>}
     </div>
   );
 }
@@ -576,7 +588,7 @@ function LinkCopiavel({ link }: { link: string }) {
       <input
         readOnly
         value={link}
-        className="flex-1 truncate rounded border border-green-300 bg-white px-2 py-1 text-[11px] text-slate-600"
+        className="flex-1 truncate rounded border border-green-300 bg-white px-2 py-1 text-[0.6875rem] text-slate-600"
         onFocus={(e) => e.currentTarget.select()}
       />
       <button
@@ -591,6 +603,53 @@ function LinkCopiavel({ link }: { link: string }) {
       >
         {copiado ? <Check className="h-3.5 w-3.5" /> : <Copy className="h-3.5 w-3.5" />}
       </button>
+    </div>
+  );
+}
+
+
+/** Aviso na linha: perfil de Contratos sem a leitura — um clique libera (só "ver"; editar continua um passo consciente). */
+function AvisoSemLeituraContratos({ usuarioId }: { usuarioId: string }) {
+  const [pendente, setPendente] = React.useState(false);
+  const [erro, setErro] = React.useState<string | null>(null);
+  async function liberar() {
+    setPendente(true);
+    setErro(null);
+    const r = await definirPermissoesContratos({ usuarioId, ver: true, editar: false });
+    setPendente(false);
+    if (!r.sucesso) setErro(r.erro);
+  }
+  return (
+    <p className="mt-0.5 flex flex-wrap items-center gap-x-2 text-xs text-amber-700">
+      Perfil de Contratos sem permissão para ver contratos.
+      <button type="button" onClick={liberar} disabled={pendente} className="font-medium underline underline-offset-2 hover:no-underline disabled:opacity-60">
+        {pendente ? "Liberando…" : "Liberar leitura"}
+      </button>
+      {erro && <span className="text-red-700">{erro}</span>}
+    </p>
+  );
+}
+
+/** Ação em lote: libera a leitura de contratos a todo o setor de Contratos que ainda não a tem. Só acrescenta. */
+function LiberarContratosEmLote({ quantidade }: { quantidade: number }) {
+  const [pendente, setPendente] = React.useState(false);
+  const [msg, setMsg] = React.useState<{ ok: boolean; texto: string } | null>(null);
+  async function liberar() {
+    setPendente(true);
+    setMsg(null);
+    const r = await liberarLeituraContratosDoSetor();
+    setPendente(false);
+    setMsg(r.sucesso ? { ok: true, texto: `Leitura de contratos liberada para ${r.liberados} pessoa(s).` } : { ok: false, texto: r.erro });
+  }
+  return (
+    <div className="mt-3 flex flex-wrap items-center gap-3 rounded-md border border-amber-200 bg-amber-50/60 p-2.5 text-xs text-amber-900">
+      <span>
+        {quantidade} {quantidade === 1 ? "pessoa do setor de Contratos não vê" : "pessoas do setor de Contratos não veem"} nenhum contrato no Compras.
+      </span>
+      <Button size="sm" variant="outline" disabled={pendente} onClick={liberar}>
+        {pendente ? "Liberando…" : "Liberar leitura a todos"}
+      </Button>
+      {msg && <span className={msg.ok ? "text-green-700" : "text-red-700"}>{msg.texto}</span>}
     </div>
   );
 }

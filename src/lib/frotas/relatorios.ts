@@ -12,7 +12,7 @@ import {
 } from "@/lib/frotas/analise";
 import { neutralizarFormula } from "@/lib/emendas/relatorios";
 import type { AvisoRevisao } from "@/lib/frotas/revisao";
-import { diasEntre, formatarData, nfAcimaDaOc, pct, situacaoManutencao, situacaoNota } from "@/lib/frotas/regras";
+import { diasEntre, formatarData, nfAcimaDaOc, numerosJuntos, pct, situacaoManutencao, situacaoNota, totalNfLiquida, totalOc } from "@/lib/frotas/regras";
 import type { Fornecedor, Manutencao, NotaCombustivel, ParametrosFrotas, SecretariaFrotas, Veiculo } from "@/types/frotas";
 
 export type Tabela = {
@@ -146,11 +146,11 @@ export function relatorioManutencoes(d: DadosRelatorio, lista: Manutencao[]): Ta
         formatarData(m.orcamento_recebido_em),
         m.orcamento_valor,
         situacaoManutencao(m).rotulo,
-        m.oc_numero ?? "",
-        m.oc_valor ?? "",
-        m.nf_numero ?? "",
+        numerosJuntos(m.oc_numero, m.oc2_numero) ?? "",
+        totalOc(m) ?? "",
+        numerosJuntos(m.nf_numero, m.nf2_numero) ?? "",
         m.nf_emissao ? formatarData(m.nf_emissao) : "",
-        m.nf_valor ?? "",
+        totalNfLiquida(m) ?? "",
         m.enviada_contabilidade_em ? formatarData(m.enviada_contabilidade_em) : "",
         textoNfAcimaDaOc(m) ?? "",
         m.observacoes ?? "",
@@ -225,13 +225,13 @@ export function relatorioContabilidade(d: DadosRelatorio): Tabela[] {
       linhas: manutencoes.map((m) => [
         n.secretaria.get(m.secretaria_id) ?? "",
         descreveVeiculo(n.veiculo.get(m.veiculo_id)),
-        m.oc_numero ?? "",
-        m.nf_numero ?? "",
-        m.nf_valor ?? "",
+        numerosJuntos(m.oc_numero, m.oc2_numero) ?? "",
+        numerosJuntos(m.nf_numero, m.nf2_numero) ?? "",
+        totalNfLiquida(m) ?? "",
         formatarData(m.nf_emissao),
         diasEntre(m.nf_emissao as string, d.hoje),
       ]),
-      total: ["", "", "", "Total", soma(manutencoes.map((m) => m.nf_valor ?? 0)), "", ""],
+      total: ["", "", "", "Total", soma(manutencoes.map((m) => totalNfLiquida(m) ?? 0)), "", ""],
     },
   ];
 }

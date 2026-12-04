@@ -1,6 +1,8 @@
 "use client";
 
 import * as React from "react";
+
+import { CampoDocumento } from "@/components/modulo/campo-documento";
 import { useRouter } from "next/navigation";
 
 import { salvarEmenda } from "@/lib/emendas/actions";
@@ -186,7 +188,7 @@ export function FormularioEmenda({
                     </option>
                   ))}
                 </select>
-                <input required={benefTipo !== "orgao_publico"} className={CAMPO} placeholder={benefTipo === "pessoa_fisica" ? "000.000.000-00" : "00.000.000/0000-00"} value={benefDoc} onChange={(e) => setBenefDoc(e.target.value)} />
+                <CampoDocumento tipo={benefTipo === "pessoa_fisica" ? "cpf" : "cnpj"} required={benefTipo !== "orgao_publico"} className={CAMPO} value={benefDoc} onChange={setBenefDoc} />
               </div>
             </Campo>
           )}
@@ -298,7 +300,7 @@ export function FormularioEmenda({
 
 function Campo({ rotulo, dica, children }: { rotulo: string; dica?: string; children: React.ReactNode }) {
   return (
-    <label className="flex flex-col gap-1.5 text-[13px] font-medium text-cataguases-marinho">
+    <label className="flex flex-col gap-1.5 text-[0.8125rem] font-medium text-cataguases-marinho">
       {rotulo}
       {children}
       {dica && <span className="text-xs font-normal text-slate-500">{dica}</span>}
@@ -316,7 +318,7 @@ function Medidor({ rotulo, valor, total, cor, marca }: { rotulo: string; valor: 
         </span>
       </div>
       <div className="relative mt-1 h-2.5 rounded-full bg-slate-100">
-        <div className="h-2.5 rounded-full" style={{ width: `${Math.min(100, (valor / total) * 100)}%`, backgroundColor: cor }} />
+        <div className="emd-preenche h-2.5 rounded-full" style={{ width: `${Math.min(100, (valor / total) * 100)}%`, backgroundColor: cor }} />
         {marca !== undefined && <span className="absolute -top-1 h-[18px] w-0.5 bg-cataguases-marinho" style={{ left: `${marca * 100}%` }} aria-hidden />}
       </div>
     </div>

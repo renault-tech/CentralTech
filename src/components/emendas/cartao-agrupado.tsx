@@ -1,0 +1,105 @@
+"use client";
+
+import * as React from "react";
+import Link from "next/link";
+
+import { CaixaInfo, CaixaLinhas, CaixaNota, CaixaTitulo } from "@/components/modulo/caixa-info";
+import { COR_DINHEIRO } from "@/lib/emendas/cores-financeiras";
+import { brl, brlCurto, pct } from "@/lib/emendas/regras";
+
+/** Situação financeira de cada emenda, com as mesmas cores dos gráficos e do painel. */
+export const SITUACOES_CARTAO = [
+  { chave: "paga", nome: "Pagas", cor: COR_DINHEIRO.pago },
+  { chave: "paga_parcial", nome: "Pagas em parte", cor: COR_DINHEIRO.aPagar },
+  { chave: "empenhada_sem_pagamento", nome: "Empenhadas, sem pagamento", cor: COR_DINHEIRO.empenhado },
+  { chave: "sem_empenho", nome: "Sem empenho", cor: COR_DINHEIRO.semEmpenhar },
+] as const;
+
+export type ClasseCartao = { chave: (typeof SITUACOES_CARTAO)[number]["chave"]; n: number; valor: number };
+
+export type DadosCartao = {
+  chave: string;
+  href: string;
+  sobretitulo?: string;
+  titulo: string;
+  selo?: { texto: string; tom: "ok" | "alerta" | "neutro" };
+  total: number;
+  pago: number;
+  empenhado: number;
+  quantidade: number;
+  classes: ClasseCartao[];
+  /** Valor que representa a barra inteira (a cota, no caso do vereador). Sem isso, o próprio total. */
+  base?: number;
+  rodapeExtra?: string;
+};
+
+const TOM = { ok: "bg-green-100 text-green-800", alerta: "bg-amber-100 text-amber-900", neutro: "bg-slate-100 text-slate-600" } as const;
+
+/** Legenda discreta, uma vez só, acima dos cartões. */
+export function LegendaSituacoes() {
+  return (
+    <ul className="flex flex-wrap items-center gap-x-4 gap-y-1 text-[0.75rem] text-slate-500" aria-label="Legenda das cores das barras">
+      {SITUACOES_CARTAO.map((s) => (
+        <li key={s.chave} className="flex items-center gap-1.5">
+          <span aria-hidden className="h-2 w-2 flex-none rounded-[2px]" style={{ backgroundColor: s.cor }} />
+          {s.nome}
+        </li>
+      ))}
+      <li className="text-slate-400">· cada barra soma o valor indicado das emendas</li>
+    </ul>
+  );
+}
+
+export function CartaoAgrupado({ d }: { d: DadosCartao }) {
+  const base = Math.max(d.base ?? d.total, d.total) || 1;
+  const aPagar = Math.max(0, d.empenhado - d.pago);
+  return (
+    <CaixaInfo
+      as="div"
+      largura={320}
+      className="min-w-0"
+      conteudo={
+        <>
+          <CaixaTitulo rotulo={d.sobretitulo ?? "Indicado"} valor={d.titulo} lado={brlCurto(d.total)} ladoApoio="indicados" />
+          <CaixaLinhas
+            linhas={SITUACOES_CARTAO.map((s) => {
+              const c = d.classes.find((x) => x.chave === s.chave);
+              return { rotulo: s.nome, valor: `${c?.n ?? 0} emenda${(c?.n ?? 0) === 1 ? "" : "s"}`, apoio: brlCurto(c?.valor ?? 0), cor: s.cor };
+            })}
+          />
+          <CaixaLinhas
+            linhas={[
+              { rotulo: "Empenhado", valor: brl(d.empenhado), cor: COR_DINHEIRO.empenhado },
+              { rotulo: "Pago", valor: brl(d.pago), cor: COR_DINHEIRO.pago, apoio: pct(d.total ? d.pago / d.total : 0, 0) },
+              { rotulo: "Empenhado a pagar", valor: brl(aPagar), cor: COR_DINHEIRO.aPagar },
+            ]}
+          />
+          <CaixaNota>Clique para abrir.</CaixaNota>
+        </>
+      }
+    >
+      <Link href={d.href} className="group flex h-full flex-col gap-3 rounded-xl border border-slate-200 bg-white p-4 transition-shadow hover:shadow-md focus-visible:ring-2 focus-visible:ring-[color:var(--modulo)]">
+        <div className="flex items-start justify-between gap-2">
+          <div className="min-w-0">
+            {d.sobretitulo && <span className="font-mono text-xs text-slate-500">{d.sobretitulo}</span>}
+            <h2 className="break-words text-[0.9375rem] font-semibold text-cataguases-marinho group-hover:text-[#4C3494]">{d.titulo}</h2>
+          </div>
+          {d.selo && <span className={`flex-none rounded-full px-2 py-0.5 text-[0.6875rem] ${TOM[d.selo.tom]}`}>{d.selo.texto}</span>}
+        </div>
+        <div className="flex h-3 overflow-hidden rounded bg-slate-100" role="img" aria-label={SITUACOES_CARTAO.map((s) => `${s.nome}: ${brlCurto(d.classes.find((c) => c.chave === s.chave)?.valor ?? 0)}`).join("; ")}>
+          {SITUACOES_CARTAO.map((s) => {
+            const v = d.classes.find((c) => c.chave === s.chave)?.valor ?? 0;
+            return v > 0 ? <span key={s.chave} className="emd-preenche" style={{ width: `${(v / base) * 100}%`, backgroundColor: s.cor }} /> : null;
+          })}
+        </div>
+        <div className="mt-auto flex justify-between gap-2 text-xs text-slate-600">
+          <span>
+            {d.quantidade} emendas · {brlCurto(d.total)} indicados
+            {d.rodapeExtra ? ` · ${d.rodapeExtra}` : ""}
+          </span>
+          <span className="flex-none font-semibold text-cataguases-marinho">{d.total ? pct(d.pago / d.total, 0) : "0%"} pago</span>
+        </div>
+      </Link>
+    </CaixaInfo>
+  );
+}

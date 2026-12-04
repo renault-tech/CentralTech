@@ -58,6 +58,13 @@ describe("verificação antes de publicar", () => {
     expect(a.filter((x) => x.gravidade !== "info")).toEqual([]);
     expect(itensFaltando(base)).toEqual([]);
   });
+  it("o plano ligado pelo Drive vale como entregue (a verificação lê as duas tabelas de documentos)", () => {
+    const noDrive = l({ documentos: [], docsDrive: [{ id: "x", tipo: "plano_trabalho", titulo: "E001 - PLANO", fileId: "abcdefghijklmnopqrstuvwxyz", versao: null, noApp: true }] });
+    expect(itensFaltando(noDrive)).toEqual([]);
+    expect(itensFaltando(l({ documentos: [], docsDrive: [] }))).toContain("plano de trabalho (IX)");
+    const a = verificarPortal([noDrive], { ...meta, saudeMinPct: 0 }, "2026-11-11");
+    expect(a.find((x) => x.id === "plano")).toBeUndefined();
+  });
   it("aponta CPF em texto público, valores incoerentes, CNPJ inválido e conta repetida", () => {
     const ls = [
       l({ numero: 1, descricao: "Contato: João, CPF 123.456.789-09" }),

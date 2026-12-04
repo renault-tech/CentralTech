@@ -1,13 +1,13 @@
 "use server";
 
-import { revalidatePath } from "next/cache";
+import { revalidarCaminho as revalidatePath } from "@/lib/frotas/invalidar";
 import { z } from "zod";
 
 import { COLUNAS_RELATORIO } from "@/lib/frotas/colunas";
 import { dataNoFuso } from "@/lib/fuso";
 import { obterContextoFrotas } from "@/lib/frotas/dados";
 import { normalizarPlaca } from "@/lib/frotas/importacao/normalizar";
-import { avisosNota, nfAcimaDaOc, quinzenaDe } from "@/lib/frotas/regras";
+import { avisosNota, nfAcimaDaOc, nfsCompletas, quinzenaDe } from "@/lib/frotas/regras";
 import type { CodigoRevisao } from "@/lib/frotas/revisao";
 import { criarClienteFrotas } from "@/lib/supabase/frotas-cliente";
 import type { Manutencao } from "@/types/frotas";
@@ -370,20 +370,27 @@ async function gravarEtapa({ id, campos, exige }: EtapaGravar): Promise<{ result
 
 const esquemaOc = z.object({
   id: z.uuid(),
+  /** 1 = OC principal; 2 = segunda OC (orçamento dividido em peças e serviço). */
+  par: z.union([z.literal(1), z.literal(2)]).default(1),
+  tipo: z.enum(["servico", "peca"]).nullable().optional(),
   ocNumero: z.string().trim().min(1, "Informe o número da OC").max(40),
   ocValor: dinheiro,
   ocEmitidaEm: data,
 });
 
-/** Etapa 1: OC emitida no IPM (já vai à secretaria ao ser emitida). */
+/** Etapa 1: OC emitida no IPM (já vai à secretaria ao ser emitida). Pode haver uma 2ª OC (peças e serviço separados). */
 export async function registrarOc(dados: z.input<typeof esquemaOc>): Promise<Resultado> {
   const a = esquemaOc.safeParse(dados);
   if (!a.success) return invalido(a.error);
   const d = a.data;
+  const campos =
+    d.par === 2
+      ? { oc2_numero: d.ocNumero, oc2_valor: d.ocValor, oc2_emitida_em: d.ocEmitidaEm, oc2_tipo: d.tipo ?? null }
+      : { oc_numero: d.ocNumero, oc_valor: d.ocValor, oc_emitida_em: d.ocEmitidaEm, oc_tipo: d.tipo ?? null };
   const { resultado, manutencao } = await gravarEtapa({
     id: d.id,
-    campos: { oc_numero: d.ocNumero, oc_valor: d.ocValor, oc_emitida_em: d.ocEmitidaEm },
-    exige: () => null,
+    campos,
+    exige: (m) => (d.par === 2 && !m.oc_numero ? "Registre a primeira OC antes da segunda." : null),
   });
   if (!resultado.sucesso || !manutencao) return resultado;
   // Se a NF já estava registrada, a OC corrigida pode ter passado a ficar abaixo dela.
@@ -393,20 +400,27 @@ export async function registrarOc(dados: z.input<typeof esquemaOc>): Promise<Res
 
 const esquemaNf = z.object({
   id: z.uuid(),
+  par: z.union([z.literal(1), z.literal(2)]).default(1),
   nfNumero: z.string().trim().min(1, "Informe o número da NF").max(40),
   nfEmissao: data,
   nfValor: dinheiro,
+  /** ISS retido na NF (R$); a NF vem líquida e a OC não tem esse desconto. Zero quando não há. */
+  nfIss: z.number().min(0, "O ISS não pode ser negativo").max(10_000_000).default(0),
 });
 
-/** Etapa 2: NF da oficina — ela valida o serviço. Compara com o valor da OC que está gravada. */
+/** Etapa 2: NF da oficina — ela valida o serviço. Compara (em valor bruto, com o ISS retido) com a OC do mesmo par. */
 export async function registrarNf(dados: z.input<typeof esquemaNf>): Promise<Resultado> {
   const a = esquemaNf.safeParse(dados);
   if (!a.success) return invalido(a.error);
   const d = a.data;
+  const campos =
+    d.par === 2
+      ? { nf2_numero: d.nfNumero, nf2_emissao: d.nfEmissao, nf2_valor: d.nfValor, nf2_iss_valor: d.nfIss }
+      : { nf_numero: d.nfNumero, nf_emissao: d.nfEmissao, nf_valor: d.nfValor, nf_iss_valor: d.nfIss };
   const { resultado, manutencao } = await gravarEtapa({
     id: d.id,
-    campos: { nf_numero: d.nfNumero, nf_emissao: d.nfEmissao, nf_valor: d.nfValor },
-    exige: (m) => (m.oc_numero ? null : "Registre a OC antes da NF."),
+    campos,
+    exige: (m) => (d.par === 2 ? (m.oc2_numero ? null : "Registre a segunda OC antes da segunda NF.") : m.oc_numero ? null : "Registre a OC antes da NF."),
   });
   if (!resultado.sucesso || !manutencao) return resultado;
   const dif = nfAcimaDaOc(manutencao);
@@ -423,20 +437,27 @@ export async function registrarContabilidade(dados: z.input<typeof esquemaContab
   const { resultado } = await gravarEtapa({
     id: d.id,
     campos: { enviada_contabilidade_em: d.enviadaContabilidadeEm },
-    exige: (m) => (m.nf_numero ? null : "Registre a NF antes de enviar à Contabilidade."),
+    exige: (m) => (nfsCompletas(m) ? null : m.oc2_numero && !m.nf2_numero ? "Registre a NF de cada OC antes de enviar à Contabilidade." : "Registre a NF antes de enviar à Contabilidade."),
   });
   return resultado;
 }
 
 /** Desfaz uma etapa (só a última registrada): apaga os campos dela e das seguintes. */
-export async function desfazerEtapa(dados: { id: string; etapa: "oc" | "nf" | "contabilidade" }): Promise<Resultado> {
-  if (!z.uuid().safeParse(dados.id).success || !["oc", "nf", "contabilidade"].includes(dados.etapa)) return falha("Dados inválidos");
-  const campos: Record<string, null> =
+export async function desfazerEtapa(dados: { id: string; etapa: "oc" | "nf" | "oc2" | "nf2" | "contabilidade" }): Promise<Resultado> {
+  if (!z.uuid().safeParse(dados.id).success || !["oc", "nf", "oc2", "nf2", "contabilidade"].includes(dados.etapa)) return falha("Dados inválidos");
+  const nf2 = { nf2_numero: null, nf2_emissao: null, nf2_valor: null, nf2_iss_valor: 0 };
+  const oc2 = { oc2_numero: null, oc2_valor: null, oc2_emitida_em: null, oc2_tipo: null };
+  const nf1 = { nf_numero: null, nf_emissao: null, nf_valor: null, nf_iss_valor: 0 };
+  const campos: Record<string, null | number> =
     dados.etapa === "contabilidade"
       ? { enviada_contabilidade_em: null }
-      : dados.etapa === "nf"
-        ? { nf_numero: null, nf_emissao: null, nf_valor: null, enviada_contabilidade_em: null }
-        : { oc_numero: null, oc_valor: null, oc_emitida_em: null, nf_numero: null, nf_emissao: null, nf_valor: null, enviada_contabilidade_em: null };
+      : dados.etapa === "nf2"
+        ? { ...nf2, enviada_contabilidade_em: null }
+        : dados.etapa === "oc2"
+          ? { ...oc2, ...nf2, enviada_contabilidade_em: null }
+          : dados.etapa === "nf"
+            ? { ...nf1, enviada_contabilidade_em: null }
+            : { oc_numero: null, oc_valor: null, oc_emitida_em: null, oc_tipo: null, ...nf1, ...oc2, ...nf2, enviada_contabilidade_em: null };
   const { resultado } = await gravarEtapa({ id: dados.id, campos, exige: () => null });
   return resultado;
 }
@@ -527,6 +548,7 @@ const esquemaParametros = z.object({
   orcamentoAcimaPct: inteiro(1, 500),
   combustivelAcimaPct: inteiro(1, 500),
   inativoDias: inteiro(1, 730),
+  issPadraoPct: z.number().min(0, "O ISS não pode ser negativo").max(20, "ISS acima de 20% — confira").default(0),
 });
 
 export async function salvarParametros(dados: z.input<typeof esquemaParametros>): Promise<Resultado> {
@@ -549,6 +571,7 @@ export async function salvarParametros(dados: z.input<typeof esquemaParametros>)
       orcamento_acima_pct: p.orcamentoAcimaPct,
       combustivel_acima_pct: p.combustivelAcimaPct,
       inativo_dias: p.inativoDias,
+      iss_padrao_pct: p.issPadraoPct,
     })
     .eq("id", 1);
   if (error) return falha(traduzir(error));

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { TIPOS_DRIVE, TIPOS_DRIVE_PUBLICOS, documentosExigidos, extrairIdDrive, idDriveValido, montarFicha, numeroDoOficio, urlOriginal, type ContextoFicha } from "./documentos-drive";
+import { TIPOS_DRIVE, TIPOS_DRIVE_PUBLICOS, documentosExigidos, extrairIdDrive, idDriveValido, montarFicha, numeroDoOficio, urlDocumento, urlOriginal, type ContextoFicha } from "./documentos-drive";
 
 const ctx: ContextoFicha = {
   numero: 82,
@@ -39,7 +39,7 @@ describe("documentos do Drive", () => {
   it("o portal nunca publica certidão, RG ou documento interno", () => {
     expect(TIPOS_DRIVE_PUBLICOS).not.toContain("jornal_edicao" as never);
     for (const t of TIPOS_DRIVE_PUBLICOS) expect(TIPOS_DRIVE).toContain(t);
-    expect(TIPOS_DRIVE_PUBLICOS.every((t) => ["termo", "plano_trabalho", "extrato", "anuencia_sus", "relatorio_gestao", "convenio"].includes(t))).toBe(true);
+    expect(TIPOS_DRIVE_PUBLICOS.every((t) => ["termo", "plano_trabalho", "extrato", "extrato_saneador", "anuencia_sus", "relatorio_gestao", "convenio"].includes(t))).toBe(true);
   });
 
   it("extrai o número do ofício do nome do arquivo", () => {
@@ -129,5 +129,17 @@ describe("avisosDoDocumento", () => {
     expect(a).toHaveLength(4);
     expect(avisosDoDocumento({ tipo: "extrato", leitura_aviso: null }, 1, { data_publicacao_extrato: "2026-08-30" })).toEqual([]);
     expect(avisosDoDocumento({ tipo: "extrato", leitura_aviso: null }, 1, null)[0]).toContain("data de publicação");
+  });
+});
+
+describe("urlDocumento", () => {
+  const base = { id: "7d1c3a52-0000-4000-8000-000000000001", drive_file_id: "1BSn0wDta_m0uixQ3xZA-uQvSs1ILOtA3" };
+  it("documento antigo abre pelo link do Drive", () => {
+    expect(urlDocumento(base)).toBe(urlOriginal(base.drive_file_id));
+    expect(urlDocumento(base, true)).toBe(urlOriginal(base.drive_file_id));
+  });
+  it("cópia da plataforma abre pelo app, nunca pelo Drive", () => {
+    expect(urlDocumento({ ...base, no_app: true })).toBe(`/api/documentos/publicado/${base.id}`);
+    expect(urlDocumento({ ...base, no_app: true }, true)).toBe(`/transparencia/emendas/arquivo/${base.id}`);
   });
 });

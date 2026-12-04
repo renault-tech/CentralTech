@@ -13,6 +13,618 @@ export type Novidade = {
 
 export const NOVIDADES: Novidade[] = [
   {
+    data: "2026-12-04",
+    titulo: "Emendas: impedimento e remanejamento no resumo, com documento obrigatório",
+    descricao:
+      "No resumo de cada emenda há agora dois botões no pé: Registrar impedimento e Remanejar. Para registrar um impedimento é obrigatório anexar um PDF que o justifique (negativa da entidade, relatório técnico…); ele fica guardado na aba Documentos e a lista mostra o selo Impedimento ao lado do selo de cumprida. Além disso, o extrato anexado na plataforma passa a resolver a pendência de extrato do termo, mesmo sem a data de publicação preenchida.",
+  },
+  {
+    data: "2026-12-04",
+    titulo: "Emendas: atesto de 2026 sem notas fiscais e trava de datas",
+    descricao:
+      "Nas emendas de 2026 o atesto de cumprimento pode ser gerado sem as notas fiscais: o termo traz os valores registrados (empenhos, pagamentos, saldo não executado e valor a pagar). A nota fiscal volta a ser exigida a partir de 2027. Além disso, emenda com pendência de datas fora de ordem não pode mais ser concluída até as datas serem corrigidas ou justificadas.",
+  },
+  {
+    data: "2026-12-04",
+    titulo: "Emendas: mesma regra em todas as telas (extrato, termo, vigência)",
+    descricao:
+      "Extrato e termo agora contam a mesma história em Fases, Documentos e Pendências: se a data/nº está no cadastro mas falta o PDF (ou o contrário), as três telas avisam. O alerta de vigência some quando o repasse foi pago dentro da vigência do termo. Em execução direta, a fase Encerramento já aparece concluída quando a emenda é marcada como cumprida.",
+  },
+  {
+    data: "2026-12-03",
+    titulo: "Emenda cumprida: faixa verde também em Financeiro",
+    descricao:
+      "A faixa verde de emenda cumprida agora aparece também na aba Financeiro do painel. Ao concluir uma emenda como cumprida, o painel volta sozinho para o Resumo, com o balanço do que foi feito.",
+  },
+  {
+    data: "2026-12-03",
+    titulo: "Emendas: a etapa agora acompanha sempre os dados",
+    descricao:
+      "Corrigimos emendas que apareciam em uma etapa na lista e no portal (por exemplo, \"Processo de compra\") e em outra no Financeiro e nas Fases (paga). A etapa passa a avançar sozinha quando há empenho e pagamento totais, número do termo ou processo do Compras vinculado, de onde quer que o dado venha.",
+  },
+  {
+    data: "2026-12-03",
+    titulo: "Emendas: empenho acima do valor, pagamento sem número e nº da nota fiscal",
+    descricao:
+      "Ao lançar um empenho que passa do valor da emenda, o gestor agora informa ali mesmo a fonte de recurso que cobre o excesso (antes ela só podia ser informada depois, e o empenho era barrado). O número do documento deixou de ser cobrado nos pagamentos. Em Documentos, cada nota fiscal mostra o número da nota ao lado do nome do arquivo, para achar a certa quando há várias.",
+  },
+  {
+    data: "2026-12-02",
+    titulo: "Frotas: duas OC e duas NF por manutenção, com ISS retido",
+    descricao:
+      "Quando o orçamento se divide em peças e serviço, a manutenção aceita uma segunda OC e uma segunda NF, cada par marcado como peças ou serviço. O alerta de \"NF acima da OC\" compara par a par. Na NF de serviço dá para informar o ISS retido (valor livre): a NF vem líquida, a OC não tem o desconto, então o ISS entra na comparação e não gera divergência falsa. O percentual padrão de ISS fica em Configurações › Limites dos alertas e só sugere o valor.",
+  },
+  {
+    data: "2026-12-02",
+    titulo: "Prévia de exportação sempre à frente da tela",
+    descricao:
+      "A janela de prévia antes de baixar uma exportação (Feedback, listas e relatórios) estava aparecendo atrás do texto da página em algumas telas. Agora ela abre por cima de tudo.",
+  },
+  {
+    data: "2026-12-02",
+    titulo: "Pendências explicadas ao passar o mouse e selo de cumprida sob a etapa",
+    descricao:
+      "Na lista de Emendas, ao passar o mouse sobre o selo vermelho de pendências abre uma caixa com cada pendência, a gravidade e a explicação. O selo verde de \"Cumprida\" passou para o canto direito da linha, logo abaixo da etapa (Paga), onde chama mais atenção.",
+  },
+  {
+    data: "2026-12-02",
+    titulo: "Emenda cumprida ganha destaque verde",
+    descricao:
+      "Emendas cumpridas (repasse feito ou execução comprovada) aparecem com barra e selo verdes na lista e com uma faixa no Resumo, com a data e a observação do encerramento. A faixa entra com um pequeno movimento só na primeira vez que você abre a emenda na sessão. Estar em acompanhamento não tira o destaque: o repasse foi feito.",
+  },
+  {
+    data: "2026-12-02",
+    titulo: "Atesto só com a emenda paga, aviso de saldos e emendas novas no acompanhamento",
+    descricao:
+      "O atesto da execução direta só é liberado quando a emenda está totalmente paga e a soma das notas conferidas é igual ao valor pago. Ao gerar o atesto, um aviso lembra dos saldos (sem empenhar ou empenhado e não pago) que ainda pedem ação. Emendas que acabaram de entrar em Em acompanhamento ganham o selo \"Nova\" na lista e um contador no menu por 14 dias. E o selo do beneficiário não repete mais o tipo (OSC a OSC) nem o \"Saúde\".",
+  },
+  {
+    data: "2026-12-02",
+    titulo: "Notas fiscais em lote, conferência melhor e CNPJ com máscara",
+    descricao:
+      "Dá para escolher várias notas fiscais de uma vez. A leitura da nota ficou mais completa (inclusive nota escaneada) e avisa quando o total das notas não bate com o valor da emenda. No encerramento, a justificativa só é opcional quando a emenda foi cumprida por inteiro; sobra, devolução, restos a pagar ou não cumprimento exigem justificativa. Todo campo de CNPJ ou CPF agora formata sozinho e não aceita número a mais nem a menos.",
+  },
+  {
+    data: "2026-12-02",
+    titulo: "Emenda de repasse encerra sem a prestação de contas",
+    descricao:
+      "Ao encerrar uma emenda de repasse (OSC ou ente) como cumprida, a plataforma não exige mais a prestação de contas: ela é feita depois e acompanhada na aba Em acompanhamento. A execução direta continua exigindo nota fiscal e atesto.",
+  },
+  {
+    data: "2026-12-02",
+    titulo: "Prévia antes de exportar",
+    descricao:
+      "Em todos os botões de exportar (Excel, PDF, CSV e ZIP) agora abre uma prévia do arquivo: páginas do PDF, tabela da planilha ou lista do ZIP. Confira e clique em “Baixar”, ou cancele. O arquivo baixado é exatamente o que você viu.",
+  },
+  {
+    data: "2026-12-02",
+    titulo: "Devolver documento direto da tela de análise",
+    descricao:
+      "Na tela “Tratar e publicar” há o botão “Devolver a quem enviou”: informe o motivo e o documento volta sem precisar passar por Aprovações. O aviso no sino de quem enviou agora abre a aba Documentação da emenda, e não o resumo.",
+  },
+  {
+    data: "2026-12-02",
+    titulo: "Emendas: PDFs de habilitação são comprimidos antes de ir para o Drive",
+    descricao:
+      "Ao enviar um documento de habilitação com mais de 5 MB, o PDF é comprimido no próprio navegador (começando pela melhor nitidez) até caber em cerca de 5 MB, para gastar menos espaço do Drive. Se o arquivo já tem 5 MB ou menos, sobe como está. A tela mostra de quanto para quanto ficou. Em PDF digital, a compressão transforma as páginas em imagem, e o texto deixa de ser selecionável.",
+  },
+  {
+    data: "2026-12-01",
+    titulo: "Emendas: pasta própria no Drive para a habilitação",
+    descricao:
+      "Os documentos da sub-aba Habilitação agora vão para uma pasta própria no Drive, \"Habilitação (interna)\", organizada por ano e secretaria e criada automaticamente no primeiro envio. São documentos internos, sem tarja. Por enquanto eles não impedem a conclusão da emenda nem a prestação de contas: as fases \"Documentação\" e \"Pareceres\" aparecem na linha do tempo, mas não travam nada.",
+  },
+  {
+    data: "2026-12-01",
+    titulo: "Emendas: Painel reorganizado",
+    descricao:
+      "A régua da meta legal do exercício agora fica dentro do cartão principal azul, logo abaixo das situações das emendas, e o quadro de emendas por fase continua ao lado do gráfico de ritmo.",
+  },
+  {
+    data: "2026-12-01",
+    titulo: "Emendas: sub-aba Habilitação e aprovações agrupadas por emenda",
+    descricao:
+      "Na aba Documentos das emendas de OSC e de entes agora há a sub-aba \"Habilitação\", com o checklist da entidade (estatuto, certidões, conta específica, pareceres técnico e jurídico…). Cada documento enviado só fica ligado depois da conferência da gestão, em Aprovações, e as fases \"Documentação\" e \"Pareceres\" se concluem sozinhas quando todos os itens estão ligados. Em Aprovações, os documentos enviados passaram a vir agrupados por emenda. A régua da meta legal do Painel ganhou legenda.",
+  },
+  {
+    data: "2026-12-01",
+    titulo: "Emendas: plano de trabalho anexado conclui a fase do plano",
+    descricao:
+      "Quando o plano de trabalho está anexado à emenda, a fase \"Plano de trabalho\" passa a aparecer como concluída sozinha, como já acontecia com o termo e o extrato: se o documento está na emenda, a Prefeitura já o aprovou.",
+  },
+  {
+    data: "2026-12-01",
+    titulo: "Emendas: Painel em três degraus e pagamento parcial antes do extrato",
+    descricao:
+      "O Painel das Emendas agora se lê de cima para baixo: uma frase com a situação da meta legal, o cartão do dinheiro (uma régua com pagas, pagas em parte, empenhadas e sem empenho) ao lado de \"O que fazer agora\", e a meta legal numa régua só, com as marcas do limite de restos a pagar e da obrigação legal. Também passou a valer a regra do extrato: pagamento feito antes da publicação do extrato, mesmo parcial, aparece como \"datas fora de ordem\", porque o termo precisa ser saneado.",
+  },
+  {
+    data: "2026-12-01",
+    titulo: "Emendas: Panorama, lista e menu mais limpos",
+    descricao:
+      "No Panorama, os cartões de cada grupo agora preenchem a largura sem deixar espaços em branco, e as emendas ainda não encerradas mostram em que ponto do dinheiro estão (paga, paga em parte, empenhada ou sem empenho) em vez de repetir \"sem situação definida\" em todas as linhas; a situação definida aparece quando o gestor encerra a emenda. Na lista de Emendas, os indicadores do alto não cortam mais o texto e as etiquetas repetidas (OSC duas vezes, Saúde junto de Saúde/SUS) saíram. Na aba Documentos, o bloco de notas fiscais só aparece quando há nota para conferir. E quem só consulta não vê mais o item \"Minhas propostas\" no menu.",
+  },
+  {
+    data: "2026-12-01",
+    titulo: "Portal: plano de trabalho e relatório de gestão do Drive passam a contar",
+    descricao:
+      "A verificação do Portal público só olhava o cadastro antigo de documentos e ignorava os planos de trabalho, relatórios de gestão e anuências do SUS anexados pelo Drive. Por isso ela acusava, por exemplo, mais de 100 repasses sem plano quando só 39 realmente não têm. Agora o Portal usa os mesmos documentos que Pendências e Conformidade, e o alerta some assim que o documento é anexado.",
+  },
+  {
+    data: "2026-11-30",
+    titulo: "Emendas: nota fiscal e atesto só ficam anexados depois da conferência",
+    descricao:
+      "Em emendas de execução direta, a nota fiscal e o atesto assinado, mesmo quando enviados pela própria gestão, passam pela tela de Aprovações, como o termo de fomento. Na nota, a gestão confere os dados lidos do PDF (número, emissão, valor, fornecedor e CNPJ) e só ao aprovar ela passa a fazer parte da emenda e a contar para liberar o atesto. O atesto assinado também só é aprovado se ele já puder ser gerado.",
+  },
+  {
+    data: "2026-11-30",
+    titulo: "Emendas: o atesto só entra depois da nota fiscal",
+    descricao:
+      "Em emendas de execução direta, o botão de enviar o atesto assinado, na área de documentos internos, fica bloqueado até haver ao menos uma nota fiscal anexada e conferida (que é quando a plataforma libera gerar o atesto). A regra também vale no servidor, não só na tela.",
+  },
+  {
+    data: "2026-11-30",
+    titulo: "Emendas: cartões de Vereadores e Secretarias iguais, com legenda de cores",
+    descricao:
+      "Em Emendas, as abas Vereadores e Secretarias agora têm o mesmo desenho: o cartão inteiro é o link (Secretarias abre a página da secretaria, como a do vereador). A barra de cada cartão mostra, em cores, o valor das emendas pagas, pagas em parte, empenhadas sem pagamento e sem empenho, com uma legenda discreta acima. Ao deixar o mouse parado sobre um cartão por um instante, abre uma caixa com as quantidades e os valores de cada situação. No Painel, a régua colorida do exercício agora mostra as quatro situações (pagas, pagas em parte, empenhadas sem pagamento e sem empenho), com as mesmas cores dos números logo abaixo.",
+  },
+  {
+    data: "2026-11-30",
+    titulo: "Emendas de repasse: nova fase Relatório de gestão",
+    descricao:
+      "Entre Execução e monitoramento e Prestação de contas, os fluxos de repasse (entidades e entes) ganharam a fase Relatório de gestão, com um “?” explicando a diferença entre o relatório técnico de monitoramento, o relatório da entidade e a publicação anual exigida pelo TCE-MG.",
+  },
+  {
+    data: "2026-11-30",
+    titulo: "Emendas: aviso antecipado dos prazos das parcerias",
+    descricao:
+      "Em Configurações de Emendas → Avisos de prazos, o gestor define quantos dias antes (padrão 30) a plataforma avisa, no sino, o início da execução e monitoramento e o prazo da prestação de contas de cada parceria de repasse. A conferência é diária, às 8h, e cada prazo é avisado uma só vez.",
+  },
+  {
+    data: "2026-11-30",
+    titulo: "Emendas de execução direta: várias notas fiscais e atesto pronto para assinatura",
+    descricao:
+      "Na aba Documentação, depois de anexar uma nota fiscal já dá para anexar outra (a execução pode ter várias). A plataforma lê cada nota, você confere os dados e o botão “Gerar atesto” libera o PDF no papel timbrado da Administração, com os dados da emenda, do vereador e as notas relacionadas. A assinatura é do secretário da pasta da emenda, sem o nome impresso. Sem nota anexada e conferida o atesto não é gerado. Nas emendas de repasse, as fases Execução e monitoramento e Prestação de contas ganharam um “?” com os prazos da lei.",
+  },
+  {
+    data: "2026-11-30",
+    titulo: "Emendas: nova aba Em acompanhamento para as parcerias de repasse",
+    descricao:
+      "Depois que o repasse é encerrado na aba Financeiro, a parceria continua aberta para execução, monitoramento e prestação de contas. A nova aba reúne essas parcerias de todos os exercícios (as de 2026 seguem lá em 2027), mostra em que momento cada uma está e quantos dias faltam para o próximo prazo. Na aba Parceria da emenda, o gestor registra a prestação de contas: entregue, em análise, aprovada ou rejeitada (com a devolução e as providências).",
+  },
+  {
+    data: "2026-11-29",
+    titulo: "Emendas: documentação em ordem para prestar contas, concluir e conciliar",
+    descricao:
+      "A prestação de contas só pode ser anexada depois que todas as fases anteriores da emenda estiverem cumpridas. Para concluir a emenda ou conciliar valores, a documentação precisa estar completa (documentos exigidos por lei e os de comprovação do cumprimento). Nota fiscal e atesto agora aparecem em todas as emendas; a lista mostra o que falta e por que algo está bloqueado.",
+  },
+  {
+    data: "2026-11-29",
+    titulo: "Emendas: tratar e publicar documentos na plataforma",
+    descricao:
+      "Quando a secretaria envia um termo, plano ou extrato, o gestor abre Aprovações → “Tratar e publicar”: confere todas as páginas, a plataforma sugere as tarjas de CPF, RG, telefone e e-mail, o gestor ajusta, confere o PDF final e publica. A cópia tratada vai para a pasta Publicada do Drive e o portal da transparência a abre pela plataforma; o original continua guardado, sem acesso público. Extrato do jornal oficial pode ser publicado sem tarja, mediante confirmação.",
+  },
+  {
+    data: "2026-11-29",
+    titulo: "Documentos: pastas por módulo e troca de conta do Drive com backup",
+    descricao:
+      "O Drive agora tem uma pasta para cada módulo (Emendas, Frotas, Imóveis), que o administrador pode renomear ou trocar em Configurações → Documentos. Ao conectar outra conta do Google, a plataforma pergunta se é para manter os dados (baixa um backup em ZIP e depois importa na conta nova, nas pastas certas) ou recomeçar do zero (os envios antigos ficam no histórico como “Conta anterior”).",
+  },
+  {
+    data: "2026-11-29",
+    titulo: "Emendas: abrir e trocar de emenda ficou mais rápido",
+    descricao:
+      "O painel da emenda não mostra mais, por um instante, os dados da emenda anterior, e uma emenda já aberta volta na hora. Passar o mouse sobre uma linha já adianta a leitura. A plataforma toda também ficou mais leve a cada clique: a conferência do login deixou de consultar o servidor em toda navegação.",
+  },
+  {
+    data: "2026-11-28",
+    titulo: "Documentos: envio direto para o Google Drive",
+    descricao:
+      "Em Configurações → Documentos o administrador conecta o Google Drive e escolhe uma pasta; a plataforma cria sozinha as pastas Originais, Publicada e Internos. Na aba Documentação da emenda, quem tem permissão envia o PDF e ele vai direto para o Drive, com nome padrão. Gestores e o administrador aprovam em Aprovações; a análise com compressão e tarja dos documentos públicos chega na próxima etapa. Quem envia e quem aprova é configurável por pessoa.",
+  },
+  {
+    data: "2026-11-27",
+    titulo: "Emendas: nota fiscal e atesto para concluir",
+    descricao:
+      "Na execução direta, marcar a emenda como cumprida (inclusive com economia) pede dois links: nota fiscal e atesto de recebimento. Cada campo tem um \"?\" explicando.",
+  },
+  {
+    data: "2026-11-26",
+    titulo: "Pendências e Conformidade: escolha as colunas da exportação",
+    descricao:
+      "No menu Exportar de Pendências e de Conformidade há \"Escolher colunas…\": desmarque o que não quer na lista do Excel e do PDF. A escolha fica guardada neste navegador.",
+  },
+  {
+    data: "2026-11-26",
+    titulo: "Panorama: escolha as colunas do Excel",
+    descricao:
+      "No menu Exportar do Panorama da execução há \"Escolher colunas…\": desmarque o que não quer na aba \"Por emenda\" do Excel. A escolha fica guardada neste navegador.",
+  },
+  {
+    data: "2026-11-26",
+    titulo: "Imóveis: escolha as colunas das exportações",
+    descricao:
+      "No menu Exportar de Imóveis e Consumo há agora \"Escolher colunas…\": desmarque o que não quer nos arquivos (Excel, PDF e CSV). A escolha fica guardada na sua conta, igual ao Frotas.",
+  },
+  {
+    data: "2026-11-26",
+    titulo: "Emendas: escolha as colunas dos relatórios direto no menu Exportar",
+    descricao:
+      "No menu Exportar da lista de Emendas, \"Escolher colunas…\" abre uma janela com todas as colunas disponíveis (identificação, financeiro, orçamento e parceria). O que você marcar vale para o PDF da lista e para o Excel, fica guardado neste navegador e \"Voltar ao padrão\" desfaz. Sem escolha, o PDF traz o resumo e o Excel traz tudo.",
+  },
+  {
+    data: "2026-11-26",
+    titulo: "Emendas: lista em PDF e Excel agora mostram o saldo e os restos de empenho",
+    descricao:
+      "A lista exportada (PDF da lista e Excel) trazia só Valor, Empenhado e Pago, então emendas totalmente pagas com saldo não empenhado ou empenho sem pagar pareciam sem pendência. Agora saem também: Sem empenhar (saldo), Empenho não pago (restos), Acima da emenda e a Situação da execução (cumprida, com economia, restos a pagar, saldo registrado, anulação solicitada). O Excel ainda traz as datas do saldo registrado e da anulação e a fonte do excesso.",
+  },
+  {
+    data: "2026-11-26",
+    titulo: "Alça entre a lista e o detalhe, Expandir em todos os módulos e telas sem faixa vazia",
+    descricao:
+      "Com um item aberto, a alça entre a lista e o detalhe (arraste, setinhas ou teclado) dá mais espaço a um dos dois, e a escolha fica guardada. O botão Expandir, que já existia nas Emendas, passou a existir em todos os módulos com detalhe (Frotas, Imóveis, Compras, Requerimentos); Esc volta. No Compras, as telas de trabalho agora vão até o pé da janela, sem a faixa vazia embaixo, e o conteúdo do detalhe se reorganiza em 1, 2 ou 3 colunas conforme a largura.",
+  },
+  {
+    data: "2026-11-26",
+    titulo: "Conformidade: repasse com termo cumpre o item \"instrumento e processo\"",
+    descricao:
+      "No item VIII do art. 7º, o número do processo administrativo é o mesmo do termo; por isso, repasse com o número do termo informado deixa de aparecer como faltando o processo.",
+  },
+  {
+    data: "2026-11-26",
+    titulo: "Conformidade: \"Objeto detalhado\" deixou de aparecer como faltando em emendas com descrição",
+    descricao:
+      "A verificação do item III (objeto detalhado) não estava lendo a descrição da emenda, só o objeto resumido, e marcava como incompleta até emenda com descrição completa (como a nº 12). Agora a descrição é considerada em todas as emendas.",
+  },
+  {
+    data: "2026-11-26",
+    titulo: "Exportar a lista filtrada em Conformidade, Pendências, Frotas e Imóveis",
+    descricao:
+      "Conformidade ganhou Excel e PDF da lista que está na tela (com os filtros dos gráficos e a busca); Pendências ganhou PDF da lista; as listas de Frotas e Imóveis têm \"Lista filtrada (CSV)\", que baixa exatamente o que está na tela. No gráfico de motivos das Pendências, os itens da publicidade aparecem como na Conformidade (\"Art. 7º, XIV · Gestor responsável\"), sem repetir \"Publicidade incompleta\".",
+  },
+  {
+    data: "2026-11-26",
+    titulo: "Emendas: números do Painel mais alinhados",
+    descricao:
+      "Os cartões do resumo do exercício e dos limites da lei passaram a alinhar rótulo, valor e nota nas mesmas linhas, e o quadro \"Precisa da sua atenção\" ficou mais estreito para dar espaço a eles.",
+  },
+  {
+    data: "2026-11-26",
+    titulo: "Emendas: valor exato nos números abreviados",
+    descricao:
+      "No Painel, os valores abreviados (como R$ 5,16 mi) mostram o valor exato em reais numa caixa ao deixar o mouse parado sobre eles.",
+  },
+  {
+    data: "2026-11-26",
+    titulo: "Caixas de detalhes no Painel de Emendas",
+    descricao:
+      "Os cartões do resumo do exercício e os limites da lei agora abrem uma caixa com a explicação do valor ao deixar o mouse parado sobre eles. A caixa de informações passou a esperar 1,5 segundo.",
+  },
+  {
+    data: "2026-11-26",
+    titulo: "Emendas: aprovado × obrigação legal no Painel",
+    descricao:
+      "O Painel passou a mostrar lado a lado a obrigação legal (2% da RCL), o valor aprovado pelos vereadores (total das emendas) e a diferença entre os dois, acima ou abaixo, sem presumir qual dos dois está certo.",
+  },
+  {
+    data: "2026-11-26",
+    titulo: "Emendas: teto legal e valor aprovado pela Câmara",
+    descricao:
+      "O teto das emendas (2% da RCL) aparece como a obrigação legal, e o valor efetivamente aprovado pela Câmara é informado à parte em Configurações › Exercício, podendo passar do teto. O Painel usa o aprovado como base e mostra quanto passa do teto, o limite de restos a pagar (0,5% da RCL) e o mínimo que falta pagar.",
+  },
+  {
+    data: "2026-11-26",
+    titulo: "Emendas: limites legais do exercício nas Configurações",
+    descricao:
+      "Em Configurações › Exercício há um quadro com os limites da lei de cada ano: % do teto das emendas e % máximo de restos a pagar (sobre a RCL), RCL e valor aprovado, com as contas na hora. O Painel passa a mostrar o quanto pode ficar em restos a pagar e o mínimo que ainda falta pagar para ficar dentro da lei.",
+  },
+  {
+    data: "2026-11-26",
+    titulo: "Emendas: mínimo a pagar para o limite de restos a pagar",
+    descricao:
+      "O Painel das Emendas ganhou o cartão do mínimo que ainda falta pagar para que os restos a pagar fiquem dentro do teto do exercício. O teto é informado em Configurações › Exercício; sem ele, o cartão avisa que o limite não foi informado.",
+  },
+  {
+    data: "2026-11-26",
+    titulo: "Emendas: meta legal do exercício no Painel",
+    descricao:
+      "No cartão escuro do Painel das Emendas, os valores agora mostram o aprovado, o pago, o que está em restos a pagar (empenhado e não pago, dentro da lei), o que falta empenhar e o que falta pagar. Os cartões ficam translúcidos em verde ou vermelho, e uma faixa avisa se a meta legal foi atingida.",
+  },
+  {
+    data: "2026-11-23",
+    titulo: "Permissão \"Alterar prazos\" no painel",
+    descricao:
+      "O painel de permissões do Compras ganhou \"Alterar prazos\" (grupo Processos). Conceda a um servidor para ele editar o prazo das atribuições em aberto do próprio setor, ou retire de uma coordenação. No Compras, quem recebe a permissão passa a ver o bloco \"Prazo\" no processo.",
+  },
+  {
+    data: "2026-11-23",
+    titulo: "Permissões de Licitações no painel",
+    descricao:
+      "No painel de permissões do Compras há agora o grupo Licitações: \"Atuar em processos de Licitações\" (desmarcar retira a atuação da coordenação ou do servidor) e \"Servidor atua depois da publicação do edital\" (libera o limite que o servidor tem hoje). Valem de verdade no banco e na tela do Compras.",
+  },
+  {
+    data: "2026-11-23",
+    titulo: "Permissão \"Criar processos\" no Compras",
+    descricao:
+      "No painel de permissões do Compras (Usuários e acessos → Editar) há agora \"Criar processos\", que vale de verdade no Compras: conceda a quem não é diretor nem coordenação de Compras, ou retire de quem teria pelo perfil. O selo \"já vem do perfil\" mostra quando a pessoa já tem a permissão sem ajuste avulso.",
+  },
+  {
+    data: "2026-11-23",
+    titulo: "Permissões do Compras num painel só",
+    descricao:
+      "Em Usuários e acessos → Editar, as permissões do Compras (contratos, obras e concorrência, logs) ficam num painel agrupado por assunto, com o nome da pessoa e o módulo sempre visíveis no topo enquanto você rola. Há modelos prontos (ex.: Contratos — gestão) e o botão Salvar mostra quantas mudanças estão pendentes. Quem pede editar contratos ganha ver contratos junto.",
+  },
+  {
+    data: "2026-11-23",
+    titulo: "Contratos: liberar a leitura sem mexer no banco",
+    descricao:
+      "Ao conceder ou editar o acesso ao Compras, o formulário agora traz \"Ver contratos\" e \"Editar contratos\" (a leitura já vem marcada para os perfis do setor de Contratos). Em Usuários e acessos, quem é do setor de Contratos e ainda não vê nenhum contrato ganha o aviso \"Liberar leitura\" na própria linha, e há um botão \"Liberar leitura a todos\" para o setor inteiro de uma vez.",
+  },
+  {
+    data: "2026-11-23",
+    titulo: "Permissões de Contratos pelo Hub",
+    descricao:
+      "Em Configurações → Usuários e acessos → Editar, quem tem conta no Compras ganhou o bloco \"Contratos (no Compras)\", com \"Ver contratos\" e \"Editar contratos\". O perfil do setor de Contratos sozinho não mostra os contratos: é a permissão \"ver\" que libera. Ao conceder o perfil de servidor ou coordenador de Contratos, a permissão de ver já vem marcada.",
+  },
+  {
+    data: "2026-11-23",
+    titulo: "Emendas: exportação fiel aos filtros e PDF com gráficos para apresentar",
+    descricao:
+      "Os arquivos exportados agora saem com exatamente as emendas que a tela mostra: o PDF e o Excel da lista levam todos os filtros (inclusive pendência, tipo de beneficiário, busca e ordem) e o cartão escolhido no Panorama. O cabeçalho informa os filtros aplicados e a quantidade de emendas (ex.: \"41 emendas, de 215 no exercício\"). Novo: \"PDF com gráficos\" na lista e no Panorama, e botão Exportar em Vereadores e Secretarias (PDF para apresentação só com gráficos, PDF completo e Excel), com gráficos nítidos para mostrar ao prefeito.",
+  },
+  {
+    data: "2026-11-19",
+    titulo: "Emendas e Pendências: o scroll do mouse funciona sobre os gráficos",
+    descricao:
+      "A lista ao lado da pizza deixou de ter rolagem própria, que prendia o scroll do mouse. Agora ela mostra os 7 primeiros itens e um botão \"Ver todos\" abre o resto; a página rola normalmente em qualquer ponto e os cliques nos filtros continuam iguais.",
+  },
+  {
+    data: "2026-11-24",
+    titulo: "Boas-vindas ao novo design e tutoriais atualizados",
+    descricao:
+      "No primeiro acesso depois da mudança, cada pessoa vê uma tela de boas-vindas (uma única vez, em qualquer navegador) mostrando o que é novo: menu lateral, gráficos que filtram a lista, resumo ao lado da lista, caixas de informação ao passar o mouse e os ajustes de zoom e modo escuro. Os tutoriais (botão “?” no alto) ganharam passos sobre isso, em todos os módulos. O Compras também ganhou o Início como painel de abertura e o menu lateral no mesmo padrão dos demais módulos, e a navegação ficou mais rápida.",
+  },
+  {
+    data: "2026-11-23",
+    titulo: "Compras e Licitações no padrão dos demais módulos",
+    descricao:
+      "O Compras ganhou o visual dos módulos da Central. O Início abre com um cartão do total em andamento e a barra do semáforo (clique numa faixa para ver só aqueles processos) e uma lista “Precisa da sua atenção”. Processos e Contratos viraram áreas de trabalho: gráficos à esquerda que também são filtros (prazo, setor, fase, responsável, situação, vencimento mês a mês…), a lista no meio e, ao escolher um item, o detalhe ao lado — o mesmo de antes, com as ações do ciclo do seu perfil, a edição, a linha do tempo, a conversa e os termos aditivos. Os links antigos (do painel, do sino e dos favoritos) continuam funcionando. Concluídos seguem escondidos por padrão e a ordem continua “mais recentes primeiro”. A barra lateral ficou clara, no mesmo lugar e com os mesmos itens. Relatórios, Configurações, Logs e Minha conta ganharam títulos e abas no mesmo padrão, e os filtros de Logs e dos relatórios de Produtividade e Desempenho agora aplicam na hora, sem botão “Filtrar”. A opção “Detalhe do processo: folha ou linha” saiu de Minha conta, porque o detalhe agora fica sempre ao lado da lista (no celular abre como folha).",
+  },
+  {
+    data: "2026-11-22",
+    titulo: "Requerimentos no padrão dos demais módulos, com os prazos à vista",
+    descricao:
+      "A tela de Requerimentos da Câmara agora funciona como Emendas, Frotas e Imóveis: dois gráficos à esquerda que também são filtros (quando vence — atrasados, até 3 dias, até 7, até 15 —, quem ainda deve resposta, situação, secretaria e vereador), a lista no meio e, ao escolher um requerimento, o detalhe ao lado com as mesmas ações de antes (distribuir, ciência, responder, prorrogar, enviar à Câmara, anular). A lista abre pelos mais urgentes, cada linha mostra o prazo (“Atrasado há 3 dias”, “Vence hoje”, “5 dias”) numa faixa colorida, e quatro números no alto dizem o que fazer: atrasados, vencem em 7 dias, a distribuir e prontos para devolver. O botão Exportar leva os filtros, a busca e a ordem da tela. De carona, no celular a folha de detalhe das áreas de trabalho (Emendas, Frotas e Imóveis) volta a abrir ocupando a tela e os números do alto ficam em duas colunas.",
+  },
+  {
+    data: "2026-11-22",
+    titulo: "Frotas e Imóveis: navegação mais rápida e menu que responde ao clique",
+    descricao:
+      "Trocar de tela em Frotas e em Imóveis e Consumo ficou mais ágil: os dados que várias telas usam passam a ser guardados por um minuto (o que você grava aparece na hora, sem esperar), o selo do menu deixou de carregar tabelas inteiras e o carregamento das tabelas grandes (como as contas de água e luz) acontece em paralelo. Depois de salvar, a tela não é mais refeita duas vezes. No menu, o item clicado acende e mostra um ponto pulsando enquanto a tela nova chega, e as listas e páginas de importação mostram um esqueleto parecido com a tela de verdade enquanto carregam.",
+  },
+  {
+    data: "2026-11-22",
+    titulo: "Frotas e Imóveis: listas com gráficos que filtram e resumo ao lado",
+    descricao:
+      "Manutenção, Veículos e Combustível (Frotas) e Imóveis, Pendências e Entregas (Imóveis) agora funcionam como as Emendas: dois gráficos à esquerda que também são filtros (clique numa fatia ou linha), a lista no meio e, ao escolher um item, um resumo ao lado só para consulta, com o botão “Abrir e editar” para a página do item. Os filtros acompanham o endereço da página e são lembrados ao voltar de uma edição; os links dos painéis continuam funcionando. Água, Luz e Vencimentos ganharam um visual mais enxuto, sem painel lateral: faixa de indicadores, gráfico mensal que preenche o cartão e tabela com cabeçalho fixo. De carona, os campos de seleção do modo escuro ficaram legíveis.",
+  },
+  {
+    data: "2026-11-22",
+    titulo: "Novo painel de abertura em Frotas e em Imóveis e Consumo",
+    descricao:
+      "A primeira tela dos dois módulos virou um painel de comando. Em Frotas: quanto dinheiro está parado em cada etapa da manutenção, o tempo médio parado, as NFs de combustível em andamento, a quinzena anterior, o que precisa de atenção (NF acima da OC, veículos acima do limite do valor FIPE, secretarias sem NF…), gasto por mês, manutenção × valor do veículo e os últimos movimentos. Em Imóveis e Consumo: gasto do mês em aluguel, luz e água comparado com a média, o que precisa de atenção, contas lançadas e onde faltam, contratos, entregas em andamento, gasto dos últimos 12 meses, ranking por secretaria, contas fora do padrão e o que vence nas próximas semanas. Todo número leva à lista já filtrada, e passar o mouse mostra os detalhes.",
+  },
+  {
+    data: "2026-11-22",
+    titulo: "Frotas e Imóveis e Consumo ganham o visual novo do módulo Emendas",
+    descricao:
+      "Os dois módulos agora têm a barra lateral recolhível (com selos de pendência e a tecla “[” para recolher), cartões em vidro, entrada suave das telas, rolagem suave e as mesmas telas de erro, página não encontrada, sem internet e carregamento lento do módulo Emendas. As frases explicativas embaixo dos títulos saíram para dar mais espaço aos dados. Em telas estreitas continua a faixa de abas de sempre. Os painéis de abertura e as listas com painel lateral de cada módulo vêm nas próximas etapas.",
+  },
+  {
+    data: "2026-11-22",
+    titulo: "Confirmações e avisos agora aparecem num cartão no centro da tela",
+    descricao:
+      "Excluir, apagar, cancelar, desfazer, remover e bloquear passaram a pedir confirmação num cartão no centro da tela, com o fundo escurecido, no lugar da caixa do navegador. Quando é preciso justificar (excluir lançamento, desfazer andamento, excluir emenda), o campo de texto está no próprio cartão, com a contagem de caracteres. Esc ou o clique no fundo cancelam. Vale para Emendas, Frotas, Imóveis e Configurações. No painel da emenda, o fluxo de fases ficou numa linha só e o triângulo de alerta agora mostra, ao deixar o mouse parado, qual é o problema.",
+  },
+  {
+    data: "2026-11-22",
+    titulo: "Emendas: novo Painel de abertura, com o que importa à vista",
+    descricao:
+      "O Painel do módulo virou uma tela de comando. No alto, o total indicado partido em pago, empenhado a pagar e sem empenhar, com a situação das emendas, o ritmo de pagamento necessário até 31/12 e a régua do exercício. Ao lado, “Precisa da sua atenção”: pendências graves, divulgação incompleta, propostas a aprovar, emendas paradas, restos a pagar e relatórios a vencer, cada um com a quantidade e um clique para a tela já filtrada. Abaixo, um cartão por tipo de execução, o ritmo dos pagamentos no ano com a meta, onde as emendas estão no fluxo, a execução por vereador, a Saúde e as secretarias, os últimos lançamentos e o que vence nas próximas semanas. A comparação com outro exercício continua no fim da tela.",
+  },
+  {
+    data: "2026-11-22",
+    titulo: "Emendas: caixa de informações abre depois de 1 segundo e também no título da emenda",
+    descricao:
+      "A caixa que aparece ao deixar o mouse parado sobre um dado agora espera 1 segundo (antes, meio segundo), para não aparecer sem querer. Ela também abre sobre o título da emenda: na lista mostra os valores e as etapas, e no painel da emenda mostra o objeto completo, o beneficiário, a secretaria e o vereador.",
+  },
+  {
+    data: "2026-11-22",
+    titulo: "Emendas: botão de ação do painel da emenda ficou menor e subiu para o canto",
+    descricao:
+      "“Registrar andamento” e “Lançar movimento” deixaram de ocupar uma linha inteira abaixo das abas, principalmente em notebooks. Agora são um botão pequeno (“+ Andamento” e “+ Movimento”) no canto do cabeçalho do painel, ao lado de Expandir e Fechar, e o espaço que ele ocupava vai para os dados.",
+  },
+  {
+    data: "2026-11-22",
+    titulo: "Emendas: telas de erro, sem internet e carregamento lento; rolagem que desacelera",
+    descricao:
+      "Quando uma tela de Emendas dá erro, agora aparece um aviso claro com o código para copiar, “Tentar de novo” e o caminho de volta, com o menu e o cabeçalho no lugar. Se a conexão cair com a tela aberta, um aviso no topo avisa que gravar pode falhar e some sozinho quando a internet volta; sem internet ao abrir, a tela diz isso em vez de um erro genérico. Emenda inexistente ou de outra secretaria tem página própria, e o carregamento lento ganhou uma linha de progresso e avisos depois de 3 s e de 10 s. A lista de emendas agora desacelera suavemente até a linha mais próxima quando você para de rolar, e uma margem com degradê no fim impede que palavras sejam cortadas na borda do painel.",
+  },
+  {
+    data: "2026-11-22",
+    titulo: "Emendas: botão “Limpar filtros” e rolagem das listas sem trancos",
+    descricao:
+      "No alto da área de gráficos de Emendas, Pendências, Conformidade e Panorama há agora um botão discreto “Limpar filtros” (apagado enquanto não há filtro, com a contagem quando há). O ajuste das linhas ao parar de rolar ficou mais leve: só encaixa quando a rolagem para perto do início de uma linha, em vez de puxar a cada giro da roda.",
+  },
+  {
+    data: "2026-11-22",
+    titulo: "Emendas: navegação mais rápida e fluida",
+    descricao:
+      "Abrir e fechar o painel da emenda ao lado da lista, trocar de emenda e mudar de aba ficou bem mais suave: o deslizar das colunas é mais curto (0,4 s) e não trava mais, a lista de mais de 200 emendas só desenha o que está na tela, escolher uma emenda não refaz mais os gráficos nem as outras linhas, e as animações de entrada das telas ficaram mais curtas.",
+  },
+  {
+    data: "2026-11-22",
+    titulo: "Emendas: rolagem suave, sem linhas cortadas",
+    descricao:
+      "As listas de Emendas, Pendências, Conformidade e Panorama, os gráficos, o painel de gráficos e o painel da emenda agora rolam deslizando, e a lista sempre para com uma linha inteira no topo, sem item cortado ao meio. Quem prefere menos movimento no sistema continua com a rolagem normal.",
+  },
+  {
+    data: "2026-11-22",
+    titulo: "Emendas: telas mais enxutas e gráficos da Conformidade que se ajustam à tela",
+    descricao:
+      "As frases explicativas embaixo dos títulos saíram das telas de Emendas (Pendências, Panorama, Aprovações, Relatórios, Configurações, Portal público e outras), dando mais espaço aos dados. Na Conformidade, a base legal fica na linha do título e o “Como usar” abre num quadro curto. O painel de gráficos da esquerda agora rola por dentro quando a tela é baixa, em vez de cortar o segundo gráfico; vale também para Emendas e Pendências.",
+  },
+  {
+    data: "2026-11-22",
+    titulo: "Emendas: caixas de informações nos indicadores e gráficos, e botão de voltar ao topo",
+    descricao:
+      "A caixa clara que já aparecia na barra de fases da lista agora aparece também nos dados consolidados: indicadores (Emendas, Indicado, Empenhado, Pago, andamento médio e a barra de execução), linhas e fatias dos gráficos de Emendas, Pendências e Conformidade, cartões do Panorama, cartões e linhas por vereador do Painel, e as fases e a barra financeira do Resumo no painel da emenda. Ela só abre depois de uma pequena pausa com o mouse parado, então não pipoca enquanto você atravessa a tela. As listas de Emendas, Pendências, Conformidade e Panorama ganharam um botão discreto de voltar ao topo, que aparece depois de rolar.",
+  },
+  {
+    data: "2026-11-22",
+    titulo: "Emendas: Conformidade na área de trabalho, Pendências com dois gráficos e apagar propostas",
+    descricao:
+      "A tela de Conformidade passou para o mesmo padrão de Emendas, Pendências e Panorama: indicadores e dois gráficos de filtro à esquerda (item exigido, secretaria, tipo ou execução), a lista de emendas com itens a completar ao lado e os detalhes da emenda à direita, na aba Parceria. Pendências também ganhou dois gráficos combináveis (área, gravidade, assunto, motivo, secretaria, tipo ou documentos faltando). No painel da emenda, todas as abas aparecem na faixa (sem “Mais” nem o menu de três pontos) e “Corrigir cadastro” fica no cabeçalho. O fluxo de fases agrupa o Repasse em Pagamento e Execução e monitoramento em Execução e prestação, e a pendência de datas fora de ordem do repasse antes do extrato passou a indicar a saída orientada pelo Controle Interno: o extrato saneador. Em Aprovações, o gestor pode apagar propostas (uma a uma, marcadas ou todas as decididas), inclusive as em conflito, que antes ficavam presas na lista.",
+  },
+  {
+    data: "2026-11-22",
+    titulo: "Emendas: Pendências e Panorama na mesma área de trabalho, folha no celular e gravação mais rápida",
+    descricao:
+      "Pendências e Panorama agora seguem o mesmo padrão da lista de Emendas: o painel de gráficos ou cartões filtra, a lista responde ao lado e, ao escolher uma pendência ou emenda, os detalhes abrem à direita (Pendências abre na aba Pendências; Panorama, no Financeiro). Em telas com menos de 1024 px o detalhe abre como uma folha por cima da lista, em vez de levar para outra página. Depois de gravar um andamento ou lançamento, a emenda e a lista se atualizam na hora e o restante da tela se revalida em segundo plano. As cores do dinheiro são as mesmas em todo o módulo (indicado cinza-azulado, empenhado azul, pago verde, a pagar âmbar), e o violeta ficou só para a marca e a seleção. O botão provisório Original/Novo foi removido: o novo visual é o único. No painel da emenda saiu o botão repetido de Registrar andamento e o atalho de abrir a página inteira (há o botão Expandir).",
+  },
+  {
+    data: "2026-11-21",
+    titulo: "Emendas: barra de fases na lista e painel da emenda com “Próximo passo”",
+    descricao:
+      "Na lista de Emendas, o anel de percentual deu lugar a uma barra de até seis etapas (Planejamento, Formalização, Empenho, Pagamento, Prestação de contas e Encerramento) com a frase “próximo: …”; o percentual e as etapas aparecem ao passar o mouse. No painel da emenda, o Resumo agora diz o que fazer (por exemplo, “Fechar o empenho: faltam R$ 0,60”) e traz o fluxo em linha, uma barra única do dinheiro (pago, a pagar, sem empenhar) e os dados cadastrais recolhidos. A aba Financeiro passou para o segundo lugar, Andamentos, Parceria e Histórico ficaram em “Mais”, o botão da ação principal fica no topo (Registrar andamento ou Lançar movimento) e há um botão Expandir para trabalhar com o painel em tela cheia. Os botões de remanejar e de registrar impedimento saíram do painel (remanejamento é feito em Configurações). Nos gráficos, a rosca ficou menor e os nomes não são mais cortados.",
+  },
+  {
+    data: "2026-11-21",
+    titulo: "Emendas: painel da emenda com abas completas e resumo do andamento ao passar o mouse",
+    descricao:
+      "No painel que abre ao lado da lista de Emendas, o valor da emenda foi para dentro de “Execução financeira” e uma faixa de abas deu lugar ao que antes exigia abrir a emenda: Resumo, Fases, Documentação, Pendências, Financeiro, Andamentos, Parceria e Histórico, com os mesmos dados e as mesmas ações (registrar andamento ou impedimento, lançar movimento, ligar documentos). Os dados completos só são carregados na primeira vez que você abre uma aba (ou passa o mouse na faixa). O Resumo ficou com as duas colunas equilibradas, sem o grande espaço vazio. Na lista, ao passar o mouse sobre o percentual de andamento aparece uma caixa com os valores (empenhado, pago, a pagar, sem empenhar) e as etapas principais do fluxo.",
+  },
+  {
+    data: "2026-11-21",
+    titulo: "Emendas: resumo da emenda sem rolagem longa e gráficos que se ajustam aos dados",
+    descricao:
+      "O resumo da emenda que abre ao lado da lista foi reorganizado para caber em notebooks: cabeçalho mais compacto, execução financeira e pendências numa coluna e o fluxo de fases na outra (quando há largura), sem a longa rolagem de antes. Nos dois gráficos de filtro, a altura de cada um passa a acompanhar a quantidade de linhas que tem (ex.: Beneficiário com poucas categorias ocupa menos espaço que Vereador com 16), e a rosca e as linhas crescem ou diminuem para preencher a área, sem faixa em branco em telas grandes e sem rolar nas pequenas.",
+  },
+  {
+    data: "2026-11-21",
+    titulo: "Emendas: menu lateral recolhível e dois gráficos de filtro lado a lado",
+    descricao:
+      "O menu lateral do módulo Emendas ficou mais estreito e pode ser recolhido numa faixa só de ícones (botão no topo do menu ou a tecla [); a escolha fica lembrada. Na lista de Emendas, o cabeçalho caiu para uma linha e a área dos gráficos ganhou dois gráficos de filtro empilhados, cada um com a sua dimensão (etapa, vereador, secretaria, situação financeira…): clique numa fatia de um e veja o outro já recalculado, combinando filtros com facilidade. Os gráficos ficaram maiores e a lista, mais larga.",
+  },
+  {
+    data: "2026-11-21",
+    titulo: "Emendas: lista em área de trabalho, sem rolar a página",
+    descricao:
+      "Na lista de Emendas (visual novo, telas largas) a página não rola mais: os gráficos e filtros ficam à esquerda e a lista à direita, cada um rolando por dentro, então o resultado do filtro aparece na hora ao lado. Ao clicar numa emenda, os gráficos recolhem numa faixa, a lista desliza para o lugar deles e o resumo da emenda (andamento, financeiro, fases e pendências) abre à direita. Os filtros continuam valendo (aparecem como etiquetas no topo da lista) e a faixa devolve os gráficos. Setas ↑ ↓ trocam de emenda, Esc fecha o resumo e “Abrir emenda completa” leva à página de sempre.",
+  },
+  {
+    data: "2026-11-21",
+    titulo: "Emendas: clique na linha para abrir a emenda, e gráficos e tabelas com movimento",
+    descricao:
+      "Na lista de Emendas (e no Panorama e na página do vereador) basta clicar em qualquer ponto da linha para abrir a emenda; Ctrl ou Cmd + clique abre em outra aba. Ao passar o mouse, a linha acende, o título destaca e aparece uma seta. Os gráficos agora se desenham ao abrir (barras que enchem, pizza que abre fatia por fatia, curva que traça, percentual que conta), as linhas das tabelas entram em sequência, e ao passar o mouse num item do ranking ele se destaca, os outros recuam e a fatia correspondente da pizza cresce. Botões sobem levemente ao passar o mouse e afundam ao clicar. Quem prefere menos movimento no sistema operacional não vê as animações.",
+  },
+  {
+    data: "2026-11-21",
+    titulo: "Emendas com visual novo: menu lateral, andamento em % e comparação entre anos",
+    descricao:
+      "O módulo Emendas ganhou um menu lateral com as seções agrupadas (em telas pequenas continua a faixa de abas), títulos e cartões no mesmo padrão em todas as abas e movimento suave ao abrir e trocar de tela. Na lista, cada emenda mostra um anel com o percentual de andamento (fases concluídas ÷ fases do tipo), a fase seguinte e dá para ordenar por maior ou menor andamento; o mesmo anel aparece no detalhe da emenda e há um indicador de andamento médio no topo da lista. No Painel há um quadro de comparação entre exercícios, que compara valor indicado, empenhado, pago e a curva de pagamentos assim que existir mais de um ano. Nada mudou nas regras, permissões e fluxos.",
+  },
+  {
+    data: "2026-11-19",
+    titulo: "Busca de emendas mostra primeiro a que você digitou",
+    descricao:
+      "Ao buscar na lista de Emendas e em Pendências, a emenda cujo número é exatamente o digitado aparece no topo, seguida das que começam com ele, das que o contêm e das que combinam pelo texto (objeto, beneficiário, vereador, secretaria). Escolhendo outra ordem em “Ordenar por”, a ordem escolhida vale.",
+  },
+  {
+    data: "2026-11-19",
+    titulo: "Trocar de aba nas Emendas ficou mais rápido",
+    descricao:
+      "Lista, Painel, Pendências, Conformidade, Panorama, Vereadores e Secretarias reaproveitam, por até 1 minuto, os dados que a aba anterior já carregou, em vez de consultar o banco do zero a cada troca. Cada pessoa tem o seu cache e continua vendo só o que as suas permissões liberam; ao gravar qualquer coisa, os dados são atualizados na hora. Uma alteração feita direto no banco pode levar até 1 minuto para aparecer.",
+  },
+  {
+    data: "2026-11-19",
+    titulo: "Emendas: filtro Beneficiário, Panorama e Conformidade mais claros",
+    descricao:
+      "A aba “Beneficiário” do painel da lista de Emendas voltou a mostrar as categorias (OSC, Saúde/SUS, consórcio, ente público, órgão municipal, pessoa física): a lista não trazia essa informação. O Panorama aproveita melhor a tela, com os quatro quadros lado a lado e o quadro por secretaria, vereador ou tipo em abas. A Conformidade ganhou uma explicação do que a tela faz e como usar, e as emendas mostram o nome do item que falta em vez do número romano.",
+  },
+  {
+    data: "2026-11-19",
+    titulo: "Telas de emenda e de imóvel abrem mais rápido",
+    descricao:
+      "Os detalhes da emenda e do imóvel passaram a buscar o que precisam de uma vez só, em vez de uma coisa depois da outra. Também ficaram mais firmes as validações dos pedidos de acesso e do login direto, e saiu código sem uso.",
+  },
+  {
+    data: "2026-11-23",
+    titulo: "Filtros iguais em toda a plataforma",
+    descricao:
+      "Todas as listas e painéis agora filtram do mesmo jeito: o clique responde na hora, o recorte vai para o endereço da página (dá para compartilhar o link) e, ao abrir um item e voltar, a tela reaparece com os mesmos filtros. Vale para Emendas (lista, painel, pendências e conformidade), Frotas, Imóveis e Feedback. Para limpar, use “Limpar” ou “Limpar tudo”.",
+  },
+  {
+    data: "2026-11-23",
+    titulo: "Emendas: filtros que não se perdem, painel mais claro e telas mais rápidas",
+    descricao:
+      "Ao abrir uma emenda e voltar, a lista de Emendas (e a de Pendências) volta com os mesmos filtros, e os cliques no gráfico respondem na hora. Os indicadores ficaram autoexplicativos: “Pago” mostra quanto vem de emendas totalmente pagas e de pagas em parte, uma legenda diz o que é pago, empenhado e sem empenho do valor indicado, e as medidas viram “Valor indicado” (valor total da emenda) e “Valor pago”. A aba que tem filtro mostra o valor escolhido, com a cor dele. A linha de filtros ativos não faz mais o gráfico pular. A navegação ficou mais rápida: voltar a uma tela já aberta é instantâneo e cada página faz uma consulta de login a menos.",
+  },
+  {
+    data: "2026-11-22",
+    titulo: "Zoom do texto em toda a plataforma",
+    descricao:
+      "Um botão discreto “Aa”, ao lado do modo escuro no cabeçalho, aumenta o tamanho das letras de toda a plataforma em seis passos (100% a 200%), com − e + e atalhos de teclado (+, − e 0) com o painel aberto. A escolha fica guardada neste navegador e já vem aplicada ao abrir a página. É inteligente: se a tela for estreita, o zoom é limitado ao que ainda cabe (no celular, até 125%) e volta ao valor escolhido quando a tela cresce. Nas páginas sem cabeçalho (login, portal da transparência) o botão aparece no canto inferior direito. Também dá para ajustar em Minha conta → Aparência. Também mudou o uso do espaço: na aba Emendas a caixa de filtros saiu e o painel de gráficos ficou, com todos os filtros nas abas dele (clicar numa fatia, linha ou aba filtra) e os filtros ativos em chips; em Pendências os seletores repetidos também saíram. O seletor de exercício foi para o cabeçalho, “Nova emenda” e “Exportar” foram para a linha do título, o conteúdo dos módulos ficou mais largo e as margens menores em todas as telas, sem palavras cortadas.",
+  },
+  {
+    data: "2026-11-21",
+    titulo: "Emendas: gráficos na lista, motivo das pendências e abas mais visíveis",
+    descricao:
+      "A aba Emendas ganhou um painel com pizza e ranking acima da lista: indicadores (emendas, valor indicado, empenhado e pago) e visões por etapa, tipo, vereador, secretaria, situação financeira, beneficiário, Saúde e pendência. Ele responde a todos os filtros que já existiam, e clicar numa fatia ou linha filtra a lista (no celular os filtros ficam recolhidos). Nas Pendências, cada assunto agora mostra o motivo exato — por exemplo, qual data está fora de ordem (pagamento antes do extrato, empenho antes do termo), quais itens da publicidade faltam, se a vigência está terminando ou encerrada —, com nova aba e filtro Motivo, chips nos cartões e no detalhe da emenda e uma aba no Excel. As abas do topo de Emendas, Frotas e Imóveis ficaram maiores, com a aba atual em destaque na cor do módulo.",
+  },
+  {
+    data: "2026-11-20",
+    titulo: "Emendas: gestor master e proteção do exercício encerrado",
+    descricao:
+      "O administrador da Central pode designar um gestor master (Configurações › Usuários e permissões), que passa a decidir o encerramento das emendas, a abertura e o fechamento do exercício e as importações de planilha. Enquanto nenhum for designado, todos os gestores seguem decidindo. Exercício encerrado agora é protegido: só entram pagamentos e anulações de restos a pagar; os demais lançamentos, remanejamentos e cadastros exigem reabrir o exercício.",
+  },
+  {
+    data: "2026-11-19",
+    titulo: "Emendas: assistente de exercício, ajustes pós-exequibilidade e cadastro de entidade pelo CNPJ",
+    descricao:
+      "Em Configurações › Exercício há um assistente que mostra o que falta para o ano estar pronto (parâmetros, vereadores, emendas aprovadas e ajustes) e permite abrir um novo exercício copiando a cota e os dados do anterior, e fechar o anterior conferindo as emendas sem situação. Em Importar, a planilha atualizada depois da análise de exequibilidade é comparada com o cadastro: só o que mudou aparece, você marca o que aplicar e cada mudança vira remanejamento com ato e motivo. No cadastro de beneficiários, \"Preencher pelo CNPJ\" traz nome, endereço, contato, representante e categoria da Receita, sem digitar.",
+  },
+  {
+    data: "2026-11-19",
+    titulo: "Emendas: seletor de exercício em todas as telas e restos a pagar no ano seguinte",
+    descricao:
+      "O módulo agora tem o seletor Exercício acima de todas as telas: escolher 2026 ou 2027 muda Painel, Emendas, Pendências, Panorama, Relatórios, Portal e Configurações de uma vez, e a escolha fica guardada. O Panorama da execução passou a mostrar os restos a pagar de exercícios anteriores; quando o empenho de um restos a pagar é todo pago, a emenda passa sozinha a cumprida. Também foi criado o guia de funcionalidades do módulo (docs/guia-funcionalidades-emendas.md), base para o tutorial.",
+  },
+  {
+    data: "2026-11-19",
+    titulo: "Emendas: situação de encerramento e Panorama da execução",
+    descricao:
+      "Cada emenda agora pode ser encerrada pelo gestor: cumprida, cumprida com economia (ou com devolução de saldo, no repasse), não cumprida ou em restos a pagar. Para marcar como cumprida é preciso ligar o documento que comprova: a nota fiscal com atesto (execução direta) ou a prestação de contas (repasse), que ficam na aba Documentação. O valor não empenhado volta ao caixa e a emenda continua contando como cumprida; restos a pagar vale só para empenho não pago. A tela Saldos virou Panorama da execução: cartões que filtram a lista de emendas (empenhado, pago, sem empenho, cumpridas, restos a pagar, empenho a anular, devoluções, excesso), quadros por secretaria, vereador e tipo, e o relatório completo em Excel e PDF para a prestação de contas e a conciliação com a Contabilidade. O Painel ganhou um resumo com o link.",
+  },
+  {
+    data: "2026-11-18",
+    titulo: "Emendas: aba Financeiro mais enxuta",
+    descricao:
+      "Os valores aparecem uma vez só, em cinco cartões alinhados (valor da emenda, empenhado, pago, a pagar e sem empenhar); o cartão de liquidado saiu. Cada cartão tem uma interrogação com a explicação, e as ações da conciliação com o IPM viraram botões sob o cartão a que se referem (registrar saldo não executado, solicitar anulação do saldo, informar a fonte do excesso). Cada botão só aparece quando aquele valor ocorre, e a justificativa ou os dados só abrem depois do clique.",
+  },
+  {
+    data: "2026-11-18",
+    titulo: "Emendas: painel de conciliação mais claro, \"Desfazer\" e nova tela de Saldos",
+    descricao:
+      "O painel \"Conciliação com o IPM\" ganhou novo visual: o quadro de valores (emenda, empenhado, pago e diferença), cada situação com etiqueta e cor, os passos da anulação do saldo do empenho e botões maiores no celular. Cada registro agora pode ser desfeito (\"Desfazer\"). Nova tela Saldos, no menu do módulo, soma os saldos de todas as emendas para a Contabilidade: saldo não executado (registrado e a registrar), empenho a anular no IPM e excesso sobre a emenda com a fonte, com resumo por secretaria, filtros e Excel.",
+  },
+  {
+    data: "2026-11-18",
+    titulo: "Emendas: valor contábil exato e conciliação com o IPM",
+    descricao:
+      "Seguindo a orientação do Controle Interno, empenhado e pago não são mais arredondados (o botão \"Arredondar centavos\" saiu e os arredondamentos antigos foram apagados). Na aba Financeiro, quando há diferença para o valor da emenda, aparece o painel \"Conciliação com o IPM\": registrar o saldo não executado, indicar a anulação do saldo do empenho a fazer no IPM e, se o executado passou do valor da emenda, a fonte de recurso do excesso. Cada campo só aparece quando se aplica. Há também três pendências novas: saldo a registrar, saldo do empenho a anular e excesso sem fonte.",
+  },
+  {
     data: "2026-11-18",
     titulo: "Frotas: \"Ligar veículos à FIPE\" em lote",
     descricao:
@@ -23,6 +635,12 @@ export const NOVIDADES: Novidade[] = [
     titulo: "Frotas: tela Manutenção × FIPE e atualização da FIPE mais confiável",
     descricao:
       "Nova tela \"Manutenção × FIPE\" no Frotas: para cada veículo, quanto já se gastou em manutenção (no período escolhido e acumulado, ano a ano) comparado ao valor na tabela FIPE, com alerta de atenção e de avaliar baixa ou troca. Veículos sem valor na FIPE aparecem à parte, com o gasto. O botão \"Atualizar valores da FIPE\" agora consulta em lotes pequenos e continua sozinho até terminar, e mostra o motivo quando a FIPE recusa a consulta.",
+  },
+  {
+    data: "2026-11-18",
+    titulo: "Emendas: objeto lido da descrição da planilha",
+    descricao:
+      "A pendência \"Objeto pouco descritivo\" não enxergava a descrição da planilha (as telas não a carregam). Agora, quando o objeto só nomeia o órgão e a descrição já traz a finalidade, não há pendência; os objetos de 8 emendas foram reescritos a partir da descrição.",
   },
   {
     data: "2026-11-18",

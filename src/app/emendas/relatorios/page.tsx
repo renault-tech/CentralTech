@@ -17,9 +17,6 @@ export default async function PaginaRelatorios({ searchParams }: { searchParams:
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
           <h1 className="text-2xl font-semibold tracking-tight text-cataguases-marinho">Relatórios de {exercicio.ano}</h1>
-          <p className="mt-1 max-w-3xl text-sm text-slate-600">
-            Dados de apoio à prestação de contas (IN TCE-MG 05/2025; LRF, art. 48-A; Lei 13.019/2014, arts. 38, 51 e 69; Lei 4.320/1964, arts. 58 a 65). O envio oficial segue o sistema do TCE-MG; aqui ficam os números prontos para conferir, imprimir ou baixar em CSV.
-          </p>
         </div>
         <MenuExportar
           opcoes={[
@@ -31,7 +28,7 @@ export default async function PaginaRelatorios({ searchParams }: { searchParams:
       {tabelas.map((t, i) => (
         <section key={t.titulo} className="rounded-xl border border-slate-200 bg-white p-4 print:break-inside-avoid print:border-0">
           <div className="mb-2 flex items-center justify-between gap-3">
-            <h2 className="text-[15px] font-semibold text-cataguases-marinho">{t.titulo}</h2>
+            <h2 className="text-[0.9375rem] font-semibold text-cataguases-marinho">{t.titulo}</h2>
             <MenuExportar
               compacto
               opcoes={[
@@ -41,7 +38,7 @@ export default async function PaginaRelatorios({ searchParams }: { searchParams:
             />
           </div>
           <div className="overflow-x-auto">
-            <table className="w-full min-w-[560px] border-collapse text-[13px]">
+            <table className="w-full min-w-[560px] border-collapse text-[0.8125rem]">
               <thead>
                 <tr className="bg-slate-50 text-left text-slate-600">
                   {t.colunas.map((c, j) => (

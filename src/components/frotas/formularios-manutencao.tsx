@@ -14,11 +14,12 @@ import {
   salvarObservacoesManutencao,
   type Resultado,
 } from "@/lib/frotas/actions";
-import { nfAcimaDaOc } from "@/lib/frotas/regras";
+import { nfAcimaDaOc, nfsCompletas, totalOc } from "@/lib/frotas/regras";
 import { lerValor, valorParaCampo } from "@/lib/frotas/entrada";
 import { ESTILO_CAMPO_PADRAO } from "@/lib/utils";
 import { Campo, CLASSE_BOTAO, CLASSE_BOTAO_PERIGO, CLASSE_BOTAO_SECUNDARIO, Mensagem } from "@/components/frotas/ui";
 import type { Fornecedor, Manutencao } from "@/types/frotas";
+import { useDialogos } from "@/components/ui/dialogos";
 
 export type OpcaoVeiculo = { id: string; rotulo: string; grupo: string };
 
@@ -149,7 +150,6 @@ export function FormularioOrcamento({
 
 /** A decisão do Setor de Frotas sobre o orçamento. */
 export function PainelDecisao({ id }: { id: string }) {
-  const router = useRouter();
   const [observacao, setObservacao] = React.useState("");
   const [erro, setErro] = React.useState<string | null>(null);
   const [pendente, iniciar] = React.useTransition();
@@ -160,7 +160,6 @@ export function PainelDecisao({ id }: { id: string }) {
     iniciar(async () => {
       const r = await decidirOrcamento({ id, decisao, observacao });
       if (!r.sucesso) return setErro(r.erro);
-      router.refresh();
     });
   }
 
@@ -206,7 +205,7 @@ function CartaoEtapa({
   onDesfazer,
   children,
 }: {
-  numero: number;
+  numero: number | string;
   titulo: string;
   estado: EstadoEtapa;
   resumo: string;
@@ -240,83 +239,128 @@ function CartaoEtapa({
           </span>
         )}
       </header>
-      {estado === "feita" && !editando && <p className="mt-1.5 break-words pl-8 text-[13px] text-slate-700">{resumo}</p>}
-      {estado === "bloqueada" && <p className="mt-1.5 pl-8 text-[13px] text-slate-500">{bloqueio}</p>}
+      {estado === "feita" && !editando && <p className="mt-1.5 break-words pl-8 text-[0.8125rem] text-slate-700">{resumo}</p>}
+      {estado === "bloqueada" && <p className="mt-1.5 pl-8 text-[0.8125rem] text-slate-500">{bloqueio}</p>}
       {aberto && <div className="mt-3">{children(() => setEditando(false))}</div>}
     </section>
   );
 }
 
-type PropsEtapas = { manutencao: Manutencao; dataHoje: string };
+type PropsEtapas = { manutencao: Manutencao; dataHoje: string; issPadraoPct?: number };
 
-/** OC, NF e Contabilidade: três etapas separadas, cada uma salva sozinha e na hora em que acontece. */
-export function EtapasDocumentacao({ manutencao: m, dataHoje }: PropsEtapas) {
-  const router = useRouter();
+const ROTULO_TIPO_PAR = { peca: "peças", servico: "serviço" } as const;
+const sufixoTipo = (t?: "peca" | "servico" | null) => (t ? ` — ${ROTULO_TIPO_PAR[t]}` : "");
+
+/** OC, NF e Contabilidade: etapas separadas, cada uma salva sozinha e na hora em que acontece. Um orçamento dividido em peças e serviço tem duas OC e duas NF. */
+export function EtapasDocumentacao({ manutencao: m, dataHoje, issPadraoPct = 0 }: PropsEtapas) {
+  const { confirmar } = useDialogos();
   const [erro, setErro] = React.useState<string | null>(null);
   const [pendente, iniciar] = React.useTransition();
+  const [querOc2, setQuerOc2] = React.useState(false);
   const temOc = !!m.oc_numero;
   const temNf = !!m.nf_numero;
+  const temOc2 = !!m.oc2_numero;
+  const temNf2 = !!m.nf2_numero;
+  const nfOk = nfsCompletas(m);
   const temCtb = !!m.enviada_contabilidade_em;
   const dif = nfAcimaDaOc(m);
 
-  function desfazer(etapa: "oc" | "nf" | "contabilidade") {
+  async function desfazer(etapa: "oc" | "nf" | "oc2" | "nf2" | "contabilidade") {
     const aviso =
       etapa === "oc"
         ? "Desfazer a OC? Ela é apagada."
-        : etapa === "nf"
-          ? "Desfazer a NF? Ela é apagada."
-          : "Desfazer o envio à Contabilidade?";
-    if (!window.confirm(aviso)) return;
+        : etapa === "oc2"
+          ? "Desfazer a segunda OC? Ela é apagada."
+          : etapa === "nf"
+            ? "Desfazer a NF? Ela é apagada."
+            : etapa === "nf2"
+              ? "Desfazer a segunda NF? Ela é apagada."
+              : "Desfazer o envio à Contabilidade?";
+    if (!(await confirmar({ titulo: aviso, rotuloConfirmar: "Desfazer", tom: "perigo" }))) return;
     setErro(null);
     iniciar(async () => {
       const r = await desfazerEtapa({ id: m.id, etapa });
       if (!r.sucesso) return setErro(r.erro);
-      router.refresh();
+      if (etapa === "oc2") setQuerOc2(false);
     });
   }
+
+  const total = totalOc(m);
 
   return (
     <div className="flex flex-col gap-3">
       {dif !== null && (
         <Mensagem tipo="aviso">
-          A NF ({brl(m.nf_valor)}) está {brl(dif)} acima da OC ({brl(m.oc_valor)}). Confira com a oficina antes de enviar à Contabilidade.
+          A NF passa da OC em {brl(dif)} (comparado par a par, já somando o ISS retido). Confira com a oficina antes de enviar à Contabilidade.
         </Mensagem>
       )}
       {erro && <Mensagem tipo="erro">{erro}</Mensagem>}
       <fieldset disabled={pendente} className="flex flex-col gap-3">
         <CartaoEtapa
           numero={1}
-          titulo="Ordem de compra (OC do IPM)"
+          titulo={`Ordem de compra (OC do IPM)${sufixoTipo(m.oc_tipo)}`}
           estado={temOc ? "feita" : "atual"}
           resumo={`OC ${m.oc_numero} · ${brl(m.oc_valor)} · emitida em ${data(m.oc_emitida_em)}`}
           bloqueio=""
-          podeDesfazer={!temNf}
+          podeDesfazer={!temNf && !temOc2}
           onDesfazer={() => desfazer("oc")}
         >
-          {(fechar) => <FormOc key={`oc-${m.atualizado_em}`} m={m} dataHoje={dataHoje} aoSalvar={fechar} />}
+          {(fechar) => <FormOc key={`oc-${m.atualizado_em}`} m={m} par={1} dataHoje={dataHoje} aoSalvar={fechar} />}
         </CartaoEtapa>
+        {temOc && !temOc2 && !querOc2 && !temCtb && (
+          <button type="button" onClick={() => setQuerOc2(true)} className="w-fit text-xs font-medium text-[color:var(--modulo-tinta)] underline underline-offset-2">
+            + Adicionar segunda OC (orçamento dividido em peças e serviço)
+          </button>
+        )}
+        {(temOc2 || querOc2) && (
+          <CartaoEtapa
+            numero="1b"
+            titulo={`Segunda ordem de compra${sufixoTipo(m.oc2_tipo)}`}
+            estado={temOc2 ? "feita" : "atual"}
+            resumo={`OC ${m.oc2_numero} · ${brl(m.oc2_valor ?? null)} · emitida em ${data(m.oc2_emitida_em ?? null)}`}
+            bloqueio=""
+            podeDesfazer={!temNf2}
+            onDesfazer={() => desfazer("oc2")}
+          >
+            {(fechar) => <FormOc key={`oc2-${m.atualizado_em}`} m={m} par={2} dataHoje={dataHoje} aoSalvar={fechar} />}
+          </CartaoEtapa>
+        )}
         <CartaoEtapa
           numero={2}
-          titulo="Nota fiscal da oficina"
+          titulo={`Nota fiscal da oficina${sufixoTipo(m.oc_tipo)}`}
           estado={temNf ? "feita" : temOc ? "atual" : "bloqueada"}
-          resumo={`NF ${m.nf_numero} · ${brl(m.nf_valor)} · emitida em ${data(m.nf_emissao)}`}
+          resumo={`NF ${m.nf_numero} · ${brl(m.nf_valor)}${(m.nf_iss_valor ?? 0) > 0 ? ` (+ ISS retido ${brl(m.nf_iss_valor ?? 0)})` : ""} · emitida em ${data(m.nf_emissao)}`}
           bloqueio="Disponível depois de registrar a OC."
-          podeDesfazer={!temCtb}
+          podeDesfazer={!temCtb && !temNf2}
           onDesfazer={() => desfazer("nf")}
         >
-          {(fechar) => <FormNf key={`nf-${m.atualizado_em}`} m={m} dataHoje={dataHoje} aoSalvar={fechar} />}
+          {(fechar) => <FormNf key={`nf-${m.atualizado_em}`} m={m} par={1} dataHoje={dataHoje} issPadraoPct={issPadraoPct} aoSalvar={fechar} />}
         </CartaoEtapa>
+        {temOc2 && (
+          <CartaoEtapa
+            numero="2b"
+            titulo={`Segunda nota fiscal${sufixoTipo(m.oc2_tipo)}`}
+            estado={temNf2 ? "feita" : "atual"}
+            resumo={`NF ${m.nf2_numero} · ${brl(m.nf2_valor ?? null)}${(m.nf2_iss_valor ?? 0) > 0 ? ` (+ ISS retido ${brl(m.nf2_iss_valor ?? 0)})` : ""} · emitida em ${data(m.nf2_emissao ?? null)}`}
+            bloqueio=""
+            podeDesfazer={!temCtb}
+            onDesfazer={() => desfazer("nf2")}
+          >
+            {(fechar) => <FormNf key={`nf2-${m.atualizado_em}`} m={m} par={2} dataHoje={dataHoje} issPadraoPct={issPadraoPct} aoSalvar={fechar} />}
+          </CartaoEtapa>
+        )}
         <CartaoEtapa
           numero={3}
           titulo="Envio à Contabilidade"
-          estado={temCtb ? "feita" : temNf ? "atual" : "bloqueada"}
+          estado={temCtb ? "feita" : nfOk ? "atual" : "bloqueada"}
           resumo={`Enviada à Contabilidade em ${data(m.enviada_contabilidade_em)}`}
-          bloqueio="Disponível depois de registrar a NF."
+          bloqueio={temOc2 ? "Disponível depois de registrar a NF de cada OC." : "Disponível depois de registrar a NF."}
           podeDesfazer
           onDesfazer={() => desfazer("contabilidade")}
         >
           {(fechar) => <FormContabilidade key={`ct-${m.atualizado_em}`} m={m} dataHoje={dataHoje} aoSalvar={fechar} />}
         </CartaoEtapa>
+        {total !== null && temOc2 && <p className="text-xs text-slate-500">Total das OC: {brl(total)}</p>}
       </fieldset>
       <Observacoes m={m} />
     </div>
@@ -324,7 +368,6 @@ export function EtapasDocumentacao({ manutencao: m, dataHoje }: PropsEtapas) {
 }
 
 function useEnvio(aoSalvar: () => void) {
-  const router = useRouter();
   const [erro, setErro] = React.useState<string | null>(null);
   const [aviso, setAviso] = React.useState<string | null>(null);
   const [pendente, iniciar] = React.useTransition();
@@ -336,7 +379,6 @@ function useEnvio(aoSalvar: () => void) {
       if (!r.sucesso) return setErro(r.erro);
       if (r.aviso) setAviso(r.aviso);
       else aoSalvar();
-      router.refresh();
     });
   }
   return { erro, aviso, pendente, enviar, setErro };
@@ -356,13 +398,21 @@ function Rodape({ erro, aviso, pendente, rotulo }: { erro: string | null; aviso:
   );
 }
 
-type PropsForm = { m: Manutencao; dataHoje: string; aoSalvar: () => void };
+type PropsForm = { m: Manutencao; dataHoje: string; aoSalvar: () => void; par?: 1 | 2 };
 
-function FormOc({ m, dataHoje, aoSalvar }: PropsForm) {
-  const [numero, setNumero] = React.useState(m.oc_numero ?? "");
-  const [valor, setValor] = React.useState(valorParaCampo(m.oc_valor ?? m.orcamento_valor));
-  const [emitida, setEmitida] = React.useState(m.oc_emitida_em ?? dataHoje);
+function FormOc({ m, dataHoje, aoSalvar, par = 1 }: PropsForm) {
+  const atualNumero = par === 2 ? m.oc2_numero : m.oc_numero;
+  const atualValor = par === 2 ? (m.oc2_valor ?? null) : m.oc_valor;
+  const atualEm = par === 2 ? m.oc2_emitida_em : m.oc_emitida_em;
+  const atualTipo = par === 2 ? m.oc2_tipo : m.oc_tipo;
+  // Na 2ª OC, o valor sugerido é o que sobrou do orçamento depois da 1ª.
+  const sugestao = par === 2 ? Math.max(Math.round((m.orcamento_valor - (m.oc_valor ?? 0)) * 100) / 100, 0) : m.orcamento_valor;
+  const [numero, setNumero] = React.useState(atualNumero ?? "");
+  const [valor, setValor] = React.useState(valorParaCampo(atualValor ?? sugestao));
+  const [emitida, setEmitida] = React.useState(atualEm ?? dataHoje);
+  const [tipo, setTipo] = React.useState<"" | "servico" | "peca">(atualTipo ?? "");
   const { erro, aviso, pendente, enviar, setErro } = useEnvio(aoSalvar);
+  const id = `o${par}`;
   return (
     <form
       className="flex flex-col gap-3"
@@ -370,54 +420,81 @@ function FormOc({ m, dataHoje, aoSalvar }: PropsForm) {
         e.preventDefault();
         const v = lerValor(valor);
         if (v === null || Number.isNaN(v)) return setErro("Confira o valor (ex.: 4.850,00).");
-        enviar(() => registrarOc({ id: m.id, ocNumero: numero, ocValor: v, ocEmitidaEm: emitida }));
+        enviar(() => registrarOc({ id: m.id, par, tipo: tipo || null, ocNumero: numero, ocValor: v, ocEmitidaEm: emitida }));
       }}
     >
-      <div className="grid gap-3 sm:grid-cols-3">
-        <Campo rotulo="Nº da OC" htmlFor="o-num">
-          <input id="o-num" value={numero} onChange={(e) => setNumero(e.target.value)} className={ESTILO_CAMPO_PADRAO} placeholder="ex.: 1841/2026" maxLength={40} required />
+      <div className="grid gap-3 sm:grid-cols-4">
+        <Campo rotulo="Nº da OC" htmlFor={`${id}-num`}>
+          <input id={`${id}-num`} value={numero} onChange={(e) => setNumero(e.target.value)} className={ESTILO_CAMPO_PADRAO} placeholder="ex.: 1841/2026" maxLength={40} required />
         </Campo>
-        <Campo rotulo="Valor da OC" htmlFor="o-val">
-          <input id="o-val" inputMode="decimal" value={valor} onChange={(e) => setValor(e.target.value)} className={`${ESTILO_CAMPO_PADRAO} tabular-nums`} placeholder="0,00" required />
+        <Campo rotulo="Valor da OC" htmlFor={`${id}-val`}>
+          <input id={`${id}-val`} inputMode="decimal" value={valor} onChange={(e) => setValor(e.target.value)} className={`${ESTILO_CAMPO_PADRAO} tabular-nums`} placeholder="0,00" required />
         </Campo>
-        <Campo rotulo="OC emitida em" htmlFor="o-em">
-          <input id="o-em" type="date" value={emitida} onChange={(e) => setEmitida(e.target.value)} className={ESTILO_CAMPO_PADRAO} required />
+        <Campo rotulo="OC emitida em" htmlFor={`${id}-em`}>
+          <input id={`${id}-em`} type="date" value={emitida} onChange={(e) => setEmitida(e.target.value)} className={ESTILO_CAMPO_PADRAO} required />
+        </Campo>
+        <Campo rotulo="Refere-se a" htmlFor={`${id}-tipo`}>
+          <select id={`${id}-tipo`} value={tipo} onChange={(e) => setTipo(e.target.value as "" | "servico" | "peca")} className={ESTILO_CAMPO_PADRAO}>
+            <option value="">Não separar</option>
+            <option value="peca">Peças</option>
+            <option value="servico">Serviço (mão de obra)</option>
+          </select>
         </Campo>
       </div>
-      <Rodape erro={erro} aviso={aviso} pendente={pendente} rotulo="Registrar OC" />
+      <Rodape erro={erro} aviso={aviso} pendente={pendente} rotulo={par === 2 ? "Registrar segunda OC" : "Registrar OC"} />
     </form>
   );
 }
 
-function FormNf({ m, dataHoje, aoSalvar }: PropsForm) {
-  const [numero, setNumero] = React.useState(m.nf_numero ?? "");
-  const [emissao, setEmissao] = React.useState(m.nf_emissao ?? dataHoje);
-  const [valor, setValor] = React.useState(valorParaCampo(m.nf_valor));
+function FormNf({ m, dataHoje, aoSalvar, par = 1, issPadraoPct = 0 }: PropsForm & { issPadraoPct?: number }) {
+  const atualNumero = par === 2 ? m.nf2_numero : m.nf_numero;
+  const atualEm = par === 2 ? m.nf2_emissao : m.nf_emissao;
+  const atualValor = par === 2 ? (m.nf2_valor ?? null) : m.nf_valor;
+  const atualIss = par === 2 ? (m.nf2_iss_valor ?? 0) : (m.nf_iss_valor ?? 0);
+  const ocDoPar = par === 2 ? (m.oc2_valor ?? null) : m.oc_valor;
+  const [numero, setNumero] = React.useState(atualNumero ?? "");
+  const [emissao, setEmissao] = React.useState(atualEm ?? dataHoje);
+  const [valor, setValor] = React.useState(valorParaCampo(atualValor));
+  const [iss, setIss] = React.useState(atualIss > 0 ? valorParaCampo(atualIss) : "");
   const { erro, aviso, pendente, enviar, setErro } = useEnvio(aoSalvar);
   const digitado = lerValor(valor);
-  const acima = m.oc_valor !== null && digitado !== null && !Number.isNaN(digitado) && digitado > m.oc_valor;
+  const issDigitado = iss.trim() === "" ? 0 : lerValor(iss);
+  const valido = digitado !== null && !Number.isNaN(digitado) && issDigitado !== null && !Number.isNaN(issDigitado);
+  const bruto = valido ? Math.round((digitado + issDigitado) * 100) / 100 : null;
+  const acima = ocDoPar !== null && bruto !== null && bruto > ocDoPar;
+  const id = `n${par}`;
+  // O ISS é retido em cima do valor da OC (que é bruto): a sugestão calcula o percentual padrão sobre ela.
+  const sugestaoIss = ocDoPar !== null && issPadraoPct > 0 ? Math.round(ocDoPar * issPadraoPct) / 100 : null;
   return (
     <form
       className="flex flex-col gap-3"
       onSubmit={(e) => {
         e.preventDefault();
-        if (digitado === null || Number.isNaN(digitado)) return setErro("Confira o valor (ex.: 4.850,00).");
-        enviar(() => registrarNf({ id: m.id, nfNumero: numero, nfEmissao: emissao, nfValor: digitado }));
+        if (!valido || digitado === null || issDigitado === null) return setErro("Confira os valores (ex.: 4.850,00).");
+        enviar(() => registrarNf({ id: m.id, par, nfNumero: numero, nfEmissao: emissao, nfValor: digitado, nfIss: issDigitado }));
       }}
     >
-      <div className="grid gap-3 sm:grid-cols-3">
-        <Campo rotulo="Nº da NF" htmlFor="n-num">
-          <input id="n-num" value={numero} onChange={(e) => setNumero(e.target.value)} className={ESTILO_CAMPO_PADRAO} maxLength={40} required />
+      <div className="grid gap-3 sm:grid-cols-4">
+        <Campo rotulo="Nº da NF" htmlFor={`${id}-num`}>
+          <input id={`${id}-num`} value={numero} onChange={(e) => setNumero(e.target.value)} className={ESTILO_CAMPO_PADRAO} maxLength={40} required />
         </Campo>
-        <Campo rotulo="Data de emissão" htmlFor="n-em">
-          <input id="n-em" type="date" value={emissao} onChange={(e) => setEmissao(e.target.value)} className={ESTILO_CAMPO_PADRAO} required />
+        <Campo rotulo="Data de emissão" htmlFor={`${id}-em`}>
+          <input id={`${id}-em`} type="date" value={emissao} onChange={(e) => setEmissao(e.target.value)} className={ESTILO_CAMPO_PADRAO} required />
         </Campo>
-        <Campo rotulo="Valor da NF" htmlFor="n-val">
-          <input id="n-val" inputMode="decimal" value={valor} onChange={(e) => setValor(e.target.value)} className={`${ESTILO_CAMPO_PADRAO} tabular-nums`} placeholder="0,00" required />
+        <Campo rotulo="Valor da NF (líquido)" htmlFor={`${id}-val`}>
+          <input id={`${id}-val`} inputMode="decimal" value={valor} onChange={(e) => setValor(e.target.value)} className={`${ESTILO_CAMPO_PADRAO} tabular-nums`} placeholder="0,00" required />
+        </Campo>
+        <Campo rotulo="ISS retido (R$)" htmlFor={`${id}-iss`} dica="Só nas NF de serviço. A OC não tem esse desconto, então o valor entra na comparação.">
+          <input id={`${id}-iss`} inputMode="decimal" value={iss} onChange={(e) => setIss(e.target.value)} className={`${ESTILO_CAMPO_PADRAO} tabular-nums`} placeholder="0,00" />
         </Campo>
       </div>
-      {acima && <Mensagem tipo="aviso">Este valor passa da OC ({brl(m.oc_valor)}). Dá para salvar, mas confira com a oficina.</Mensagem>}
-      <Rodape erro={erro} aviso={aviso} pendente={pendente} rotulo="Registrar NF" />
+      {sugestaoIss !== null && (
+        <button type="button" onClick={() => setIss(valorParaCampo(sugestaoIss))} className="w-fit text-xs font-medium text-[color:var(--modulo-tinta)] underline underline-offset-2">
+          Usar {issPadraoPct.toLocaleString("pt-BR")}% da OC ({brl(sugestaoIss)}) como ISS retido
+        </button>
+      )}
+      {acima && <Mensagem tipo="aviso">Valor da NF + ISS ({brl(bruto)}) passa da OC ({brl(ocDoPar)}). Dá para salvar, mas confira com a oficina.</Mensagem>}
+      <Rodape erro={erro} aviso={aviso} pendente={pendente} rotulo={par === 2 ? "Registrar segunda NF" : "Registrar NF"} />
     </form>
   );
 }
@@ -446,6 +523,7 @@ function FormContabilidade({ m, dataHoje, aoSalvar }: PropsForm) {
 /** Observações e exclusão da manutenção. */
 function Observacoes({ m }: { m: Manutencao }) {
   const router = useRouter();
+  const { confirmar } = useDialogos();
   const [texto, setTexto] = React.useState(m.observacoes ?? "");
   const [erro, setErro] = React.useState<string | null>(null);
   const [ok, setOk] = React.useState(false);
@@ -468,7 +546,6 @@ function Observacoes({ m }: { m: Manutencao }) {
               const r = await salvarObservacoesManutencao({ id: m.id, observacoes: texto });
               if (!r.sucesso) return setErro(r.erro);
               setOk(true);
-              router.refresh();
             })
           }
         >
@@ -478,8 +555,8 @@ function Observacoes({ m }: { m: Manutencao }) {
           type="button"
           disabled={pendente}
           className={`${CLASSE_BOTAO_PERIGO} ml-auto`}
-          onClick={() => {
-            if (!window.confirm("Excluir esta manutenção? O histórico da alteração fica registrado.")) return;
+          onClick={async () => {
+            if (!(await confirmar({ titulo: "Excluir esta manutenção?", mensagem: "O histórico da alteração fica registrado.", rotuloConfirmar: "Excluir", tom: "perigo" }))) return;
             iniciar(async () => {
               const r = await excluirManutencao(m.id);
               if (!r.sucesso) return setErro(r.erro);

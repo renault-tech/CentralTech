@@ -1,0 +1,172 @@
+"use client";
+
+import * as React from "react";
+
+import { CaixaInfo, CaixaLinhas, CaixaNota, CaixaTitulo } from "@/components/modulo/caixa-info";
+import { EspacoTrabalho } from "@/components/modulo/espaco-trabalho";
+import { PainelDetalheEmenda } from "@/components/emendas/painel-detalhe-emenda";
+import { VoltarAoTopo } from "@/components/modulo/voltar-ao-topo";
+import { useFiltrosUrl } from "@/components/modulo/use-filtros-url";
+import { ORDEM_FASES, ehNovaNoAcompanhamento, ROTULO_FASE, ROTULO_PRESTACAO, contarPorFase, type FaseAcompanhamento, type LinhaAcompanhamento } from "@/lib/emendas/acompanhamento";
+import { brl, dataBr } from "@/lib/emendas/regras";
+import { cn } from "@/lib/utils";
+
+const hojeIso = new Date().toISOString().slice(0, 10);
+
+const COR_FASE: Record<FaseAcompanhamento, string> = {
+  prestacao_atrasada: "#B91C1C",
+  prestacao_a_entregar: "#B45309",
+  execucao: "#1D4ED8",
+  aguardando_inicio: "#475569",
+  prestacao_entregue: "#047857",
+  em_analise: "#6B4FBB",
+  sem_datas: "#64748B",
+};
+const APOIO_FASE: Record<FaseAcompanhamento, string> = {
+  prestacao_atrasada: "o prazo de 90 dias depois do fim da vigência já passou",
+  prestacao_a_entregar: "a vigência acabou e a entidade ainda pode entregar",
+  execucao: "dentro da vigência, a Prefeitura monitora",
+  aguardando_inicio: "o cronograma ainda não começou",
+  prestacao_entregue: "entregue, falta a análise da Prefeitura",
+  em_analise: "a Prefeitura está analisando",
+  sem_datas: "faltam as datas: elas vêm com o termo e o plano de trabalho",
+};
+const CAMPO = "h-10 min-w-0 rounded-[0.75rem] border border-slate-300 bg-white px-3 text-sm text-cataguases-marinho outline-none transition-shadow focus:border-[color:var(--modulo)] focus:ring-2 focus:ring-[color:var(--modulo)]/25";
+
+function textoPrazo(l: LinhaAcompanhamento): string {
+  if (!l.proximo) return "Sem prazo calculado";
+  const d = l.proximo.dias;
+  const quando = d === 0 ? "hoje" : d > 0 ? `em ${d} dia(s)` : `há ${-d} dia(s)`;
+  return `${l.proximo.rotulo}: ${dataBr(l.proximo.data)} (${quando})`;
+}
+
+/**
+ * Parcerias de repasse já encerradas que seguem com execução, monitoramento e prestação de contas em aberto, de qualquer exercício.
+ * Cartões à esquerda filtram por momento; a lista responde ao lado e a emenda escolhida abre à direita, na aba Parceria.
+ */
+export function AreaTrabalhoAcompanhamento({ linhas }: { linhas: LinhaAcompanhamento[] }) {
+  const { params, definir } = useFiltrosUrl("emendas-acompanhamento", "todos");
+  const [expandidaId, setExpandidaId] = React.useState("");
+  const listaRef = React.useRef<HTMLUListElement>(null);
+  const f = params.get("f") ?? "";
+  const s = params.get("s") ?? "";
+  const a = params.get("a") ?? "";
+  const escolhidaId = params.get("e") ?? "";
+  const aberto = !!escolhidaId;
+  const expandido = aberto && expandidaId === escolhidaId;
+
+  const secretarias = React.useMemo(() => [...new Map(linhas.map((l) => [l.secretaria_id, l.secretaria_nome])).entries()].sort((x, y) => x[1].localeCompare(y[1], "pt-BR")), [linhas]);
+  const anos = React.useMemo(() => [...new Set(linhas.map((l) => l.ano))].sort(), [linhas]);
+  const recorte = React.useMemo(() => linhas.filter((l) => (!s || l.secretaria_id === s) && (!a || String(l.ano) === a)), [linhas, s, a]);
+  const totais = React.useMemo(() => contarPorFase(recorte), [recorte]);
+  const fase = (ORDEM_FASES as string[]).includes(f) ? (f as FaseAcompanhamento) : null;
+  const lista = React.useMemo(() => (fase ? recorte.filter((l) => l.fase === fase) : recorte), [recorte, fase]);
+  const filtrosAtivos = (s ? 1 : 0) + (a ? 1 : 0) + (fase ? 1 : 0);
+  const fechar = () => definir({ e: "" });
+
+  return (
+    <EspacoTrabalho
+      aberto={aberto}
+      expandido={expandido}
+      aoFechar={fechar}
+      aoRecolher={() => setExpandidaId("")}
+      aoExpandir={() => setExpandidaId(expandido ? "" : escolhidaId)}
+      filtrosAtivos={filtrosAtivos}
+      aoLimpar={() => definir({ f: "", s: "", a: "" })}
+      rotuloLista="Parcerias em acompanhamento"
+      rotuloDetalhe="Emenda escolhida"
+      graficos={
+        <>
+          <div className="flex flex-none flex-wrap items-center gap-2 border-b border-slate-200 px-4 py-3">
+            <label className="sr-only" htmlFor="ac-sec">Secretaria</label>
+            <select id="ac-sec" value={s} onChange={(e) => definir({ s: e.target.value })} className={cn(CAMPO, "flex-1")}>
+              <option value="">Todas as secretarias</option>
+              {secretarias.map(([id, nome]) => (
+                <option key={id} value={id}>{nome}</option>
+              ))}
+            </select>
+            <label className="sr-only" htmlFor="ac-ano">Exercício de origem</label>
+            <select id="ac-ano" value={a} onChange={(e) => definir({ a: e.target.value })} className={cn(CAMPO, "flex-1")}>
+              <option value="">Todos os exercícios</option>
+              {anos.map((y) => (
+                <option key={y} value={String(y)}>{y}</option>
+              ))}
+            </select>
+          </div>
+          <div className="emd-rola min-h-0 flex-1 overflow-y-auto overscroll-contain p-4">
+            <h2 className="mb-2 text-[0.75rem] font-semibold uppercase tracking-[0.08em] text-slate-600">Onde cada parceria está</h2>
+            <ul className="grid grid-cols-[repeat(auto-fill,minmax(10.5rem,1fr))] gap-2">
+              {ORDEM_FASES.map((k) => {
+                const ativo = fase === k;
+                const valor = recorte.filter((l) => l.fase === k).reduce((x, l) => x + l.valor, 0);
+                return (
+                  <CaixaInfo
+                    key={k}
+                    as="li"
+                    conteudo={
+                      <>
+                        <CaixaTitulo rotulo="Acompanhamento" valor={ROTULO_FASE[k]} lado={String(totais[k])} ladoApoio="parceria(s)" corLado={COR_FASE[k]} />
+                        <CaixaLinhas linhas={[{ rotulo: "Valor das emendas", valor: brl(valor) }]} />
+                        <CaixaNota>{APOIO_FASE[k]}. Clique para listar.</CaixaNota>
+                      </>
+                    }
+                  >
+                    <button
+                      type="button"
+                      aria-pressed={ativo}
+                      onClick={() => definir({ f: ativo ? "" : k })}
+                      className={cn("block h-full w-full rounded-xl border p-2.5 text-left transition-colors duration-200 hover:border-[color:var(--modulo)]/60", ativo ? "border-[color:var(--modulo)] bg-[color-mix(in_srgb,var(--modulo)_8%,transparent)] ring-1 ring-[color:var(--modulo)]" : "border-slate-200 bg-slate-50/60")}
+                    >
+                      <span className="text-[0.8125rem] text-slate-700">{ROTULO_FASE[k]}</span>
+                      <span className="mt-0.5 block text-[1.375rem] font-semibold tabular-nums" style={{ color: COR_FASE[k] }}>{totais[k]}</span>
+                      <span className="mt-0.5 block text-[0.75rem] leading-snug text-slate-600">{brl(valor)}</span>
+                    </button>
+                  </CaixaInfo>
+                );
+              })}
+            </ul>
+          </div>
+        </>
+      }
+      lista={
+        <>
+          <div className="flex-none border-b border-slate-200 px-4 pb-2 pt-3">
+            <p className="min-h-7 text-[0.8125rem] text-slate-600" aria-live="polite">
+              <strong className="font-semibold text-cataguases-marinho">{lista.length}</strong> parceria(s){fase ? ` · ${ROTULO_FASE[fase]}` : ""}
+              {fase && (
+                <button type="button" onClick={() => definir({ f: "" })} className="ml-2 font-medium text-[color:var(--modulo-tinta)] hover:underline">limpar seleção</button>
+              )}
+            </p>
+          </div>
+          <div className="relative flex min-h-0 flex-1 flex-col">
+            <ul ref={listaRef} className="emd-lista min-h-0 flex-1 overflow-y-auto overscroll-contain" aria-label="Parcerias em acompanhamento">
+              {lista.length === 0 && <li className="p-6 text-sm text-slate-600">Nenhuma parceria em acompanhamento neste recorte.</li>}
+              {lista.map((l) => (
+                <li key={l.id} className="border-b border-slate-100">
+                  <button type="button" aria-pressed={l.id === escolhidaId} onClick={() => definir({ e: l.id === escolhidaId ? "" : l.id })} className={cn("emd-item relative grid w-full grid-cols-[minmax(0,1fr)_auto] items-start gap-x-3 py-2.5 pl-5 pr-4 text-left outline-none", l.id === escolhidaId && "emd-item-sel")}>
+                    <span className="min-w-0">
+                      <span className="block truncate text-[0.875rem] font-medium text-cataguases-marinho" title={l.objeto}><span className="font-mono text-xs text-slate-600">{l.ano} · {l.numero}</span> {l.beneficiario_nome || l.objeto}{ehNovaNoAcompanhamento(l.encerradaEm, hojeIso) && <span className="ml-1.5 rounded-full bg-emerald-100 px-1.5 py-px align-middle text-[0.6875rem] font-semibold text-emerald-800" title="Entrou no acompanhamento nos últimos 14 dias">Nova</span>}</span>
+                      <span className="block truncate text-xs text-slate-600">{l.secretaria_nome} · {l.vereador_nome}</span>
+                      <span className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs">
+                        <span className="inline-block rounded-full px-2 py-0.5 font-medium text-white" style={{ background: COR_FASE[l.fase] }}>{ROTULO_FASE[l.fase]}</span>
+                        <span className="text-slate-600">{textoPrazo(l)}</span>
+                      </span>
+                    </span>
+                    <span className="text-right text-xs tabular-nums text-slate-600">
+                      <span className="block text-[0.875rem] font-semibold text-cataguases-marinho">{brl(l.valor)}</span>
+                      <span className="block">pago {brl(l.pago)}</span>
+                      <span className="block">{ROTULO_PRESTACAO[l.prestacao]}</span>
+                      {l.relatorioGestao && <span className="block text-emerald-700">relatório de gestão ligado</span>}
+                    </span>
+                  </button>
+                </li>
+              ))}
+            </ul>
+            <VoltarAoTopo alvoRef={listaRef} />
+          </div>
+        </>
+      }
+      detalhe={aberto && <PainelDetalheEmenda emendaId={escolhidaId} abaInicial="parceria" aoFechar={fechar} expandido={expandido} aoExpandir={() => setExpandidaId(expandido ? "" : escolhidaId)} />}
+    />
+  );
+}

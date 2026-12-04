@@ -1,3 +1,4 @@
+import { BotaoExportarPrevia } from "@/components/modulo/previa-exportacao";
 import { Download } from "lucide-react";
 import Link from "next/link";
 
@@ -47,7 +48,7 @@ export default async function PaginaFeedback({ searchParams }: { searchParams: P
   return (
     <div className="min-h-dvh bg-slate-50">
       <CabecalhoHub usuario={usuario} />
-      <main id="conteudo" className="mx-auto max-w-4xl px-4 py-10 sm:px-6">
+      <main id="conteudo" className="mx-auto max-w-6xl px-4 py-6 sm:px-6">
         <CabecalhoPagina
           titulo="Feedback"
           subtitulo={aba === "gestao" ? "Sugestões e pedidos de suporte de todos os aplicativos." : "O que você enviou e como está cada pedido."}
@@ -105,16 +106,15 @@ export default async function PaginaFeedback({ searchParams }: { searchParams: P
                 { formato: "pdf", rotulo: "Exportar PDF", dica: "Um único PDF: cada pedido com seus screenshots logo abaixo. Anexe numa conversa com o Claude." },
                 { formato: "zip", rotulo: "Exportar .zip", dica: "feedback.md + pasta de imagens separadas." },
               ].map((f) => (
-                <a
+                <BotaoExportarPrevia
                   key={f.formato}
-                  href={`/api/feedback/exportar?${new URLSearchParams({ ...(app ? { app } : {}), ...(tipo ? { tipo } : {}), status: filtroStatus, formato: f.formato })}`}
-                  download
-                  title={f.dica}
+                  titulo={f.rotulo}
+                  url={`/api/feedback/exportar?${new URLSearchParams({ ...(app ? { app } : {}), ...(tipo ? { tipo } : {}), status: filtroStatus, formato: f.formato })}`}
                   className="inline-flex items-center gap-1.5 rounded-md border border-slate-300 bg-white px-3 py-1.5 text-sm font-medium text-cataguases-marinho hover:bg-slate-50"
                 >
                   <Download className="h-4 w-4" aria-hidden />
                   {f.rotulo}
-                </a>
+                </BotaoExportarPrevia>
               ))}
             </div>
           </FormularioFiltros>

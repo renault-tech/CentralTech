@@ -42,6 +42,8 @@ const TOL = 0.005;
 const vazio = (v: string | null | undefined) => !v || !v.trim();
 const repasse = (l: LinhaPortal) => l.tipo !== "direta";
 const executada = (l: LinhaPortal) => l.empenhado > TOL || l.pago > TOL;
+/** Documento entregue: vale o do cadastro antigo (`documentos`) e o ligado pelo Drive (`documentos_drive`), que é por onde entram os novos. */
+const temDocumento = (l: LinhaPortal, tipo: string) => l.documentos.some((d) => d.tipo === tipo) || l.docsDrive.some((d) => d.tipo === tipo);
 
 /** CPF solto num texto (não parte de um CNPJ). */
 const RE_CPF = /(?<![\d./-])\d{3}\.?\d{3}\.?\d{3}-?\d{2}(?![\d/-])/;
@@ -67,11 +69,11 @@ export function itensFaltando(l: LinhaPortal): string[] {
   if (!l.inicioPrevisto && !l.terminoPrevisto && !l.vigenciaInicio && !l.vigenciaFim) f.push("cronograma (VII)");
   if (repasse(l) && vazio(l.termo)) f.push("termo/instrumento (VIII)");
   if (!repasse(l) && executada(l) && vazio(l.processo)) f.push("processo administrativo (VIII)");
-  if (repasse(l) && l.instrumento !== "convenio" && !l.documentos.some((d) => d.tipo === "plano_trabalho")) f.push("plano de trabalho (IX)");
+  if (repasse(l) && l.instrumento !== "convenio" && !temDocumento(l, "plano_trabalho")) f.push("plano de trabalho (IX)");
   if (repasse(l) && vazio(l.cnpj)) f.push("CNPJ do recebedor (XI)");
   if (vazio(l.gestorPrefeitura) && vazio(l.gestorEntidade)) f.push("gestor responsável (XIV)");
   if (repasse(l) && vazio(l.conta)) f.push("banco e conta (XVI)");
-  if (l.saude && !l.anuenciaSus) f.push("anuência do SUS (XVII)");
+  if (l.saude && !l.anuenciaSus && !temDocumento(l, "anuencia_sus")) f.push("anuência do SUS (XVII)");
   return f;
 }
 
@@ -238,16 +240,16 @@ export function verificarPortal(linhas: LinhaPortal[], meta: MetaVerificacao, ho
   item("cronograma", "Cronograma (início e término) não informado", "IN TCE-MG 05/2025, art. 7º, VII", (l) => !l.inicioPrevisto && !l.terminoPrevisto && !l.vigenciaInicio && !l.vigenciaFim, "Emenda › Transparência › Cronograma.", undefined, { antes: true });
   item("termo", "Repasse sem número do termo", "IN TCE-MG 05/2025, art. 7º, VIII; Lei 13.019/2014, art. 42", (l) => repasse(l) && executada(l) && vazio(l.termo), "Emenda › Parceria › Termo.");
   item("processo", "Execução direta empenhada sem processo administrativo", "IN TCE-MG 05/2025, art. 7º, VIII", (l) => !repasse(l) && executada(l) && vazio(l.processo), "Emenda › vincular o processo do Compras.");
-  item("plano", "Repasse sem plano de trabalho publicado", "IN TCE-MG 05/2025, art. 7º, IX; Recomendação MPC-MG 01/2025, art. 2º, IV", (l) => repasse(l) && l.instrumento !== "convenio" && !l.documentos.some((d) => d.tipo === "plano_trabalho"), "Emenda › Anexos › Plano de trabalho (PDF).", undefined, { antes: true });
+  item("plano", "Repasse sem plano de trabalho publicado", "IN TCE-MG 05/2025, art. 7º, IX; Recomendação MPC-MG 01/2025, art. 2º, IV", (l) => repasse(l) && l.instrumento !== "convenio" && !temDocumento(l, "plano_trabalho"), "Emenda › Anexos › Plano de trabalho (PDF).", undefined, { antes: true });
   item("cnpj", "Repasse sem CNPJ do recebedor", "IN TCE-MG 05/2025, art. 7º, XI", (l) => repasse(l) && vazio(l.cnpj), "Configurações › Beneficiários.", undefined, { antes: true });
   item("gestor", "Gestor responsável não informado", "IN TCE-MG 05/2025, art. 7º, XIV", (l) => vazio(l.gestorPrefeitura) && vazio(l.gestorEntidade), "Emenda › Parceria/Transparência › Gestor.", undefined, { antes: true });
   item("conta", "Repasse sem banco e conta", "IN TCE-MG 05/2025, art. 7º, XVI, e art. 6º", (l) => repasse(l) && vazio(l.conta), "Emenda › Parceria › Conta bancária.", undefined, { antes: true });
   item("conta_oficial", "Conta fora de banco oficial", "IN TCE-MG 05/2025, art. 6º (\"onde houver\")", (l) => bancoOficial(l.conta) === false, "Confirme com o jurídico se há agência de banco oficial no município.", "A IN pede instituição financeira oficial onde houver (Banco do Brasil, Caixa).");
-  item("sus", "Emenda de saúde sem anuência do SUS informada", "IN TCE-MG 05/2025, art. 7º, XVII; Recomendação MPC-MG 01/2025, art. 2º, § 3º", (l) => l.saude && !l.anuenciaSus, "Emenda › Transparência › Anuência do SUS.", undefined, { antes: true });
+  item("sus", "Emenda de saúde sem anuência do SUS informada", "IN TCE-MG 05/2025, art. 7º, XVII; Recomendação MPC-MG 01/2025, art. 2º, § 3º", (l) => l.saude && !l.anuenciaSus && !temDocumento(l, "anuencia_sus"), "Emenda › Transparência › Anuência do SUS.", undefined, { antes: true });
   item("identificador", "Sem identificador contábil da emenda", "IN TCE-MG 05/2025, arts. 4º e 5º; Recomendação MPC-MG 01/2025, art. 2º, IX", (l) => executada(l) && vazio(l.identificadorContabil), "Emenda › Transparência › Identificador contábil (com a Contabilidade).", "Não aparece como \"não informado\" no portal, mas é exigido para a rastreabilidade.");
   item("pagamento_sem_data", "Pagamento sem data", "IN TCE-MG 05/2025, art. 7º, XIII", (l) => l.movimentos.some((m) => m.tipo === "pagamento" && !m.data) || (l.pago > TOL && !l.ultimoPagamento), "Emenda › Financeiro › data do pagamento.");
   item("extrato", "Termo sem extrato publicado", "Lei 13.019/2014, art. 38", (l) => repasse(l) && l.instrumento !== "convenio" && !vazio(l.termo) && !l.extratoPublicadoEm, "Emenda › Parceria › Extrato publicado em.", "A parceria só produz efeitos depois da publicação do extrato.");
-  item("vigencia", "Vigência do termo encerrada com valor a pagar", "Lei 13.019/2014, arts. 55 e 69", (l) => repasse(l) && !!l.vigenciaFim && l.vigenciaFim < hoje && l.pago < l.valor - TOL && l.situacao !== "impedida", "Emenda › Parceria: prorrogue a vigência ou registre o encerramento.", "O público veria parceria vencida com recurso ainda não pago.");
+  item("vigencia", "Vigência do termo encerrada com valor a pagar", "Lei 13.019/2014, arts. 55 e 69", (l) => repasse(l) && !!l.vigenciaFim && l.vigenciaFim < hoje && l.pago < l.valor - TOL && !(l.empenhado > TOL && l.pago >= l.empenhado - TOL) && l.situacao !== "impedida", "Emenda › Parceria: prorrogue a vigência ou registre o encerramento.", "O público veria parceria vencida com recurso ainda não pago.");
   item("objeto", "Objeto pouco descritivo", "IN TCE-MG 05/2025, art. 7º, III", (l) => l.objeto.trim().length < 15 || /^(diversos|aquisi[cç][aã]o|manuten[cç][aã]o|apoio)\.?$/i.test(l.objeto.trim()), "Emenda › Dados: descreva a ação e a finalidade.");
 
   // ——— Relatório de gestão (§ 1º): 30/06 do ano seguinte ao primeiro pagamento ———
@@ -258,7 +260,7 @@ export function verificarPortal(linhas: LinhaPortal[], meta: MetaVerificacao, ho
       const anos = l.movimentos.filter((m) => m.tipo === "pagamento" && m.data).map((m) => Number(m.data!.slice(0, 4)));
       if (!anos.length) continue;
       const prazo = `${Math.min(...anos) + 1}-06-30`;
-      const entregue = l.documentos.some((d) => d.tipo === "relatorio_gestao");
+      const entregue = temDocumento(l, "relatorio_gestao");
       if (entregue) continue;
       if (hoje > prazo) vencidos.push(l.numero);
       else if ((Date.parse(prazo) - Date.parse(hoje)) / 86_400_000 <= 60) proximos.push(l.numero);

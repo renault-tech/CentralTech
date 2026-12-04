@@ -2,10 +2,15 @@ import "server-only";
 
 import { cache } from "react";
 
+import { lerComCache } from "@/lib/emendas/cache-dados";
 import { obterUsuarioAtual } from "@/lib/auth/perfil";
 import { criarClienteEmendas } from "@/lib/supabase/emendas-cliente";
 import { temAcessoAoModulo } from "@/lib/sso/gerar-link";
 import type { DocumentoDrive } from "@/lib/emendas/documentos-drive";
+import { cookies } from "next/headers";
+import type { Conciliacao } from "@/lib/emendas/conciliacao";
+import { COOKIE_EXERCICIO } from "@/lib/emendas/exercicio-cookie";
+import type { Encerramento } from "@/lib/emendas/encerramento";
 import { CATALOGO_PADRAO, type CatalogoEtapas, type InfoEtapa } from "@/lib/emendas/regras";
 import type {
   Andamento,
@@ -85,17 +90,28 @@ export function podeEditarSecretaria(ctx: Extract<ContextoEmendas, { situacao: "
   return ctx.editaveis === "todas" || ctx.editaveis.includes(secretariaId);
 }
 
-export const listarExercicios = cache(async (): Promise<Exercicio[]> => {
-  const emendas = await criarClienteEmendas();
-  const { data, error } = await emendas.from("exercicios").select("*").order("ano", { ascending: false });
-  if (error) falhou("exercicios", error);
-  return data ?? [];
-});
+export const listarExercicios = cache(
+  async (): Promise<Exercicio[]> =>
+    lerComCache("exercicios", "ref", async () => {
+      const emendas = await criarClienteEmendas();
+      const { data, error } = await emendas.from("exercicios").select("*").order("ano", { ascending: false });
+      if (error) falhou("exercicios", error);
+      return data ?? [];
+    })
+);
 
 /** Exercício pedido na URL, senão o mais recente aberto, senão o mais recente. */
 export async function resolverExercicio(anoParam?: string | null): Promise<{ exercicio: Exercicio | null; exercicios: Exercicio[] }> {
   const exercicios = await listarExercicios();
-  const pedido = Number(anoParam);
+  // Prioridade: ano na URL → exercício escolhido no seletor (cookie) → o mais recente aberto → o mais recente.
+  let pedido = Number(anoParam);
+  if (!exercicios.some((e) => e.ano === pedido)) {
+    try {
+      pedido = Number((await cookies()).get(COOKIE_EXERCICIO)?.value);
+    } catch {
+      pedido = NaN; // fora de uma requisição (sem cookies): cai no padrão
+    }
+  }
   const exercicio =
     exercicios.find((e) => e.ano === pedido) ?? exercicios.find((e) => e.situacao === "aberto") ?? exercicios[0] ?? null;
   return { exercicio, exercicios };
@@ -109,8 +125,16 @@ export async function resolverExercicio(anoParam?: string | null): Promise<{ exe
 const COLUNAS_RESUMO =
   "id,ano,numero,numero_vereador,objeto,valor,saude,modalidade,tipo_execucao,etapa,situacao,etapa_atualizada_em,criado_em,atualizado_em," +
   "funcional_programatica,natureza_despesa,dotacao_texto,ficha,vereador_id,vereador_numero,vereador_nome," +
-  "beneficiario_id,beneficiario_nome,beneficiario_cnpj,unidade_id,unidade_codigo,unidade_nome,secretaria_id,secretaria_nome," +
+  "beneficiario_id,beneficiario_nome,beneficiario_cnpj,beneficiario_categoria,unidade_id,unidade_codigo,unidade_nome,secretaria_id,secretaria_nome," +
   "empenhado,liquidado,pago,ultimo_pagamento,remanejada,impedimentos_abertos";
+
+/**
+ * Mesma leitura de `listarEmendas`, com cache curto por pessoa. Só para telas de CONSULTA: ações que decidem algo a
+ * partir da lista (cota, duplicidade, ajustes) continuam em `listarEmendas`, sempre fresca.
+ */
+export function listarEmendasEmCache(ano: number): Promise<EmendaResumo[]> {
+  return lerComCache("emendas", String(ano), () => listarEmendas(ano));
+}
 
 /** `comDescricao` só para a exportação; nas telas `descricao` vem vazia. */
 export const listarEmendas = cache(async (ano: number, comDescricao = false): Promise<EmendaResumo[]> => {
@@ -174,12 +198,42 @@ export async function listarExecucoes(idsEmendas: string[]): Promise<ExecucaoEme
   return lotes.flat();
 }
 
-export const listarVereadores = cache(async (): Promise<Vereador[]> => {
+/** Conciliações com o IPM das emendas pedidas (só existe linha onde houve o que registrar). */
+export async function listarConciliacoes(idsEmendas: string[]): Promise<Conciliacao[]> {
+  if (idsEmendas.length === 0) return [];
+  const emendas = await criarClienteEmendas();
+  const lotes = await Promise.all(
+    lotesDe(idsEmendas, 150).map(async (lote) => {
+      const { data, error } = await emendas.from("conciliacoes").select("*").in("id", lote);
+      // Acessório: se a leitura falhar, as telas funcionam sem ela.
+      return error ? [] : (data ?? []);
+    })
+  );
+  return lotes.flat() as Conciliacao[];
+}
+
+export async function listarEncerramentos(idsEmendas: string[]): Promise<Encerramento[]> {
+  if (idsEmendas.length === 0) return [];
+  const emendas = await criarClienteEmendas();
+  const lotes = await Promise.all(
+    lotesDe(idsEmendas, 150).map(async (lote) => {
+      const { data, error } = await emendas.from("encerramentos").select("*").in("id", lote);
+      return error ? [] : (data ?? []);
+    })
+  );
+  return lotes.flat() as Encerramento[];
+}
+
+export const listarVereadores = cache(
+  async (): Promise<Vereador[]> =>
+    // Tabela de referência pequena: em cache curto por pessoa (toda gravação do módulo invalida).
+    lerComCache("vereadores", "ref", async () => {
   const emendas = await criarClienteEmendas();
   const { data, error } = await emendas.from("vereadores").select("*").order("numero");
   if (error) falhou("vereadores", error);
   return data ?? [];
-});
+})
+);
 
 export const listarSecretarias = cache(async (): Promise<Secretaria[]> => {
   const emendas = await criarClienteEmendas();
@@ -188,27 +242,39 @@ export const listarSecretarias = cache(async (): Promise<Secretaria[]> => {
   return data ?? [];
 });
 
-export const listarUnidades = cache(async (): Promise<UnidadeOrcamentaria[]> => {
+export const listarUnidades = cache(
+  async (): Promise<UnidadeOrcamentaria[]> =>
+    // Tabela de referência pequena: em cache curto por pessoa (toda gravação do módulo invalida).
+    lerComCache("unidades", "ref", async () => {
   const emendas = await criarClienteEmendas();
   const { data, error } = await emendas.from("unidades_orcamentarias").select("*").order("codigo");
   if (error) falhou("unidades", error);
   return data ?? [];
-});
+})
+);
 
-export const listarBeneficiarios = cache(async (): Promise<Beneficiario[]> => {
+export const listarBeneficiarios = cache(
+  async (): Promise<Beneficiario[]> =>
+    // Tabela de referência pequena: em cache curto por pessoa (toda gravação do módulo invalida).
+    lerComCache("beneficiarios", "ref", async () => {
   const emendas = await criarClienteEmendas();
   const { data, error } = await emendas.from("beneficiarios").select("*").order("nome");
   if (error) falhou("beneficiarios", error);
   return data ?? [];
-});
+})
+);
 
 /** Catálogo de fases por tipo de execução (Configurações → Fases). */
-export const listarFasesCatalogo = cache(async (): Promise<FaseFluxo[]> => {
+export const listarFasesCatalogo = cache(
+  async (): Promise<FaseFluxo[]> =>
+    // Tabela de referência pequena: em cache curto por pessoa (toda gravação do módulo invalida).
+    lerComCache("fluxo_fases", "ref", async () => {
   const emendas = await criarClienteEmendas();
   const { data, error } = await emendas.from("fluxo_fases").select("*").order("ordem");
   if (error) falhou("fluxo_fases", error);
   return data ?? [];
-});
+})
+);
 
 export const listarItensChecklist = cache(async (): Promise<ItemChecklist[]> => {
   const emendas = await criarClienteEmendas();
@@ -225,7 +291,7 @@ export const listarPareceres = cache(async (ano: number): Promise<ParecerExequib
 });
 
 /** Documentos (só tipo e competência) das emendas visíveis — alimentam a conformidade com a IN 05/2025. */
-export async function listarDocumentosResumo(idsEmendas: string[]): Promise<{ emenda_id: string; tipo: string; competencia: number | null }[]> {
+export async function listarDocumentosResumo(idsEmendas: string[]): Promise<{ emenda_id: string; tipo: string; competencia: number | null; item_chave?: string | null }[]> {
   if (idsEmendas.length === 0) return [];
   const emendas = await criarClienteEmendas();
   const lotes = await Promise.all(
@@ -233,11 +299,11 @@ export async function listarDocumentosResumo(idsEmendas: string[]): Promise<{ em
       const [{ data, error }, drive] = await Promise.all([
         emendas.from("documentos").select("emenda_id,tipo,competencia").in("emenda_id", lote),
         // Os documentos ligados no Drive contam como entregues (o arquivo em si nunca fica no banco).
-        emendas.from("documentos_drive").select("emenda_id,tipo").in("emenda_id", lote),
+        emendas.from("documentos_drive").select("emenda_id,tipo,item_chave").in("emenda_id", lote),
       ]);
       if (error) falhou("documentos", error);
       const antigos = (data ?? []).map((x) => ({ emenda_id: x.emenda_id as string, tipo: x.tipo as string, competencia: (x.competencia as number | null) ?? null }));
-      const doDrive = (drive.error ? [] : drive.data ?? []).map((x) => ({ emenda_id: x.emenda_id as string, tipo: x.tipo as string, competencia: null as number | null }));
+      const doDrive = (drive.error ? [] : drive.data ?? []).map((x) => ({ emenda_id: x.emenda_id as string, tipo: x.tipo as string, competencia: null as number | null, item_chave: (x.item_chave as string | null) ?? null }));
       return [...antigos, ...doDrive];
     })
   );
@@ -275,15 +341,15 @@ export type DetalheEmenda = {
   justificadas: PendenciaJustificada[];
   /** Links para os documentos no Drive (nenhum arquivo fica no banco). */
   docsDrive: DocumentoDrive[];
+  conciliacao: Conciliacao | null;
+  encerramento: Encerramento | null;
 };
 
 export async function obterDetalheEmenda(id: string): Promise<DetalheEmenda | null> {
   const emendas = await criarClienteEmendas();
-  const { data: emenda, error } = await emendas.from("v_emendas").select("*").eq("id", id).maybeSingle();
-  if (error) falhou("detalhe", error);
-  if (!emenda) return null;
-
-  const [andamentos, movimentos, impedimentos, remanejamentos, documentos, execucao, fasesManuais, checklist, justificadas, docsDrive] = await Promise.all([
+  // Cadastro e registros filhos numa rodada só (antes: o cadastro primeiro e só depois os 12 filhos).
+  const [{ data: emenda, error }, andamentos, movimentos, impedimentos, remanejamentos, documentos, execucao, fasesManuais, checklist, justificadas, docsDrive, conciliacao, encerramento] = await Promise.all([
+    emendas.from("v_emendas").select("*").eq("id", id).maybeSingle(),
     emendas.from("andamentos").select("*").eq("emenda_id", id).order("data", { ascending: false }).order("criado_em", { ascending: false }),
     emendas.from("movimentos_financeiros").select("*").eq("emenda_id", id).order("criado_em"),
     emendas.from("impedimentos").select("*").eq("emenda_id", id).order("criado_em", { ascending: false }),
@@ -295,11 +361,15 @@ export async function obterDetalheEmenda(id: string): Promise<DetalheEmenda | nu
     emendas.from("pendencias_justificadas").select("*").eq("emenda_id", id),
     emendas
       .from("documentos_drive")
-      .select("id,tipo,titulo,drive_file_id,drive_versao,publico,conferido_em,leitura_aviso")
+      .select("id,tipo,titulo,drive_file_id,drive_versao,publico,no_app,conferido_em,leitura_aviso,item_chave")
       .eq("emenda_id", id)
       .order("tipo")
       .order("titulo"),
+    emendas.from("conciliacoes").select("*").eq("id", id).maybeSingle(),
+    emendas.from("encerramentos").select("*").eq("id", id).maybeSingle(),
   ]);
+  if (error) falhou("detalhe", error);
+  if (!emenda) return null;
   for (const r of [andamentos, movimentos, impedimentos, remanejamentos, documentos, execucao, fasesManuais, checklist, justificadas]) {
     if (r.error) falhou("detalhe-filhos", r.error);
   }
@@ -307,12 +377,17 @@ export async function obterDetalheEmenda(id: string): Promise<DetalheEmenda | nu
   const docsLista = ((docsDrive.error ? [] : docsDrive.data) ?? []) as DocumentoDrive[];
   // Mesmo arquivo ligado a outras emendas? (só sinaliza; pode ser legítimo, ex.: um extrato com várias emendas)
   if (docsLista.length) {
-    const { data: outros } = await emendas.from("documentos_drive").select("emenda_id,drive_file_id").in("drive_file_id", docsLista.map((d) => d.drive_file_id)).neq("emenda_id", id);
-    if (outros?.length) {
-      const { data: nums } = await emendas.from("emendas").select("id,numero").in("id", [...new Set(outros.map((o) => o.emenda_id))]);
-      const numero = new Map((nums ?? []).map((n) => [n.id, n.numero as number]));
+    // Uma consulta só (antes eram duas em sequência): o número vem junto, pela chave estrangeira.
+    const { data } = await emendas
+      .from("documentos_drive")
+      .select("drive_file_id, emendas!inner(numero)")
+      .in("drive_file_id", docsLista.map((d) => d.drive_file_id))
+      .neq("emenda_id", id);
+    const outros = (data ?? []) as unknown as { drive_file_id: string; emendas: { numero: number } | { numero: number }[] | null }[];
+    if (outros.length) {
+      const numeroDe = (o: (typeof outros)[number]) => (Array.isArray(o.emendas) ? o.emendas[0]?.numero : o.emendas?.numero) ?? null;
       for (const d of docsLista) {
-        const lista = outros.filter((o) => o.drive_file_id === d.drive_file_id).map((o) => numero.get(o.emenda_id)).filter((n): n is number => n != null);
+        const lista = outros.filter((o) => o.drive_file_id === d.drive_file_id).map(numeroDe).filter((n): n is number => n != null);
         if (lista.length) d.tambem_em = [...new Set(lista)].sort((x, y) => x - y);
       }
     }
@@ -338,6 +413,8 @@ export async function obterDetalheEmenda(id: string): Promise<DetalheEmenda | nu
     justificadas: justificadas.data ?? [],
     // Os links do Drive são acessório: se a leitura falhar, a emenda abre do mesmo jeito, sem eles.
     docsDrive: docsLista,
+    conciliacao: (conciliacao.error ? null : conciliacao.data) as Conciliacao | null,
+    encerramento: (encerramento.error ? null : encerramento.data) as Encerramento | null,
   };
 }
 
@@ -389,6 +466,8 @@ export type PropostaListada = Proposta & {
   emenda_numero: number;
   emenda_objeto: string;
   autor_nome: string | null;
+  /** Quem aprovou ou rejeitou (nulo enquanto pendente). */
+  decisor_nome: string | null;
   /** Só para o gestor: o processo do Compras proposto, por extenso, para conferir se é o certo. */
   processo_proposto?: string;
 };
@@ -404,7 +483,7 @@ export async function listarPropostas(status: "pendente" | "decididas"): Promise
   const ids = Array.from(new Set(propostas.map((p) => p.emenda_id)));
   const { data: ems } = await emendas.from("v_emendas").select("id,numero,objeto").in("id", ids.slice(0, 150));
   const porId = new Map((ems ?? []).map((e) => [e.id, e]));
-  const autores = Array.from(new Set(propostas.map((p) => p.autor).filter((x): x is string => !!x)));
+  const autores = Array.from(new Set(propostas.flatMap((p) => [p.autor, p.decidido_por]).filter((x): x is string => !!x)));
   const nomes = new Map<string, string>();
   if (autores.length) {
     const hub = await (await import("@/lib/supabase/server")).criarClienteServidor();
@@ -432,6 +511,7 @@ export async function listarPropostas(status: "pendente" | "decididas"): Promise
     emenda_numero: porId.get(p.emenda_id)?.numero ?? 0,
     emenda_objeto: porId.get(p.emenda_id)?.objeto ?? "",
     autor_nome: p.autor ? (nomes.get(p.autor) ?? null) : null,
+    decisor_nome: p.decidido_por ? (nomes.get(p.decidido_por) ?? null) : null,
   }));
 }
 
@@ -440,3 +520,22 @@ export const contarPropostasPendentes = cache(async (): Promise<number> => {
   const { count } = await emendas.from("propostas").select("id", { count: "exact", head: true }).eq("status", "pendente");
   return count ?? 0;
 });
+
+/** Documentos enviados que esperam análise (o gestor vê todos; os demais, só os próprios: a RLS decide). */
+export const contarEnviosAguardando = cache(async (): Promise<number> => {
+  const emendas = await criarClienteEmendas();
+  const { count } = await emendas.from("documentos_enviados").select("id", { count: "exact", head: true }).eq("status", "aguardando");
+  return count ?? 0;
+});
+
+/** Descrição (texto longo da planilha) só das emendas pedidas: as telas não a carregam, mas algumas regras precisam dela. */
+export async function listarDescricoes(ids: string[]): Promise<Map<string, string>> {
+  const m = new Map<string, string>();
+  if (!ids.length) return m;
+  const emendas = await criarClienteEmendas();
+  for (let i = 0; i < ids.length; i += 100) {
+    const { data } = await emendas.from("emendas").select("id,descricao").in("id", ids.slice(i, i + 100));
+    for (const r of data ?? []) m.set(r.id as string, (r.descricao as string) ?? "");
+  }
+  return m;
+}

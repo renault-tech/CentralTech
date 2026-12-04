@@ -5,8 +5,10 @@
 
 import { faseAtual, mapaManuais, progresso, situacaoFases, tipoDaEmenda, type FaseCalculada, type ResumoCompras } from "@/lib/emendas/fases";
 import { avaliarArt7, contasRepetidas, relatoriosDeGestao, type DocumentoResumo, type ItemConformidade } from "@/lib/emendas/conformidade";
+import { situacaoConciliacao, type Conciliacao } from "@/lib/emendas/conciliacao";
+import { itensHabilitacao, progressoHabilitacao } from "@/lib/emendas/habilitacao";
 import { documentosExigidos } from "@/lib/emendas/documentos-drive";
-import { maiorGravidade, pendencias, type Gravidade, type Pendencia } from "@/lib/emendas/pendencias";
+import { maiorGravidade, ORDEM_GRAVIDADE, pendencias, type Gravidade, type Pendencia } from "@/lib/emendas/pendencias";
 import { CATALOGO_PADRAO, type CatalogoEtapas } from "@/lib/emendas/regras";
 import type {
   EmendaResumo,
@@ -14,6 +16,7 @@ import type {
   Exercicio,
   FaseEmenda,
   FaseFluxo,
+  ItemChecklist,
   ParecerExequibilidade,
   PendenciaJustificada,
 } from "@/types/emendas";
@@ -25,7 +28,11 @@ export type CalculoEmenda = {
   conformidade: ItemConformidade[];
   /** Documentos exigidos por lei ainda não ligados no Drive (relatório de gestão fica de fora: tem prazo próprio). */
   documentosFaltando: { tipo: string; rotulo: string }[];
+  /** Emenda cumprida (repasse feito ou execução comprovada): quando e com que situação. O acompanhamento posterior não desfaz isso. */
+  cumprida: Cumprida | null;
 };
+
+export type Cumprida = { em: string; situacao: "cumprida" | "cumprida_economia"; observacao: string | null };
 
 /** O que a lista precisa por linha (vai para o navegador, então enxuto). */
 export type ResumoLinha = {
@@ -36,6 +43,14 @@ export type ResumoLinha = {
   gravidade: Gravidade | null;
   /** Assuntos (regra sem sufixo) das pendências abertas — para filtrar a lista. */
   regras: string[];
+  /** Texto das pendências abertas (título, explicação e causas), para a busca por palavra achar a emenda. */
+  busca?: string;
+  /** Fases do fluxo da emenda (nome e estado), para o painel de detalhe ao lado da lista. */
+  fases?: { nome: string; estado: "feita" | "parcial" | "andamento" | "pendente"; alerta: boolean; alertas?: string[] }[];
+  /** Pendências abertas (as 4 mais graves), para o mesmo painel. */
+  pendencias?: { titulo: string; gravidade: Gravidade; detalhe?: string }[];
+  /** Emenda cumprida: para o destaque verde na lista e no painel. */
+  cumprida?: Cumprida | null;
 };
 
 export type EntradaResumos = {
@@ -46,11 +61,17 @@ export type EntradaResumos = {
   /** Resumo do processo do Compras de cada vínculo (processo_id → resumo). */
   compras?: Map<string, ResumoCompras>;
   execucoes: ExecucaoEmenda[];
+  /** Conciliação com o IPM (saldo, anulação, fonte do excesso); só há linha onde houve o que registrar. */
+  conciliacoes?: Conciliacao[];
+  /** Situação de encerramento de cada emenda (só há linha onde foi definida). */
+  encerramentos?: { id: string; situacao: string; definida_em: string; observacao: string | null }[];
   exercicio: Pick<Exercicio, "data_aprovacao_loa" | "prazo_exequibilidade" | "numero_lei_loa" | "municipio_nome" | "municipio_cnpj" | "unidade_parlamentar"> | null;
   /** Partido por vereador (id → partido). */
   partidos?: Map<string, string | null>;
   /** Vereadores fora do exercício (id → saída), para sinalizar emendas que seguem em execução. */
   documentos?: (DocumentoResumo & { emenda_id: string })[];
+  /** Catálogo do checklist (OSC/ente): define os documentos de habilitação de cada emenda. */
+  itensChecklist?: ItemChecklist[];
   pareceres: ParecerExequibilidade[];
   justificadas: PendenciaJustificada[];
   catalogo?: CatalogoEtapas;
@@ -105,6 +126,8 @@ export function calcularEmendas(e: EntradaResumos): Map<string, CalculoEmenda> {
   const manuais = agrupar(e.manuais, (m) => m.emenda_id);
   const movs = agrupar(e.movimentos, (m) => m.emenda_id);
   const execucoes = new Map(e.execucoes.map((x) => [x.id, x]));
+  const conciliacoes = new Map((e.conciliacoes ?? []).map((c) => [c.id, c]));
+  const encerramentos = new Map((e.encerramentos ?? []).map((c) => [c.id, c]));
   const pareceres = new Map(e.pareceres.map((p) => [p.secretaria_id, p]));
   const justificadas = agrupar(e.justificadas, (j) => j.emenda_id);
   const docs = agrupar(e.documentos ?? [], (d) => d.emenda_id);
@@ -114,16 +137,26 @@ export function calcularEmendas(e: EntradaResumos): Map<string, CalculoEmenda> {
   for (const emenda of e.emendas) {
     const execucao = execucoes.get(emenda.id) ?? null;
     const parecer = pareceres.get(emenda.secretaria_id) ?? null;
+    const conciliacao = conciliacoes.get(emenda.id) ?? null;
+    const sit = situacaoConciliacao(emenda, conciliacao);
     const fases = situacaoFases({
       emenda,
       fases: fasesPorTipo.get(tipoDaEmenda(emenda)) ?? [],
       manuais: mapaManuais(manuais.get(emenda.id) ?? []),
       movimentos: movs.get(emenda.id) ?? [],
       valorEmenda: Number(emenda.valor),
+      saldoNaoExecutado: sit.saldoRegistrado ? sit.saldoNaoExecutado : 0,
       compras: execucao?.processo_id ? (e.compras?.get(execucao.processo_id) ?? null) : null,
       execucao,
       exercicio: e.exercicio,
       parecer,
+      planoTrabalho: (docs.get(emenda.id) ?? []).some((d) => d.tipo === "plano_trabalho"),
+      docsLigados: (docs.get(emenda.id) ?? []).map((d) => d.tipo),
+      cumprida: (() => {
+        const enc = encerramentos.get(emenda.id);
+        return enc && (enc.situacao === "cumprida" || enc.situacao === "cumprida_economia") ? { em: enc.definida_em } : null;
+      })(),
+      habilitacao: progressoHabilitacao(itensHabilitacao(tipoDaEmenda(emenda), e.itensChecklist ?? [], { saude: emenda.saude, consorcio: emenda.beneficiario_categoria === "consorcio" }), docs.get(emenda.id) ?? []),
       catalogo,
     });
     const itens = avaliarArt7({
@@ -140,8 +173,10 @@ export function calcularEmendas(e: EntradaResumos): Map<string, CalculoEmenda> {
         execucao,
         exercicio: e.exercicio,
         temParecer: !!parecer,
+        conciliacao: sit,
         movimentos: movs.get(emenda.id) ?? [],
         justificadas: justificadas.get(emenda.id),
+        docsLigados: (docs.get(emenda.id) ?? []).map((d) => d.tipo),
         conformidade: {
           itens,
           relatorios: relatoriosDeGestao(movs.get(emenda.id) ?? [], docs.get(emenda.id) ?? [], e.hoje),
@@ -159,6 +194,10 @@ export function calcularEmendas(e: EntradaResumos): Map<string, CalculoEmenda> {
       conformidade: itens,
       pendencias: pend,
       documentosFaltando,
+      cumprida: (() => {
+        const enc = encerramentos.get(emenda.id);
+        return enc && (enc.situacao === "cumprida" || enc.situacao === "cumprida_economia") ? { em: enc.definida_em, situacao: enc.situacao, observacao: enc.observacao } : null;
+      })(),
     });
   }
   return saida;
@@ -173,5 +212,23 @@ export function resumoDaLinha(c: CalculoEmenda): ResumoLinha {
     abertas: c.pendencias.filter((x) => !x.justificativa).length,
     gravidade: maiorGravidade(c.pendencias),
     regras: Array.from(new Set(c.pendencias.filter((x) => !x.justificativa).map((x) => x.regra.split(":")[0]))),
+    busca: c.pendencias
+      .filter((x) => !x.justificativa)
+      .map((x) => [x.titulo, x.detalhe, ...(x.motivos ?? []).map((m) => m.rotulo)].join(" "))
+      .join(" "),
+    fases: c.fases
+      .filter((f) => f.situacao !== "nao_se_aplica")
+      .map((f) => ({
+        nome: f.fase.nome,
+        estado: f.situacao === "concluida" ? (f.parcial ? ("parcial" as const) : ("feita" as const)) : f.situacao === "em_andamento" || f.parcial ? ("andamento" as const) : ("pendente" as const),
+        alerta: f.alertas.length > 0,
+        alertas: f.alertas,
+      })),
+    pendencias: c.pendencias
+      .filter((x) => !x.justificativa)
+      .sort((a, b) => ORDEM_GRAVIDADE[a.gravidade] - ORDEM_GRAVIDADE[b.gravidade])
+      .slice(0, 6)
+      .map((x) => ({ titulo: x.titulo, gravidade: x.gravidade, detalhe: x.detalhe })),
+    cumprida: c.cumprida,
   };
 }

@@ -1,12 +1,13 @@
 "use client";
 
+import { enviarParaGoogle } from "@/lib/documentos/enviar-navegador";
+import { concluirEnvioDocumento, iniciarEnvioDocumento } from "@/lib/emendas/actions-envio";
 import * as React from "react";
 import { useRouter } from "next/navigation";
 import { AlertTriangle, Check, Download, FileUp, Paperclip, Pencil, Trash2, X } from "lucide-react";
 
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import {
-  arredondarCentavos,
   desfazerArredondamento,
   corrigirMovimento,
   definirCancelamento,
@@ -25,8 +26,11 @@ import {
 } from "@/lib/emendas/actions";
 import { AbaDocumentacao, AbaFases, AbaPendencias, type AtalhosCompras } from "@/components/emendas/abas-gestao";
 import { BaseLegalLinha } from "@/components/emendas/base-legal";
+import { CartoesFinanceiros } from "@/components/emendas/painel-conciliacao";
 import { useCatalogo } from "@/components/emendas/catalogo-etapas";
 import { documentosExigidos } from "@/lib/emendas/documentos-drive";
+import { PROVA_PRESTACAO, documentosComprobatorios } from "@/lib/emendas/encerramento";
+import { motivoPrestacaoAntecipada } from "@/lib/emendas/travas-documentos";
 import { TIPOS_EXECUCAO, motivoBloqueioConclusao, tipoDaEmenda, totaisFinanceiros, type FaseCalculada } from "@/lib/emendas/fases";
 import { abertas, type Pendencia } from "@/lib/emendas/pendencias";
 import { NOME_MODALIDADE, brl, dataBr, infoEtapa, modalidadePorNatureza, proximasEtapas, trilha } from "@/lib/emendas/regras";
@@ -35,13 +39,16 @@ import { CATEGORIAS, INFO_CATEGORIA, tipoDaCategoria, type CategoriaBeneficiario
 import { cn } from "@/lib/utils";
 import type { DetalheEmenda } from "@/lib/emendas/dados";
 import type { Beneficiario, EtapaEmenda, TipoDocumento, UnidadeOrcamentaria } from "@/types/emendas";
+import type { DetalheCompleto } from "@/lib/emendas/detalhe-completo";
+import { useDialogos } from "@/components/ui/dialogos";
 
 export const CAMPO =
   "w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-cataguases-marinho outline-none focus:border-[#6B4FBB] focus:ring-1 focus:ring-[#6B4FBB]";
 export const BOTAO_PRIMARIO =
-  "inline-flex h-10 items-center justify-center gap-1.5 rounded-lg bg-[#6B4FBB] px-4 text-sm font-medium text-white hover:bg-[#5B3FA8] disabled:opacity-50";
+  "inline-flex min-h-10 items-center justify-center gap-1.5 rounded-lg bg-[#6B4FBB] px-4 py-1.5 text-center text-sm leading-snug font-medium text-white hover:bg-[#5B3FA8] disabled:opacity-50";
+const BOTAO_COMPACTO = "min-h-8 px-3 py-1 text-[0.8125rem]";
 export const BOTAO_SECUNDARIO =
-  "inline-flex h-10 items-center justify-center gap-1.5 rounded-lg border border-slate-300 bg-white px-4 text-sm text-cataguases-marinho hover:bg-slate-50 disabled:opacity-50";
+  "inline-flex min-h-10 items-center justify-center gap-1.5 rounded-lg border border-slate-300 bg-white px-4 py-1.5 text-center text-sm leading-snug text-cataguases-marinho hover:bg-slate-50 disabled:opacity-50";
 
 const TIPOS_DOC: { valor: TipoDocumento; rotulo: string; modalidade?: "repasse" | "direta" }[] = [
   { valor: "plano_trabalho", rotulo: "Plano de trabalho (IN 05/2025, art. 7º, IX)" },
@@ -83,6 +90,7 @@ const ROTULO_CAMPO: Record<string, string> = {
   vigencia_inicio: "Início da vigência",
   vigencia_fim: "Fim da vigência",
   data_publicacao_extrato: "Publicação do extrato",
+  data_extrato_saneador: "Publicação do extrato saneador",
   conta_bancaria: "Conta bancária",
   gestor_osc: "Gestor na entidade",
   gestor_pmc: "Gestor na Prefeitura",
@@ -140,8 +148,11 @@ function paraNumero(t: string): number | null {
   return limpo && Number.isFinite(n) ? n : null;
 }
 
-type Aba = "fases" | "andamentos" | "financeiro" | "documentacao" | "documentos" | "pendencias" | "historico";
-const ABAS_VALIDAS: Aba[] = ["fases", "andamentos", "financeiro", "documentacao", "documentos", "pendencias", "historico"];
+/** Comandos que o painel ao lado da lista dá ao detalhe (abrir os diálogos de gravação sem repetir a barra de botões). */
+export type ControleDetalhe = { abrir: (dialogo: "andamento" | "movimento" | "impedimento" | "remanejar", opcoes?: { tipoMovimento?: "empenho" | "pagamento" }) => void };
+
+export type AbaEmenda = "fases" | "andamentos" | "financeiro" | "documentacao" | "documentos" | "pendencias" | "historico";
+const ABAS_VALIDAS: AbaEmenda[] = ["fases", "andamentos", "financeiro", "documentacao", "documentos", "pendencias", "historico"];
 
 export function DetalheEmendaCliente({
   detalhe,
@@ -154,17 +165,30 @@ export function DetalheEmendaCliente({
   podeCorrigirLancamento,
   vinculo,
   nomesUsuarios,
+  envio,
   fases,
   pendencias,
   corTipo,
   atalhos,
   abaInicial,
+  abaControlada,
+  aoMudarAba,
+  modoPainel,
+  aoSucesso,
+  controleRef,
 }: {
   fases: FaseCalculada[];
   pendencias: Pendencia[];
   corTipo: string;
   atalhos?: AtalhosCompras;
   abaInicial?: string;
+  /** Painel ao lado da lista: a aba vem de fora (`null` = nenhuma aba daqui, só as ações e avisos), sem barra de abas nem moldura. */
+  abaControlada?: AbaEmenda | null;
+  aoMudarAba?: (destino: string) => void;
+  modoPainel?: boolean;
+  /** Chamado depois de uma gravação bem-sucedida (o painel recarrega os próprios dados). */
+  aoSucesso?: () => void;
+  controleRef?: React.Ref<ControleDetalhe>;
   detalhe: DetalheEmenda;
   podeEditar: boolean;
   gestor: boolean;
@@ -176,12 +200,25 @@ export function DetalheEmendaCliente({
   vinculo?: React.ReactNode;
   exclusoes: { em: string; usuario_id: string; justificativa: string; tipo: string }[];
   nomesUsuarios: Record<string, string>;
+  /** Envio de documentos pela plataforma (Drive). */
+  envio?: DetalheCompleto["envio"];
 }) {
   const catalogo = useCatalogo();
   const router = useRouter();
+  const { confirmar, pedirTexto } = useDialogos();
   const { emenda, andamentos, movimentos, impedimentos, remanejamentos, documentos } = detalhe;
-  const [aba, setAba] = React.useState<Aba>(ABAS_VALIDAS.includes(abaInicial as Aba) ? (abaInicial as Aba) : "fases");
+  const [abaLocal, setAbaLocal] = React.useState<AbaEmenda>(ABAS_VALIDAS.includes(abaInicial as AbaEmenda) ? (abaInicial as AbaEmenda) : "fases");
+  const controlada = abaControlada !== undefined;
+  const aba: AbaEmenda | null = controlada ? abaControlada : abaLocal;
+  const setAba = (destino: AbaEmenda) => (controlada && aoMudarAba ? aoMudarAba(destino) : setAbaLocal(destino));
   const [dialogo, setDialogo] = React.useState<null | "andamento" | "impedimento" | "remanejar" | "movimento">(null);
+  const [tipoMov, setTipoMov] = React.useState<"empenho" | "pagamento">("pagamento");
+  React.useImperativeHandle(controleRef, () => ({
+    abrir: (d, opcoes) => {
+      if (d === "movimento") setTipoMov(opcoes?.tipoMovimento ?? "pagamento");
+      setDialogo(d);
+    },
+  }));
   const [erroGeral, setErroGeral] = React.useState<string | null>(null);
   const [avisoGeral, setAvisoGeral] = React.useState<string | null>(null);
 
@@ -201,46 +238,40 @@ export function DetalheEmendaCliente({
     return String(v);
   };
 
-  // Há diferença de até R$ 1,00 (empenho ou pagamento) ainda sem arredondar?
-  const podeArredondar = (() => {
-    const t = totaisFinanceiros(movimentos);
-    const valor = emenda.valor;
-    const fe = Math.round((valor - t.empenhado - t.arredEmpenho) * 100) / 100;
-    const fp = Math.round((t.empenhado - t.pago - t.arredPago) * 100) / 100;
-    return (t.empenhado > 0 && fe > 0.004 && fe <= 1.004) || (t.pago > 0 && fp > 0.004 && fp <= 1.004);
-  })();
-
   async function executar(acao: () => Promise<Resultado>) {
     setErroGeral(null);
     setAvisoGeral(null);
     const r = await acao();
     // Em caso de sucesso a própria action revalida a página (sem router.refresh).
     if (!r.sucesso) setErroGeral(r.erro);
-    else if (r.aviso) setAvisoGeral(r.aviso);
+    else {
+      if (r.aviso) setAvisoGeral(r.aviso);
+      aoSucesso?.();
+    }
     return r;
   }
 
   return (
     <>
-      {(podeEditar || gestor) && (
-        <div className="flex flex-wrap justify-end gap-2 print:hidden" data-tour="acoes-emenda">
+      {!modoPainel && (podeEditar || gestor) && (
+        <div className={cn("flex flex-wrap justify-end gap-2 print:hidden", modoPainel && "gap-1.5")} data-tour="acoes-emenda">
           {podeEditar && emenda.situacao !== "cancelada" && (
             <>
-              <button type="button" className={cn(BOTAO_SECUNDARIO, "border-amber-300 bg-amber-50 text-amber-900 hover:bg-amber-100")} onClick={() => setDialogo("impedimento")}>
+              <button type="button" className={cn(BOTAO_SECUNDARIO, "border-amber-300 bg-amber-50 text-amber-900 hover:bg-amber-100", modoPainel && BOTAO_COMPACTO)} onClick={() => setDialogo("impedimento")}>
                 <AlertTriangle className="h-4 w-4" aria-hidden /> Registrar impedimento
               </button>
-              <button type="button" className={BOTAO_PRIMARIO} onClick={() => setDialogo("andamento")}>
+              <button type="button" className={cn(BOTAO_PRIMARIO, modoPainel && BOTAO_COMPACTO)} onClick={() => setDialogo("andamento")}>
                 + Registrar andamento
               </button>
             </>
           )}
           {gestor && emenda.situacao !== "cancelada" && (
-            <button type="button" className={BOTAO_SECUNDARIO} onClick={() => setDialogo("remanejar")}>
+            <button type="button" className={cn(BOTAO_SECUNDARIO, modoPainel && BOTAO_COMPACTO)} onClick={() => setDialogo("remanejar")}>
               Remanejar
             </button>
           )}
           {gestor && (
-            <a href={`/emendas/${emenda.id}/editar`} className={BOTAO_SECUNDARIO}>
+            <a href={`/emendas/${emenda.id}/editar`} className={cn(BOTAO_SECUNDARIO, modoPainel && BOTAO_COMPACTO)}>
               <Pencil className="h-4 w-4" aria-hidden /> Corrigir cadastro
             </a>
           )}
@@ -263,8 +294,9 @@ export function DetalheEmendaCliente({
         </div>
       )}
 
-      <section className="rounded-xl border border-slate-200 bg-white print:border-0">
-        <div role="tablist" aria-label="Seções da emenda" className="flex flex-wrap gap-1 border-b border-slate-200 px-3 print:hidden">
+      {aba !== null && (
+      <section className={cn(!modoPainel && "rounded-xl border border-slate-200 bg-white print:border-0")}>
+        {!modoPainel && <div role="tablist" aria-label="Seções da emenda" className="flex flex-wrap gap-1 border-b border-slate-200 px-3 print:hidden">
           {(
             [
               ["fases", `Fases (${fases.filter((f) => f.situacao === "concluida").length}/${fases.filter((f) => f.situacao !== "nao_se_aplica").length})`],
@@ -274,7 +306,7 @@ export function DetalheEmendaCliente({
               ["andamentos", `Andamentos (${andamentos.length})`],
               // Anexos desativados por ora (nada de arquivo no banco): documentos ficam no Drive, na aba Documentação.
               ["historico", `Histórico${remanejamentos.length ? ` (${remanejamentos.length})` : ""}`],
-            ] as [Aba, string][]
+            ] as [AbaEmenda, string][]
           ).map(([chave, rotulo]) => (
             <button
               key={chave}
@@ -290,16 +322,20 @@ export function DetalheEmendaCliente({
               {rotulo}
             </button>
           ))}
-        </div>
+        </div>}
 
-        <div className="p-5">
+        <div className={modoPainel ? "pt-1" : "p-5"}>
           {aba === "fases" && vinculo && <div className="mb-4">{vinculo}</div>}
           {aba === "fases" && <AbaFases emendaId={emenda.id} fases={fases} podeEditar={podeEditar} gestor={gestor} cor={corTipo} atalhos={atalhos} executar={executar} />}
 
           {aba === "documentacao" && (
             <AbaDocumentacao
               exigidos={documentosExigidos(tipoDaEmenda(emenda), { saude: emenda.saude, anuenciaSus: detalhe.execucao?.anuencia_sus ?? null, instrumento: detalhe.execucao?.instrumento ?? null })}
+              comprovacao={[...documentosComprobatorios(tipoDaEmenda(emenda), emenda.ano).map((c) => ({ ...c, obrigatorio: true })), ...(tipoDaEmenda(emenda) === "direta" ? [] : [{ ...PROVA_PRESTACAO, obrigatorio: false }])]}
+              bloqueioPrestacao={motivoPrestacaoAntecipada(fases)}
               docsDrive={detalhe.docsDrive}
+              envio={envio ?? null}
+              nomes={nomesUsuarios}
               execucao={detalhe.execucao}
               emendaId={emenda.id}
               gestor={gestor}
@@ -315,6 +351,7 @@ export function DetalheEmendaCliente({
                 vigenciaInicio: detalhe.execucao?.vigencia_inicio ?? null,
                 vigenciaFim: detalhe.execucao?.vigencia_fim ?? null,
                 extratoPublicadoEm: detalhe.execucao?.data_publicacao_extrato ?? null,
+                extratoSaneadorEm: detalhe.execucao?.data_extrato_saneador ?? null,
                 gestorPrefeitura: detalhe.execucao?.gestor_pmc ?? null,
                 conta: detalhe.execucao?.conta_bancaria ?? null,
                 anuenciaSus: detalhe.execucao?.anuencia_sus ?? null,
@@ -335,7 +372,8 @@ export function DetalheEmendaCliente({
               podeEditar={podeEditar}
               executar={executar}
               irParaAba={(destino) => {
-                if (destino === "execucao") document.getElementById("bloco-parceria")?.scrollIntoView({ behavior: "smooth" });
+                if (modoPainel && (destino === "execucao" || destino === "transparencia")) aoMudarAba?.("parceria");
+                else if (destino === "execucao") document.getElementById("bloco-parceria")?.scrollIntoView({ behavior: "smooth" });
                 else if (destino === "transparencia") document.getElementById("bloco-transparencia")?.scrollIntoView({ behavior: "smooth" });
                 else setAba(destino);
               }}
@@ -355,18 +393,25 @@ export function DetalheEmendaCliente({
                   <div className="pb-5">
                     <strong className="text-sm text-cataguases-marinho">{infoEtapa(a.etapa, catalogo).nome}</strong>
                     {a.documento && <span className="ml-2 font-mono text-xs text-slate-600">{a.documento}</span>}
-                    {a.observacao && <p className="mt-0.5 text-[13px] text-slate-600">{a.observacao}</p>}
+                    {a.observacao && <p className="mt-0.5 text-[0.8125rem] text-slate-600">{a.observacao}</p>}
                     <p className="mt-0.5 text-xs text-slate-500">
                       {a.usuario_nome ? `Registrado por ${a.usuario_nome}` : "Registro do sistema"} em {new Date(a.criado_em).toLocaleString("pt-BR", { dateStyle: "short", timeStyle: "short" })}
                       {gestor && (
                         <button
                           type="button"
                           className="ml-3 text-red-700 hover:underline"
-                          onClick={() => {
-                            const motivo = window.prompt(`Desfazer o andamento “${infoEtapa(a.etapa, catalogo).nome}” de ${dataBr(a.data)}? A etapa da emenda volta ao andamento anterior.\n\nJustifique (mínimo de 10 caracteres):`);
+                          onClick={async () => {
+                            const motivo = await pedirTexto({
+                              titulo: `Desfazer o andamento “${infoEtapa(a.etapa, catalogo).nome}” de ${dataBr(a.data)}?`,
+                              mensagem: "A etapa da emenda volta ao andamento anterior.",
+                              rotulo: "Justificativa",
+                              minimo: 10,
+                              multilinha: true,
+                              rotuloConfirmar: "Desfazer andamento",
+                              tom: "perigo",
+                            });
                             if (motivo === null) return;
-                            if (motivo.trim().length < 10) return window.alert("A justificativa precisa ter pelo menos 10 caracteres. Nada foi desfeito.");
-                            void executar(() => excluirAndamento({ id: a.id, emendaId: emenda.id, justificativa: motivo.trim() }));
+                            void executar(() => excluirAndamento({ id: a.id, emendaId: emenda.id, justificativa: motivo }));
                           }}
                         >
                           Desfazer
@@ -381,22 +426,9 @@ export function DetalheEmendaCliente({
 
           {aba === "financeiro" && (
             <div className="flex flex-col gap-4">
-              <div className="grid grid-cols-[repeat(auto-fit,minmax(150px,1fr))] gap-3">
-                {[
-                  ["Valor da emenda", emenda.valor],
-                  ["Empenhado", emenda.empenhado],
-                  ["Liquidado", emenda.liquidado],
-                  ["Pago", emenda.pago],
-                  ["A pagar (do empenhado)", Math.max(0, emenda.empenhado - emenda.pago)],
-                ].map(([rotulo, v]) => (
-                  <div key={rotulo as string} className="rounded-lg border border-slate-200 p-3">
-                    <span className="text-xs text-slate-600">{rotulo}</span>
-                    <div className="mt-1 text-lg font-semibold tabular-nums text-cataguases-marinho">{brl(v as number)}</div>
-                  </div>
-                ))}
-              </div>
+              <CartoesFinanceiros emendaId={emenda.id} valor={emenda.valor} empenhado={emenda.empenhado} pago={emenda.pago} etapa={emenda.etapa} conciliacao={detalhe.conciliacao} encerramento={detalhe.encerramento} tipo={tipoDaEmenda(emenda)} ano={emenda.ano} provasLigadas={detalhe.docsDrive.map((d) => d.tipo as string)} gestor={gestor} executar={executar} />
               <div className="overflow-x-auto">
-                <table className="w-full min-w-[560px] border-collapse text-[13px]">
+                <table className="w-full min-w-[560px] border-collapse text-[0.8125rem]">
                   <thead>
                     <tr className="bg-slate-50 text-left text-slate-600">
                       <th scope="col" className="px-3 py-2 font-medium">Movimento</th>
@@ -433,16 +465,11 @@ export function DetalheEmendaCliente({
                 </table>
                 {movimentos.length === 0 && <p className="py-4 text-sm text-slate-500">Nenhum empenho, liquidação ou pagamento registrado ainda.</p>}
               </div>
-              {podeEditar && (
+              {podeEditar && !modoPainel && (
                 <div className="flex flex-wrap items-center gap-2">
                   <button type="button" className={BOTAO_SECUNDARIO} onClick={() => setDialogo("movimento")}>
                     + Lançar movimento (parcial, anulação…)
                   </button>
-                  {gestor && podeArredondar && (
-                    <button type="button" className="text-xs text-slate-500 underline hover:text-slate-800" onClick={() => executar(() => arredondarCentavos(emenda.id))} title="Considera completa a fase com diferença de até R$ 1,00; o valor real continua registrado e pode ser desfeito">
-                      Arredondar centavos
-                    </button>
-                  )}
                 </div>
               )}
             </div>
@@ -463,9 +490,9 @@ export function DetalheEmendaCliente({
                       {r.ato ? ` · ${r.ato}` : ""}
                     </span>
                   </div>
-                  {r.motivo && <p className="mt-1 text-[13px] text-slate-600">{r.motivo}</p>}
+                  {r.motivo && <p className="mt-1 text-[0.8125rem] text-slate-600">{r.motivo}</p>}
                   {Object.keys(r.antes).map((campo) => (
-                    <div key={campo} className="mt-2.5 grid gap-2 text-[13px] sm:grid-cols-[150px_1fr_1fr]">
+                    <div key={campo} className="mt-2.5 grid gap-2 text-[0.8125rem] grid-cols-[repeat(auto-fit,minmax(min(100%,9rem),1fr))]">
                       <span className="text-slate-600">{ROTULO_CAMPO[campo] ?? campo}</span>
                       <span className="rounded-md bg-red-50 px-2 py-1.5 text-red-900 line-through decoration-red-300">{exibir(campo, r.antes[campo])}</span>
                       <span className="rounded-md bg-green-50 px-2 py-1.5 text-green-900">{exibir(campo, r.depois[campo])}</span>
@@ -474,7 +501,7 @@ export function DetalheEmendaCliente({
                 </div>
               ))}
               {impedimentos.filter((i) => i.resolvido_em).map((i) => (
-                <div key={i.id} className="rounded-lg border border-slate-200 p-4 text-[13px]">
+                <div key={i.id} className="rounded-lg border border-slate-200 p-4 text-[0.8125rem]">
                   <div className="flex flex-wrap justify-between gap-2">
                     <strong className="text-sm text-cataguases-marinho">Impedimento {NOME_IMPEDIMENTO[i.tipo].toLowerCase()} (resolvido)</strong>
                     <span className="text-xs text-slate-600">
@@ -488,7 +515,7 @@ export function DetalheEmendaCliente({
               {gestor && auditoria.length > 0 && (
                 <div className="rounded-lg border border-slate-200 p-4">
                   <strong className="text-sm text-cataguases-marinho">Registro de alterações (quem, quando e o quê)</strong>
-                  <ul className="mt-2 flex flex-col gap-2 text-[13px]">
+                  <ul className="mt-2 flex flex-col gap-2 text-[0.8125rem]">
                     {auditoria.map((a) => {
                       const mudou = a.acao === "UPDATE" && a.antes && a.depois
                         ? Object.keys(a.depois).filter(
@@ -539,15 +566,16 @@ export function DetalheEmendaCliente({
           )}
         </div>
       </section>
+      )}
 
       {gestor && (
         <div className="flex justify-end print:hidden">
           <button
             type="button"
             className="text-xs text-slate-500 hover:text-red-700 hover:underline"
-            onClick={() => {
+            onClick={async () => {
               const cancelar = emenda.situacao !== "cancelada";
-              if (cancelar && !window.confirm("Cancelar esta emenda? O valor deixa de contar na cota do vereador.")) return;
+              if (cancelar && !(await confirmar({ titulo: "Cancelar esta emenda?", mensagem: "O valor deixa de contar na cota do vereador.", rotuloConfirmar: "Cancelar emenda", rotuloCancelar: "Voltar", tom: "perigo" }))) return;
               void executar(() => definirCancelamento(emenda.id, cancelar));
             }}
           >
@@ -558,17 +586,26 @@ export function DetalheEmendaCliente({
             type="button"
             className="text-xs text-slate-500 hover:text-red-700 hover:underline"
             onClick={async () => {
-              const motivo = window.prompt(
-                `Excluir DEFINITIVAMENTE a emenda nº ${emenda.numero}, com todos os lançamentos, fases e anexos?\n\nSe só quer tirar a emenda da cota, use "Cancelar emenda".\n\nJustifique a exclusão (mínimo de 10 caracteres):`
-              );
+              const motivo = await pedirTexto({
+                titulo: `Excluir DEFINITIVAMENTE a emenda nº ${emenda.numero}?`,
+                mensagem: "Vão junto todos os lançamentos, fases e anexos. Se só quer tirar a emenda da cota, use “Cancelar emenda”.",
+                rotulo: "Justificativa da exclusão",
+                minimo: 10,
+                multilinha: true,
+                rotuloConfirmar: "Continuar",
+                tom: "perigo",
+              });
               if (motivo === null) return;
-              if (motivo.trim().length < 10) {
-                window.alert("A justificativa precisa ter pelo menos 10 caracteres. Nada foi excluído.");
-                return;
-              }
-              const digitado = window.prompt(`Para confirmar, digite o número da emenda (${emenda.numero}):`);
+              const digitado = await pedirTexto({
+                titulo: "Confirme o número da emenda",
+                mensagem: `Para excluir, digite o número da emenda (${emenda.numero}).`,
+                rotulo: "Número da emenda",
+                igualA: String(emenda.numero),
+                rotuloConfirmar: "Excluir emenda",
+                tom: "perigo",
+              });
               if (digitado === null) return;
-              const r = await executar(() => excluirEmenda({ emendaId: emenda.id, numeroConfirmado: Number(digitado.trim()), justificativa: motivo.trim() }));
+              const r = await executar(() => excluirEmenda({ emendaId: emenda.id, numeroConfirmado: Number(digitado), justificativa: motivo }));
               if (r.sucesso) router.push("/emendas/lista");
             }}
           >
@@ -589,10 +626,15 @@ export function DetalheEmendaCliente({
       <DialogoImpedimento
         aberto={dialogo === "impedimento"}
         aoFechar={() => setDialogo(null)}
+        emendaId={emenda.id}
         aoSalvar={(d) => executar(() => registrarImpedimento({ emendaId: emenda.id, ...d }))}
       />
       <DialogoMovimento
+        key={tipoMov}
+        tipoInicial={tipoMov}
         aberto={dialogo === "movimento"}
+        gestor={gestor}
+        fonteExistente={!!(detalhe.conciliacao?.excesso_fonte ?? "").trim()}
         saldos={(() => {
           const t = totaisFinanceiros(movimentos);
           return { empenhar: Math.max(0, emenda.valor - t.empenhado), liquidar: Math.max(0, t.empenhado - t.liquidado), pagar: Math.max(0, t.empenhado - t.pago) };
@@ -632,7 +674,7 @@ function useEnvio() {
 
 function Campo({ rotulo, children, dica }: { rotulo: string; children: React.ReactNode; dica?: string }) {
   return (
-    <label className="flex flex-col gap-1.5 text-[13px] font-medium text-cataguases-marinho">
+    <label className="flex flex-col gap-1.5 text-[0.8125rem] font-medium text-cataguases-marinho">
       {rotulo}
       {children}
       {dica && <span className="text-xs font-normal text-slate-500">{dica}</span>}
@@ -716,7 +758,7 @@ function DialogoAndamento({
             </select>
           </Campo>
           {bloqueioConclusao && <p className="-mt-1 text-xs text-slate-600">{bloqueioConclusao}</p>}
-          <div className="grid gap-3.5 sm:grid-cols-2">
+          <div className="grid gap-3.5 grid-cols-[repeat(auto-fit,minmax(min(100%,15rem),1fr))]">
             <Campo rotulo="Data">
               <input type="date" required className={CAMPO} value={data} onChange={(e) => setData(e.target.value)} />
             </Campo>
@@ -743,7 +785,11 @@ function DialogoAndamento({
   );
 }
 
-function DialogoImpedimento({ aberto, aoFechar, aoSalvar }: { aberto: boolean; aoFechar: () => void; aoSalvar: (d: { tipo: "tecnico" | "legal" | "documentacao"; justificativa: string; data: string }) => Promise<Resultado> }) {
+function DialogoImpedimento({ aberto, aoFechar, aoSalvar, emendaId }: { aberto: boolean; aoFechar: () => void; emendaId: string; aoSalvar: (d: { id: string; tipo: "tecnico" | "legal" | "documentacao"; justificativa: string; data: string }) => Promise<Resultado> }) {
+  const [idImpedimento, setIdImpedimento] = React.useState(() => crypto.randomUUID());
+  const [arquivo, setArquivo] = React.useState<File | null>(null);
+  const [anexado, setAnexado] = React.useState(false); // já subiu: uma nova tentativa não envia o arquivo de novo
+  const [progresso, setProgresso] = React.useState<number | null>(null);
   const [tipo, setTipo] = React.useState<"tecnico" | "legal" | "documentacao">("tecnico");
   const [data, setData] = React.useState(hojeLocal());
   const [justificativa, setJustificativa] = React.useState("");
@@ -760,13 +806,36 @@ function DialogoImpedimento({ aberto, aoFechar, aoSalvar }: { aberto: boolean; a
           className="mt-4 flex flex-col gap-3.5"
           onSubmit={(e) => {
             e.preventDefault();
-            void enviar(() => aoSalvar({ tipo, justificativa, data }), () => {
+            void enviar(async () => {
+              if (!arquivo && !anexado) return { sucesso: false, erro: "Anexe o documento que justifica o impedimento." };
+              if (!anexado && arquivo) {
+                if (arquivo.type !== "application/pdf" && !arquivo.name.toLowerCase().endsWith(".pdf")) return { sucesso: false, erro: "O documento precisa ser um PDF." };
+                try {
+                  const chave = `imp_${idImpedimento.replace(/-/g, "")}`;
+                  setProgresso(0);
+                  const ini = await iniciarEnvioDocumento({ emendaId, tipo: "impedimento", itemChave: chave, mime: "application/pdf", tamanho: arquivo.size });
+                  if (!ini.sucesso) return { sucesso: false, erro: ini.erro };
+                  const driveFileId = await enviarParaGoogle(ini.urlEnvio, arquivo, (pct) => setProgresso(pct));
+                  const fim = await concluirEnvioDocumento({ emendaId, tipo: "impedimento", itemChave: chave, driveFileId, nome: ini.nome });
+                  if (!fim.sucesso) return fim;
+                  setAnexado(true);
+                } catch (err) {
+                  return { sucesso: false, erro: err instanceof Error ? err.message : "Não foi possível enviar o documento." };
+                } finally {
+                  setProgresso(null);
+                }
+              }
+              return aoSalvar({ id: idImpedimento, tipo, justificativa, data });
+            }, () => {
               setJustificativa("");
+              setArquivo(null);
+              setAnexado(false);
+              setIdImpedimento(crypto.randomUUID());
               aoFechar();
             });
           }}
         >
-          <div className="grid gap-3.5 sm:grid-cols-2">
+          <div className="grid gap-3.5 grid-cols-[repeat(auto-fit,minmax(min(100%,15rem),1fr))]">
             <Campo rotulo="Tipo">
               <select className={CAMPO} value={tipo} onChange={(e) => setTipo(e.target.value as typeof tipo)}>
                 <option value="tecnico">Técnico</option>
@@ -781,6 +850,11 @@ function DialogoImpedimento({ aberto, aoFechar, aoSalvar }: { aberto: boolean; a
           <Campo rotulo="Justificativa (obrigatória)">
             <textarea rows={4} required minLength={10} className={CAMPO} value={justificativa} onChange={(e) => setJustificativa(e.target.value)} />
           </Campo>
+          <Campo rotulo="Documento que justifica (PDF, obrigatório)" dica="Ex.: negativa da entidade, relatório técnico, parecer. Fica guardado na aba Documentos da emenda (uso interno).">
+            <input type="file" accept="application/pdf,.pdf" required={!anexado} disabled={anexado} className={CAMPO} onChange={(e) => setArquivo(e.target.files?.[0] ?? null)} />
+          </Campo>
+          {anexado && <p className="text-sm text-emerald-700">Documento enviado. Falta só concluir o registro.</p>}
+          {progresso !== null && <p className="text-sm text-slate-600" aria-live="polite">Enviando documento… {Math.round(progresso)}%</p>}
           {erro && <p className="text-sm text-red-700" role="alert">{erro}</p>}
           <div className="flex justify-end gap-2">
             <button type="button" className={BOTAO_SECUNDARIO} onClick={aoFechar}>Cancelar</button>
@@ -794,20 +868,32 @@ function DialogoImpedimento({ aberto, aoFechar, aoSalvar }: { aberto: boolean; a
 
 function DialogoMovimento({
   aberto,
+  tipoInicial,
   saldos,
+  gestor,
+  fonteExistente,
   aoFechar,
   aoSalvar,
 }: {
   aberto: boolean;
+  tipoInicial: "empenho" | "pagamento";
   saldos: { empenhar: number; liquidar: number; pagar: number };
+  gestor: boolean;
+  fonteExistente: boolean;
   aoFechar: () => void;
-  aoSalvar: (d: { tipo: "empenho" | "liquidacao" | "pagamento" | "anulacao"; numero?: string; data: string | null; valor: number }) => Promise<Resultado>;
+  aoSalvar: (d: { tipo: "empenho" | "liquidacao" | "pagamento" | "anulacao"; numero?: string; data: string | null; valor: number; excessoFonte?: string; excessoDocumento?: string }) => Promise<Resultado>;
 }) {
-  const [tipo, setTipo] = React.useState<"empenho" | "liquidacao" | "pagamento" | "anulacao">("pagamento");
+  const [tipo, setTipo] = React.useState<"empenho" | "liquidacao" | "pagamento" | "anulacao">(tipoInicial);
   const [numero, setNumero] = React.useState("");
   const [data, setData] = React.useState(hojeLocal());
   const [valor, setValor] = React.useState("");
+  const [fonte, setFonte] = React.useState("");
+  const [docFonte, setDocFonte] = React.useState("");
   const { enviando, erro, setErro, enviar } = useEnvio();
+  const valorNum = paraNumero(valor) ?? 0;
+  // Empenho que passa do valor da emenda: precisa da fonte de recurso que cobre o excesso (já registrada ou informada aqui).
+  const passaDoValor = tipo === "empenho" && valorNum > saldos.empenhar + 0.005;
+  const pedeFonte = passaDoValor && !fonteExistente;
   return (
     <Dialog open={aberto} onOpenChange={(v) => !v && aoFechar()}>
       <DialogContent>
@@ -816,7 +902,7 @@ function DialogoMovimento({
           <DialogDescription>Para pagamentos parciais, anulações ou complementos. O sistema não deixa o pago passar do empenhado.</DialogDescription>
           <p className="mt-1 rounded-md bg-slate-50 px-3 py-2 text-xs text-slate-700">
             Disponível: <strong>{brl(saldos.empenhar)}</strong> para empenhar · <strong>{brl(saldos.liquidar)}</strong> para liquidar · <strong>{brl(saldos.pagar)}</strong> para pagar.
-            Valor acima disso é bloqueado.
+            {gestor ? "Para empenhar acima do valor da emenda, informe a fonte de recurso que cobre o excesso." : "Valor acima disso é bloqueado."}
           </p>
           <BaseLegalLinha chave="empenho" className="mt-1" />
           <BaseLegalLinha chave="liquidacao" />
@@ -828,14 +914,17 @@ function DialogoMovimento({
             e.preventDefault();
             const v = paraNumero(valor);
             if (!v) return setErro("Informe o valor.");
-            void enviar(() => aoSalvar({ tipo, numero, data, valor: v }), () => {
+            if (pedeFonte && !fonte.trim()) return setErro("Informe a fonte de recurso que cobre o excesso do empenho.");
+            void enviar(() => aoSalvar({ tipo, numero, data, valor: v, ...(pedeFonte ? { excessoFonte: fonte, excessoDocumento: docFonte } : {}) }), () => {
               setValor("");
               setNumero("");
+              setFonte("");
+              setDocFonte("");
               aoFechar();
             });
           }}
         >
-          <div className="grid gap-3.5 sm:grid-cols-2">
+          <div className="grid gap-3.5 grid-cols-[repeat(auto-fit,minmax(min(100%,15rem),1fr))]">
             <Campo rotulo="Tipo">
               <select className={CAMPO} value={tipo} onChange={(e) => setTipo(e.target.value as typeof tipo)}>
                 {Object.entries(NOME_TIPO_MOV).filter(([k]) => k !== "liquidacao" && !k.startsWith("arredondamento")).map(([k, v]) => (
@@ -843,7 +932,7 @@ function DialogoMovimento({
                 ))}
               </select>
             </Campo>
-            <Campo rotulo="Nº do documento">
+            <Campo rotulo={tipo === "pagamento" ? "Nº do documento (opcional)" : "Nº do documento"}>
               <input className={CAMPO} value={numero} onChange={(e) => setNumero(e.target.value)} maxLength={40} />
             </Campo>
             <Campo rotulo="Data">
@@ -853,6 +942,18 @@ function DialogoMovimento({
               <input inputMode="decimal" required className={CAMPO} value={valor} onChange={(e) => setValor(e.target.value)} />
             </Campo>
           </div>
+          {passaDoValor && !gestor && <p className="text-sm text-amber-800" role="status">Este empenho passa do valor da emenda. Só o gestor pode empenhar acima do valor, informando a fonte de recurso do excesso.</p>}
+          {pedeFonte && gestor && (
+            <div className="grid gap-3.5 rounded-lg border border-amber-300 bg-amber-50 p-3 grid-cols-[repeat(auto-fit,minmax(min(100%,15rem),1fr))]">
+              <p className="col-span-full text-xs text-amber-900">Este empenho passa o valor da emenda em {brl(valorNum - saldos.empenhar)}. Informe a fonte de recurso que cobre o excesso (como consta no IPM).</p>
+              <Campo rotulo="Fonte de recurso do excesso">
+                <input className={CAMPO} value={fonte} onChange={(e) => setFonte(e.target.value)} maxLength={300} />
+              </Campo>
+              <Campo rotulo="Documento (opcional)">
+                <input className={CAMPO} value={docFonte} onChange={(e) => setDocFonte(e.target.value)} maxLength={200} />
+              </Campo>
+            </div>
+          )}
           {erro && <p className="text-sm text-red-700" role="alert">{erro}</p>}
           <div className="flex justify-end gap-2">
             <button type="button" className={BOTAO_SECUNDARIO} onClick={aoFechar}>Cancelar</button>
@@ -924,7 +1025,7 @@ function DialogoRemanejar({
             void enviar(() => aoSalvar({ ato, motivo, novo }), aoFechar);
           }}
         >
-          <div className="grid gap-3.5 sm:grid-cols-2">
+          <div className="grid gap-3.5 grid-cols-[repeat(auto-fit,minmax(min(100%,15rem),1fr))]">
             <Campo rotulo="Beneficiário / destinação">
               <select className={CAMPO} value={benef} onChange={(e) => setBenef(e.target.value)}>
                 <option value="">— sem beneficiário —</option>
@@ -976,7 +1077,7 @@ function DialogoRemanejar({
           <Campo rotulo="Nova dotação (ficha)">
             <input className={CAMPO} value={ficha} onChange={(e) => setFicha(e.target.value)} />
           </Campo>
-          <div className="grid gap-3.5 sm:grid-cols-[1fr_180px]">
+          <div className="grid gap-3.5 grid-cols-[repeat(auto-fit,minmax(min(100%,12rem),1fr))]">
             <Campo rotulo="Objeto (resumo)">
               <input className={CAMPO} value={objeto} onChange={(e) => setObjeto(e.target.value)} />
             </Campo>
@@ -984,10 +1085,10 @@ function DialogoRemanejar({
               <input required inputMode="decimal" className={CAMPO} value={valor} onChange={(e) => setValor(e.target.value)} placeholder="0,00" />
             </Campo>
           </div>
-          <label className="flex items-center gap-2 text-[13px] text-cataguases-marinho">
+          <label className="flex items-center gap-2 text-[0.8125rem] text-cataguases-marinho">
             <input type="checkbox" checked={saude} onChange={(e) => setSaude(e.target.checked)} className="h-4 w-4 accent-[#6B4FBB]" /> Conta para a Saúde
           </label>
-          <div className="grid gap-3.5 sm:grid-cols-2">
+          <div className="grid gap-3.5 grid-cols-[repeat(auto-fit,minmax(min(100%,15rem),1fr))]">
             <Campo rotulo="Ato / ofício">
               <input className={CAMPO} value={ato} onChange={(e) => setAto(e.target.value)} placeholder="Ofício nº…" />
             </Campo>
@@ -1021,7 +1122,7 @@ function ResolverImpedimento({
   const [texto, setTexto] = React.useState("");
   const { enviando, erro, enviar } = useEnvio();
   return (
-    <div className="mt-2 text-[13px] text-amber-950">
+    <div className="mt-2 text-[0.8125rem] text-amber-950">
       <p>
         <strong>{nomeTipo}</strong> desde {dataBr(impedimento.data)}: {impedimento.justificativa}
       </p>
@@ -1062,13 +1163,16 @@ function LinhaMovimento({
   nome: string;
   aoCorrigir: (numero: string, data: string | null, valor: number) => Promise<Resultado>;
 }) {
+  const { pedirTexto } = useDialogos();
   const [editando, setEditando] = React.useState(false);
   const [valorTexto, setValorTexto] = React.useState(movimento.valor.toFixed(2).replace(".", ","));
   const [numero, setNumero] = React.useState(movimento.numero ?? "");
   const [data, setData] = React.useState(movimento.data ?? "");
   const [salvando, setSalvando] = React.useState(false);
   const [erro, setErro] = React.useState<string | null>(null);
-  const faltando = !movimento.numero || !movimento.data;
+  // Pagamento não exige número (o IPM nem sempre o informa); os demais tipos continuam pedindo.
+  const exigeNumero = movimento.tipo !== "pagamento";
+  const faltando = (exigeNumero && !movimento.numero) || !movimento.data;
 
   function abrir() {
     // Sempre parte do que está gravado agora (a linha pode ter sido atualizada depois da última edição).
@@ -1118,7 +1222,7 @@ function LinhaMovimento({
       <td className="px-3 py-2.5">
         <span className={cn("inline-flex rounded-full px-2 py-0.5 text-xs font-medium", COR_TIPO_MOV[movimento.tipo] ?? "bg-slate-100 text-slate-700")}>{nome}</span>
       </td>
-      <td className="px-3 py-2.5 font-mono">{movimento.numero ?? <span className="font-sans text-amber-800">sem nº</span>}</td>
+      <td className="px-3 py-2.5 font-mono">{movimento.numero ?? (exigeNumero ? <span className="font-sans text-amber-800">sem nº</span> : <span className="font-sans text-slate-400">—</span>)}</td>
       <td className="px-3 py-2.5">{movimento.data ? dataBr(movimento.data) : <span className="text-amber-800">sem data</span>}</td>
       <td className="px-3 py-2.5 text-right tabular-nums">{brl(movimento.valor)}</td>
       {podeCorrigir && (
@@ -1131,14 +1235,18 @@ function LinhaMovimento({
             aria-label="Excluir lançamento"
             title="Excluir lançamento"
             className="rounded p-1.5 text-slate-500 hover:bg-red-50 hover:text-red-700"
-            onClick={() => {
-              const motivo = window.prompt(`Excluir este lançamento de ${nome.toLowerCase()} (${brl(movimento.valor)})? Não pode ser desfeito.\n\nJustifique a exclusão (mínimo de 10 caracteres):`);
+            onClick={async () => {
+              const motivo = await pedirTexto({
+                titulo: `Excluir este lançamento de ${nome.toLowerCase()} (${brl(movimento.valor)})?`,
+                mensagem: "Não pode ser desfeito.",
+                rotulo: "Justificativa da exclusão",
+                minimo: 10,
+                multilinha: true,
+                rotuloConfirmar: "Excluir lançamento",
+                tom: "perigo",
+              });
               if (motivo === null) return;
-              if (motivo.trim().length < 10) {
-                window.alert("A justificativa precisa ter pelo menos 10 caracteres. Nada foi excluído.");
-                return;
-              }
-              void aoExcluir(motivo.trim());
+              void aoExcluir(motivo);
             }}
           >
             <Trash2 className="h-4 w-4" aria-hidden />
@@ -1190,7 +1298,7 @@ function Documentos({
 
   return (
     <div className="flex flex-col gap-4">
-      <p className="text-[13px] text-slate-600">
+      <p className="text-[0.8125rem] text-slate-600">
         Checklist de {modalidade === "repasse" ? "repasse a entidade (parceria)" : "aplicação direta (compra pela Prefeitura)"}. Arquivos ficam no próprio sistema, com acesso controlado pela secretaria. <strong>Plano de trabalho, relatório de gestão e anuência do SUS são divulgados no portal público</strong> (IN TCE-MG 05/2025, art. 7º): anexe apenas versões que possam ser publicadas.
       </p>
       <ul className="flex flex-col gap-2">
@@ -1217,7 +1325,7 @@ function Documentos({
         <div className="flex flex-wrap items-end gap-2 rounded-lg bg-slate-50 p-3">
           <label className="flex flex-col gap-1 text-xs font-medium text-slate-700">
             Tipo do documento
-            <select className={cn(CAMPO, "min-w-[240px]")} value={tipo} onChange={(e) => setTipo(e.target.value as TipoDocumento)}>
+            <select className={cn(CAMPO, "min-w-0 max-w-full")} value={tipo} onChange={(e) => setTipo(e.target.value as TipoDocumento)}>
               {tipos.map((t) => (
                 <option key={t.valor} value={t.valor}>{t.rotulo}</option>
               ))}
@@ -1251,10 +1359,11 @@ function ListaAnexos({
   executar: (acao: () => Promise<Resultado>) => Promise<Resultado>;
   emendaId: string;
 }) {
+  const { confirmar } = useDialogos();
   return (
     <ul className="flex w-full flex-col gap-1 sm:w-auto">
       {anexos.map((d) => (
-        <li key={d.id} className="flex items-center gap-2 text-[13px]">
+        <li key={d.id} className="flex items-center gap-2 text-[0.8125rem]">
           <Paperclip className="h-3.5 w-3.5 text-slate-500" aria-hidden />
           <button
             type="button"
@@ -1272,7 +1381,7 @@ function ListaAnexos({
               type="button"
               aria-label={`Remover ${d.nome_arquivo}`}
               className="rounded p-1 text-slate-400 hover:bg-red-50 hover:text-red-700"
-              onClick={() => window.confirm("Remover este arquivo?") && void executar(() => removerDocumento(d.id, emendaId))}
+              onClick={async () => (await confirmar({ titulo: "Remover este arquivo?", mensagem: d.nome_arquivo, rotuloConfirmar: "Remover", tom: "perigo" })) && void executar(() => removerDocumento(d.id, emendaId))}
             >
               <Trash2 className="h-3.5 w-3.5" />
             </button>

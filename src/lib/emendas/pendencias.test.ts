@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 
+import { situacaoConciliacao } from "@/lib/emendas/conciliacao";
 import { situacaoFases } from "@/lib/emendas/fases";
 import { abertas, maiorGravidade, pendencias, type EntradaPendencias } from "@/lib/emendas/pendencias";
 import type { EmendaResumo } from "@/types/emendas";
@@ -50,6 +51,29 @@ describe("pendencias", () => {
     expect(regras({ emenda: { ...emenda, etapa: "analise" } })).toContain("nao_iniciada");
     expect(regras({ emenda: { ...emenda, etapa: "plano_trabalho" } })).not.toContain("nao_iniciada");
     expect(regras({ emenda: { ...emenda, etapa: "processo_compra" } })).not.toContain("nao_iniciada");
+  });
+
+  it("objeto só com o nome do órgão não é pendência se a descrição traz a finalidade", () => {
+    const base = { ...emenda, objeto: "A Casa da Criança" };
+    expect(regras({ emenda: base })).toContain("objeto_generico");
+    const d = "Reforço da dotação orçamentária para a Casa da Criança, cujo intuito será a aquisição de brinquedos, conforme demanda.";
+    expect(regras({ emenda: { ...base, descricao: d } })).not.toContain("objeto_generico");
+  });
+
+  it("conciliação com o IPM: saldo não executado, anulação do saldo do empenho e excesso sem fonte", () => {
+    const paga = { ...emenda, valor: 1000, empenhado: 987.63, pago: 987.63, etapa: "paga" as const };
+    const sit = situacaoConciliacao(paga, null);
+    expect(regras({ emenda: paga, conciliacao: sit })).toContain("saldo_nao_executado");
+    const reg = situacaoConciliacao(paga, { saldo_registrado_em: "2026-11-18", saldo_valor: 12.37, anulacao_solicitada_em: null, excesso_fonte: null });
+    expect(regras({ emenda: paga, conciliacao: reg })).not.toContain("saldo_nao_executado");
+    const encerrada = { ...emenda, valor: 1000, empenhado: 1000, pago: 900, etapa: "concluida" as const };
+    expect(regras({ emenda: encerrada, conciliacao: situacaoConciliacao(encerrada, null) })).toContain("anular_saldo_empenho");
+    const excesso = { ...emenda, valor: 1000, empenhado: 1020, pago: 1020, etapa: "paga" as const };
+    expect(regras({ emenda: excesso, conciliacao: situacaoConciliacao(excesso, null) })).toContain("excesso_sem_fonte");
+    const comFonte = situacaoConciliacao(excesso, { saldo_registrado_em: null, saldo_valor: null, anulacao_solicitada_em: null, excesso_fonte: "Recursos próprios" });
+    const r = regras({ emenda: excesso, conciliacao: comFonte });
+    expect(r).not.toContain("excesso_sem_fonte");
+    expect(r).not.toContain("empenho_maior");
   });
 
   it("prazo de exequibilidade vencido sem parecer", () => {
@@ -105,6 +129,24 @@ describe("pendencias", () => {
     expect(p.detalhe).toContain("art. 69");
   });
 
+  it("repasse todo pago dentro da vigência: sem aviso de vigência (encerrada ou terminando)", () => {
+    const execucao = { numero_termo: "9", vigencia_fim: "2026-06-01", data_publicacao_extrato: "2026-01-01", conta_bancaria: "x" };
+    const pago = { ...emenda, etapa: "paga", empenhado: 500, pago: 500 };
+    const movs = [{ emenda_id: "e1", tipo: "pagamento", numero: null, data: "2026-05-10" }];
+    expect(regras({ execucao, emenda: pago, movimentos: movs })).not.toContain("vigencia");
+    // pagou depois do fim da vigência: continua sendo problema
+    expect(regras({ execucao, emenda: pago, movimentos: [{ emenda_id: "e1", tipo: "pagamento", numero: null, data: "2026-07-10" }] })).toContain("vigencia");
+    // pago em parte: o prazo importa
+    expect(regras({ execucao, emenda: { ...pago, pago: 200 }, movimentos: movs })).toContain("vigencia");
+  });
+
+  it("extrato anexado resolve a pendência mesmo sem data; sem nada, é 'sem extrato publicado'", () => {
+    const execucao = { numero_termo: "9/2026", vigencia_fim: null, data_publicacao_extrato: null, conta_bancaria: "x" };
+    expect(pendencias(entrada({ execucao, docsLigados: ["termo", "extrato"] })).find((p) => p.regra === "termo_sem_extrato")).toBeUndefined();
+    const semPdf = pendencias(entrada({ execucao })).find((p) => p.regra === "termo_sem_extrato")!;
+    expect(semPdf.titulo).toMatch(/sem extrato publicado/);
+  });
+
   it("tipo incoerente com a natureza", () => {
     expect(regras({ emenda: { ...emenda, tipo_execucao: "direta", modalidade: "repasse" } })).toContain("tipo_incoerente");
     expect(regras({ emenda: { ...emenda, tipo_execucao: "ente", modalidade: "direta" } })).not.toContain("tipo_incoerente");
@@ -151,5 +193,25 @@ describe("pendências financeiras novas", () => {
     expect(regras({ emenda: { ...emenda, pago: 10, empenhado: 0 } })).toContain("pago_sem_empenho");
     expect(regras({ emenda: { ...emenda, etapa: "paga" } })).toContain("paga_sem_pagamento");
     expect(regras({ emenda: { ...emenda, etapa: "paga", pago: 5, empenhado: 5 } })).not.toContain("paga_sem_pagamento");
+  });
+});
+
+describe("motivos das pendências", () => {
+  const motivos = (regra: string, o?: Partial<EntradaPendencias>) => pendencias(entrada(o)).find((p) => p.regra.split(":")[0] === regra)?.motivos?.map((m) => m.chave);
+  const exec = (vigencia_fim: string | null) => ({ numero_termo: "1/2026", vigencia_fim, data_publicacao_extrato: "2026-02-01", conta_bancaria: "BB" });
+
+  it("vigência: terminando, encerrada e encerrada sem prestação há mais de 90 dias são motivos diferentes", () => {
+    expect(motivos("vigencia", { execucao: exec("2026-11-10") })).toEqual(["vigencia:terminando"]);
+    expect(motivos("vigencia", { execucao: exec("2026-10-20") })).toEqual(["vigencia:prestacao_no_prazo"]);
+    expect(motivos("vigencia", { execucao: exec("2026-06-01") })).toEqual(["vigencia:prestacao_atrasada"]);
+  });
+
+  it("tipo incoerente diz para que lado está errado", () => {
+    expect(motivos("tipo_incoerente", { emenda: { ...emenda, tipo_execucao: "direta", modalidade: "repasse" } })).toEqual(["tipo_incoerente:direta_com_repasse"]);
+    expect(motivos("tipo_incoerente", { emenda: { ...emenda, tipo_execucao: "osc", modalidade: "direta" } })).toEqual(["tipo_incoerente:osc_com_direta"]);
+  });
+
+  it("assunto sem causas distintas não ganha motivo", () => {
+    expect(motivos("nao_iniciada")).toBeUndefined();
   });
 });

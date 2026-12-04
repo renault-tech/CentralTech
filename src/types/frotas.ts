@@ -78,6 +78,8 @@ export type ParametrosFrotas = {
   orcamento_acima_pct: number;
   combustivel_acima_pct: number;
   inativo_dias: number;
+  /** ISS padrão (%) sugerido ao registrar a NF de serviço; o valor retido de cada NF é sempre editável. */
+  iss_padrao_pct: number;
   atualizado_em: string;
 };
 
@@ -117,6 +119,19 @@ export type Manutencao = {
   nf_emissao: string | null;
   nf_valor: number | null;
   enviada_contabilidade_em: string | null;
+  /** Tipo do 1º par OC/NF (quando o orçamento se divide em peças e serviço). */
+  oc_tipo?: "servico" | "peca" | null;
+  /** ISS retido na NF (R$): a NF vem líquida e a OC não tem o desconto. */
+  nf_iss_valor?: number;
+  /** 2º par OC/NF (ex.: peças e serviço geram duas OC e duas NF). */
+  oc2_numero?: string | null;
+  oc2_valor?: number | null;
+  oc2_emitida_em?: string | null;
+  oc2_tipo?: "servico" | "peca" | null;
+  nf2_numero?: string | null;
+  nf2_emissao?: string | null;
+  nf2_valor?: number | null;
+  nf2_iss_valor?: number;
   observacoes: string | null;
   criado_em: string;
   atualizado_em: string;

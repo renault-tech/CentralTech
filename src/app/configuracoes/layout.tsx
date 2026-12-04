@@ -29,7 +29,7 @@ export default async function LayoutConfiguracoes({
     <div className="min-h-dvh bg-slate-50">
       <CabecalhoHub usuario={usuario} />
 
-      <main id="conteudo" className="mx-auto max-w-4xl px-4 py-10 sm:px-6">
+      <main id="conteudo" className="mx-auto max-w-6xl px-4 py-6 sm:px-6">
         <CabecalhoPagina
           titulo="Configurações"
           subtitulo="Quem tem acesso ao hub e quais cards de módulo cada pessoa vê."
@@ -42,6 +42,7 @@ export default async function LayoutConfiguracoes({
               { href: "/configuracoes/solicitacoes", rotulo: "Solicitações" },
               { href: "/configuracoes/usuarios", rotulo: "Usuários e acessos" },
               { href: "/configuracoes/login-direto", rotulo: "Login direto" },
+              { href: "/configuracoes/documentos", rotulo: "Documentos" },
             ]}
           />
         </div>

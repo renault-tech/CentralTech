@@ -15,12 +15,25 @@ const CABECALHOS_DE_SEGURANCA = [
   { key: "Permissions-Policy", value: "camera=(), microphone=(), geolocation=()" },
 ];
 
+/**
+ * Rotas que entregam ou mostram PDF: o visualizador de PDF do navegador precisa de `object-src` (com 'none' o PDF abre em branco,
+ * inclusive o que a tela de tratamento mostra em outra aba, que herda a política da página). Aqui a política segue sem `object-src`;
+ * o resto do site mantém a regra restrita.
+ */
+const CABECALHOS_PDF = [{ key: "Content-Security-Policy", value: "frame-ancestors 'none'; base-uri 'self'" }];
+const ROTAS_PDF = ["/api/documentos/:path*", "/transparencia/emendas/arquivo/:path*", "/emendas/aprovacoes/analisar/:path*"];
+
 /** @type {import('next').NextConfig} */
 const nextConfig = {
   async headers() {
-    return [{ source: "/:path*", headers: CABECALHOS_DE_SEGURANCA }];
+    // Depois da regra geral: para o mesmo cabeçalho vale o último (as rotas de PDF trocam só a política de conteúdo).
+    return [{ source: "/:path*", headers: CABECALHOS_DE_SEGURANCA }, ...ROTAS_PDF.map((source) => ({ source, headers: CABECALHOS_PDF }))];
   },
   experimental: {
+    // Cache do roteador no navegador: voltar para uma tela já aberta (da emenda para a lista, de uma aba para outra)
+    // aparece na hora em vez de refazer a consulta ao banco. Toda gravação (Server Action com revalidação) esvazia
+    // esse cache; o prazo curto só limita quanto uma mudança feita por OUTRA pessoa demora a aparecer.
+    staleTimes: { dynamic: 45, static: 300 },
     // Importação da planilha de emendas (Server Action com o .xlsx): o
     // limite padrão de 1 MB é apertado para uma planilha anual com
     // descrições longas.

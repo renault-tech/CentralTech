@@ -76,6 +76,22 @@ describe("situacaoFases", () => {
   });
 });
 
+describe("habilitação não impede a conclusão", () => {
+  it("fases documentacao e pareceres pendentes não travam", () => {
+    const f = (chave: string, etapa: string, situacao: string) => ({ fase: { chave, nome: chave, etapa }, situacao, origem: "nenhuma", data: null, documento: null, observacao: null, alertas: [], resumo: "" }) as unknown as FaseCalculada;
+    const fases = [f("documentacao", "plano_trabalho", "pendente"), f("pareceres", "plano_trabalho", "pendente"), f("conclusao", "concluida", "pendente")];
+    expect(motivoBloqueioConclusao(fases)).toBeNull();
+    expect(motivoBloqueioConclusao([...fases, f("empenho", "empenhada", "pendente")])).toMatch(/empenho/);
+  });
+});
+
+describe("plano de trabalho anexado", () => {
+  it("fecha a fase do plano sozinho", () => {
+    expect(por(situacaoFases(base({ planoTrabalho: true })), "plano")).toMatchObject({ situacao: "concluida", origem: "derivada" });
+    expect(por(situacaoFases(base()), "plano").situacao).toBe("pendente");
+  });
+});
+
 describe("convênio (contrato de rateio)", () => {
   const execucao = (instrumento: "termo_fomento" | "convenio") => ({ numero_termo: "9/2026", vigencia_inicio: "2026-05-01", data_publicacao_extrato: null, instrumento });
   it("a fase do plano de trabalho não se aplica e o instrumento ganha o nome certo", () => {
@@ -107,6 +123,28 @@ describe("datasForaDeOrdem", () => {
   });
 });
 
+describe("termo e extrato: o dado e o PDF contam a mesma história", () => {
+  const FS: FaseFluxo[] = [...FASES, f("extrato", "plano_trabalho", 45, "extrato")];
+  const ex = (ext: string | null) => ({ numero_termo: "12/2026", vigencia_inicio: "2026-03-05", data_publicacao_extrato: ext });
+  it("data informada e PDF anexado: concluída, sem alerta", () => {
+    const r = situacaoFases(base({ fases: FS, execucao: ex("2026-03-10"), docsLigados: ["termo", "extrato"] }));
+    expect(por(r, "extrato")).toMatchObject({ situacao: "concluida", alertas: [] });
+  });
+  it("data informada sem PDF: concluída, mas com alerta (a aba Documentos também diz que falta)", () => {
+    const r = situacaoFases(base({ fases: FS, execucao: ex("2026-03-10"), docsLigados: ["termo"] }));
+    expect(por(r, "extrato").situacao).toBe("concluida");
+    expect(por(r, "extrato").alertas[0]).toMatch(/PDF do extrato/);
+  });
+  it("PDF anexado sem data: em andamento, não concluída", () => {
+    const r = situacaoFases(base({ fases: FS, execucao: ex(null), docsLigados: ["termo", "extrato"] }));
+    expect(por(r, "extrato").situacao).toBe("em_andamento");
+  });
+  it("termo cadastrado sem PDF também avisa", () => {
+    const r = situacaoFases(base({ fases: FS, execucao: ex("2026-03-10"), docsLigados: ["extrato"] }));
+    expect(por(r, "termo").alertas[0]).toMatch(/PDF do termo/);
+  });
+});
+
 describe("datasForaDeOrdem e o extrato", () => {
   const fase = (chave: string, derivacao: string | null, data: string) =>
     ({ fase: { chave, nome: chave, derivacao }, situacao: "concluida", data, origem: "dado" }) as unknown as FaseCalculada;
@@ -116,6 +154,33 @@ describe("datasForaDeOrdem e o extrato", () => {
   });
   it("repasse antes do extrato é apontado, uma vez só", () => {
     const f = [fase("extrato", "extrato", "2026-03-29"), fase("empenho", "empenho", "2026-03-20"), fase("repasse", "pagamento", "2026-03-26")];
+    const fora = datasForaDeOrdem(f);
+    expect(fora).toHaveLength(1);
+    expect(fora[0][1].fase.chave).toBe("repasse");
+  });
+});
+
+describe("extrato saneador", () => {
+  const fase = (chave: string, derivacao: string | null, data: string) =>
+    ({ fase: { chave, nome: chave, derivacao }, situacao: "concluida", data, origem: "dado" }) as unknown as FaseCalculada;
+  const f = [fase("extrato", "extrato", "2026-03-29"), fase("repasse", "pagamento", "2026-03-26")];
+  it("com a publicação do extrato saneador registrada, o repasse antes do extrato deixa de ser apontado", () => {
+    expect(datasForaDeOrdem(f)).toHaveLength(1);
+    expect(datasForaDeOrdem(f, "2026-11-30")).toHaveLength(0);
+    expect(datasForaDeOrdem(f, null)).toHaveLength(1);
+  });
+  it("não esconde outras datas fora de ordem", () => {
+    const g = [fase("extrato", "extrato", "2026-03-29"), fase("empenho", "empenho", "2026-05-01"), fase("liquidacao", "liquidacao", "2026-04-01")];
+    expect(datasForaDeOrdem(g, "2026-11-30")).toHaveLength(1);
+  });
+});
+
+describe("repasse parcial antes do extrato", () => {
+  it("conta mesmo com o repasse ainda parcial", () => {
+    const f = [
+      { fase: { chave: "extrato", nome: "extrato", derivacao: "extrato" }, situacao: "concluida", data: "2026-03-29", origem: "derivada" },
+      { fase: { chave: "repasse", nome: "repasse", derivacao: "pagamento" }, situacao: "em_andamento", data: null, primeiraData: "2026-03-26", parcial: true, origem: "derivada" },
+    ] as unknown as FaseCalculada[];
     const fora = datasForaDeOrdem(f);
     expect(fora).toHaveLength(1);
     expect(fora[0][1].fase.chave).toBe("repasse");

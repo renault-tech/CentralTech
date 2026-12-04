@@ -3,9 +3,10 @@
 import * as React from "react";
 import { ChevronDown, Download } from "lucide-react";
 
+import { PreviaExportacao, type OrigemExportacao } from "@/components/modulo/previa-exportacao";
 import { cn } from "@/lib/utils";
 
-export type OpcaoExportar = { rotulo: string; detalhe?: string; href?: string; imprimir?: boolean; aoClicar?: () => void; relatorio?: string };
+export type OpcaoExportar = { rotulo: string; detalhe?: string; href?: string; imprimir?: boolean; aoClicar?: () => void; relatorio?: string; semPrevia?: boolean };
 
 /**
  * Botão "Exportar" que abre a lista de formatos (Excel, PDF, CSV…) — o MESMO em todos os módulos.
@@ -17,6 +18,8 @@ export function MenuExportar({ opcoes, compacto = false, rotulo = "Exportar" }: 
   const raiz = React.useRef<HTMLDivElement>(null);
   const botao = React.useRef<HTMLButtonElement>(null);
   const idMenu = React.useId();
+  const [previa, definirPrevia] = React.useState<OrigemExportacao | null>(null);
+  const fecharPrevia = React.useCallback(() => definirPrevia(null), []);
 
   React.useEffect(() => {
     if (!aberto) return;
@@ -69,13 +72,13 @@ export function MenuExportar({ opcoes, compacto = false, rotulo = "Exportar" }: 
           {opcoes.map((o) => {
             const conteudo = (
               <>
-                <span className="block text-[13px] font-medium text-cataguases-marinho">{o.rotulo}</span>
+                <span className="block text-[0.8125rem] font-medium text-cataguases-marinho">{o.rotulo}</span>
                 {o.detalhe && <span className="block text-xs text-slate-500">{o.detalhe}</span>}
               </>
             );
             return (
               <li key={o.rotulo} role="none">
-                {o.href ? (
+                {o.href && o.semPrevia ? (
                   <a role="menuitem" href={o.href} onClick={() => setAberto(false)} className="block min-h-11 px-3 py-2 hover:bg-slate-50 focus-visible:bg-slate-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[color:var(--modulo-tinta)]">
                     {conteudo}
                   </a>
@@ -86,6 +89,7 @@ export function MenuExportar({ opcoes, compacto = false, rotulo = "Exportar" }: 
                     onClick={() => {
                       setAberto(false);
                       if (o.imprimir) window.print();
+                      if (o.href) definirPrevia({ url: o.href, titulo: o.rotulo });
                       o.aoClicar?.();
                     }}
                     className="block min-h-11 w-full px-3 py-2 text-left hover:bg-slate-50 focus-visible:bg-slate-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[color:var(--modulo-tinta)]"
@@ -98,6 +102,7 @@ export function MenuExportar({ opcoes, compacto = false, rotulo = "Exportar" }: 
           })}
         </ul>
       )}
+      {previa && <PreviaExportacao origem={previa} aoFechar={fecharPrevia} />}
     </div>
   );
 }
