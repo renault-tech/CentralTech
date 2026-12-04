@@ -448,6 +448,16 @@ function PainelCorpo({
           )}
         </section>
       )}
+      <div className="flex flex-wrap gap-2 border-t border-slate-200 pt-3" aria-label="Ocorrências da emenda">
+        <button type="button" disabled={!pacote} onClick={() => abrirDialogo("impedimento")} className="inline-flex min-h-8 items-center rounded-full border border-amber-300 bg-amber-50 px-3 py-1 text-[0.8125rem] font-medium text-amber-900 hover:bg-amber-100 disabled:opacity-50">
+          Registrar impedimento
+        </button>
+        {pacote?.gestor && (
+          <button type="button" onClick={() => abrirDialogo("remanejar")} className="inline-flex min-h-8 items-center rounded-full border border-slate-300 bg-white px-3 py-1 text-[0.8125rem] font-medium text-slate-700 hover:bg-slate-50">
+            Remanejar
+          </button>
+        )}
+      </div>
     </div>
   );
 

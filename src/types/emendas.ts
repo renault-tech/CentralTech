@@ -400,7 +400,7 @@ export type Proposta = {
 export type DocumentoDriveRow = {
   id: string;
   emenda_id: string;
-  tipo: "termo" | "plano_trabalho" | "extrato" | "extrato_saneador" | "anuencia_sus" | "relatorio_gestao" | "jornal_edicao" | "convenio" | "nota_fiscal" | "atesto" | "prestacao_contas" | "habilitacao";
+  tipo: "termo" | "plano_trabalho" | "extrato" | "extrato_saneador" | "anuencia_sus" | "relatorio_gestao" | "jornal_edicao" | "convenio" | "nota_fiscal" | "atesto" | "prestacao_contas" | "habilitacao" | "impedimento";
   item_chave: string | null;
   titulo: string;
   drive_file_id: string;
@@ -465,7 +465,7 @@ export type DatabaseEmendas = {
       andamentos: Tabela<Andamento, "emenda_id" | "etapa", "id" | "criado_em">;
       movimentos_financeiros: Tabela<MovimentoFinanceiro, "emenda_id" | "tipo" | "valor", "id" | "criado_em">;
       exclusoes_justificadas: Tabela<ExclusaoJustificada, "tipo" | "emenda_id" | "emenda_numero" | "ano" | "justificativa" | "detalhe" | "usuario_id", "id" | "em">;
-      impedimentos: Tabela<Impedimento, "emenda_id" | "tipo" | "justificativa", "id" | "criado_em">;
+      impedimentos: Tabela<Impedimento, "emenda_id" | "tipo" | "justificativa", "criado_em">;
       remanejamentos: Tabela<Remanejamento, "emenda_id" | "antes" | "depois", "id" | "criado_em">;
       execucao: Tabela<ExecucaoEmenda, "id", never>;
       conciliacoes: Tabela<ConciliacaoRow, "id", never>;

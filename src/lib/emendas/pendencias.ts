@@ -242,8 +242,9 @@ export function pendencias(e: EntradaPendencias): Pendencia[] {
   // Andamento = qualquer fase depois da indicação e da análise (plano, processo, termo, empenho…). Análise sozinha não conta.
   const jaIniciou = (emenda.etapa !== "indicada" && emenda.etapa !== "analise") || temAtividade;
 
-  if (tipo !== "direta" && execucao?.numero_termo && !execucao.data_publicacao_extrato) {
-    const pdfAnexado = !!e.docsLigados?.includes("extrato");
+  // O PDF do extrato anexado na plataforma já comprova a publicação: só falta o dado (data) quando NÃO há documento.
+  const pdfAnexado = !!e.docsLigados?.includes("extrato");
+  if (tipo !== "direta" && execucao?.numero_termo && !execucao.data_publicacao_extrato && !pdfAnexado) {
     add({
       regra: "termo_sem_extrato",
       gravidade: "media",

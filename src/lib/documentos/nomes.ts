@@ -17,6 +17,7 @@ const NOME_CURTO: Record<TipoDrive, string> = {
   atesto: "ATESTO",
   prestacao_contas: "PRESTACAO DE CONTAS",
   habilitacao: "HABILITACAO",
+  impedimento: "IMPEDIMENTO",
 };
 
 export type SufixoArquivo = "original" | "versao publica" | null;

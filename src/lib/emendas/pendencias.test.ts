@@ -140,10 +140,9 @@ describe("pendencias", () => {
     expect(regras({ execucao, emenda: { ...pago, pago: 200 }, movimentos: movs })).toContain("vigencia");
   });
 
-  it("extrato anexado sem data é dito como tal; sem nada, é 'sem extrato publicado'", () => {
+  it("extrato anexado resolve a pendência mesmo sem data; sem nada, é 'sem extrato publicado'", () => {
     const execucao = { numero_termo: "9/2026", vigencia_fim: null, data_publicacao_extrato: null, conta_bancaria: "x" };
-    const comPdf = pendencias(entrada({ execucao, docsLigados: ["termo", "extrato"] })).find((p) => p.regra === "termo_sem_extrato")!;
-    expect(comPdf.titulo).toMatch(/anexado sem data/);
+    expect(pendencias(entrada({ execucao, docsLigados: ["termo", "extrato"] })).find((p) => p.regra === "termo_sem_extrato")).toBeUndefined();
     const semPdf = pendencias(entrada({ execucao })).find((p) => p.regra === "termo_sem_extrato")!;
     expect(semPdf.titulo).toMatch(/sem extrato publicado/);
   });

@@ -107,7 +107,14 @@ const LinhaEmenda = React.memo(function LinhaEmenda({ r, res, sel, primeiraSemSe
             <span className="whitespace-nowrap text-[0.875rem] font-semibold tabular-nums text-cataguases-marinho">{brl(r.valor)}</span>
             <SeloEtapa etapa={r.etapa} situacao={r.situacao} catalogo={catalogo} financeiro={{ valor: r.valor, empenhado: r.empenhado, pago: r.pago, regras: res?.regras }} />
             {/* No canto direito, na mesma linha dos selos da esquerda (fica no pé da coluna). */}
-            <span className="mt-auto"><SeloCumprida cumprida={res?.cumprida} /></span>
+            <span className="mt-auto flex flex-col items-end gap-1">
+              {r.impedimentos_abertos > 0 && (
+                <span className="inline-flex items-center gap-1 whitespace-nowrap rounded-full border border-amber-300 bg-amber-50 px-2 py-0.5 text-[0.6875rem] font-semibold text-amber-900" title="Há impedimento em aberto, com documento justificando (aba Documentos)">
+                  <span aria-hidden>⛔</span> Impedimento{r.impedimentos_abertos > 1 ? ` (${r.impedimentos_abertos})` : ""}
+                </span>
+              )}
+              <SeloCumprida cumprida={res?.cumprida} />
+            </span>
           </div>
         </div>
   );

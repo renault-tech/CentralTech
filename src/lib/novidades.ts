@@ -14,6 +14,12 @@ export type Novidade = {
 export const NOVIDADES: Novidade[] = [
   {
     data: "2026-12-04",
+    titulo: "Emendas: impedimento e remanejamento no resumo, com documento obrigatório",
+    descricao:
+      "No resumo de cada emenda há agora dois botões no pé: Registrar impedimento e Remanejar. Para registrar um impedimento é obrigatório anexar um PDF que o justifique (negativa da entidade, relatório técnico…); ele fica guardado na aba Documentos e a lista mostra o selo Impedimento ao lado do selo de cumprida. Além disso, o extrato anexado na plataforma passa a resolver a pendência de extrato do termo, mesmo sem a data de publicação preenchida.",
+  },
+  {
+    data: "2026-12-04",
     titulo: "Emendas: atesto de 2026 sem notas fiscais e trava de datas",
     descricao:
       "Nas emendas de 2026 o atesto de cumprimento pode ser gerado sem as notas fiscais: o termo traz os valores registrados (empenhos, pagamentos, saldo não executado e valor a pagar). A nota fiscal volta a ser exigida a partir de 2027. Além disso, emenda com pendência de datas fora de ordem não pode mais ser concluída até as datas serem corrigidas ou justificadas.",

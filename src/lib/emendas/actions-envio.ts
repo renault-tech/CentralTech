@@ -156,7 +156,7 @@ export async function concluirEnvioDocumento(dados: z.input<typeof esquemaFim>):
   const { error } = await p.emendas.from("documentos_enviados").insert({
     emenda_id: a.data.emendaId,
     tipo: a.data.tipo as TipoDrive,
-    item_chave: a.data.tipo === "habilitacao" ? (a.data.itemChave ?? null) : null,
+    item_chave: a.data.tipo === "habilitacao" || a.data.tipo === "impedimento" ? (a.data.itemChave ?? null) : null,
     nome: a.data.nome,
     drive_file_id: a.data.driveFileId,
     pasta: publico ? "originais" : a.data.tipo === "habilitacao" ? "habilitacao" : "internos",
@@ -170,7 +170,7 @@ export async function concluirEnvioDocumento(dados: z.input<typeof esquemaFim>):
     return { sucesso: false, erro: error.code === "23505" ? "Este arquivo já foi registrado." : "O arquivo foi para o Drive, mas não foi possível registrar o envio. Avise o administrador." };
   }
   if (direto) {
-    const r = await ligarAoDrive(p.emendas, a.data.emendaId, a.data.tipo as TipoDrive, a.data.driveFileId, a.data.nome, p.ctx.usuario.id, null);
+    const r = await ligarAoDrive(p.emendas, a.data.emendaId, a.data.tipo as TipoDrive, a.data.driveFileId, a.data.nome, p.ctx.usuario.id, a.data.tipo === "impedimento" ? (a.data.itemChave ?? null) : null);
     if (!r.sucesso) return r;
   }
   revalidatePath(`/emendas/${a.data.emendaId}`, "page");

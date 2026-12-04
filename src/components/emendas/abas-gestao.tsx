@@ -305,7 +305,7 @@ function EditorFase({
 // ------------------------------------------------------ documentos (por lei)
 
 /** Tipos que a plataforma recebe por envio (o jornal fica de fora: é referência, não documento da emenda). */
-const TIPOS_ENVIO = TIPOS_DRIVE.filter((t) => t !== "jornal_edicao" && t !== "habilitacao");
+const TIPOS_ENVIO = TIPOS_DRIVE.filter((t) => t !== "jornal_edicao" && t !== "habilitacao" && t !== "impedimento");
 
 /**
  * Documentos da emenda: cada linha é um documento necessário (exigido por lei para a parceria, mais a comprovação do
