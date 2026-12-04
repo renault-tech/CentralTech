@@ -13,6 +13,12 @@ export type Novidade = {
 
 export const NOVIDADES: Novidade[] = [
   {
+    data: "2026-12-04",
+    titulo: "Emendas: mesma regra em todas as telas (extrato, termo, vigência)",
+    descricao:
+      "Extrato e termo agora contam a mesma história em Fases, Documentos e Pendências: se a data/nº está no cadastro mas falta o PDF (ou o contrário), as três telas avisam. O alerta de vigência some quando o repasse foi pago dentro da vigência do termo. Em execução direta, a fase Encerramento já aparece concluída quando a emenda é marcada como cumprida.",
+  },
+  {
     data: "2026-12-03",
     titulo: "Emenda cumprida: faixa verde também em Financeiro",
     descricao:

@@ -1,5 +1,5 @@
 import { consolidarFases, indiceDaProxima, NOME_MACRO, type ChaveMacro } from "@/lib/emendas/fases-resumo";
-import { combinaSituacaoFinanceira } from "@/lib/emendas/regras";
+import { combinaSituacaoFinanceira, quitadaDentroDaVigencia, ultimoPagamento } from "@/lib/emendas/regras";
 import type { ResumoLinha } from "@/lib/emendas/resumo";
 import type { EmendaResumo } from "@/types/emendas";
 
@@ -310,6 +310,9 @@ export function montarPainel(e: EntradaPainel): Painel {
   const vigencias = new Map<string, number[]>();
   for (const x of e.execucoes) {
     if (!x.vigencia_fim || !porId.has(x.emenda_id)) continue;
+    // Mesma regra da pendência de vigência: repasse todo pago dentro da vigência não é prazo a vigiar.
+    const em = porId.get(x.emenda_id)!;
+    if (quitadaDentroDaVigencia(x.vigencia_fim, e.hoje, { empenhado: em.empenhado, pago: em.pago, ultimoPagamento: ultimoPagamento(e.movimentos.filter((m) => m.emenda_id === x.emenda_id)) })) continue;
     const d = diasEntre(e.hoje, x.vigencia_fim);
     if (d < 0 || d > 60) continue;
     vigencias.set(x.vigencia_fim, [...(vigencias.get(x.vigencia_fim) ?? []), porId.get(x.emenda_id)!.numero]);

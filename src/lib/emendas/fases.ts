@@ -111,6 +111,10 @@ export type EntradaFases = {
   execucao: (Pick<ExecucaoEmenda, "numero_termo" | "vigencia_inicio" | "data_publicacao_extrato"> & { instrumento?: ExecucaoEmenda["instrumento"] }) | null;
   exercicio: Pick<Exercicio, "data_aprovacao_loa"> | null;
   parecer: { data: string } | null;
+  /** Emenda marcada como cumprida (Financeiro › encerramento): na execução direta isso É o encerramento da emenda. No repasse a prestação de contas segue em acompanhamento e a fase só fecha por ela. */
+  cumprida?: { em: string } | null;
+  /** Tipos de documento já ligados à emenda (Drive): o termo e o extrato têm dois sinais — o dado (nº, data) e o PDF — e a fase diz quando um falta. */
+  docsLigados?: string[];
   /** Há plano de trabalho anexado: se está anexado, a Prefeitura já o aprovou, então a fase do plano fecha sozinha. */
   planoTrabalho?: boolean;
   /** Quantos documentos de habilitação (checklist da OSC/ente) já estão ligados, por grupo: alimenta as fases Documentação e Pareceres. */
@@ -158,6 +162,7 @@ function dadoDerivado(f: FaseFluxo, e: EntradaFases): Dado {
     if (g.total > 0 && g.feitos >= g.total) return { data: null, resumo: `Todos os ${g.total} documentos ligados e conferidos pela gestão.` };
     if (g.feitos > 0) return { aberta: true, parcial: true, observacao: `${g.feitos} de ${g.total} documentos`, resumo: `${g.feitos} de ${g.total} documentos ligados; faltam ${g.total - g.feitos}.` };
   }
+  if (f.chave === "conclusao" && !f.derivacao && e.cumprida && tipoDaEmenda(e.emenda) === "direta") return { data: e.cumprida.em.slice(0, 10), resumo: "Execução comprovada: emenda marcada como cumprida em Financeiro." };
   if (f.chave === "plano" && !f.derivacao && e.planoTrabalho) return { data: null, resumo: "Plano de trabalho anexado à emenda: já aprovado pela Prefeitura." };
   switch (f.derivacao) {
     case "loa":
@@ -194,10 +199,15 @@ function dadoDerivado(f: FaseFluxo, e: EntradaFases): Dado {
         resumo: `Parcial: ${nome} ${brl(feito)} de ${brl(meta)} (${pct(feito, meta)}). Saldo a ${f.derivacao === "pagamento" ? "pagar do empenhado" : f.derivacao === "liquidacao" ? "liquidar do empenhado" : "empenhar"}: ${brl(meta - feito)}.`,
       };
     }
-    case "termo":
-      return e.execucao?.numero_termo ? { data: e.execucao.vigencia_inicio } : null;
-    case "extrato":
-      return e.execucao?.data_publicacao_extrato ? { data: e.execucao.data_publicacao_extrato } : null;
+    case "termo": {
+      if (e.execucao?.numero_termo) return { data: e.execucao.vigencia_inicio };
+      const doc = e.execucao?.instrumento === "convenio" ? "convenio" : "termo";
+      return e.docsLigados?.includes(doc) ? { aberta: true, observacao: "PDF anexado, falta o nº", resumo: "O PDF do instrumento está anexado, mas o número do termo ainda não foi informado (aba Parceria)." } : null;
+    }
+    case "extrato": {
+      if (e.execucao?.data_publicacao_extrato) return { data: e.execucao.data_publicacao_extrato };
+      return e.docsLigados?.includes("extrato") ? { aberta: true, observacao: "PDF anexado, falta a data", resumo: "O PDF do extrato está anexado, mas a data de publicação ainda não foi informada (aba Parceria)." } : null;
+    }
     default:
       return null;
   }
@@ -238,8 +248,11 @@ export function situacaoFases(entrada: EntradaFases): FaseCalculada[] {
 
       if (real && "data" in real) {
         const documento = real.documento ?? manual?.documento ?? null;
+        // Dado informado, mas o PDF não está anexado: a fase fica concluída (o fato aconteceu) e avisa o que falta, igual à aba Documentos.
+        const docFalta = entrada.docsLigados && (fase.derivacao === "extrato" ? !entrada.docsLigados.includes("extrato") : fase.derivacao === "termo" ? !entrada.docsLigados.includes(convenio ? "convenio" : "termo") : false);
         return {
           ...base,
+          alertas: docFalta ? [fase.derivacao === "extrato" ? "PDF do extrato publicado não anexado: envie na aba Documentos." : `PDF do ${convenio ? "convênio" : "termo"} não anexado: envie na aba Documentos.`] : [],
           situacao: "concluida",
           origem: "derivada",
           data: real.data,

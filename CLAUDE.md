@@ -2578,3 +2578,10 @@ Caso real (emenda 58): paga no Financeiro e nas Fases, mas a lista e o portal mo
 - **Regra**: um dado só, uma fonte. Etapa de lista, painel, Panorama, exportações e portal = `emendas.etapa`; qualquer dado novo que defina uma fase precisa entrar nessa função (ou a etapa volta a divergir). Emenda 17 segue "Paga" com pagamento parcial (selo âmbar "pagamento parcial" já avisa).
 
 - **Faixa de cumprida em Financeiro e volta ao Resumo (03/12/2026)**: `PainelCorpo` mostra `FaixaCumprida` (com `semAnimacao`, para não gastar a animação única do Resumo) também na aba Financeiro e, quando `resumo.cumprida` passa de vazio a preenchido, troca para a aba Resumo. Só no painel; a página `/emendas/[id]` já tem a faixa no topo de todas as abas.
+
+## Emendas — uma regra, todas as telas (04/12/2026)
+
+- **Vigência**: `quitadaDentroDaVigencia` (`regras.ts`) — repasse com pago ≥ empenhado até o fim da vigência (pelo último pagamento; sem data, fim ≥ hoje) não gera alerta. Usada em pendências, aba Parceria, Painel de abertura e verificação do portal.
+- **Extrato/termo**: `docsLigados` entra em `situacaoFases` e `pendencias`; dado sem PDF ou PDF sem dado = fase com "!" + pendência + nota na linha da aba Documentos.
+- **Execução direta cumprida** (`encerramentos`) conclui a fase `conclusao`; no repasse segue manual (a prestação é acompanhada em "Em acompanhamento").
+- Fase de repasse é derivada dos lançamentos (concluída quando pago cobre o empenhado); nunca marcada à mão.

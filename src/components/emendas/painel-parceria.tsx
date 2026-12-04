@@ -8,7 +8,7 @@ import { BOTAO_PRIMARIO, BOTAO_SECUNDARIO, CAMPO } from "@/components/emendas/de
 import { salvarExecucao } from "@/lib/emendas/actions";
 import { BaseLegalDica } from "@/components/emendas/base-legal";
 import { PainelPrestacao } from "@/components/emendas/painel-prestacao";
-import { dataBr, situacaoVigencia } from "@/lib/emendas/regras";
+import { dataBr, quitadaDentroDaVigencia, situacaoVigencia } from "@/lib/emendas/regras";
 import type { ExecucaoEmenda, Modalidade } from "@/types/emendas";
 
 type Campos = {
@@ -57,6 +57,7 @@ export function PainelParceria({
   execucao,
   podeEditar,
   permiteConvenio = false,
+  pagamentos,
 }: {
   emendaId: string;
   modalidade: Modalidade;
@@ -64,11 +65,15 @@ export function PainelParceria({
   podeEditar: boolean;
   /** Emendas de ente/consórcio podem ter convênio (contrato de rateio) no lugar do termo de fomento. */
   permiteConvenio?: boolean;
+  /** Valores e data do último pagamento: se o repasse foi todo pago dentro da vigência, o prazo não é alerta (mesma regra da pendência). */
+  pagamentos?: { empenhado: number; pago: number; ultimoPagamento: string | null };
 }) {
   const [editando, setEditando] = React.useState(false);
   const [aviso, setAviso] = React.useState<string | null>(null);
   const repasse = modalidade === "repasse";
-  const vigencia = situacaoVigencia(execucao?.vigencia_fim, hojeLocal());
+  const vigenciaBruta = situacaoVigencia(execucao?.vigencia_fim, hojeLocal());
+  const quitada = !!pagamentos && quitadaDentroDaVigencia(execucao?.vigencia_fim, hojeLocal(), pagamentos);
+  const vigencia = vigenciaBruta && quitada ? { texto: `${vigenciaBruta.texto.replace(" — acompanhar a prestação de contas", "")} · repasse pago dentro da vigência`, alerta: false } : vigenciaBruta;
   const convenio = execucao?.instrumento === "convenio";
   const semExtrato = repasse && !!execucao?.numero_termo && !execucao.data_publicacao_extrato;
 

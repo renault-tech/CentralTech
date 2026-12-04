@@ -14,7 +14,7 @@ import { TipoSelo } from "@/components/emendas/tipo-selo";
 import { identificadorDaFicha } from "@/lib/emendas/conformidade";
 import { TIPOS_EXECUCAO, progresso } from "@/lib/emendas/fases";
 import { AnelAndamento } from "@/components/emendas/anel-andamento";
-import { NOME_MODALIDADE, brl, dataBr, numeroVereador } from "@/lib/emendas/regras";
+import { NOME_MODALIDADE, brl, dataBr, numeroVereador, ultimoPagamento } from "@/lib/emendas/regras";
 import type { EtapaEmenda } from "@/types/emendas";
 
 export const dynamic = "force-dynamic";
@@ -129,7 +129,7 @@ export default async function PaginaEmenda({ params, searchParams }: { params: P
             </dl>
           </section>
           <div id="bloco-parceria">
-            <PainelParceria emendaId={emenda.id} modalidade={tipo === "direta" ? "direta" : "repasse"} execucao={execucao} podeEditar={podeEditar} permiteConvenio={tipo === "ente"} />
+            <PainelParceria emendaId={emenda.id} modalidade={tipo === "direta" ? "direta" : "repasse"} execucao={execucao} podeEditar={podeEditar} permiteConvenio={tipo === "ente"} pagamentos={{ empenhado: emenda.empenhado, pago: emenda.pago, ultimoPagamento: ultimoPagamento(movimentos) }} />
           </div>
           <PainelTransparencia emendaId={emenda.id} execucao={execucao} itens={calculo.conformidade} saude={emenda.saude} podeEditar={podeEditar} identificadorDaDotacao={identificadorDaFicha(emenda.ficha, emenda.natureza_despesa)} />
           {tipo !== "direta" && vinculo}

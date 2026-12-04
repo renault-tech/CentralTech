@@ -9,7 +9,7 @@ import { baseDaPendencia } from "@/lib/emendas/base-legal";
 import { conflitoInstrumento, INFO_CATEGORIA } from "@/lib/emendas/categorias";
 import { bancoOficial, faltas, type ItemConformidade, type SituacaoRelatorio } from "@/lib/emendas/conformidade";
 import { datasForaDeOrdem, tipoDaEmenda, type FaseCalculada } from "@/lib/emendas/fases";
-import { brl, dataBr, diasAteFimDoAno, situacaoVigencia } from "@/lib/emendas/regras";
+import { brl, dataBr, diasAteFimDoAno, quitadaDentroDaVigencia, situacaoVigencia, ultimoPagamento } from "@/lib/emendas/regras";
 import type { SituacaoConciliacao } from "@/lib/emendas/conciliacao";
 import { objetoDaDescricao } from "@/lib/emendas/objeto-da-descricao";
 import type { EmendaResumo, ExecucaoEmenda, Exercicio, PendenciaJustificada } from "@/types/emendas";
@@ -98,6 +98,8 @@ export type EntradaPendencias = {
   movimentos?: { emenda_id: string; tipo: string; numero?: string | null; data: string | null }[];
   /** IN TCE-MG 05/2025: itens do art. 7º já avaliados, relatórios de gestão e conta repetida. */
   conformidade?: { itens: ItemConformidade[]; relatorios: SituacaoRelatorio[]; contaRepetida: boolean };
+  /** Tipos de documento ligados à emenda: distingue "extrato não publicado" de "PDF anexado, falta a data". */
+  docsLigados?: string[];
   /** AAAA-MM-DD */
   hoje: string;
 };
@@ -241,13 +243,16 @@ export function pendencias(e: EntradaPendencias): Pendencia[] {
   const jaIniciou = (emenda.etapa !== "indicada" && emenda.etapa !== "analise") || temAtividade;
 
   if (tipo !== "direta" && execucao?.numero_termo && !execucao.data_publicacao_extrato) {
+    const pdfAnexado = !!e.docsLigados?.includes("extrato");
     add({
       regra: "termo_sem_extrato",
       gravidade: "media",
-      titulo: convenio ? "Convênio assinado sem publicação" : "Termo assinado sem extrato publicado",
-      detalhe: convenio
-        ? `Convênio ${execucao.numero_termo} sem data de publicação (publicidade do instrumento, IN TCE-MG 05/2025, art. 7º, VIII).`
-        : `Termo ${execucao.numero_termo} sem data de publicação do extrato (Lei 13.019, art. 38).`,
+      titulo: pdfAnexado ? (convenio ? "Publicação do convênio anexada sem data" : "Extrato anexado sem data de publicação") : convenio ? "Convênio assinado sem publicação" : "Termo assinado sem extrato publicado",
+      detalhe: pdfAnexado
+        ? `O PDF do ${convenio ? "convênio publicado" : "extrato"} do termo ${execucao.numero_termo} está anexado, mas falta informar a data de publicação (aba Parceria).`
+        : convenio
+          ? `Convênio ${execucao.numero_termo} sem data de publicação (publicidade do instrumento, IN TCE-MG 05/2025, art. 7º, VIII).`
+          : `Termo ${execucao.numero_termo} sem data de publicação do extrato (Lei 13.019, art. 38).`,
       aba: "execucao",
     });
   }
@@ -263,7 +268,8 @@ export function pendencias(e: EntradaPendencias): Pendencia[] {
   }
 
   const vig = situacaoVigencia(execucao?.vigencia_fim, e.hoje);
-  if (vig?.alerta && !concluiuTudo) {
+  const quitada = quitadaDentroDaVigencia(execucao?.vigencia_fim, e.hoje, { empenhado: emenda.empenhado, pago: emenda.pago, ultimoPagamento: ultimoPagamento(movsDaEmenda) });
+  if (vig?.alerta && !concluiuTudo && !quitada) {
     const venceu = (execucao?.vigencia_fim ?? "") < e.hoje;
     const depoisDeVencer = venceu && execucao?.vigencia_fim ? diasEntre(execucao.vigencia_fim, e.hoje) : 0;
     const prestacao = tipo !== "direta" && !convenio && venceu && emenda.etapa !== "prestacao_contas";

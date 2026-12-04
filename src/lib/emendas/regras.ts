@@ -218,6 +218,29 @@ export function situacaoVigencia(
   return { texto: `Em vigência até ${dataBr(fim)}`, alerta: false };
 }
 
+/**
+ * Regra ÚNICA do aviso de vigência (pendência, aba Parceria e prazos do Painel): se o repasse já foi todo pago
+ * dentro da vigência, o prazo do termo deixou de ser um problema — a prestação de contas é acompanhada em
+ * "Em acompanhamento". Sem data de pagamento só vale quando a vigência ainda não terminou (então o pagamento
+ * foi, por força, dentro dela).
+ */
+export function quitadaDentroDaVigencia(
+  fim: string | null | undefined,
+  hoje: string,
+  p: { empenhado: number; pago: number; ultimoPagamento?: string | null }
+): boolean {
+  if (!fim || p.empenhado <= 0 || p.pago + 0.005 < p.empenhado) return false;
+  if (p.ultimoPagamento) return p.ultimoPagamento.slice(0, 10) <= fim.slice(0, 10);
+  return fim.slice(0, 10) >= hoje.slice(0, 10);
+}
+
+/** Data do último pagamento lançado (ou null se nenhum tem data). */
+export function ultimoPagamento(movs: { tipo: string; data: string | null }[]): string | null {
+  let u: string | null = null;
+  for (const m of movs) if (m.tipo === "pagamento" && m.data && (!u || m.data > u)) u = m.data;
+  return u;
+}
+
 export function dataBr(iso: string | null | undefined): string {
   if (!iso) return "—";
   const [a, m, d] = iso.slice(0, 10).split("-");

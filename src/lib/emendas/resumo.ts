@@ -151,6 +151,11 @@ export function calcularEmendas(e: EntradaResumos): Map<string, CalculoEmenda> {
       exercicio: e.exercicio,
       parecer,
       planoTrabalho: (docs.get(emenda.id) ?? []).some((d) => d.tipo === "plano_trabalho"),
+      docsLigados: (docs.get(emenda.id) ?? []).map((d) => d.tipo),
+      cumprida: (() => {
+        const enc = encerramentos.get(emenda.id);
+        return enc && (enc.situacao === "cumprida" || enc.situacao === "cumprida_economia") ? { em: enc.definida_em } : null;
+      })(),
       habilitacao: progressoHabilitacao(itensHabilitacao(tipoDaEmenda(emenda), e.itensChecklist ?? [], { saude: emenda.saude, consorcio: emenda.beneficiario_categoria === "consorcio" }), docs.get(emenda.id) ?? []),
       catalogo,
     });
@@ -171,6 +176,7 @@ export function calcularEmendas(e: EntradaResumos): Map<string, CalculoEmenda> {
         conciliacao: sit,
         movimentos: movs.get(emenda.id) ?? [],
         justificadas: justificadas.get(emenda.id),
+        docsLigados: (docs.get(emenda.id) ?? []).map((d) => d.tipo),
         conformidade: {
           itens,
           relatorios: relatoriosDeGestao(movs.get(emenda.id) ?? [], docs.get(emenda.id) ?? [], e.hoje),

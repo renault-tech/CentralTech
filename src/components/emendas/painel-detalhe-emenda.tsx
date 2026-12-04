@@ -22,7 +22,7 @@ import { identificadorDaFicha } from "@/lib/emendas/conformidade";
 import { TIPOS_EXECUCAO, tipoDaEmenda } from "@/lib/emendas/fases";
 import { alertasDaMacro, indiceDaProxima, NOME_CURTO_MACRO, proximoPasso } from "@/lib/emendas/fases-resumo";
 import { NOME_GRAVIDADE } from "@/lib/emendas/pendencias";
-import { brl, numeroVereador, pct } from "@/lib/emendas/regras";
+import { brl, numeroVereador, pct, ultimoPagamento } from "@/lib/emendas/regras";
 import type { ResumoLinha } from "@/lib/emendas/resumo";
 import { AbasComMais } from "@/components/modulo/abas-com-mais";
 import { cn } from "@/lib/utils";
@@ -560,7 +560,7 @@ function PainelCorpo({
             />
             {aba === "parceria" && (
               <div className="space-y-4">
-                <PainelParceria emendaId={e.id} modalidade={tipo === "direta" ? "direta" : "repasse"} execucao={pacote.detalhe.execucao} podeEditar={pacote.podeEditar} permiteConvenio={tipo === "ente"} />
+                <PainelParceria emendaId={e.id} modalidade={tipo === "direta" ? "direta" : "repasse"} execucao={pacote.detalhe.execucao} podeEditar={pacote.podeEditar} permiteConvenio={tipo === "ente"} pagamentos={{ empenhado: e.empenhado, pago: e.pago, ultimoPagamento: ultimoPagamento(pacote.detalhe.movimentos) }} />
                 <PainelTransparencia emendaId={e.id} execucao={pacote.detalhe.execucao} itens={pacote.conformidade} saude={e.saude} podeEditar={pacote.podeEditar} identificadorDaDotacao={identificadorDaFicha(e.ficha, e.natureza_despesa)} />
                 {tipo !== "direta" && vinculo}
               </div>

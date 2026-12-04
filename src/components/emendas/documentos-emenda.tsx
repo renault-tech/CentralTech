@@ -201,6 +201,11 @@ export function DocumentosEmenda({
         <div className="min-w-0 flex-1 basis-56">
           <p className="text-sm text-cataguases-marinho">{l.rotulo}</p>
           {l.base ? <p className="text-xs text-slate-500">Base legal: {l.base}</p> : l.detalhe ? <p className="text-xs text-slate-500">{l.detalhe}</p> : null}
+          {docs.length === 0 && pendentes.length === 0 && ((l.tipo === "extrato" && execucao?.data_publicacao_extrato) || ((l.tipo === "termo" || l.tipo === "convenio") && execucao?.numero_termo)) && (
+            <p className="mt-1 rounded-md bg-amber-50 px-2 py-1 text-xs text-amber-900" role="note">
+              {l.tipo === "extrato" ? `Publicação registrada em ${dataBr(execucao?.data_publicacao_extrato)} (aba Parceria), mas o PDF ainda não foi anexado.` : `Instrumento nº ${execucao?.numero_termo} registrado no cadastro, mas o PDF ainda não foi anexado.`}
+            </p>
+          )}
           {l.bloqueio && !pronto && (
             <p className="mt-1 flex items-start gap-1 rounded-md bg-slate-100 px-2 py-1 text-xs text-slate-700" role="note">
               <Lock className="mt-0.5 h-3.5 w-3.5 flex-none" aria-hidden /> {l.bloqueio}
