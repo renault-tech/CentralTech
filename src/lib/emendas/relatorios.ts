@@ -59,7 +59,7 @@ export function relatorioParcerias(rs: EmendaResumo[], exec: ExecucaoEmenda[]): 
 
 export function relatorioImpedimentos(rs: EmendaResumo[], imps: Impedimento[]): Tabela {
   const porId = new Map(rs.map((r) => [r.id, r]));
-  const nome = { tecnico: "Técnico", legal: "Legal", documentacao: "Documentação" } as const;
+  const nome = { tecnico: "Técnico", legal: "Legal", recusa: "Recusa da entidade" } as const;
   return {
     titulo: "Impedimentos em aberto",
     colunas: ["Emenda", "Vereador", "Secretaria", "Tipo", "Justificativa", "Valor"],

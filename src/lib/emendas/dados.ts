@@ -26,6 +26,7 @@ import type {
   EmendaResumo,
   ExecucaoEmenda,
   Exercicio,
+  DiligenciaImpedimento,
   Impedimento,
   MovimentoFinanceiro,
   PerfilEfetivo,
@@ -212,6 +213,19 @@ export async function listarConciliacoes(idsEmendas: string[]): Promise<Concilia
   return lotes.flat() as Conciliacao[];
 }
 
+/** Impedimentos ainda abertos das emendas (prazos de regularização e do ofício ao vereador). */
+export async function listarImpedimentosAbertos(idsEmendas: string[]): Promise<(Pick<Impedimento, "emenda_id" | "tipo" | "situacao" | "prazo_regularizacao" | "oficio_numero" | "oficio_prazo_resposta" | "resolvido_em">)[]> {
+  if (idsEmendas.length === 0) return [];
+  const emendas = await criarClienteEmendas();
+  const lotes = await Promise.all(
+    lotesDe(idsEmendas, 150).map(async (lote) => {
+      const { data, error } = await emendas.from("impedimentos").select("emenda_id,tipo,situacao,prazo_regularizacao,oficio_numero,oficio_prazo_resposta,resolvido_em").in("emenda_id", lote).is("resolvido_em", null);
+      return error ? [] : (data ?? []);
+    })
+  );
+  return lotes.flat() as Awaited<ReturnType<typeof listarImpedimentosAbertos>>;
+}
+
 export async function listarEncerramentos(idsEmendas: string[]): Promise<Encerramento[]> {
   if (idsEmendas.length === 0) return [];
   const emendas = await criarClienteEmendas();
@@ -333,6 +347,8 @@ export type DetalheEmenda = {
   andamentos: Andamento[];
   movimentos: MovimentoFinanceiro[];
   impedimentos: Impedimento[];
+  /** Diligências feitas para sanar os impedimentos. */
+  diligencias: DiligenciaImpedimento[];
   remanejamentos: Remanejamento[];
   documentos: DocumentoEmenda[];
   execucao: ExecucaoEmenda | null;
@@ -361,7 +377,7 @@ export async function obterDetalheEmenda(id: string): Promise<DetalheEmenda | nu
     emendas.from("pendencias_justificadas").select("*").eq("emenda_id", id),
     emendas
       .from("documentos_drive")
-      .select("id,tipo,titulo,drive_file_id,drive_versao,publico,no_app,conferido_em,leitura_aviso,item_chave")
+      .select("id,tipo,titulo,drive_file_id,drive_versao,publico,no_app,conferido_em,leitura_aviso,item_chave,data_documento")
       .eq("emenda_id", id)
       .order("tipo")
       .order("titulo"),
@@ -370,6 +386,9 @@ export async function obterDetalheEmenda(id: string): Promise<DetalheEmenda | nu
   ]);
   if (error) falhou("detalhe", error);
   if (!emenda) return null;
+  const idsImp = (impedimentos.data ?? []).map((x) => x.id);
+  const { data: dilig } = idsImp.length ? await emendas.from("impedimento_diligencias").select("*").in("impedimento_id", idsImp).order("data").order("criado_em") : { data: [] };
+  const diligencias = (dilig ?? []) as DiligenciaImpedimento[];
   for (const r of [andamentos, movimentos, impedimentos, remanejamentos, documentos, execucao, fasesManuais, checklist, justificadas]) {
     if (r.error) falhou("detalhe-filhos", r.error);
   }
@@ -405,6 +424,7 @@ export async function obterDetalheEmenda(id: string): Promise<DetalheEmenda | nu
     andamentos: andamentos.data ?? [],
     movimentos: (movimentos.data ?? []).map((m) => ({ ...m, valor: Number(m.valor) })),
     impedimentos: impedimentos.data ?? [],
+    diligencias,
     remanejamentos: remanejamentos.data ?? [],
     documentos: documentos.data ?? [],
     execucao: execucao.data ?? null,

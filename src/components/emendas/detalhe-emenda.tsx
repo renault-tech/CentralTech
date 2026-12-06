@@ -2,6 +2,7 @@
 
 import { enviarParaGoogle } from "@/lib/documentos/enviar-navegador";
 import { concluirEnvioDocumento, iniciarEnvioDocumento } from "@/lib/emendas/actions-envio";
+import { lerDataDoArquivo } from "@/lib/documentos/data-documento-cliente";
 import * as React from "react";
 import { useRouter } from "next/navigation";
 import { AlertTriangle, Check, Download, FileUp, Paperclip, Pencil, Trash2, X } from "lucide-react";
@@ -26,6 +27,8 @@ import {
 } from "@/lib/emendas/actions";
 import { AbaDocumentacao, AbaFases, AbaPendencias, type AtalhosCompras } from "@/components/emendas/abas-gestao";
 import { BaseLegalLinha } from "@/components/emendas/base-legal";
+import { PainelImpedimentos } from "@/components/emendas/impedimentos-emenda";
+import { ROTULO_IMPEDIMENTO, TIPOS_IMPEDIMENTO, DESCRICAO_IMPEDIMENTO, DOCUMENTO_IMPEDIMENTO } from "@/lib/emendas/impedimentos";
 import { CartoesFinanceiros } from "@/components/emendas/painel-conciliacao";
 import { useCatalogo } from "@/components/emendas/catalogo-etapas";
 import { documentosExigidos } from "@/lib/emendas/documentos-drive";
@@ -135,7 +138,7 @@ const COR_TIPO_MOV: Record<string, string> = {
 };
 
 const NOME_TIPO_MOV = { empenho: "Empenho", liquidacao: "Liquidação", pagamento: "Pagamento", anulacao: "Anulação de empenho", arredondamento_empenho: "Arredondamento (empenho)", arredondamento_pagamento: "Arredondamento (pagamento)" } as const;
-const NOME_IMPEDIMENTO = { tecnico: "Técnico", legal: "Legal", documentacao: "Documentação da entidade" } as const;
+const NOME_IMPEDIMENTO = ROTULO_IMPEDIMENTO;
 
 function hojeLocal() {
   const d = new Date();
@@ -282,17 +285,17 @@ export function DetalheEmendaCliente({
 
       {avisoGeral && <p className="rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-900" role="status">{avisoGeral}</p>}
 
-      {abertos.length > 0 && (
-        <div className="rounded-xl border border-amber-300 bg-amber-50 p-4">
-          <p className="flex items-center gap-2 text-sm font-semibold text-amber-900">
-            <AlertTriangle className="h-4 w-4" aria-hidden /> Emenda impedida
-          </p>
-          {abertos.map((i) => (
-            <ResolverImpedimento key={i.id} impedimento={i} podeEditar={podeEditar} nomeTipo={NOME_IMPEDIMENTO[i.tipo]} aoResolver={(resolucao) => executar(() => resolverImpedimento({ id: i.id, emendaId: emenda.id, resolucao }))} />
-          ))}
-          {gestor && <p className="mt-2 text-xs text-amber-900">Para destravar, remaneje a emenda (outra destinação/dotação) ou registre a resolução.</p>}
-        </div>
-      )}
+      <PainelImpedimentos
+        emendaId={emenda.id}
+        impedimentos={abertos}
+        diligencias={detalhe.diligencias ?? []}
+        docsDrive={detalhe.docsDrive}
+        podeEditar={podeEditar}
+        gestor={gestor}
+        hoje={hojeLocal()}
+        aoResolver={(id, resolucao) => executar(() => resolverImpedimento({ id, emendaId: emenda.id, resolucao }))}
+        executar={executar}
+      />
 
       {aba !== null && (
       <section className={cn(!modoPainel && "rounded-xl border border-slate-200 bg-white print:border-0")}>
@@ -503,7 +506,7 @@ export function DetalheEmendaCliente({
               {impedimentos.filter((i) => i.resolvido_em).map((i) => (
                 <div key={i.id} className="rounded-lg border border-slate-200 p-4 text-[0.8125rem]">
                   <div className="flex flex-wrap justify-between gap-2">
-                    <strong className="text-sm text-cataguases-marinho">Impedimento {NOME_IMPEDIMENTO[i.tipo].toLowerCase()} (resolvido)</strong>
+                    <strong className="text-sm text-cataguases-marinho">{NOME_IMPEDIMENTO[i.tipo]} (resolvido)</strong>
                     <span className="text-xs text-slate-600">
                       {dataBr(i.data)} → {dataBr(i.resolvido_em)}
                     </span>
@@ -785,21 +788,23 @@ function DialogoAndamento({
   );
 }
 
-function DialogoImpedimento({ aberto, aoFechar, aoSalvar, emendaId }: { aberto: boolean; aoFechar: () => void; emendaId: string; aoSalvar: (d: { id: string; tipo: "tecnico" | "legal" | "documentacao"; justificativa: string; data: string }) => Promise<Resultado> }) {
+function DialogoImpedimento({ aberto, aoFechar, aoSalvar, emendaId }: { aberto: boolean; aoFechar: () => void; emendaId: string; aoSalvar: (d: { id: string; tipo: "tecnico" | "legal" | "recusa"; justificativa: string; data: string }) => Promise<Resultado> }) {
   const [idImpedimento, setIdImpedimento] = React.useState(() => crypto.randomUUID());
   const [arquivo, setArquivo] = React.useState<File | null>(null);
   const [anexado, setAnexado] = React.useState(false); // já subiu: uma nova tentativa não envia o arquivo de novo
   const [progresso, setProgresso] = React.useState<number | null>(null);
-  const [tipo, setTipo] = React.useState<"tecnico" | "legal" | "documentacao">("tecnico");
-  const [data, setData] = React.useState(hojeLocal());
+  const [tipo, setTipo] = React.useState<"tecnico" | "legal" | "recusa">("tecnico");
+  const [data, setData] = React.useState("");
   const [justificativa, setJustificativa] = React.useState("");
+  const [lendo, setLendo] = React.useState(false);
+  const [leitura, setLeitura] = React.useState<string | null>(null);
   const { enviando, erro, enviar } = useEnvio();
   return (
     <Dialog open={aberto} onOpenChange={(v) => !v && aoFechar()}>
       <DialogContent>
         <DialogHeader>
           <DialogTitle>Registrar impedimento</DialogTitle>
-          <DialogDescription>A emenda fica marcada como impedida até ser resolvida ou remanejada.</DialogDescription>
+          <DialogDescription>A emenda fica marcada como impedida. Antes do ofício ao vereador há uma fase de regularização, com prazo.</DialogDescription>
           <BaseLegalLinha chave="impedimento" className="mt-1" />
         </DialogHeader>
         <form
@@ -816,7 +821,7 @@ function DialogoImpedimento({ aberto, aoFechar, aoSalvar, emendaId }: { aberto: 
                   const ini = await iniciarEnvioDocumento({ emendaId, tipo: "impedimento", itemChave: chave, mime: "application/pdf", tamanho: arquivo.size });
                   if (!ini.sucesso) return { sucesso: false, erro: ini.erro };
                   const driveFileId = await enviarParaGoogle(ini.urlEnvio, arquivo, (pct) => setProgresso(pct));
-                  const fim = await concluirEnvioDocumento({ emendaId, tipo: "impedimento", itemChave: chave, driveFileId, nome: ini.nome });
+                  const fim = await concluirEnvioDocumento({ emendaId, tipo: "impedimento", itemChave: chave, driveFileId, nome: ini.nome, dataDocumento: data || undefined });
                   if (!fim.sucesso) return fim;
                   setAnexado(true);
                 } catch (err) {
@@ -838,20 +843,44 @@ function DialogoImpedimento({ aberto, aoFechar, aoSalvar, emendaId }: { aberto: 
           <div className="grid gap-3.5 grid-cols-[repeat(auto-fit,minmax(min(100%,15rem),1fr))]">
             <Campo rotulo="Tipo">
               <select className={CAMPO} value={tipo} onChange={(e) => setTipo(e.target.value as typeof tipo)}>
-                <option value="tecnico">Técnico</option>
-                <option value="legal">Legal</option>
-                <option value="documentacao">Documentação da entidade</option>
+                {TIPOS_IMPEDIMENTO.map((t) => (
+                  <option key={t} value={t}>{ROTULO_IMPEDIMENTO[t]}</option>
+                ))}
               </select>
+              <span className="mt-1 block text-xs text-slate-600">{DESCRICAO_IMPEDIMENTO[tipo]}</span>
             </Campo>
-            <Campo rotulo="Data">
-              <input type="date" required className={CAMPO} value={data} onChange={(e) => setData(e.target.value)} />
+            <Campo rotulo="Data do documento" dica="A data em que o documento foi feito (não a de hoje). Vale como a data do impedimento.">
+              <input type="date" required max={hojeLocal()} className={CAMPO} value={data} onChange={(e) => setData(e.target.value)} />
             </Campo>
           </div>
           <Campo rotulo="Justificativa (obrigatória)">
             <textarea rows={4} required minLength={10} className={CAMPO} value={justificativa} onChange={(e) => setJustificativa(e.target.value)} />
           </Campo>
-          <Campo rotulo="Documento que justifica (PDF, obrigatório)" dica="Ex.: negativa da entidade, relatório técnico, parecer. Fica guardado na aba Documentos da emenda (uso interno).">
-            <input type="file" accept="application/pdf,.pdf" required={!anexado} disabled={anexado} className={CAMPO} onChange={(e) => setArquivo(e.target.files?.[0] ?? null)} />
+          <Campo rotulo={`${DOCUMENTO_IMPEDIMENTO[tipo]} (PDF, obrigatório)`} dica="Fica guardado na aba Documentos da emenda (uso interno) e serve de base para o ofício ao vereador.">
+            <input
+              type="file"
+              accept="application/pdf,.pdf"
+              required={!anexado}
+              disabled={anexado}
+              className={CAMPO}
+              onChange={(e) => {
+                const f = e.target.files?.[0] ?? null;
+                setArquivo(f);
+                setLeitura(null);
+                if (!f) return;
+                setLendo(true);
+                void lerDataDoArquivo(f)
+                  .then((r) => {
+                    if (r.data) {
+                      setData(r.data);
+                      setLeitura(r.confianca === "alta" ? "Data lida do documento: confira." : "Há mais de uma data no documento; escolhi a mais provável: confira.");
+                    } else setLeitura("Não achei a data no documento: informe a data em que ele foi feito.");
+                  })
+                  .finally(() => setLendo(false));
+              }}
+            />
+            {lendo && <span className="mt-1 block text-xs text-slate-600">Lendo a data do documento…</span>}
+            {leitura && <span className="mt-1 block text-xs text-slate-600">{leitura}</span>}
           </Campo>
           {anexado && <p className="text-sm text-emerald-700">Documento enviado. Falta só concluir o registro.</p>}
           {progresso !== null && <p className="text-sm text-slate-600" aria-live="polite">Enviando documento… {Math.round(progresso)}%</p>}
@@ -1104,47 +1133,6 @@ function DialogoRemanejar({
         </form>
       </DialogContent>
     </Dialog>
-  );
-}
-
-function ResolverImpedimento({
-  impedimento,
-  podeEditar,
-  nomeTipo,
-  aoResolver,
-}: {
-  impedimento: DetalheEmenda["impedimentos"][number];
-  podeEditar: boolean;
-  nomeTipo: string;
-  aoResolver: (resolucao: string) => Promise<Resultado>;
-}) {
-  const [aberto, setAberto] = React.useState(false);
-  const [texto, setTexto] = React.useState("");
-  const { enviando, erro, enviar } = useEnvio();
-  return (
-    <div className="mt-2 text-[0.8125rem] text-amber-950">
-      <p>
-        <strong>{nomeTipo}</strong> desde {dataBr(impedimento.data)}: {impedimento.justificativa}
-      </p>
-      {podeEditar && !aberto && (
-        <button type="button" onClick={() => setAberto(true)} className="mt-1 text-xs font-medium text-amber-900 underline">
-          Registrar resolução
-        </button>
-      )}
-      {aberto && (
-        <form
-          className="mt-2 flex flex-wrap gap-2"
-          onSubmit={(e) => {
-            e.preventDefault();
-            void enviar(() => aoResolver(texto), () => setAberto(false));
-          }}
-        >
-          <input className={cn(CAMPO, "max-w-md flex-1")} required minLength={3} placeholder="Como foi resolvido?" value={texto} onChange={(e) => setTexto(e.target.value)} />
-          <button type="submit" className={BOTAO_PRIMARIO} disabled={enviando}>Resolver</button>
-          {erro && <p className="w-full text-xs text-red-700">{erro}</p>}
-        </form>
-      )}
-    </div>
   );
 }
 

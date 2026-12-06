@@ -87,7 +87,7 @@ async function carregar(ano: number): Promise<LinhaPortal[]> {
   // Processo e contrato ligados ao Compras valem como o número do processo/contrato: não se pede de novo.
   const compras = await resumirProcessos([...execucao.values()].map((r) => r.processo_id as string | null).filter((v): v is string => !!v)).catch(() => new Map());
 
-  const NOME_IMPEDIMENTO: Record<string, string> = { tecnico: "Impedimento técnico", legal: "Impedimento legal", documentacao: "Documentação da entidade" };
+  const NOME_IMPEDIMENTO: Record<string, string> = { tecnico: "Impedimento técnico", legal: "Impedimento legal", recusa: "Recusa da entidade" };
   return emendas.map((e) => {
     const x = execucao.get(e.id as string);
     const imp = impedimentos.get(e.id as string);

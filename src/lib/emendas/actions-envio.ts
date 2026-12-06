@@ -116,6 +116,8 @@ const esquemaFim = z.object({
   itemChave: z.string().regex(/^[a-z0-9_]{2,40}$/).optional(),
   driveFileId: z.string().regex(/^[A-Za-z0-9_-]{20,80}$/),
   nome: z.string().trim().min(3).max(200),
+  /** Data em que o documento foi feito (lida do próprio arquivo e confirmada por quem enviou). */
+  dataDocumento: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional(),
 });
 
 export async function concluirEnvioDocumento(dados: z.input<typeof esquemaFim>): Promise<Resultado> {
@@ -162,6 +164,7 @@ export async function concluirEnvioDocumento(dados: z.input<typeof esquemaFim>):
     pasta: publico ? "originais" : a.data.tipo === "habilitacao" ? "habilitacao" : "internos",
     tamanho,
     conta_email: contaEmail,
+    data_documento: a.data.dataDocumento ?? null,
     enviado_por: p.ctx.usuario.id,
     ...(direto ? { status: "aprovado" as const, decidido_por: p.ctx.usuario.id, decidido_em: agora } : {}),
   });
@@ -170,7 +173,7 @@ export async function concluirEnvioDocumento(dados: z.input<typeof esquemaFim>):
     return { sucesso: false, erro: error.code === "23505" ? "Este arquivo já foi registrado." : "O arquivo foi para o Drive, mas não foi possível registrar o envio. Avise o administrador." };
   }
   if (direto) {
-    const r = await ligarAoDrive(p.emendas, a.data.emendaId, a.data.tipo as TipoDrive, a.data.driveFileId, a.data.nome, p.ctx.usuario.id, a.data.tipo === "impedimento" ? (a.data.itemChave ?? null) : null);
+    const r = await ligarAoDrive(p.emendas, a.data.emendaId, a.data.tipo as TipoDrive, a.data.driveFileId, a.data.nome, p.ctx.usuario.id, a.data.tipo === "impedimento" ? (a.data.itemChave ?? null) : null, a.data.dataDocumento ?? null);
     if (!r.sucesso) return r;
   }
   revalidatePath(`/emendas/${a.data.emendaId}`, "page");
@@ -181,7 +184,7 @@ export async function concluirEnvioDocumento(dados: z.input<typeof esquemaFim>):
 type ClienteEmendas = Awaited<ReturnType<typeof criarClienteEmendas>>;
 
 /** Liga o arquivo à emenda (mesma tabela de sempre), como documento interno. */
-async function ligarAoDrive(emendas: ClienteEmendas, emendaId: string, tipo: TipoDrive, driveFileId: string, titulo: string, usuarioId: string, itemChave: string | null): Promise<Resultado & { documentoId?: string }> {
+async function ligarAoDrive(emendas: ClienteEmendas, emendaId: string, tipo: TipoDrive, driveFileId: string, titulo: string, usuarioId: string, itemChave: string | null, dataDocumento: string | null = null): Promise<Resultado & { documentoId?: string }> {
   const { data: criado, error } = await emendas.from("documentos_drive").insert({
     emenda_id: emendaId,
     tipo,
@@ -189,6 +192,7 @@ async function ligarAoDrive(emendas: ClienteEmendas, emendaId: string, tipo: Tip
     titulo: titulo || ROTULO_DRIVE[tipo],
     drive_file_id: driveFileId,
     publico: false,
+    data_documento: dataDocumento,
     conferido_em: new Date().toISOString(),
     conferido_por: usuarioId,
   }).select("id").maybeSingle();
@@ -260,7 +264,7 @@ export async function decidirDocumentoEnviado(dados: z.input<typeof esquemaDecis
     return { sucesso: false, erro: "Não foi possível registrar a decisão." };
   }
   if (a.data.decisao === "aprovar") {
-    const r = await ligarAoDrive(emendas, env.emenda_id, env.tipo, env.drive_file_id, env.nome, ctx.usuario.id, env.item_chave ?? null);
+    const r = await ligarAoDrive(emendas, env.emenda_id, env.tipo, env.drive_file_id, env.nome, ctx.usuario.id, env.item_chave ?? null, env.data_documento ?? null);
     if (!r.sucesso) return r;
     if (env.tipo === "nota_fiscal" && a.data.nota && r.documentoId) {
       const n = a.data.nota;

@@ -3,7 +3,7 @@ import "server-only";
 import { jsPDF } from "jspdf";
 
 import { seguro } from "@/lib/emendas/pdf";
-import { TIMBRADO_ADMINISTRACAO } from "@/lib/emendas/atesto-timbrado";
+import { fundoTimbrado } from "@/lib/emendas/timbrado-pdf";
 import type { ConteudoAtesto } from "@/lib/emendas/atesto";
 import { numerarPaginas } from "@/lib/emendas/pdf-paginas";
 
@@ -33,13 +33,7 @@ function desenhar(c: ConteudoAtesto, d: Disposicao): { bytes: Uint8Array; pagina
   const doc = new jsPDF({ unit: "mm", format: "a4" });
   let y = TOPO;
 
-  const fundo = () => {
-    doc.addImage(TIMBRADO_ADMINISTRACAO, "JPEG", 0, 0, 210, 297);
-    doc.setTextColor(255, 255, 255).setFont("helvetica", "normal").setFontSize(8.5);
-    doc.text(seguro("Endereço: Praça Santa Rita, 462, Centro - Cataguases-MG"), 105, 283, { align: "center" });
-    doc.text(seguro("Telefone: (32) 3422-1066   E-mail: administracao@cataguases.mg.gov.br"), 105, 288, { align: "center" });
-    doc.setTextColor(20, 20, 30);
-  };
+  const fundo = () => fundoTimbrado(doc);
   const novaPagina = () => {
     doc.addPage();
     fundo();

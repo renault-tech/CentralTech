@@ -20,6 +20,8 @@ import { exigirDecisor } from "@/lib/emendas/master";
 import { SITUACOES_ENCERRAMENTO, validarEncerramento } from "@/lib/emendas/encerramento";
 import { extrairDaDescricao, validarDocumento, type TipoBeneficiario } from "@/lib/emendas/documentos";
 import { CATEGORIAS, categoriaPorTipoENome, ehCategoria, sugestaoDaCategoria, tipoDaCategoria, type CategoriaBeneficiario } from "@/lib/emendas/categorias";
+import { lerConfigImpedimentos } from "@/lib/emendas/config-impedimentos";
+import { situacaoInicial } from "@/lib/emendas/impedimentos";
 import { escaparLike } from "@/lib/seguranca/escapar-like";
 import { brl, ehGestor, etapaAposExclusao, etapaDoMovimento, modalidadePorNatureza } from "@/lib/emendas/regras";
 
@@ -997,7 +999,7 @@ const esquemaImpedimento = z.object({
   emendaId: z.uuid(),
   /** Id escolhido pelo navegador: o documento enviado antes leva "imp_" + este id (sem hífens) como chave. */
   id: z.uuid(),
-  tipo: z.enum(["tecnico", "legal", "documentacao"]),
+  tipo: z.enum(["tecnico", "legal", "recusa"]),
   justificativa: z.string().trim().min(10, "Descreva o impedimento (mínimo 10 caracteres)").max(4000),
   data,
 });
@@ -1016,6 +1018,9 @@ export async function registrarImpedimento(dados: z.input<typeof esquemaImpedime
     emendas.from("documentos_enviados").select("id", { count: "exact", head: true }).eq("emenda_id", a.data.emendaId).eq("tipo", "impedimento").eq("item_chave", chave).in("status", ["aguardando", "aprovado"]),
   ]);
   if (!(lig.count ?? 0) && !(env.count ?? 0)) return { sucesso: false, erro: "Anexe o documento que justifica o impedimento (negativa da entidade, relatório técnico etc.)." };
+  // `data` é a data do DOCUMENTO (quando o fato aconteceu), não a do registro. O prazo de regularização conta de hoje.
+  const hoje = new Date(Date.now() - 3 * 3600 * 1000).toISOString().slice(0, 10);
+  const ini = situacaoInicial(a.data.tipo, await lerConfigImpedimentos(), hoje);
   const { error } = await emendas.from("impedimentos").insert({
     id: a.data.id,
     emenda_id: a.data.emendaId,
@@ -1023,6 +1028,9 @@ export async function registrarImpedimento(dados: z.input<typeof esquemaImpedime
     justificativa: a.data.justificativa,
     data: a.data.data,
     usuario_id: ctx.usuario.id,
+    situacao: ini.situacao,
+    prazo_regularizacao: ini.prazoRegularizacao,
+    ...(ini.situacao === "nao_regularizado" ? { nao_regularizado_em: hoje, nao_regularizado_motivo: "Sem fase de regularização para este tipo (configuração)." } : {}),
   });
   if (error) {
     console.error("[registrarImpedimento]", error);
@@ -1047,7 +1055,7 @@ export async function resolverImpedimento(dados: z.input<typeof esquemaResolucao
   const hoje = new Date().toISOString().slice(0, 10);
   const { data: linhas, error } = await emendas
     .from("impedimentos")
-    .update({ resolvido_em: hoje, resolucao: a.data.resolucao })
+    .update({ resolvido_em: hoje, resolucao: a.data.resolucao, situacao: "regularizado" })
     .eq("id", a.data.id)
     .select("id");
   if (error) {

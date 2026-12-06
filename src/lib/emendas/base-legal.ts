@@ -115,6 +115,9 @@ export const BASES: Record<string, BaseLegal> = {
 /** Fundamento de cada regra de pendência (chave = início de `regra`, sem o que vem depois de ":"). */
 export const BASE_DA_PENDENCIA: Record<string, keyof typeof BASES> = {
   impedimento: "impedimento",
+  impedimento_regularizacao: "impedimento",
+  impedimento_oficio: "impedimento",
+  impedimento_vereador: "impedimento",
   empenho_maior: "empenho",
   pago_maior: "pagamento",
   tipo_incoerente: "natureza_despesa",

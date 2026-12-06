@@ -4,6 +4,7 @@ import {
   obterDetalheEmenda,
   resolverExercicio,
   listarExecucoes,
+  listarImpedimentosAbertos,
   listarFasesCatalogo,
   listarItensChecklist,
   listarFasesEJustificativas,
@@ -38,7 +39,7 @@ export async function calcularEmendasDoExercicio(
   const ano = String(exercicio.ano);
   const descricoes = genericas.length ? await medir("calculos:descricoes", () => lerComCache("descricoes", ano, async () => [...(await listarDescricoes(genericas))]).then((l) => new Map(l))) : new Map<string, string>();
   if (descricoes.size) emendas = emendas.map((e) => (descricoes.has(e.id) ? { ...e, descricao: descricoes.get(e.id) as string } : e));
-  const [fasesCatalogo, movimentos, execucoes, { fases: manuais, justificadas }, pareceres, catalogo, documentos, vereadores, conciliacoes, itensChecklist, encerramentos] = await Promise.all([
+  const [fasesCatalogo, movimentos, execucoes, { fases: manuais, justificadas }, pareceres, catalogo, documentos, vereadores, conciliacoes, itensChecklist, encerramentos, impedimentos] = await Promise.all([
     medir("calculos:fases-catalogo", () => lerComCache("fases-catalogo", ano, () => listarFasesCatalogo())),
     movimentosJaCarregados ?? medir("calculos:movimentos", () => lerComCache("movimentos", ano, () => listarMovimentos(ids))),
     medir("calculos:execucoes", () => lerComCache("execucoes", ano, () => listarExecucoes(ids))),
@@ -50,6 +51,7 @@ export async function calcularEmendasDoExercicio(
     medir("calculos:conciliacoes", () => lerComCache("conciliacoes", ano, () => listarConciliacoes(ids))),
     medir("calculos:checklist", () => lerComCache("checklist-itens", "ref", () => listarItensChecklist())),
     medir("calculos:encerramentos", () => lerComCache("encerramentos", ano, () => listarEncerramentos(ids))),
+    medir("calculos:impedimentos", () => lerComCache("impedimentos-abertos", ano, () => listarImpedimentosAbertos(ids))),
   ]);
   // Processo do Compras ligado a cada emenda: alimenta as fases da execução direta.
   const compras = await medir("calculos:compras", () => resumirProcessos(execucoes.map((x) => x.processo_id).filter((x): x is string => !!x)).catch(() => new Map()));
@@ -62,6 +64,7 @@ export async function calcularEmendasDoExercicio(
     execucoes,
     conciliacoes,
     encerramentos,
+    impedimentos,
     exercicio,
     pareceres,
     justificadas,
@@ -100,6 +103,7 @@ export async function calcularDaEmenda(emendaId: string) {
     execucoes: execucao ? [execucao] : [],
     conciliacoes: detalhe.conciliacao ? [detalhe.conciliacao] : [],
     encerramentos: detalhe.encerramento ? [detalhe.encerramento] : [],
+    impedimentos: detalhe.impedimentos.filter((i) => !i.resolvido_em),
     exercicio,
     pareceres,
     justificadas: detalhe.justificadas,

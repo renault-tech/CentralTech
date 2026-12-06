@@ -18,7 +18,7 @@ export type PerfilEmendas = "gestor" | "admin_secretaria" | "operador" | "consul
 /** `admin` = admin do Hub (não existe em `emendas.usuarios`). */
 export type PerfilEfetivo = PerfilEmendas | "admin";
 export type TipoMovimento = "empenho" | "liquidacao" | "pagamento" | "anulacao" | "arredondamento_empenho" | "arredondamento_pagamento";
-export type TipoImpedimento = "tecnico" | "legal" | "documentacao";
+export type TipoImpedimento = "tecnico" | "legal" | "recusa";
 export type TipoDocumento =
   | "plano_trabalho"
   | "certidoes"
@@ -217,6 +217,36 @@ export type Impedimento = {
   criado_em: string;
   parecer_ano: number | null;
   parecer_secretaria_id: string | null;
+  situacao: "em_regularizacao" | "regularizado" | "nao_regularizado";
+  prazo_regularizacao: string | null;
+  nao_regularizado_em: string | null;
+  nao_regularizado_motivo: string | null;
+  oficio_numero: number | null;
+  oficio_ano: number | null;
+  oficio_emitido_em: string | null;
+  oficio_prazo_resposta: string | null;
+};
+
+export type DiligenciaImpedimento = {
+  id: string;
+  impedimento_id: string;
+  data: string;
+  descricao: string;
+  usuario_id: string | null;
+  criado_em: string;
+};
+
+export type ConfigImpedimentosRow = {
+  id: number;
+  prazo_tecnico: number | null;
+  prazo_legal: number | null;
+  prazo_recusa: number | null;
+  prazo_resposta_vereador: number;
+  setor_nome: string;
+  cargo_signatario: string;
+  fundamento: string | null;
+  atualizado_em: string;
+  atualizado_por: string | null;
 };
 
 export type Remanejamento = {
@@ -414,6 +444,8 @@ export type DocumentoDriveRow = {
   conferido_por: string | null;
   criado_em: string;
   atualizado_em: string;
+  /** Data em que o documento foi feito (lida do próprio arquivo e confirmada por quem enviou), não a do envio. */
+  data_documento: string | null;
 };
 
 /** Documento enviado pela plataforma ao Drive (`emendas.documentos_enviados`); o arquivo fica no Drive, nunca no banco. */
@@ -440,6 +472,8 @@ export type DocumentoEnviadoRow = {
   publicado_tamanho: number | null;
   tarjas: number | null;
   item_chave: string | null;
+  /** Data em que o documento foi feito (lida do arquivo e confirmada por quem enviou). */
+  data_documento: string | null;
 };
 
 type Tabela<Row, Obrigatorios extends keyof Row, Gerados extends keyof Row> = {
@@ -466,6 +500,8 @@ export type DatabaseEmendas = {
       movimentos_financeiros: Tabela<MovimentoFinanceiro, "emenda_id" | "tipo" | "valor", "id" | "criado_em">;
       exclusoes_justificadas: Tabela<ExclusaoJustificada, "tipo" | "emenda_id" | "emenda_numero" | "ano" | "justificativa" | "detalhe" | "usuario_id", "id" | "em">;
       impedimentos: Tabela<Impedimento, "emenda_id" | "tipo" | "justificativa", "criado_em">;
+      impedimento_diligencias: Tabela<DiligenciaImpedimento, "impedimento_id" | "descricao", "criado_em" | "id">;
+      config_impedimentos: Tabela<ConfigImpedimentosRow, "id", never>;
       remanejamentos: Tabela<Remanejamento, "emenda_id" | "antes" | "depois", "id" | "criado_em">;
       execucao: Tabela<ExecucaoEmenda, "id", never>;
       conciliacoes: Tabela<ConciliacaoRow, "id", never>;

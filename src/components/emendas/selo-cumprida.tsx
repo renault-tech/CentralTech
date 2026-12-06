@@ -26,21 +26,21 @@ export function SeloCumprida({ cumprida }: { cumprida: Cumprida | null | undefin
  * nas outras vezes já aparece quieta. Sem movimento com "reduzir movimento" ligado.
  */
 export function FaixaCumprida({ emendaId, cumprida, acompanhamento, semAnimacao }: { emendaId: string; cumprida: Cumprida; acompanhamento: boolean; semAnimacao?: boolean }) {
-  const [animar, setAnimar] = React.useState(false);
+  const ref = React.useRef<HTMLElement>(null);
   React.useEffect(() => {
     if (semAnimacao) return;
     const chave = `emenda-cumprida-vista:${emendaId}`;
     try {
       if (!sessionStorage.getItem(chave)) {
         sessionStorage.setItem(chave, "1");
-        setAnimar(true);
-      } else setAnimar(false);
+        ref.current?.classList.add("emd-cumprida-anima"); // direto no DOM: não é estado do React
+      }
     } catch {
-      setAnimar(false);
+      /* sem sessionStorage: aparece quieta */
     }
   }, [emendaId, semAnimacao]);
   return (
-    <section aria-label="Emenda cumprida" className={`emd-cumprida ${animar ? "emd-cumprida-anima" : ""} flex items-center gap-3 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3`}>
+    <section ref={ref} aria-label="Emenda cumprida" className={`emd-cumprida flex items-center gap-3 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3`}>
       <span className="emd-cumprida-ic grid h-9 w-9 flex-none place-items-center rounded-full bg-emerald-600">
         <svg viewBox="0 0 24 24" className="h-5 w-5 text-white" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
           <path d="M5 12l5 5 9-10" pathLength={1} />

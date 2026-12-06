@@ -8,6 +8,7 @@ import { JanelaFicha } from "@/components/modulo/janela-ficha";
 import { MarcaEstado } from "@/components/emendas/ui";
 import { useDialogos } from "@/components/ui/dialogos";
 import { enviarParaGoogle } from "@/lib/documentos/enviar-navegador";
+import { confirmarDataDoDocumento } from "@/lib/documentos/pedir-data-documento";
 import { removerDocumentoDrive } from "@/lib/emendas/actions-drive";
 import { listarNotasDaEmenda } from "@/lib/emendas/actions-notas";
 import { concluirEnvioDocumento, iniciarEnvioDocumento } from "@/lib/emendas/actions-envio";
@@ -63,7 +64,7 @@ export function DocumentosEmenda({
   modo?: "documentos" | "habilitacao";
   executar: Executar;
 }) {
-  const { confirmar } = useDialogos();
+  const { confirmar, pedirTexto } = useDialogos();
   const [enviando, definirEnviando] = React.useState<{ tipo: TipoDrive; itemChave?: string; pct: number; texto?: string } | null>(null);
   const [aviso, definirAviso] = React.useState<{ tipo: TipoDrive; itemChave?: string; mensagem: string } | null>(null);
   const [erro, definirErro] = React.useState<{ tipo: TipoDrive; itemChave?: string; mensagem: string } | null>(null);
@@ -76,6 +77,18 @@ export function DocumentosEmenda({
     definirAviso(null);
     if (arquivo.type !== "application/pdf") {
       definirErro({ tipo, itemChave, mensagem: "Envie o documento em PDF." });
+      return;
+    }
+    definirEnviando({ tipo, itemChave, pct: 0, texto: "Lendo a data…" });
+    let dataDocumento: string | null;
+    try {
+      // A data que vale é a do documento (quando foi feito), lida do próprio arquivo e confirmada por quem envia.
+      dataDocumento = await confirmarDataDoDocumento(arquivo, pedirTexto);
+    } catch {
+      dataDocumento = null;
+    }
+    if (!dataDocumento) {
+      definirEnviando(null);
       return;
     }
     definirEnviando({ tipo, itemChave, pct: 0 });
@@ -92,7 +105,7 @@ export function DocumentosEmenda({
       const ini = await iniciarEnvioDocumento({ emendaId, tipo, itemChave, mime: "application/pdf", tamanho: paraEnviar.size });
       if (!ini.sucesso) throw new Error(ini.erro);
       const driveFileId = await enviarParaGoogle(ini.urlEnvio, paraEnviar, (pct) => definirEnviando({ tipo, itemChave, pct }));
-      const r = await executar(() => concluirEnvioDocumento({ emendaId, tipo, itemChave, driveFileId, nome: ini.nome }));
+      const r = await executar(() => concluirEnvioDocumento({ emendaId, tipo, itemChave, driveFileId, nome: ini.nome, dataDocumento: dataDocumento ?? undefined }));
       if (!r.sucesso) throw new Error(r.erro);
       definirOutroAberto(false);
       definirOutroTipo("");
@@ -238,9 +251,10 @@ export function DocumentosEmenda({
                     {numerosNotas[d.id] ? `NF nº ${numerosNotas[d.id]}` : "NF sem nº conferido"}
                   </span>
                 )}
-                <span className={NOME} title={d.titulo}>
+                <span className={NOME} title={d.data_documento ? `${d.titulo} · documento de ${dataBr(d.data_documento)}` : d.titulo}>
                   {d.titulo}
                 </span>
+                {d.data_documento && <span className="flex-none text-xs tabular-nums text-slate-600" title="Data em que o documento foi feito">{dataBr(d.data_documento)}</span>}
                 {remover(d)}
               </div>
               {avisosDoDocumento(d, docs.length, execucao).map((txt) => (
@@ -262,9 +276,10 @@ export function DocumentosEmenda({
                   Abrir
                 </a>
               )}
-              <span className={NOME} title={`${e.nome} · enviado em ${dataBr(e.enviado_em.slice(0, 10))}`}>
+              <span className={NOME} title={`${e.nome} · ${e.data_documento ? `documento de ${dataBr(e.data_documento)} · ` : ""}enviado em ${dataBr(e.enviado_em.slice(0, 10))}`}>
                 {e.nome}
               </span>
+              {e.data_documento && <span className="flex-none tabular-nums text-slate-600" title="Data em que o documento foi feito">{dataBr(e.data_documento)}</span>}
               {gestor && publicoTipo && (
                 <Link href={`/emendas/aprovacoes/analisar/${e.id}`} className="font-medium text-[#5B3FA8] hover:underline">
                   Tratar e publicar

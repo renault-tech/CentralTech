@@ -11,6 +11,7 @@ import { bancoOficial, faltas, type ItemConformidade, type SituacaoRelatorio } f
 import { datasForaDeOrdem, tipoDaEmenda, type FaseCalculada } from "@/lib/emendas/fases";
 import { brl, dataBr, diasAteFimDoAno, quitadaDentroDaVigencia, situacaoVigencia, ultimoPagamento } from "@/lib/emendas/regras";
 import type { SituacaoConciliacao } from "@/lib/emendas/conciliacao";
+import { estadoDoImpedimento, type ImpedimentoBase } from "@/lib/emendas/impedimentos";
 import { objetoDaDescricao } from "@/lib/emendas/objeto-da-descricao";
 import type { EmendaResumo, ExecucaoEmenda, Exercicio, PendenciaJustificada } from "@/types/emendas";
 
@@ -61,6 +62,9 @@ export const ASSUNTO_DA_REGRA: Record<string, { area: (typeof AREAS_PENDENCIA)[n
   nao_iniciada: { area: "Execução", nome: "Sem andamento" },
   instrumento_incompativel: { area: "Cadastro", nome: "Instrumento incompatível com o beneficiário" },
   impedimento: { area: "Execução", nome: "Impedimento em aberto" },
+  impedimento_regularizacao: { area: "Prazos e vigência", nome: "Regularização do impedimento com prazo vencido" },
+  impedimento_oficio: { area: "Execução", nome: "Impedimento sem ofício ao vereador" },
+  impedimento_vereador: { area: "Prazos e vigência", nome: "Vereador sem resposta ao ofício" },
   termo_sem_extrato: { area: "Publicidade e conta", nome: "Termo sem extrato publicado" },
   publicidade_incompleta: { area: "Publicidade e conta", nome: "Publicidade incompleta" },
   sem_conta: { area: "Publicidade e conta", nome: "Parceria sem conta" },
@@ -100,6 +104,8 @@ export type EntradaPendencias = {
   conformidade?: { itens: ItemConformidade[]; relatorios: SituacaoRelatorio[]; contaRepetida: boolean };
   /** Tipos de documento ligados à emenda: distingue "extrato não publicado" de "PDF anexado, falta a data". */
   docsLigados?: string[];
+  /** Impedimentos abertos da emenda (para os prazos de regularização e do ofício). */
+  impedimentos?: ImpedimentoBase[];
   /** AAAA-MM-DD */
   hoje: string;
 };
@@ -126,6 +132,17 @@ export function pendencias(e: EntradaPendencias): Pendencia[] {
       detalhe: "Há impedimento sem resolução: decidir o remanejamento ou registrar a solução.",
       aba: "fases",
     });
+  }
+
+  for (const imp of e.impedimentos ?? []) {
+    const estado = estadoDoImpedimento(imp, e.hoje);
+    if (estado === "regularizacao_vencida") {
+      add({ regra: "impedimento_regularizacao", gravidade: "alta", titulo: "Prazo de regularização do impedimento vencido", detalhe: `O prazo para regularizar terminou em ${dataBr(imp.prazo_regularizacao!)}: regularize ou marque como não regularizado para emitir o ofício ao vereador.`, aba: "fases" });
+    } else if (estado === "aguardando_oficio") {
+      add({ regra: "impedimento_oficio", gravidade: "alta", titulo: "Impedimento não regularizado: falta o ofício ao vereador", detalhe: "O impedimento não foi regularizado. Emita o ofício ao vereador para ele indicar a nova destinação.", aba: "fases" });
+    } else if (estado === "oficio_vencido") {
+      add({ regra: "impedimento_vereador", gravidade: "media", titulo: "Vereador sem resposta ao ofício", detalhe: `O prazo do vereador terminou em ${dataBr(imp.oficio_prazo_resposta!)}: cobre a manifestação ou remaneje a emenda.`, aba: "fases" });
+    }
   }
 
   if (emenda.empenhado > emenda.valor + 0.005 && !e.conciliacao?.fonteExcessoInformada) {

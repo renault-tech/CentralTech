@@ -57,6 +57,8 @@ export type DocumentoDrive = {
   tambem_em?: number[];
   /** Só no tipo "habilitacao": de qual item do checklist é o arquivo. */
   item_chave?: string | null;
+  /** Data em que o documento foi feito (lida do arquivo e confirmada por quem enviou). */
+  data_documento?: string | null;
 };
 
 /** Endereço do arquivo no Drive. Só o arquivo (nunca a pasta): quem abre não vê os outros. */
