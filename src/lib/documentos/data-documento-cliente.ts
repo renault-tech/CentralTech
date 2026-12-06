@@ -19,7 +19,7 @@ export async function lerDataDoArquivo(arquivo: File): Promise<LeituraData & { o
     for (const n of alvo) {
       const page = await doc.getPage(n);
       const conteudo = await page.getTextContent();
-      texto += ` ${conteudo.items.map((i: { str?: string }) => i.str ?? "").join(" ")}`;
+      texto += ` ${conteudo.items.map((i) => ("str" in i ? i.str : "")).join(" ")}`;
     }
     if (texto.trim().length >= 40) {
       const r = extrairDataDocumento(texto, hojeIso());
