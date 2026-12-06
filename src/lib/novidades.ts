@@ -13,6 +13,12 @@ export type Novidade = {
 
 export const NOVIDADES: Novidade[] = [
   {
+    data: "2026-12-06",
+    titulo: "Emendas: Painel com filtro por tipo de execução",
+    descricao:
+      "O Painel de Emendas ganhou o filtro Todas · Execução direta · Repasse. Ao escolher um tipo, a meta legal (aprovado, falta empenhar, pago, a pagar) é recalculada só com as emendas daquele tipo. Teto e limite de restos a pagar valem para o município inteiro, então aparecem só em Todas.",
+  },
+  {
     data: "2026-12-04",
     titulo: "Emendas: impedimento e remanejamento no resumo, com documento obrigatório",
     descricao:

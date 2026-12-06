@@ -28,6 +28,8 @@ export type EntradaPainel = {
   tetoDescricao?: string | null;
   /** Valor efetivamente aprovado pela Câmara (pode passar do teto legal). Vazio = soma das emendas. */
   aprovadoInformado?: number | null;
+  /** Visão parcial (ex.: só execução direta). Quando preenchida, os limites legais não se aplicam a ela. */
+  escopo?: string | null;
   prazoExequibilidade: string | null;
   execucoes: { emenda_id: string; vigencia_fim: string | null }[];
   contagens: {
@@ -89,6 +91,8 @@ export type MetaExercicio = {
   aprovadoOrigem: "informado" | "emendas";
   /** Mínimo que ainda falta PAGAR para que o que sobrar em restos a pagar caiba no teto (null = teto não informado). */
   minimoAPagar: number | null;
+  /** Nome da visão parcial (ex.: "Execução direta"); nulo = exercício inteiro. */
+  escopo: string | null;
   /** Vereadores que ainda têm valor sem empenho. */
   pendentes: { id: string; numero: number; nome: string; semEmpenho: number }[];
   vereadoresOk: number;
@@ -350,6 +354,7 @@ export function montarPainel(e: EntradaPainel): Painel {
     diferencaParaObrigacao: e.tetoValor == null ? null : Math.round((aprovadoBase - e.tetoValor) * 100) / 100,
     semEmendaCadastrada: Math.max(0, aprovadoBase - total),
     aprovadoOrigem: aprovadoBase === total && !(e.aprovadoInformado != null && e.aprovadoInformado > 0) ? "emendas" : "informado",
+    escopo: e.escopo ?? null,
     minimoAPagar: e.tetoRestos == null ? null : Math.max(0, Math.max(0, aprovadoBase - pago) - e.tetoRestos),
     pendentes: vereadores.filter((v) => v.semEmpenhar >= centavo).map((v) => ({ id: v.id, numero: v.numero, nome: v.nome, semEmpenho: v.semEmpenhar })).sort((a, b) => b.semEmpenho - a.semEmpenho),
     vereadoresOk: vereadores.filter((v) => v.semEmpenhar < centavo).length,
