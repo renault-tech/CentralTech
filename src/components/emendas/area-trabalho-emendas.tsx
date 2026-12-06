@@ -28,6 +28,14 @@ import type { ResumoLinha } from "@/lib/emendas/resumo";
 import { cn } from "@/lib/utils";
 import type { EmendaResumo } from "@/types/emendas";
 
+/** Motivo do impedimento no selo da linha (o status "Impedida" já aparece acima): tipo, ou "N impedimentos" se há mais de um. */
+function motivoDoSelo(tipos: string[] | undefined, quantidade: number): string {
+  const unicos = Array.from(new Set(tipos ?? []));
+  if (quantidade > 1 && unicos.length !== 1) return `${quantidade} impedimentos`;
+  const nome: Record<string, string> = { tecnico: "Impedimento técnico", legal: "Impedimento legal", recusa: "Recusa da entidade" };
+  return (unicos[0] && nome[unicos[0]]) || "Impedimento";
+}
+
 const CAMPO =
   "h-10 min-w-0 rounded-[0.75rem] border border-slate-300 bg-white px-3 text-sm text-cataguases-marinho outline-none transition-shadow focus:border-[color:var(--modulo)] focus:ring-2 focus:ring-[color:var(--modulo)]/25";
 
@@ -110,7 +118,7 @@ const LinhaEmenda = React.memo(function LinhaEmenda({ r, res, sel, primeiraSemSe
             <span className="mt-auto flex flex-col items-end gap-1">
               {r.impedimentos_abertos > 0 && (
                 <span className="inline-flex items-center gap-1 whitespace-nowrap rounded-full border border-amber-300 bg-amber-50 px-2 py-0.5 text-[0.6875rem] font-semibold text-amber-900" title="Há impedimento em aberto, com documento justificando (aba Documentos)">
-                  <span aria-hidden>⛔</span> Impedimento{r.impedimentos_abertos > 1 ? ` (${r.impedimentos_abertos})` : ""}
+                  <span aria-hidden>⛔</span> {motivoDoSelo(res?.impedimentoTipos, r.impedimentos_abertos)}
                 </span>
               )}
               <SeloCumprida cumprida={res?.cumprida} />

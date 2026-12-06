@@ -14,6 +14,12 @@ export type Novidade = {
 export const NOVIDADES: Novidade[] = [
   {
     data: "2026-12-06",
+    titulo: "Emendas: o selo de impedimento na lista diz o motivo",
+    descricao:
+      "Na lista de emendas, o selo âmbar que repetia \"Impedimento\" agora mostra o tipo: Recusa da entidade, Impedimento técnico ou Impedimento legal (ou \"N impedimentos\" quando há mais de um).",
+  },
+  {
+    data: "2026-12-06",
     titulo: "Emendas: some filtros no mesmo gráfico",
     descricao:
       "Nos gráficos que filtram a lista (etapa, vereador, secretaria, situação financeira, beneficiário…), clicar em mais de um item do mesmo gráfico soma os itens: por exemplo, \"Totalmente paga\" + \"Paga em parte\". O centro da rosca mostra a soma, o filtro vira \"somando N\" e as exportações em Excel e PDF seguem o mesmo recorte. Clique de novo num item para tirá-lo.",

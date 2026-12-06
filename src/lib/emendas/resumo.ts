@@ -31,6 +31,8 @@ export type CalculoEmenda = {
   documentosFaltando: { tipo: string; rotulo: string }[];
   /** Emenda cumprida (repasse feito ou execução comprovada): quando e com que situação. O acompanhamento posterior não desfaz isso. */
   cumprida: Cumprida | null;
+  /** Tipos dos impedimentos abertos da emenda. */
+  impedimentoTipos: string[];
 };
 
 export type Cumprida = { em: string; situacao: "cumprida" | "cumprida_economia"; observacao: string | null };
@@ -52,6 +54,8 @@ export type ResumoLinha = {
   pendencias?: { titulo: string; gravidade: Gravidade; detalhe?: string }[];
   /** Emenda cumprida: para o destaque verde na lista e no painel. */
   cumprida?: Cumprida | null;
+  /** Tipos dos impedimentos abertos (técnico, legal, recusa), para o selo da lista dizer o motivo. */
+  impedimentoTipos?: string[];
 };
 
 export type EntradaResumos = {
@@ -65,7 +69,7 @@ export type EntradaResumos = {
   /** Conciliação com o IPM (saldo, anulação, fonte do excesso); só há linha onde houve o que registrar. */
   conciliacoes?: Conciliacao[];
   /** Impedimentos abertos (de todas as emendas do conjunto), para os prazos de regularização e do ofício. */
-  impedimentos?: (ImpedimentoBase & { emenda_id: string })[];
+  impedimentos?: (ImpedimentoBase & { emenda_id: string; tipo?: string })[];
   /** Situação de encerramento de cada emenda (só há linha onde foi definida). */
   encerramentos?: { id: string; situacao: string; definida_em: string; observacao: string | null }[];
   exercicio: Pick<Exercicio, "data_aprovacao_loa" | "prazo_exequibilidade" | "numero_lei_loa" | "municipio_nome" | "municipio_cnpj" | "unidade_parlamentar"> | null;
@@ -199,6 +203,7 @@ export function calcularEmendas(e: EntradaResumos): Map<string, CalculoEmenda> {
       conformidade: itens,
       pendencias: pend,
       documentosFaltando,
+      impedimentoTipos: (impedimentos.get(emenda.id) ?? []).filter((i) => !i.resolvido_em).flatMap((i) => (i.tipo ? [i.tipo] : [])),
       cumprida: (() => {
         const enc = encerramentos.get(emenda.id);
         return enc && (enc.situacao === "cumprida" || enc.situacao === "cumprida_economia") ? { em: enc.definida_em, situacao: enc.situacao, observacao: enc.observacao } : null;
@@ -235,5 +240,6 @@ export function resumoDaLinha(c: CalculoEmenda): ResumoLinha {
       .slice(0, 6)
       .map((x) => ({ titulo: x.titulo, gravidade: x.gravidade, detalhe: x.detalhe })),
     cumprida: c.cumprida,
+    impedimentoTipos: c.impedimentoTipos,
   };
 }
