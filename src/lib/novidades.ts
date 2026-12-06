@@ -14,6 +14,12 @@ export type Novidade = {
 export const NOVIDADES: Novidade[] = [
   {
     data: "2026-12-06",
+    titulo: "Emendas: tipo de execução também na lista de gráficos",
+    descricao:
+      "Os gráficos de filtro da lista de Emendas ganharam a opção Tipo de execução, com Execução direta e Repasse (OSC e ente). Clicar numa das duas barras filtra a lista; o chip mostra o filtro ativo.",
+  },
+  {
+    data: "2026-12-06",
     titulo: "Emendas: Painel com filtro por tipo de execução",
     descricao:
       "O Painel de Emendas ganhou o filtro Todas · Execução direta · Repasse. Ao escolher um tipo, a meta legal (aprovado, falta empenhar, pago, a pagar) é recalculada só com as emendas daquele tipo. Teto e limite de restos a pagar valem para o município inteiro, então aparecem só em Todas.",

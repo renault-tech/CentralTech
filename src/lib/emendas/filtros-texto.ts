@@ -31,7 +31,7 @@ export function descreverFiltrosLista(
 ): string[] {
   const linhas: (string | false)[] = [
     !!f.t &&
-      `Tipo de execução: ${TIPOS_EXECUCAO[f.t as keyof typeof TIPOS_EXECUCAO]?.nome ?? f.t}`,
+      `Tipo de execução: ${f.t === "repasse" ? "Repasse (OSC e ente)" : TIPOS_EXECUCAO[f.t as keyof typeof TIPOS_EXECUCAO]?.nome ?? f.t}`,
     !!f.s && `Secretaria: ${n.secretaria(f.s)}`,
     !!f.v && `Vereador: ${n.vereador(f.v)}`,
     !!f.etapa && `Etapa: ${n.etapa(f.etapa)}`,

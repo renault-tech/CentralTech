@@ -87,7 +87,7 @@ export function filtrarEmendasLista(
       (!usa("v") || !f.v || r.vereador_id === f.v) &&
       (!usa("s") || !f.s || r.secretaria_id === f.s) &&
       (!usa("situacao") || !f.situacao || r.situacao === f.situacao) &&
-      (!usa("t") || !f.t || tipoDaEmenda(r) === f.t) &&
+      (!usa("t") || !f.t || (f.t === "repasse" ? tipoDaEmenda(r) !== "direta" : tipoDaEmenda(r) === f.t)) &&
       (!usa("etapa") || !f.etapa || r.etapa === f.etapa) &&
       (f.numeros.length === 0 || f.numeros.includes(r.numero)) &&
       (!f.q ||
