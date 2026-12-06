@@ -1,5 +1,6 @@
 "use client";
 
+import { DicaImpedimentos } from "@/components/emendas/dica-impedimentos";
 import { enviarParaGoogle } from "@/lib/documentos/enviar-navegador";
 import { concluirEnvioDocumento, iniciarEnvioDocumento } from "@/lib/emendas/actions-envio";
 import { lerDataDoArquivo } from "@/lib/documentos/data-documento-cliente";
@@ -803,7 +804,7 @@ function DialogoImpedimento({ aberto, aoFechar, aoSalvar, emendaId }: { aberto: 
     <Dialog open={aberto} onOpenChange={(v) => !v && aoFechar()}>
       <DialogContent>
         <DialogHeader>
-          <DialogTitle>Registrar impedimento</DialogTitle>
+          <DialogTitle className="flex items-center gap-1.5">Registrar impedimento <DicaImpedimentos /></DialogTitle>
           <DialogDescription>A emenda fica marcada como impedida. Antes do ofício ao vereador há uma fase de regularização, com prazo.</DialogDescription>
           <BaseLegalLinha chave="impedimento" className="mt-1" />
         </DialogHeader>

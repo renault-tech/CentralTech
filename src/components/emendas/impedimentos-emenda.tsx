@@ -3,6 +3,7 @@
 import * as React from "react";
 import { AlertTriangle, FileText } from "lucide-react";
 
+import { DicaImpedimentos } from "@/components/emendas/dica-impedimentos";
 import { useDialogos } from "@/components/ui/dialogos";
 import { emitirOficioImpedimento, marcarNaoRegularizado, registrarDiligencia } from "@/lib/emendas/actions-impedimentos";
 import { urlDocumento, type DocumentoDrive } from "@/lib/emendas/documentos-drive";
@@ -58,7 +59,7 @@ export function PainelImpedimentos({
   return (
     <div className="rounded-xl border border-amber-300 bg-amber-50 p-4">
       <p className="flex items-center gap-2 text-sm font-semibold text-amber-900">
-        <AlertTriangle className="h-4 w-4" aria-hidden /> Emenda impedida
+        <AlertTriangle className="h-4 w-4" aria-hidden /> Emenda impedida <DicaImpedimentos />
       </p>
       <div className="mt-2 flex flex-col gap-3">
         {impedimentos.map((i) => (
