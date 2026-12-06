@@ -169,7 +169,7 @@ export function AreaTrabalhoEmendas({ emendas: emendasServidor, resumos: resumos
   const paineisDeGraficos = (
     <>
       <FaixaIndicadores emendas={emendas} resumos={resumos} filtros={f} definir={definir} />
-      <GraficoFiltro emendas={emendas} resumos={resumos} filtros={f} definir={definir} visaoInicial="etapa" className="border-b border-slate-200" />
+      <GraficoFiltro emendas={emendas} resumos={resumos} filtros={f} definir={definir} visaoInicial="tipo" className="border-b border-slate-200" />
       <GraficoFiltro emendas={emendas} resumos={resumos} filtros={f} definir={definir} visaoInicial="vereador" />
     </>
   );
