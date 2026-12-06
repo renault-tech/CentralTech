@@ -16,6 +16,7 @@ export function Pizza({
   dinheiro,
   rotuloTotal,
   destaque = null,
+  selecionadas,
   className = "h-[12.25rem] w-[12.25rem]",
 }: {
   fatias: { chave: string; rotulo: string; v: number; cor: string; clicavel: boolean }[];
@@ -25,6 +26,8 @@ export function Pizza({
   rotuloTotal: string;
   /** Fatia a realçar vinda de fora (a linha do ranking sob o cursor). */
   destaque?: string | null;
+  /** Escolha MÚLTIPLA (soma): fatias marcadas; clicar liga/desliga e `aoEscolher` recebe só a fatia clicada. */
+  selecionadas?: string[];
   /** Tamanho do anel (classes de largura e altura). */
   className?: string;
 }) {
@@ -34,6 +37,8 @@ export function Pizza({
   const C = 2 * Math.PI * R;
   const total = fatias.reduce((s, f) => s + f.v, 0);
   const fmt = (v: number) => (dinheiro ? brlCurto(v) : String(v));
+  const multi = selecionadas !== undefined;
+  const marcadas = multi ? selecionadas : selecionada ? [selecionada] : [];
   let acumulado = 0;
   const arcos = fatias
     .filter((f) => f.v > 0)
@@ -44,8 +49,15 @@ export function Pizza({
       return arco;
     })
     // a fatia escolhida é desenhada por último: o traço mais grosso cobre os vizinhos, não o contrário
-    .sort((a, b) => Number(a.chave === selecionada) - Number(b.chave === selecionada));
-  const foco = fatias.find((f) => f.chave === (sobre ?? selecionada));
+    .sort((a, b) => Number(marcadas.includes(a.chave)) - Number(marcadas.includes(b.chave)));
+  const somaMarcadas = fatias.filter((f) => marcadas.includes(f.chave)).reduce((s, f) => s + f.v, 0);
+  // com 2 ou mais fatias marcadas o centro mostra a SOMA delas; com 1, a própria fatia
+  const foco =
+    sobre || marcadas.length === 1
+      ? fatias.find((f) => f.chave === (sobre ?? marcadas[0]))
+      : marcadas.length > 1
+        ? { chave: "__soma", rotulo: `${marcadas.length} somados`, v: somaMarcadas }
+        : undefined;
   const corta = (t: string) => (t.length > 17 ? `${t.slice(0, 16)}…` : t);
 
   return (
@@ -54,8 +66,8 @@ export function Pizza({
         <circle cx="50" cy="50" r={R} fill="none" stroke={CINZA} strokeOpacity="0.35" strokeWidth="15" />
       ) : (
         arcos.map((a, idx) => {
-          const ativa = a.chave === selecionada;
-          const apagada = (selecionada || sobre) && !ativa && a.chave !== sobre;
+          const ativa = marcadas.includes(a.chave);
+          const apagada = (marcadas.length > 0 || sobre) && !ativa && a.chave !== sobre;
           return (
             <circle
               key={a.chave}
@@ -79,11 +91,11 @@ export function Pizza({
               onMouseLeave={() => setSobre(null)}
               onFocus={() => setSobre(a.chave)}
               onBlur={() => setSobre(null)}
-              onClick={() => a.clicavel && aoEscolher(ativa ? "" : a.chave)}
+              onClick={() => a.clicavel && aoEscolher(ativa && !multi ? "" : a.chave)}
               onKeyDown={(e) => {
                 if (a.clicavel && (e.key === "Enter" || e.key === " ")) {
                   e.preventDefault();
-                  aoEscolher(ativa ? "" : a.chave);
+                  aoEscolher(ativa && !multi ? "" : a.chave);
                 }
               }}
             />

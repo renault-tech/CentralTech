@@ -11,6 +11,7 @@ import {
   CLASSES_FINANCEIRAS,
   classeFinanceira,
   filtrarEmendasLista,
+  valoresDoFiltro,
   type ChaveLista,
   type FiltrosLista,
   type GrupoLista,
@@ -51,18 +52,20 @@ export function chipsDosFiltros(f: FiltrosLista, emendas: EmendaResumo[], catalo
     const e = emendas.find((x) => x[campo] === id);
     return e ? nome(e) : id;
   };
+  /** Vários valores escolhidos no mesmo filtro aparecem juntos: "Financeiro: Totalmente paga + Paga em parte". */
+  const juntar = (valor: string, nome: (x: string) => string) => valoresDoFiltro(valor).map(nome).join(" + ");
   const chips = [
-    f.v && { chave: "v", rotulo: `Vereador: ${nomeDe("vereador_id", (e) => `${numeroVereador(e.vereador_numero)} · ${e.vereador_nome}`, f.v)}` },
-    f.s && { chave: "s", rotulo: `Secretaria: ${nomeDe("secretaria_id", (e) => e.secretaria_nome, f.s)}` },
-    f.t && { chave: "t", rotulo: `Tipo de execução: ${f.t === "repasse" ? "Repasse (OSC e ente)" : TIPOS_EXECUCAO[f.t as keyof typeof TIPOS_EXECUCAO]?.nome ?? f.t}` },
-    f.etapa && { chave: "etapa", rotulo: `Etapa: ${infoEtapa(f.etapa, catalogo).nome}` },
-    f.fin && { chave: "fin", rotulo: `Financeiro: ${CLASSES_FINANCEIRAS.find(([k]) => k === f.fin)?.[1] ?? "Paga, sem data de pagamento"}` },
-    f.cat && { chave: "cat", rotulo: `Beneficiário: ${INFO_CATEGORIA[f.cat as keyof typeof INFO_CATEGORIA]?.nome ?? f.cat}` },
-    f.sd && { chave: "sd", rotulo: f.sd === "1" ? "Só Saúde" : "Fora da Saúde" },
+    f.v && { chave: "v", rotulo: `Vereador: ${juntar(f.v, (x) => nomeDe("vereador_id", (e) => `${numeroVereador(e.vereador_numero)} · ${e.vereador_nome}`, x))}` },
+    f.s && { chave: "s", rotulo: `Secretaria: ${juntar(f.s, (x) => nomeDe("secretaria_id", (e) => e.secretaria_nome, x))}` },
+    f.t && { chave: "t", rotulo: `Tipo de execução: ${juntar(f.t, (x) => (x === "repasse" ? "Repasse (OSC e ente)" : TIPOS_EXECUCAO[x as keyof typeof TIPOS_EXECUCAO]?.nome ?? x))}` },
+    f.etapa && { chave: "etapa", rotulo: `Etapa: ${juntar(f.etapa, (x) => infoEtapa(x, catalogo).nome)}` },
+    f.fin && { chave: "fin", rotulo: `Financeiro: ${juntar(f.fin, (x) => CLASSES_FINANCEIRAS.find(([k]) => k === x)?.[1] ?? "Paga, sem data de pagamento")}` },
+    f.cat && { chave: "cat", rotulo: `Beneficiário: ${juntar(f.cat, (x) => INFO_CATEGORIA[x as keyof typeof INFO_CATEGORIA]?.nome ?? x)}` },
+    f.sd && { chave: "sd", rotulo: juntar(f.sd, (x) => (x === "1" ? "Só Saúde" : "Fora da Saúde")) },
     f.pe && { chave: "pe", rotulo: `Pendência: ${ASSUNTO_DA_REGRA[f.pe]?.nome ?? f.pe}` },
     f.p && { chave: "p", rotulo: "Só com pendência" },
-    f.situacao && { chave: "situacao", rotulo: `Situação: ${NOME_SITUACAO[f.situacao] ?? f.situacao}` },
-    f.rem && { chave: "rem", rotulo: f.rem === "1" ? "Remanejadas" : "Não remanejadas" },
+    f.situacao && { chave: "situacao", rotulo: `Situação: ${juntar(f.situacao, (x) => NOME_SITUACAO[x] ?? x)}` },
+    f.rem && { chave: "rem", rotulo: juntar(f.rem, (x) => (x === "1" ? "Remanejadas" : "Não remanejadas")) },
     f.numeros.length > 0 && { chave: "numeros", rotulo: `Só as emendas do alerta (${f.numeros.length})` },
   ].filter(Boolean) as FiltroAtivo[];
   return chips;

@@ -10,7 +10,7 @@ import { CaixaInfo, CaixaLinhas, CaixaNota, CaixaTitulo } from "@/components/mod
 import { useCatalogo } from "@/components/emendas/catalogo-etapas";
 import { COR_FINANCEIRA, itensDaVisao, VISOES, type Medida, type Visao } from "@/components/emendas/painel-lista";
 import { Pizza, CINZA } from "@/components/modulo/pizza";
-import { faixaFinanceira, filtrarEmendasLista, somar, type FiltrosLista, type GrupoLista } from "@/lib/emendas/painel-lista";
+import { alternarValorDoFiltro, faixaFinanceira, filtrarEmendasLista, somar, valoresDoFiltro, type FiltrosLista, type GrupoLista } from "@/lib/emendas/painel-lista";
 import { COR_DINHEIRO } from "@/lib/emendas/cores-financeiras";
 import { ORDEM_TIPOS, TIPOS_EXECUCAO, tipoDaEmenda } from "@/lib/emendas/fases";
 import { brl, brlCurto, pct } from "@/lib/emendas/regras";
@@ -167,7 +167,10 @@ export function GraficoFiltro({ emendas, resumos, filtros: f, definir, visaoInic
   const [medida, setMedida] = React.useState<Medida>("n");
   const [sobre, setSobre] = React.useState<string | null>(null);
   const def = VISOES.find((v) => v.chave === visao)!;
-  const selecionada = String(f[def.param as keyof FiltrosLista] ?? "");
+  const filtroTexto = String(f[def.param as keyof FiltrosLista] ?? "");
+  // vários valores marcados no mesmo gráfico são SOMADOS (a emenda passa se casar com qualquer um)
+  const marcadas = valoresDoFiltro(filtroTexto);
+  const selecionada = marcadas.length === 1 ? marcadas[0] : "";
   const numeros = f.numeros.join(",");
 
   const itens = React.useMemo(
@@ -182,15 +185,17 @@ export function GraficoFiltro({ emendas, resumos, filtros: f, definir, visaoInic
   const maximo = Math.max(1, ...itens.map(valorDe));
   const dinheiro = medida !== "n";
   const fmt = (v: number) => (dinheiro ? brlCurto(v) : String(v));
-  const escolher = (chave: string) => definir({ [def.param]: chave });
+  /** "" limpa o filtro do gráfico; uma chave liga/desliga aquele valor, somando-o aos já marcados. */
+  const escolher = (chave: string) => definir({ [def.param]: chave ? alternarValorDoFiltro(filtroTexto, chave) : "" });
 
   const ordenadas = [...itens].filter((i) => valorDe(i) > 0).sort((a, b) => valorDe(b) - valorDe(a));
   const fatias = ordenadas.slice(0, 8).map((i) => ({ chave: i.chave, rotulo: i.rotulo, v: valorDe(i), cor: i.cor, clicavel: true }));
   const resto = ordenadas.slice(8).reduce((s, i) => s + valorDe(i), 0);
   if (resto > 0) fatias.push({ chave: "__demais", rotulo: "Demais", v: resto, cor: CINZA, clicavel: false });
-  if (selecionada && !fatias.some((x) => x.chave === selecionada)) {
-    const i = itens.find((x) => x.chave === selecionada);
-    if (i && valorDe(i) > 0) fatias.splice(fatias.length - 1, 0, { chave: i.chave, rotulo: i.rotulo, v: valorDe(i), cor: i.cor, clicavel: true });
+  for (const m of marcadas) {
+    if (fatias.some((x) => x.chave === m)) continue;
+    const i = itens.find((x) => x.chave === m);
+    if (i && valorDe(i) > 0) fatias.splice(Math.max(0, fatias.length - 1), 0, { chave: i.chave, rotulo: i.rotulo, v: valorDe(i), cor: i.cor, clicavel: true });
   }
 
   const id = React.useId();
@@ -217,9 +222,9 @@ export function GraficoFiltro({ emendas, resumos, filtros: f, definir, visaoInic
           </select>
           <span aria-hidden className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-[0.625rem] text-slate-500">▾</span>
         </label>
-        {selecionada && (
-          <button type="button" onClick={() => escolher("")} title="Tirar o filtro deste gráfico" className="inline-flex h-7 items-center gap-1 rounded-full bg-[color-mix(in_srgb,var(--modulo)_14%,transparent)] pl-2.5 pr-1.5 text-xs font-semibold text-[color:var(--modulo-tinta)] hover:bg-[color-mix(in_srgb,var(--modulo)_22%,transparent)]">
-            filtrando
+        {marcadas.length > 0 && (
+          <button type="button" onClick={() => escolher("")} title={marcadas.length > 1 ? "Tirar os filtros deste gráfico" : "Tirar o filtro deste gráfico"} className="inline-flex h-7 items-center gap-1 rounded-full bg-[color-mix(in_srgb,var(--modulo)_14%,transparent)] pl-2.5 pr-1.5 text-xs font-semibold text-[color:var(--modulo-tinta)] hover:bg-[color-mix(in_srgb,var(--modulo)_22%,transparent)]">
+            {marcadas.length > 1 ? `somando ${marcadas.length}` : "filtrando"}
             <X className="h-3 w-3" aria-hidden />
             <span className="sr-only">Tirar o filtro deste gráfico</span>
           </button>
@@ -235,13 +240,13 @@ export function GraficoFiltro({ emendas, resumos, filtros: f, definir, visaoInic
 
       <div className="grid min-h-0 flex-1 grid-cols-[minmax(9.5rem,34%)_minmax(0,1fr)]">
         <div className="flex min-h-0 items-center justify-center py-1 pl-2 pr-1">
-          <Pizza fatias={fatias} destaque={sobre} selecionada={selecionada} aoEscolher={escolher} dinheiro={dinheiro} className="aspect-square h-full max-h-[14.5rem] min-h-[4.5rem] w-auto max-w-full" rotuloTotal={medida === "valor" ? "indicados" : medida === "pago" ? "pagos" : visao === "pendencia" ? "pendências" : "emendas"} />
+          <Pizza fatias={fatias} destaque={sobre} selecionada={selecionada} selecionadas={marcadas} aoEscolher={escolher} dinheiro={dinheiro} className="aspect-square h-full max-h-[14.5rem] min-h-[4.5rem] w-auto max-w-full" rotuloTotal={medida === "valor" ? "indicados" : medida === "pago" ? "pagos" : visao === "pendencia" ? "pendências" : "emendas"} />
         </div>
         <ul id={id} className="emd-foco flex min-h-0 flex-col overflow-y-auto overscroll-contain py-0.5 pr-1 [&>li:first-child]:mt-auto [&>li:last-child]:mb-auto" aria-label={`Por ${def.rotulo.toLowerCase()}`}>
           {itens.length === 0 && <li className="p-6 text-center text-sm text-slate-500">Nada a mostrar com esses filtros.</li>}
           {itens.map((i) => {
             const v = valorDe(i);
-            const ativo = selecionada === i.chave;
+            const ativo = marcadas.includes(i.chave);
             const detalhe = `${i.n} emendas, ${brlCurto(i.valor)} indicados, ${brlCurto(i.pago)} pagos${i.comPendencia ? `, ${i.comPendencia} com pendência` : ""}`;
             const conteudo = (
               <>
@@ -254,7 +259,7 @@ export function GraficoFiltro({ emendas, resumos, filtros: f, definir, visaoInic
                     { rotulo: "Com pendência", valor: String(i.comPendencia), forte: true },
                   ]}
                 />
-                <CaixaNota>Clique para filtrar a lista por este item.</CaixaNota>
+                <CaixaNota>{ativo ? "Clique para tirar este item do filtro." : marcadas.length ? "Clique para somar este item aos já escolhidos." : "Clique para filtrar a lista por este item. Clique em outros para somar."}</CaixaNota>
               </>
             );
             return (
@@ -263,7 +268,7 @@ export function GraficoFiltro({ emendas, resumos, filtros: f, definir, visaoInic
                   type="button"
                   aria-pressed={ativo}
                   aria-label={`${i.rotulo}: ${detalhe}`}
-                  onClick={() => escolher(ativo ? "" : i.chave)}
+                  onClick={() => escolher(i.chave)}
                   onMouseEnter={() => setSobre(i.chave)}
                   onMouseLeave={() => setSobre(null)}
                   onFocus={() => setSobre(i.chave)}

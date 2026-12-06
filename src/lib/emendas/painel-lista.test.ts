@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { agruparLista, classeFinanceira, faixaFinanceira, filtrarEmendasLista, lerFiltrosLista, somar } from "@/lib/emendas/painel-lista";
+import { alternarValorDoFiltro, valoresDoFiltro, agruparLista, classeFinanceira, faixaFinanceira, filtrarEmendasLista, lerFiltrosLista, somar } from "@/lib/emendas/painel-lista";
 import type { EmendaResumo } from "@/types/emendas";
 
 const base = {
@@ -35,6 +35,15 @@ describe("lista de emendas: filtros do dashboard", () => {
     expect(nums(filtrarEmendasLista(L, pend, { ...F, pe: "sem_conta" }))).toEqual([2]);
     expect(nums(filtrarEmendasLista(L, pend, { ...F, fin: "paga" }))).toEqual([1]);
     expect(nums(filtrarEmendasLista(L, pend, { ...F, v: "v2", t: "direta" }, ["v"]))).toEqual([3]);
+  });
+
+  it("vários valores no mesmo filtro são somados (qualquer um basta)", () => {
+    expect(nums(filtrarEmendasLista(L, pend, { ...F, v: "v1,v2" }))).toEqual(nums(filtrarEmendasLista(L, pend, { ...F, v: "v1" })).concat(nums(filtrarEmendasLista(L, pend, { ...F, v: "v2" }))).sort((a, b) => a - b));
+    expect(nums(filtrarEmendasLista(L, pend, { ...F, situacao: "impedida,normal" }))).toHaveLength(4);
+    expect(alternarValorDoFiltro("", "a")).toBe("a");
+    expect(alternarValorDoFiltro("a", "b")).toBe("a,b");
+    expect(alternarValorDoFiltro("a,b", "a")).toBe("b");
+    expect(valoresDoFiltro("")).toEqual([]);
   });
 
   it("busca ignora acento e caixa; lista de números do alerta restringe", () => {

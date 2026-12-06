@@ -14,6 +14,12 @@ export type Novidade = {
 export const NOVIDADES: Novidade[] = [
   {
     data: "2026-12-06",
+    titulo: "Emendas: some filtros no mesmo gráfico",
+    descricao:
+      "Nos gráficos que filtram a lista (etapa, vereador, secretaria, situação financeira, beneficiário…), clicar em mais de um item do mesmo gráfico soma os itens: por exemplo, \"Totalmente paga\" + \"Paga em parte\". O centro da rosca mostra a soma, o filtro vira \"somando N\" e as exportações em Excel e PDF seguem o mesmo recorte. Clique de novo num item para tirá-lo.",
+  },
+  {
+    data: "2026-12-06",
     titulo: "Emendas: impedimentos em 3 tipos, regularização e ofício ao vereador",
     descricao:
       "Os impedimentos agora são técnico, legal e recusa da entidade, todos com documento obrigatório. Antes do ofício há uma fase de regularização, com prazo configurável e registro das diligências; se não for regularizado, o gestor emite o ofício ao vereador (PDF no papel timbrado da Administração, Setor de Convênios), com prazo de resposta também configurável. Os prazos ficam em Configurações › Impedimentos e ofício. Cada documento enviado passa a ter a data em que foi feito (lida do próprio arquivo e confirmada por quem envia), e o termo de atesto e o ofício trazem \"Página X de Y\" e nunca deixam a assinatura sozinha numa página.",

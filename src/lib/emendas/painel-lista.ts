@@ -68,6 +68,17 @@ export function pontuarBusca(campos: { numero: number; objeto: string; outros: s
   return total;
 }
 
+/** Valores escolhidos num filtro: vários valores (separados por vírgula) são SOMADOS, a emenda passa se casar com qualquer um. */
+export function valoresDoFiltro(valor: string): string[] {
+  return valor.split(",").filter(Boolean);
+}
+
+/** Liga ou desliga um valor no filtro (clicar de novo tira), mantendo os outros. Devolve o texto para a URL. */
+export function alternarValorDoFiltro(valor: string, chave: string): string {
+  const atuais = valoresDoFiltro(valor);
+  return (atuais.includes(chave) ? atuais.filter((x) => x !== chave) : [...atuais, chave]).join(",");
+}
+
 /** Emendas que passam nos filtros. `ignorar` tira o próprio filtro de um gráfico, para ele mostrar todas as opções. */
 export function filtrarEmendasLista(
   emendas: EmendaResumo[],
@@ -76,19 +87,20 @@ export function filtrarEmendasLista(
   ignorar: ChaveLista[] = []
 ): EmendaResumo[] {
   const usa = (k: ChaveLista) => !ignorar.includes(k);
+  const qualquer = (valor: string, casa: (v: string) => boolean) => !valor || valoresDoFiltro(valor).some(casa);
   return emendas.filter(
     (r) =>
       (!usa("p") || !f.p || (pendencias[r.id]?.abertas ?? 0) > 0) &&
       (!usa("pe") || !f.pe || (pendencias[r.id]?.regras ?? []).includes(f.pe)) &&
-      (!usa("fin") || !f.fin || combinaSituacaoFinanceira(f.fin, r)) &&
-      (!usa("sd") || !f.sd || (f.sd === "1" ? r.saude : !r.saude)) &&
-      (!usa("cat") || !f.cat || r.beneficiario_categoria === f.cat) &&
-      (!usa("rem") || !f.rem || (f.rem === "1" ? r.remanejada : !r.remanejada)) &&
-      (!usa("v") || !f.v || r.vereador_id === f.v) &&
-      (!usa("s") || !f.s || r.secretaria_id === f.s) &&
-      (!usa("situacao") || !f.situacao || r.situacao === f.situacao) &&
-      (!usa("t") || !f.t || (f.t === "repasse" ? tipoDaEmenda(r) !== "direta" : tipoDaEmenda(r) === f.t)) &&
-      (!usa("etapa") || !f.etapa || r.etapa === f.etapa) &&
+      (!usa("fin") || qualquer(f.fin, (x) => combinaSituacaoFinanceira(x, r))) &&
+      (!usa("sd") || qualquer(f.sd, (x) => (x === "1" ? r.saude : !r.saude))) &&
+      (!usa("cat") || qualquer(f.cat, (x) => r.beneficiario_categoria === x)) &&
+      (!usa("rem") || qualquer(f.rem, (x) => (x === "1" ? r.remanejada : !r.remanejada))) &&
+      (!usa("v") || qualquer(f.v, (x) => r.vereador_id === x)) &&
+      (!usa("s") || qualquer(f.s, (x) => r.secretaria_id === x)) &&
+      (!usa("situacao") || qualquer(f.situacao, (x) => r.situacao === x)) &&
+      (!usa("t") || qualquer(f.t, (x) => (x === "repasse" ? tipoDaEmenda(r) !== "direta" : tipoDaEmenda(r) === x))) &&
+      (!usa("etapa") || qualquer(f.etapa, (x) => r.etapa === x)) &&
       (f.numeros.length === 0 || f.numeros.includes(r.numero)) &&
       (!f.q ||
         f.q.split(/\s+/).every((parte) =>
