@@ -15,14 +15,16 @@ import {
   type FiltrosLista,
   type GrupoLista,
 } from "@/lib/emendas/painel-lista";
+import { TIPOS_EXECUCAO, tipoDaEmenda } from "@/lib/emendas/fases";
 import { ASSUNTO_DA_REGRA } from "@/lib/emendas/pendencias";
 import type { ResumoLinha } from "@/lib/emendas/resumo";
 import { etapasEmOrdem, infoEtapa, numeroVereador } from "@/lib/emendas/regras";
 import type { EmendaResumo } from "@/types/emendas";
 
-export type Visao = "etapa" | "vereador" | "secretaria" | "financeiro" | "categoria" | "saude" | "pendencia" | "situacao" | "remanejada";
+export type Visao = "tipo" | "etapa" | "vereador" | "secretaria" | "financeiro" | "categoria" | "saude" | "pendencia" | "situacao" | "remanejada";
 /** Toda dimensão de filtro da lista é uma aba: não há mais uma caixa de seletores repetindo o que o gráfico faz. */
 export const VISOES: { chave: Visao; rotulo: string; param: ChaveLista }[] = [
+  { chave: "tipo", rotulo: "Tipo de execução", param: "t" },
   { chave: "etapa", rotulo: "Etapa", param: "etapa" },
   { chave: "vereador", rotulo: "Vereador", param: "v" },
   { chave: "secretaria", rotulo: "Secretaria", param: "s" },
@@ -52,6 +54,7 @@ export function chipsDosFiltros(f: FiltrosLista, emendas: EmendaResumo[], catalo
   const chips = [
     f.v && { chave: "v", rotulo: `Vereador: ${nomeDe("vereador_id", (e) => `${numeroVereador(e.vereador_numero)} · ${e.vereador_nome}`, f.v)}` },
     f.s && { chave: "s", rotulo: `Secretaria: ${nomeDe("secretaria_id", (e) => e.secretaria_nome, f.s)}` },
+    f.t && { chave: "t", rotulo: `Tipo de execução: ${f.t === "repasse" ? "Repasse (OSC e ente)" : TIPOS_EXECUCAO[f.t as keyof typeof TIPOS_EXECUCAO]?.nome ?? f.t}` },
     f.etapa && { chave: "etapa", rotulo: `Etapa: ${infoEtapa(f.etapa, catalogo).nome}` },
     f.fin && { chave: "fin", rotulo: `Financeiro: ${CLASSES_FINANCEIRAS.find(([k]) => k === f.fin)?.[1] ?? "Paga, sem data de pagamento"}` },
     f.cat && { chave: "cat", rotulo: `Beneficiário: ${INFO_CATEGORIA[f.cat as keyof typeof INFO_CATEGORIA]?.nome ?? f.cat}` },
@@ -75,6 +78,14 @@ export function itensDaVisao(visao: Visao, medida: Medida, emendas: EmendaResumo
     const colorir = (gs: GrupoLista[]): Item[] => gs.map((g, i) => ({ ...g, cor: i < PALETA.length ? PALETA[i] : CINZA }));
 
     switch (visao) {
+      case "tipo": {
+        // Direta × repasse (OSC e ente juntos): o mesmo corte que o filtro "Repasse" do Painel.
+        const gs = por((e) => [tipoDaEmenda(e) === "direta" ? { chave: "direta", rotulo: "Execução direta" } : { chave: "repasse", rotulo: "Repasse (OSC e ente)" }]);
+        return [
+          { ...achar(gs, "direta", "Execução direta"), cor: TIPOS_EXECUCAO.direta.cor },
+          { ...achar(gs, "repasse", "Repasse (OSC e ente)"), cor: TIPOS_EXECUCAO.osc.cor },
+        ];
+      }
       case "etapa": {
         const gs = por((e) => [{ chave: e.etapa, rotulo: infoEtapa(e.etapa, catalogo).nome }]);
         const emOrdem = etapasEmOrdem(catalogo, new Set(emendas.map((e) => e.etapa)))

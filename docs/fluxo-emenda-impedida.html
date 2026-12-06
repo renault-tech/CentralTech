@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Emenda impedida — fluxo proposto</title>
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+body{background:#fff;color:#111;font-family:'Geist',system-ui,sans-serif;padding:2rem}
+.diagram-container{width:100%;max-width:1200px;margin:0 auto;overflow-x:auto}
+svg{width:100%;min-width:1120px;display:block}
+@page{size:A4 landscape;margin:8mm}
+@media print{
+  body{padding:0}
+  .diagram-container{overflow-x:visible;max-width:none}
+  svg{min-width:0;width:100%;max-height:193mm}
+}
+</style>
+</head>
+<body>
+<div class="diagram-container">
+<svg viewBox="0 0 1120 792" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="impedida-title impedida-desc">
+<title id="impedida-title">Emenda impedida — fluxo proposto</title>
+<desc id="impedida-desc">Fluxo de uma emenda impedida: a decisão do gestor leva a resolver, remanejar, registrar desistência ou encerrar como não cumprida.</desc>
+<defs>
+<marker id="arrow" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#333"/></marker>
+<marker id="arrow-accent" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#6B4FBB"/></marker>
+</defs>
+<rect width="1120" height="792" fill="#fff"/>
+
+<text x="60" y="34" font-family="Geist Mono, monospace" font-size="11" letter-spacing="2" fill="#555">EMENDAS IMPOSITIVAS · PROPOSTA DE FLUXO</text>
+<text x="60" y="68" font-family="Instrument Serif, serif" font-size="32" fill="#111">Emenda impedida — fluxo proposto</text>
+
+<!-- connectors (before boxes) -->
+<g fill="none" stroke="#333" stroke-width="1.5">
+  <line x1="560" y1="160" x2="560" y2="216" marker-end="url(#arrow)"/>
+  <path d="M488 280 V304 Q488 312 480 312 H184 Q176 312 176 320 V360" marker-end="url(#arrow)"/>
+  <path d="M536 280 V320 Q536 328 528 328 H440 Q432 328 432 336 V360" marker-end="url(#arrow)"/>
+  <path d="M632 280 V304 Q632 312 640 312 H936 Q944 312 944 320 V360" marker-end="url(#arrow)"/>
+  <line x1="204" y1="468" x2="204" y2="548" marker-end="url(#arrow)"/>
+  <line x1="404" y1="468" x2="404" y2="548" marker-end="url(#arrow)"/>
+  <line x1="944" y1="468" x2="944" y2="548" marker-end="url(#arrow)"/>
+</g>
+<g fill="none" stroke="#6B4FBB" stroke-width="2">
+  <path d="M584 280 V320 Q584 328 592 328 H680 Q688 328 688 336 V360" marker-end="url(#arrow-accent)"/>
+  <line x1="688" y1="468" x2="688" y2="548" marker-end="url(#arrow-accent)"/>
+</g>
+
+<!-- arrow label -->
+<rect x="572" y="178" width="68" height="18" fill="#fff"/>
+<text x="606" y="191" text-anchor="middle" font-family="Geist Mono, monospace" font-size="10" letter-spacing="1" fill="#555">IMPEDIDA</text>
+
+<!-- start -->
+<rect x="400" y="88" width="320" height="72" rx="36" fill="#fff"/>
+<rect x="400" y="88" width="320" height="72" rx="36" fill="#fff" stroke="#111" stroke-width="1.5"/>
+<text x="560" y="120" text-anchor="middle" font-family="Geist, sans-serif" font-size="15" font-weight="600" fill="#111">Impedimento registrado</text>
+<text x="560" y="140" text-anchor="middle" font-family="Geist Mono, monospace" font-size="11" fill="#555">documento justificando obrigatório</text>
+
+<!-- decision -->
+<rect x="440" y="216" width="240" height="64" rx="6" fill="#fff"/>
+<rect x="440" y="216" width="240" height="64" rx="6" fill="#fff" stroke="#111" stroke-width="1.5"/>
+<text x="560" y="244" text-anchor="middle" font-family="Geist, sans-serif" font-size="15" font-weight="600" fill="#111">Qual é a situação?</text>
+<text x="560" y="262" text-anchor="middle" font-family="Geist Mono, monospace" font-size="11" fill="#555">decisão do gestor</text>
+
+<!-- actions -->
+<g font-family="Geist, sans-serif">
+  <rect x="60" y="360" width="232" height="108" rx="6" fill="#fff"/>
+  <rect x="60" y="360" width="232" height="108" rx="6" fill="#fff" stroke="#111" stroke-width="1.5"/>
+  <text x="76" y="384" font-family="Geist Mono, monospace" font-size="10" letter-spacing="1" fill="#555">A · ENTIDADE REGULARIZA</text>
+  <text x="76" y="412" font-size="15" font-weight="600" fill="#111">Resolver impedimento</text>
+  <text x="76" y="434" font-family="Geist Mono, monospace" font-size="11" fill="#555">descrição da solução</text>
+  <text x="76" y="450" font-family="Geist Mono, monospace" font-size="11" fill="#555">documento opcional</text>
+
+  <rect x="316" y="360" width="232" height="108" rx="6" fill="#fff"/>
+  <rect x="316" y="360" width="232" height="108" rx="6" fill="#fff" stroke="#111" stroke-width="1.5"/>
+  <text x="332" y="384" font-family="Geist Mono, monospace" font-size="10" letter-spacing="1" fill="#555">B · OUTRO DESTINO</text>
+  <text x="332" y="412" font-size="15" font-weight="600" fill="#111">Remanejar</text>
+  <text x="332" y="434" font-family="Geist Mono, monospace" font-size="11" fill="#555">ato e motivo registrados</text>
+  <text x="332" y="450" font-family="Geist Mono, monospace" font-size="11" fill="#555">vereador comunicado</text>
+
+  <rect x="572" y="360" width="232" height="108" rx="6" fill="#fff"/>
+  <rect x="572" y="360" width="232" height="108" rx="6" fill="#EFEAF9" stroke="#6B4FBB" stroke-width="2"/>
+  <text x="588" y="384" font-family="Geist Mono, monospace" font-size="10" letter-spacing="1" fill="#4A3590">C · ENTIDADE DESISTE</text>
+  <text x="588" y="412" font-size="15" font-weight="600" fill="#111">Registrar desistência</text>
+  <text x="588" y="434" font-family="Geist Mono, monospace" font-size="11" fill="#444">documento obrigatório</text>
+  <text x="588" y="450" font-family="Geist Mono, monospace" font-size="11" fill="#444">vereador avisado</text>
+
+  <rect x="828" y="360" width="232" height="108" rx="6" fill="#fff"/>
+  <rect x="828" y="360" width="232" height="108" rx="6" fill="#fff" stroke="#111" stroke-width="1.5"/>
+  <text x="844" y="384" font-family="Geist Mono, monospace" font-size="10" letter-spacing="1" fill="#555">D · SEM SOLUÇÃO</text>
+  <text x="844" y="412" font-size="15" font-weight="600" fill="#111">Encerrar não cumprida</text>
+  <text x="844" y="434" font-family="Geist Mono, monospace" font-size="11" fill="#555">justificativa obrigatória</text>
+</g>
+
+<!-- outcomes -->
+<g font-family="Geist, sans-serif" text-anchor="middle">
+  <rect x="140" y="548" width="328" height="72" rx="36" fill="#fff"/>
+  <rect x="140" y="548" width="328" height="72" rx="36" fill="#fff" stroke="#111" stroke-width="1.5"/>
+  <text x="304" y="580" font-size="15" font-weight="600" fill="#111">Emenda volta a andar</text>
+  <text x="304" y="600" font-family="Geist Mono, monospace" font-size="11" fill="#555">impedimento resolvido; histórico mantido</text>
+
+  <rect x="564" y="548" width="248" height="72" rx="36" fill="#fff"/>
+  <rect x="564" y="548" width="248" height="72" rx="36" fill="#EFEAF9" stroke="#6B4FBB" stroke-width="2"/>
+  <text x="688" y="580" font-size="15" font-weight="600" fill="#111">Emenda desistida</text>
+  <text x="688" y="600" font-family="Geist Mono, monospace" font-size="11" fill="#444">valor sem empenho não é gasto</text>
+
+  <rect x="828" y="548" width="232" height="72" rx="36" fill="#fff"/>
+  <rect x="828" y="548" width="232" height="72" rx="36" fill="#fff" stroke="#111" stroke-width="1.5"/>
+  <text x="944" y="580" font-size="15" font-weight="600" fill="#111">Não cumprida</text>
+  <text x="944" y="600" font-family="Geist Mono, monospace" font-size="11" fill="#555">encerrada, com justificativa</text>
+</g>
+
+<!-- callout -->
+<text x="564" y="652" font-family="Instrument Serif, serif" font-style="italic" font-size="15" fill="#444">Vereador indica nova emenda com a cota livre</text>
+<text x="564" y="670" font-family="Instrument Serif, serif" font-style="italic" font-size="15" fill="#444">ou a emenda é remanejada antes de desistir.</text>
+
+<!-- footer -->
+<line x1="60" y1="696" x2="1060" y2="696" stroke="#bbb" stroke-width="1"/>
+<text x="60" y="716" font-family="Geist Mono, monospace" font-size="10" letter-spacing="1.5" fill="#555">OBSERVAÇÕES</text>
+<g font-family="Geist, sans-serif" font-size="12" fill="#222">
+  <text x="60" y="738">Histórico e documentos ficam preservados</text>
+  <text x="60" y="754">em todos os ramos.</text>
+  <text x="400" y="738">Base legal e prazo para o vereador indicar:</text>
+  <text x="400" y="754">confirmar na Lei Orgânica do Município.</text>
+  <text x="740" y="738">Liberação da cota do vereador após a</text>
+  <text x="740" y="754">desistência: a verificar antes de usar.</text>
+</g>
+
+<!-- legend -->
+<g font-family="Geist Mono, monospace" font-size="10" fill="#555">
+  <rect x="60" y="772" width="24" height="12" rx="6" fill="#fff" stroke="#111" stroke-width="1.2"/>
+  <text x="92" y="782">início / resultado</text>
+  <rect x="236" y="772" width="24" height="12" rx="2" fill="#fff" stroke="#111" stroke-width="1.2"/>
+  <text x="268" y="782">ação ou decisão</text>
+  <rect x="404" y="772" width="24" height="12" rx="2" fill="#EFEAF9" stroke="#6B4FBB" stroke-width="1.5"/>
+  <text x="436" y="782">novidade proposta (desistência)</text>
+</g>
+</svg>
+</div>
+</body>
+</html>

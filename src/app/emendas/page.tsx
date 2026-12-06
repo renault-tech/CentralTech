@@ -29,15 +29,19 @@ import { ComparacaoExercicios } from "@/components/emendas/comparacao-exercicios
 import { anoParaComparar, curvaPercentual, pagoAte, totaisDoExercicio } from "@/lib/emendas/comparacao";
 import type { MovimentoResumo } from "@/lib/emendas/dados";
 import type { EmendaResumo, Exercicio } from "@/types/emendas";
+import { tipoDaEmenda } from "@/lib/emendas/fases";
+
+type TipoVisao = "todas" | "direta" | "repasse";
+const NOME_VISAO: Record<Exclude<TipoVisao, "todas">, string> = { direta: "Execução direta", repasse: "Repasse (OSC e ente)" };
 
 export const dynamic = "force-dynamic";
 
 export default async function PaginaPainelEmendas({
   searchParams,
 }: {
-  searchParams: Promise<{ ano?: string; comparar?: string }>;
+  searchParams: Promise<{ ano?: string; comparar?: string; tipo?: string }>;
 }) {
-  const { ano, comparar } = await searchParams;
+  const { ano, comparar, tipo } = await searchParams;
   const { exercicio, exercicios } = await medir("painel:exercicio", () => resolverExercicio(ano));
 
   if (!exercicio) {
@@ -87,22 +91,31 @@ export default async function PaginaPainelEmendas({
     aprovadoLoa: exercicio.aprovado_loa_valor == null ? null : Number(exercicio.aprovado_loa_valor),
     somaEmendas: ativas.reduce((t, e) => t + e.valor, 0),
   });
+  // Visão por tipo de execução: só as emendas daquele tipo. Os limites legais (teto e restos) são do município
+  // inteiro, então não se aplicam a uma visão parcial e saem da conta.
+  const tipoSel: TipoVisao = tipo === "direta" || tipo === "repasse" ? tipo : "todas";
+  const pertence = (e: EmendaResumo) => (tipoSel === "direta" ? tipoDaEmenda(e) === "direta" : tipoSel === "repasse" ? tipoDaEmenda(e) !== "direta" : true);
+  const visao = tipoSel === "todas" ? emendas : emendas.filter(pertence);
+  const idsVisao = new Set(visao.map((e) => e.id));
+  const movimentosVisao = tipoSel === "todas" ? movimentos : movimentos.filter((m) => idsVisao.has(m.emenda_id));
+  const parcial = tipoSel !== "todas";
   const painel = montarPainel({
     ano: exercicio.ano,
     hoje,
-    emendas,
+    emendas: visao,
     resumos,
-    movimentos,
+    movimentos: movimentosVisao,
+    escopo: parcial ? NOME_VISAO[tipoSel] : null,
     vereadores: vereadoresAtivos,
     cotaPorVereador: exercicio.cota_por_vereador,
     saudeMinimoPct: exercicio.percentual_saude_min,
-    tetoRestos: limites.restosTeto,
-    tetoRestosDescricao: limites.restosDescricao,
-    tetoValor: limites.tetoValor,
-    tetoDescricao: limites.tetoDescricao,
-    aprovadoInformado: exercicio.aprovado_loa_valor == null ? null : Number(exercicio.aprovado_loa_valor),
+    tetoRestos: parcial ? null : limites.restosTeto,
+    tetoRestosDescricao: parcial ? null : limites.restosDescricao,
+    tetoValor: parcial ? null : limites.tetoValor,
+    tetoDescricao: parcial ? null : limites.tetoDescricao,
+    aprovadoInformado: parcial ? null : exercicio.aprovado_loa_valor == null ? null : Number(exercicio.aprovado_loa_valor),
     prazoExequibilidade: exercicio.prazo_exequibilidade,
-    execucoes: execucoes.map((x) => ({ emenda_id: x.id, vigencia_fim: x.vigencia_fim })),
+    execucoes: execucoes.filter((x) => idsVisao.has(x.id)).map((x) => ({ emenda_id: x.id, vigencia_fim: x.vigencia_fim })),
     contagens: { propostasPendentes, documentosAguardando, executadasIncompletas, relatoriosGestao, semSituacao: totaisPorCartao(panorama.linhas).sem_situacao.quantidade, paradas },
     portalPublicado: admin ? Boolean(exercicio.portal_publicado_em) : null,
     gestor: ctx.situacao === "ok" && ehGestor(ctx.perfil),
@@ -123,7 +136,7 @@ export default async function PaginaPainelEmendas({
         </Vazio>
       ) : (
         <>
-          <PainelAbertura painel={painel} ano={exercicio.ano} saudacao={saudacao} dataExtenso={dataExtenso} diasFim={diasFim} />
+          <PainelAbertura painel={painel} ano={exercicio.ano} saudacao={saudacao} dataExtenso={dataExtenso} diasFim={diasFim} tipoSel={tipoSel} />
           <Suspense>
             <CartaoComparacao exercicio={exercicio} emendas={emendas} movimentos={movimentos} anos={exercicios.map((e) => e.ano)} comparar={comparar} hoje={hoje} />
           </Suspense>

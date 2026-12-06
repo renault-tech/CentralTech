@@ -179,9 +179,9 @@ function MetaLegal({ p, escuro = false }: { p: Painel; escuro?: boolean }) {
   const obrigacao = m.tetoValor != null ? f(m.tetoValor) : null;
   const numeros: { nome: string; valor: string; exato: string | null; risco?: boolean; detalhe: string }[] = [
     { nome: "Aprovado pelos vereadores", valor: brlCurto(m.aprovado), exato: brl(m.aprovado), detalhe: m.aprovadoOrigem === "emendas" ? "Soma das emendas cadastradas (sem valor informado em Configurações)." : "Valor informado em Configurações › Exercício." },
-    { nome: "Pode ficar em restos a pagar", valor: m.tetoRestos != null ? brlCurto(m.tetoRestos) : "—", exato: m.tetoRestos != null ? brl(m.tetoRestos) : null, detalhe: m.tetoRestos != null ? (m.tetoRestosDescricao ?? "Limite informado em Configurações.") : "Limite não informado em Configurações › Exercício." },
+    { nome: "Pode ficar em restos a pagar", valor: m.tetoRestos != null ? brlCurto(m.tetoRestos) : "—", exato: m.tetoRestos != null ? brl(m.tetoRestos) : null, detalhe: m.tetoRestos != null ? (m.tetoRestosDescricao ?? "Limite informado em Configurações.") : m.escopo ? "Limite do município inteiro: não se aplica a uma visão parcial." : "Limite não informado em Configurações › Exercício." },
     { nome: "Falta empenhar para a lei", valor: brlCurto(m.semEmpenho), exato: brl(m.semEmpenho), risco: m.semEmpenho > 0.005, detalhe: "Valor aprovado sem empenho. Precisa ser empenhado até 31/12 para estar dentro da lei." },
-    { nome: "Mínimo a pagar para o limite", valor: m.minimoAPagar != null ? brlCurto(m.minimoAPagar) : "—", exato: m.minimoAPagar != null ? brl(m.minimoAPagar) : null, risco: (m.minimoAPagar ?? 0) > 0.005, detalhe: "(aprovado − pago) − limite de restos: quanto ainda precisa ser pago para o que sobrar em restos caber no limite." },
+    { nome: "Mínimo a pagar para o limite", valor: m.minimoAPagar != null ? brlCurto(m.minimoAPagar) : "—", exato: m.minimoAPagar != null ? brl(m.minimoAPagar) : null, risco: (m.minimoAPagar ?? 0) > 0.005, detalhe: m.escopo ? "Só para a visão de Todas: depende do limite do município inteiro." : "(aprovado − pago) − limite de restos: quanto ainda precisa ser pago para o que sobrar em restos caber no limite." },
   ];
   return (
     <section aria-label="Meta legal do exercício" className={escuro ? "mt-4 border-t border-white/15 pt-4" : "emd-entra rounded-2xl border border-slate-200 bg-white p-4 sm:p-5"} style={escuro ? undefined : { ["--i" as string]: 3 }}>
@@ -676,10 +676,41 @@ function Exato({ valor, rotulo, className, children }: { valor: number; rotulo: 
   );
 }
 
-export function PainelAbertura({ painel: p, ano, saudacao, dataExtenso, diasFim }: { painel: Painel; ano: number; saudacao: string; dataExtenso: string; diasFim: number }) {
+const OPCOES_VISAO: { valor: "todas" | "direta" | "repasse"; rotulo: string }[] = [
+  { valor: "todas", rotulo: "Todas" },
+  { valor: "direta", rotulo: "Execução direta" },
+  { valor: "repasse", rotulo: "Repasse" },
+];
+
+/** Filtro de tipo de execução do painel: troca a visão pela URL (?tipo=), sem tocar no exercício. */
+function SeletorVisao({ ano, valor }: { ano: number; valor: "todas" | "direta" | "repasse" }) {
+  return (
+    <nav aria-label="Filtrar por tipo de execução" className="flex flex-wrap gap-1.5">
+      {OPCOES_VISAO.map((o) => {
+        const ativo = o.valor === valor;
+        const href = o.valor === "todas" ? `/emendas?ano=${ano}` : `/emendas?ano=${ano}&tipo=${o.valor}`;
+        return (
+          <Link
+            key={o.valor}
+            href={href}
+            aria-current={ativo ? "page" : undefined}
+            className={cn(
+              "min-h-9 rounded-full border px-3.5 py-1.5 text-[0.8125rem] font-medium transition-colors",
+              ativo ? "border-cataguases-marinho bg-cataguases-marinho text-white" : "border-slate-300 bg-white text-slate-700 hover:bg-slate-50"
+            )}
+          >
+            {o.rotulo}
+          </Link>
+        );
+      })}
+    </nav>
+  );
+}
+
+export function PainelAbertura({ painel: p, ano, saudacao, dataExtenso, diasFim, tipoSel = "todas" }: { painel: Painel; ano: number; saudacao: string; dataExtenso: string; diasFim: number; tipoSel?: "todas" | "direta" | "repasse" }) {
   return (
     <div className="flex flex-col gap-3.5">
-      <header className="flex flex-wrap items-end justify-between gap-x-6 gap-y-1">
+      <header className="flex flex-wrap items-end justify-between gap-x-6 gap-y-2">
         <div>
           <h1 className="text-[1.5rem] font-semibold leading-tight tracking-[-0.025em] text-cataguases-marinho text-balance">{saudacao}</h1>
           <p className="mt-0.5 text-[0.875rem] text-slate-600">
@@ -692,7 +723,13 @@ export function PainelAbertura({ painel: p, ano, saudacao, dataExtenso, diasFim 
             )}
           </p>
         </div>
+        <SeletorVisao ano={ano} valor={tipoSel} />
       </header>
+      {p.meta.escopo && (
+        <p className="-mt-1 text-[0.8125rem] text-slate-600">
+          Mostrando só <b className="font-semibold text-cataguases-marinho">{p.meta.escopo}</b>. Teto e limite de restos valem para o município inteiro: veja em “Todas”.
+        </p>
+      )}
 
       <Frase p={p} diasFim={diasFim} />
       <div className="grid gap-3.5 lg:grid-cols-[minmax(0,1fr)_minmax(17rem,22rem)]">
