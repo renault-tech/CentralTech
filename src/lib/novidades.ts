@@ -14,6 +14,12 @@ export type Novidade = {
 export const NOVIDADES: Novidade[] = [
   {
     data: "2026-12-07",
+    titulo: "Emendas: devoluções e histórico completo de documentos",
+    descricao:
+      "Em Aprovações, a nova seção “Devoluções e decisões recentes” mostra cada documento devolvido (com o motivo) ou aprovado, quem decidiu e quando. O histórico de cada emenda agora também registra envios, aprovações, devoluções, vínculos de documentos, fases e justificativas de pendências, inclusive os já feitos antes (como na emenda 134).",
+  },
+  {
+    data: "2026-12-07",
     titulo: "Emendas: processo já existente e extrato saneador",
     descricao:
       "Na fase do processo, a opção “Processo já existente (aproveitado)” dispensa a pendência de datas fora de ordem quando a emenda usa licitação anterior. O botão “Justificar esta pendência” ficou mais visível. O extrato saneador voltou a poder ser enviado e aparece como subitem do extrato, em Documentação.",

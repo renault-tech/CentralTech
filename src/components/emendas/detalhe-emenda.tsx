@@ -32,7 +32,7 @@ import { PainelImpedimentos } from "@/components/emendas/impedimentos-emenda";
 import { ROTULO_IMPEDIMENTO, TIPOS_IMPEDIMENTO, DESCRICAO_IMPEDIMENTO, DOCUMENTO_IMPEDIMENTO } from "@/lib/emendas/impedimentos";
 import { CartoesFinanceiros } from "@/components/emendas/painel-conciliacao";
 import { useCatalogo } from "@/components/emendas/catalogo-etapas";
-import { documentosExigidos } from "@/lib/emendas/documentos-drive";
+import { ROTULO_DRIVE, documentosExigidos } from "@/lib/emendas/documentos-drive";
 import { PROVA_PRESTACAO, documentosComprobatorios } from "@/lib/emendas/encerramento";
 import { motivoPrestacaoAntecipada } from "@/lib/emendas/travas-documentos";
 import { TIPOS_EXECUCAO, motivoBloqueioConclusao, tipoDaEmenda, totaisFinanceiros, type FaseCalculada } from "@/lib/emendas/fases";
@@ -112,7 +112,53 @@ const NOME_TABELA_LOG: Record<string, string> = {
   impedimentos: "Impedimento",
   documentos: "Anexo",
   remanejamentos: "Remanejamento",
+  documentos_enviados: "Envio de documento",
+  documentos_drive: "Documento",
+  emenda_fases: "Fase",
+  pendencias_justificadas: "Justificativa de pendência",
+  impedimento_diligencias: "Diligência de impedimento",
+  propostas: "Proposta",
 };
+
+type EventoAuditoria = { acao: string; tabela: string; antes: Record<string, unknown> | null; depois: Record<string, unknown> | null };
+const txt = (v: unknown) => (v == null ? "" : String(v));
+
+/** Frase própria para os movimentos de documentos, fases, justificativas e propostas (o resto usa o diff de campos). */
+function descreverEvento(a: EventoAuditoria): string | null {
+  const d = a.depois ?? {};
+  const x = a.antes ?? {};
+  const nomeTipo = (r: Record<string, unknown>) => ROTULO_DRIVE[txt(r.tipo) as keyof typeof ROTULO_DRIVE] ?? txt(r.tipo);
+  if (a.tabela === "documentos_enviados") {
+    if (a.acao === "INSERT") return `Documento enviado (${nomeTipo(d)}): ${txt(d.nome)}`;
+    if (a.acao === "DELETE") return `Envio de documento excluído: ${txt(x.nome)}`;
+    if (txt(d.status) !== txt(x.status)) {
+      if (d.status === "devolvido") return `Documento devolvido (${nomeTipo(d)}): ${txt(d.nome)} — motivo: ${txt(d.motivo) || "não informado"}`;
+      if (d.status === "aprovado") return `Documento aprovado (${nomeTipo(d)}): ${txt(d.nome)}`;
+      return `Documento (${nomeTipo(d)}) ${txt(d.status)}: ${txt(d.nome)}`;
+    }
+    if (d.publicado_em && !x.publicado_em) return `Versão pública publicada (${nomeTipo(d)}): ${txt(d.nome)}`;
+    return null;
+  }
+  if (a.tabela === "documentos_drive") {
+    if (a.acao === "INSERT") return `Documento ligado à emenda (${nomeTipo(d)}): ${txt(d.titulo)}`;
+    if (a.acao === "DELETE") return `Vínculo do documento removido (${nomeTipo(x)}): ${txt(x.titulo)}`;
+    return null;
+  }
+  if (a.tabela === "pendencias_justificadas") {
+    if (a.acao === "DELETE") return `Justificativa de pendência removida (${txt(x.regra)})`;
+    return `Pendência justificada (${txt(d.regra)}): ${txt(d.justificativa)}`;
+  }
+  if (a.tabela === "emenda_fases") {
+    if (a.acao === "DELETE") return `Fase “${txt(x.chave)}” desfeita`;
+    return `Fase “${txt(d.chave)}” ${txt(d.situacao).replace("_", " ")}${d.data ? ` (${dataBr(txt(d.data))})` : ""}${d.documento ? ` — ${txt(d.documento)}` : ""}`;
+  }
+  if (a.tabela === "propostas") {
+    if (a.acao === "INSERT") return "Proposta de alteração enviada para aprovação";
+    if (txt(d.status) !== txt(x.status)) return `Proposta ${txt(d.status)}`;
+    return null;
+  }
+  return null;
+}
 
 // Frase curta para uma linha criada ou excluída, a partir do que o registro guardava.
 function descreverRegistro(tabela: string, r: Record<string, unknown> | null, verbo: "registrado" | "excluído"): string {
@@ -526,7 +572,8 @@ export function DetalheEmendaCliente({
                             (k) => !["atualizado_em", "atualizado_por", "etapa_atualizada_em"].includes(k) && JSON.stringify(a.antes?.[k]) !== JSON.stringify(a.depois?.[k])
                           )
                         : [];
-                      if (a.acao === "UPDATE" && mudou.length === 0) return null;
+                      const especial = descreverEvento(a);
+                      if (!especial && a.acao === "UPDATE" && mudou.length === 0) return null;
                       return (
                         <li key={a.id} className="border-t border-slate-100 pt-2 first:border-0 first:pt-0">
                           <span className="text-xs text-slate-500">
@@ -534,19 +581,22 @@ export function DetalheEmendaCliente({
                             <strong className="font-medium text-slate-700">{(a.usuario_id && nomesUsuarios[a.usuario_id]) || "sistema"}</strong>
                           </span>
                           <div>
-                            {a.acao !== "UPDATE" || a.tabela === "emendas" || a.tabela === "execucao" ? null : (
+                            {especial ? (
+                              especial
+                            ) : a.acao !== "UPDATE" || a.tabela === "emendas" || a.tabela === "execucao" ? null : (
                               <span className="mr-2 font-medium">{NOME_TABELA_LOG[a.tabela] ?? a.tabela}:</span>
                             )}
-                            {a.acao === "INSERT"
-                              ? descreverRegistro(a.tabela, a.depois, "registrado")
-                              : a.acao === "DELETE"
-                                ? descreverRegistro(a.tabela, a.antes, "excluído")
-                                : mudou.map((k) => (
-                                    <span key={k} className="mr-3 inline-block">
-                                      {ROTULO_CAMPO[k] ?? k}: <span className="text-slate-500 line-through">{exibir(k, a.antes?.[k])}</span> →{" "}
-                                      <span className="font-medium">{exibir(k, a.depois?.[k])}</span>
-                                    </span>
-                                  ))}
+                            {!especial &&
+                              (a.acao === "INSERT"
+                                ? descreverRegistro(a.tabela, a.depois, "registrado")
+                                : a.acao === "DELETE"
+                                  ? descreverRegistro(a.tabela, a.antes, "excluído")
+                                  : mudou.map((k) => (
+                                      <span key={k} className="mr-3 inline-block">
+                                        {ROTULO_CAMPO[k] ?? k}: <span className="text-slate-500 line-through">{exibir(k, a.antes?.[k])}</span> →{" "}
+                                        <span className="font-medium">{exibir(k, a.depois?.[k])}</span>
+                                      </span>
+                                    )))}
                           </div>
                           {a.acao === "DELETE" &&
                             exclusoes
