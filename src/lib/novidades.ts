@@ -16,7 +16,7 @@ export const NOVIDADES: Novidade[] = [
     data: "2026-12-07",
     titulo: "Aprovações: o atesto e a habilitação agora passam pela conferência",
     descricao:
-      "Ao clicar em \"Conferir e aprovar\" num atesto (ou documento de habilitação), abre a conferência: abrir o documento e marcar cada ponto (é da emenda certa, valores conferem, está assinado). O botão de aprovar só libera depois disso. Antes, o clique aprovava direto.",
+      "Ao clicar em \"Conferir e aprovar\" num atesto (ou documento de habilitação), abre a conferência: marcar cada ponto (é da emenda certa, valores conferem, está assinado). O botão de aprovar só libera depois disso. Antes, o clique aprovava direto.",
   },
   {
     data: "2026-12-07",
