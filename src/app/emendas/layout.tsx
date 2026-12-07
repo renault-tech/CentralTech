@@ -17,6 +17,7 @@ import { AvisoConexao } from "@/components/modulo/estados-tela";
 import { AvisoExercicioEncerrado, SeletorExercicio } from "@/components/emendas/seletor-exercicio";
 import { contarEnviosAguardando, contarPropostasPendentes, obterCatalogoEtapas, obterContextoEmendas, resolverExercicio } from "@/lib/emendas/dados";
 import { COR_MODULO, ehGestor } from "@/lib/emendas/regras";
+import { TIPOS_EXECUCAO } from "@/lib/emendas/fases";
 import { anosDoPortal, metaDoPortal, pacoteDoPortal } from "@/lib/emendas/portal";
 import { contarPorGravidade, verificarPortal } from "@/lib/emendas/portal-verificacao";
 import { carregarAcompanhamento } from "@/lib/emendas/acompanhamento-dados";
@@ -49,7 +50,21 @@ function gruposEmendas(itens: { href: string; rotulo: string; exato?: boolean; s
     itens: g.hrefs
       .map((h) => itens.find((i) => i.href === h))
       .filter((i): i is NonNullable<typeof i> => !!i)
-      .map((i) => ({ ...i, icone: ICONE_EMENDAS[i.href], selos: i.href === "/emendas/portal" ? ("alerta" as const) : undefined })),
+      .map((i) => ({
+        ...i,
+        icone: ICONE_EMENDAS[i.href],
+        selos: i.href === "/emendas/portal" ? ("alerta" as const) : undefined,
+        // Tipos de execução como sub-itens de "Emendas" (a lista já filtra por `?t=`).
+        filhos:
+          i.href === "/emendas/lista"
+            ? [
+                { href: "/emendas/lista", rotulo: "Todas" },
+                { href: "/emendas/lista?t=direta", rotulo: TIPOS_EXECUCAO.direta.nome },
+                { href: "/emendas/lista?t=osc", rotulo: TIPOS_EXECUCAO.osc.nome },
+                { href: "/emendas/lista?t=ente", rotulo: TIPOS_EXECUCAO.ente.nome },
+              ]
+            : undefined,
+      })),
   }));
 }
 

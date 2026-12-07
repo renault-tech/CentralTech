@@ -13,6 +13,12 @@ export type Novidade = {
 
 export const NOVIDADES: Novidade[] = [
   {
+    data: "2026-12-07",
+    titulo: "Visual \"vidro líquido\" em toda a plataforma",
+    descricao:
+      "Cartões, cabeçalho, menus e janelas ficaram mais transparentes, com brilho nas bordas e movimento suave. A barra lateral dos módulos agora flutua em vidro: o item sob o mouse ganha uma lente que distorce o fundo, e em Emendas \"Emendas\" abre os tipos (Todas, Execução direta, OSC, Ente). Quem prefere o visual anterior escolhe Clássico em Minha conta → Aparência.",
+  },
+  {
     data: "2026-12-06",
     titulo: "Emendas: o selo de impedimento na lista diz o motivo",
     descricao:
