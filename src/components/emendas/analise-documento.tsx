@@ -354,7 +354,7 @@ export function AnaliseDocumento({ envioId, rotuloTipo, emendaNumero, extrato, n
 
   return (
     <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_21rem]">
-      {(ocrAndamento || trabalhando) && <ProgressoTopo rotulo={ocrAndamento ?? trabalhando ?? ""} valor={ocrAndamento ? ocrPct : undefined} />}
+      {trabalhando && !ocrAndamento && <ProgressoTopo rotulo={trabalhando} />}
       <section aria-label="Páginas do documento" className="min-w-0">
         <div className="mb-2 flex flex-wrap items-center gap-2">
           <button type="button" className={BOTAO_2} disabled={pagina <= 1} onClick={() => definirPagina((p) => p - 1)}>
@@ -397,8 +397,20 @@ export function AnaliseDocumento({ envioId, rotuloTipo, emendaNumero, extrato, n
 
       <aside className="flex flex-col gap-3" aria-label="Tarjas e publicação">
         <div className="rounded-xl border border-slate-200 bg-white p-3">
-          <button type="button" className={`${BOTAO} w-full`} disabled={Boolean(ocrAndamento) || Boolean(trabalhando)} onClick={procurarDados}>
-            {ocrAndamento ?? (ocrFeito ? "Procurar de novo" : "Procurar dados pessoais")}
+          <button type="button" className={`${BOTAO} relative w-full overflow-hidden ${ocrAndamento ? "disabled:opacity-100" : ""}`} disabled={Boolean(ocrAndamento) || Boolean(trabalhando)} onClick={procurarDados}>
+            {ocrAndamento ? (
+              <>
+                <span className="absolute inset-y-0 left-0 bg-white/30 transition-[width] duration-300 ease-out" style={{ width: `${Math.max(0, Math.min(100, Math.round(ocrPct ?? 0)))}%` }} role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(ocrPct ?? 0)} aria-label={ocrAndamento} />
+                <span className="relative flex items-center justify-center gap-2">
+                  <span className="truncate">{ocrAndamento}</span>
+                  {ocrPct != null && <span className="tabular-nums">{Math.round(ocrPct)}%</span>}
+                </span>
+              </>
+            ) : ocrFeito ? (
+              "Procurar de novo"
+            ) : (
+              "Procurar dados pessoais"
+            )}
           </button>
           <form
             className="mt-2 flex gap-1.5"
