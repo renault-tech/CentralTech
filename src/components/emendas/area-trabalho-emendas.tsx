@@ -225,10 +225,10 @@ export function AreaTrabalhoEmendas({ emendas: emendasServidor, resumos: resumos
   }
 
   return (
-    <div className="flex flex-col gap-3">
-      <div className="flex flex-wrap items-center gap-x-5 gap-y-2">
+    <div className="flex flex-col gap-2">
+      <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 xl:flex-nowrap">
         <h1 className="!text-[1.25rem] font-semibold leading-tight tracking-[-0.02em] text-cataguases-marinho">Emendas de {ano}</h1>
-        <div role="tablist" aria-label="Tipo de execução" className="emd-segmento flex flex-wrap items-center gap-0.5 rounded-xl bg-slate-200/60 p-0.5">
+        <div role="tablist" aria-label="Tipo de execução" className="emd-segmento flex min-w-0 flex-wrap items-center gap-0.5 rounded-xl bg-slate-200/60 p-0.5">
           {[{ chave: "", nome: "Consolidado", cor: "#0C1D33", qtd: semTipo.length }, ...ORDEM_TIPOS.map((t) => ({ chave: t as string, nome: TIPOS_EXECUCAO[t].nome, cor: TIPOS_EXECUCAO[t].cor, qtd: semTipo.filter((r) => tipoDaEmenda(r) === t).length }))].map((t) => (
             <button
               key={t.chave || "todos"}
@@ -244,7 +244,7 @@ export function AreaTrabalhoEmendas({ emendas: emendasServidor, resumos: resumos
             </button>
           ))}
         </div>
-        <div className="ml-auto flex flex-wrap items-center gap-2 print:hidden">
+        <div className="ml-auto flex shrink-0 items-center gap-2 print:hidden">
           <MenuExportar
             opcoes={[
               { rotulo: "PDF com gráficos", detalhe: "Indicadores, gráficos e a lista do recorte atual", href: `/emendas/exportar?${exportar}&formato=executivo` },
