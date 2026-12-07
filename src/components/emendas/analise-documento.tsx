@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 
 import { useDialogos } from "@/components/ui/dialogos";
 import { enviarParaGoogle } from "@/lib/documentos/enviar-navegador";
+import { ProgressoTopo } from "@/components/ui/progresso-topo";
 import { criarOcr, type LeituraPagina } from "@/lib/documentos/ocr-cliente";
 import { PreviaPdf } from "@/components/emendas/previa-pdf";
 import { abrirPdf, gerarPdfTratado, renderizarPagina, type PdfAberto } from "@/lib/documentos/pdf-cliente";
@@ -52,6 +53,7 @@ export function AnaliseDocumento({ envioId, rotuloTipo, emendaNumero, extrato, n
   const [tarjas, definirTarjas] = React.useState<Tarja[]>([]);
   const [ocrAndamento, definirOcrAndamento] = React.useState<string | null>(null);
   const [ocrFeito, definirOcrFeito] = React.useState(false);
+  const [ocrPct, definirOcrPct] = React.useState<number | undefined>(undefined);
   const [leituras, definirLeituras] = React.useState<ReadonlyMap<number, LeituraPagina[]>>(new Map());
   const [termo, definirTermo] = React.useState("");
   const [semDadosPessoais, definirSemDadosPessoais] = React.useState(false);
@@ -130,6 +132,7 @@ export function AnaliseDocumento({ envioId, rotuloTipo, emendaNumero, extrato, n
       const lidas = new Map<number, LeituraPagina[]>();
       for (let n = 1; n <= pdf.paginas; n++) {
         definirOcrAndamento(`Lendo a página ${n} de ${pdf.paginas}…`);
+        definirOcrPct(((n - 1) / pdf.paginas) * 100);
         const canvas = await renderizarPagina(pdf.doc, n, DPI_OCR);
         // Duas leituras: a normal e a de texto solto (formulários em grade e tabelas, onde a normal perde campos).
         const normal = await ocr.lerPagina(canvas, "auto");
@@ -146,6 +149,7 @@ export function AnaliseDocumento({ envioId, rotuloTipo, emendaNumero, extrato, n
       return null;
     } finally {
       definirOcrAndamento(null);
+      definirOcrPct(undefined);
       await ocr.encerrar();
     }
   }
@@ -350,6 +354,7 @@ export function AnaliseDocumento({ envioId, rotuloTipo, emendaNumero, extrato, n
 
   return (
     <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_21rem]">
+      {(ocrAndamento || trabalhando) && <ProgressoTopo rotulo={ocrAndamento ?? trabalhando ?? ""} valor={ocrAndamento ? ocrPct : undefined} />}
       <section aria-label="Páginas do documento" className="min-w-0">
         <div className="mb-2 flex flex-wrap items-center gap-2">
           <button type="button" className={BOTAO_2} disabled={pagina <= 1} onClick={() => definirPagina((p) => p - 1)}>
