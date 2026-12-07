@@ -18,7 +18,7 @@ import type { Resultado } from "@/lib/emendas/actions";
 import type { DocumentoEnviadoRow } from "@/types/emendas";
 
 /** Uma linha da lista: o documento que a emenda precisa ter (por lei ou para comprovar o cumprimento). */
-export type LinhaDocumento = { tipo: TipoDrive; /** Habilitação: item do checklist. */ itemChave?: string; rotulo: string; base?: string; detalhe?: string; /** Motivo pelo qual ainda não dá para enviar este documento. */ bloqueio?: string };
+export type LinhaDocumento = { tipo: TipoDrive; /** Habilitação: item do checklist. */ itemChave?: string; rotulo: string; base?: string; detalhe?: string; /** Motivo pelo qual ainda não dá para enviar este documento. */ bloqueio?: string; /** Subitem de outra linha (ex.: extrato saneador sob o extrato). */ sub?: boolean; /** Não é exigido: só quando se aplica. */ opcional?: boolean };
 
 type Executar = (acao: () => Promise<Resultado>) => Promise<Resultado>;
 
@@ -177,7 +177,15 @@ export function DocumentosEmenda({
     );
 
   const habilitacaoModo = modo === "habilitacao";
-  const tiposDasLinhas = new Set<TipoDrive>(linhas.map((l) => l.tipo));
+  // O extrato saneador regulariza o extrato: aparece como subitem logo abaixo dele (e só vale quando o extrato saiu depois do repasse).
+  const linhasTodas: LinhaDocumento[] = habilitacaoModo
+    ? linhas
+    : linhas.flatMap((l) =>
+        l.tipo === "extrato" && !linhas.some((x) => x.tipo === "extrato_saneador")
+          ? [l, { tipo: "extrato_saneador" as TipoDrive, rotulo: ROTULO_DRIVE.extrato_saneador, detalhe: "Só se o extrato saiu depois do repasse. Regulariza o extrato acima (Lei 13.019/2014, art. 38).", sub: true, opcional: true }]
+          : [l],
+      );
+  const tiposDasLinhas = new Set<TipoDrive>(linhasTodas.map((l) => l.tipo));
   // Número da nota fiscal (dado conferido na aprovação) ao lado do nome do arquivo, para achar uma nota entre várias.
   const [numerosNotas, setNumerosNotas] = React.useState<Record<string, string | null>>({});
   const temNota = docsDrive.some((d) => d.tipo === "nota_fiscal");
@@ -207,12 +215,12 @@ export function DocumentosEmenda({
     // Um documento por linha: o botão de enviar só volta depois de remover o anterior (ou se o envio foi devolvido).
     const mostrarEnviar = podeEnviar && !l.bloqueio && docs.length === 0 && pendentes.length === 0;
     return (
-      <li key={`${l.tipo}:${l.itemChave ?? ""}`} className="flex flex-wrap items-start gap-x-3 gap-y-2 px-3 py-3">
+      <li key={`${l.tipo}:${l.itemChave ?? ""}`} className={`flex flex-wrap items-start gap-x-3 gap-y-2 py-3 ${l.sub ? "ml-6 border-l-2 border-sky-200 bg-white/50 pl-3 pr-3" : "px-3"}`}>
         <span className="grid h-6 w-6 shrink-0 place-items-center">
           {pronto ? <MarcaEstado estado="completo" /> : pendentes.length > 0 ? <Clock3 className="h-5 w-5 text-amber-600" aria-hidden /> : <CircleDashed className="h-5 w-5 text-slate-400" aria-hidden />}
         </span>
         <div className="min-w-0 flex-1 basis-56">
-          <p className="text-sm text-cataguases-marinho">{l.rotulo}</p>
+          <p className="text-sm text-cataguases-marinho">{l.sub ? "↳ " : ""}{l.rotulo}{l.opcional && <span className="ml-1.5 rounded-full bg-slate-100 px-1.5 py-0.5 text-[0.6875rem] font-medium text-slate-600">se necessário</span>}</p>
           {l.base ? <p className="text-xs text-slate-500">Base legal: {l.base}</p> : l.detalhe ? <p className="text-xs text-slate-500">{l.detalhe}</p> : null}
           {docs.length === 0 && pendentes.length === 0 && ((l.tipo === "extrato" && execucao?.data_publicacao_extrato) || ((l.tipo === "termo" || l.tipo === "convenio") && execucao?.numero_termo)) && (
             <p className="mt-1 rounded-md bg-amber-50 px-2 py-1 text-xs text-amber-900" role="note">
@@ -292,7 +300,7 @@ export function DocumentosEmenda({
               <Undo2 className="mt-0.5 h-3.5 w-3.5 flex-none" aria-hidden /> Devolvido: {devolvido.motivo ?? "sem motivo informado"}
             </p>
           )}
-          {docs.length === 0 && pendentes.length === 0 && (mostrarEnviar ? botaoEnviar(l.tipo, l.itemChave, l.rotulo) : <span className="text-xs text-slate-600">{l.bloqueio ? "Bloqueado" : "Pendente"}</span>)}
+          {docs.length === 0 && pendentes.length === 0 && (mostrarEnviar ? botaoEnviar(l.tipo, l.itemChave, l.rotulo) : <span className="text-xs text-slate-600">{l.bloqueio ? "Bloqueado" : l.opcional ? "Opcional" : "Pendente"}</span>)}
           {(TIPOS_DRIVE_MULTIPLOS as readonly string[]).includes(l.tipo) && docs.length > 0 && pendentes.length === 0 && podeEnviar && !l.bloqueio && (
             <div className="flex items-center gap-1.5 text-xs text-slate-600">
               Mais notas fiscais (pode escolher várias) {botaoEnviar(l.tipo)}
@@ -318,7 +326,7 @@ export function DocumentosEmenda({
   return (
     <div className="flex flex-col gap-2">
       {grupo({
-        linhas: linhas.filter((l) => ehPublico(l.tipo)),
+        linhas: linhasTodas.filter((l) => ehPublico(l.tipo)),
         titulo: "Para o portal da transparência",
         legenda: "Ficam públicos. O gestor trata o documento (tarja de dados pessoais) antes de publicar.",
         icone: <Globe className="h-4 w-4" aria-hidden />,
@@ -327,7 +335,7 @@ export function DocumentosEmenda({
         cabecalho: "text-sky-900",
       })}
       {grupo({
-        linhas: linhas.filter((l) => !ehPublico(l.tipo)),
+        linhas: linhasTodas.filter((l) => !ehPublico(l.tipo)),
         titulo: habilitacaoModo ? "Documentos de habilitação" : "Documentos internos",
         legenda: habilitacaoModo ? "Só a gestão vê. Cada documento só fica ligado depois da conferência da gestão, em Aprovações." : "Só a gestão vê. Não vão ao portal e não passam por tarja.",
         icone: <Lock className="h-4 w-4" aria-hidden />,

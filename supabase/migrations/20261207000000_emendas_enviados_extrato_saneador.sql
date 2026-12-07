@@ -1,0 +1,2 @@
+-- O envio de documentos (documentos_enviados) não aceitava "extrato_saneador" (a migration dos impedimentos regravou a lista sem ele).
+alter table emendas.documentos_enviados drop constraint documentos_enviados_tipo_check, add constraint documentos_enviados_tipo_check check (tipo = any (array['termo','plano_trabalho','extrato','extrato_saneador','anuencia_sus','relatorio_gestao','jornal_edicao','convenio','nota_fiscal','atesto','prestacao_contas','habilitacao','impedimento']));
