@@ -1158,19 +1158,23 @@ html.estilo-apple .emd-ws :is(.emd-painel) :is(input, select).bg-white { -webkit
    ficava em ~65 ms por quadro (p95 125 ms, 60 de 115 quadros travados); sem ele, ~17 ms (p95 30 ms, 5 de 290). Cartões e painéis
    mantêm a cor translúcida e o brilho da borda, SEM desfoque. O desfoque fica só no cabeçalho, na barra lateral e nas janelas/menus
    (poucos, pequenos e que cobrem o conteúdo) e nos cartões da home da Central (tela parada). Regra: não pôr `backdrop-filter` em
-   elemento grande que rola, anima ou aparece em lista. */
+   elemento grande que rola, anima ou aparece em lista.
+   Cor: sem desfoque o cartão perdia a saturação que o vidro da barra lateral dá ao fundo gelo e ficava mais branco que ela. `--gv-tom`
+   é o tom azulado que, sem desfoque, dá o mesmo resultado da barra (medido em pixels, claro e escuro). */
+html.estilo-apple { --gv-tom: 235 246 255; }
+html.estilo-apple.dark { --gv-tom: 22 50 96; }
 html.estilo-apple .bg-white[class*="rounded-xl"],
 html.estilo-apple .bg-white[class*="rounded-2xl"],
 html.estilo-apple .bg-white[class*="rounded-[1"] {
   -webkit-backdrop-filter: none; backdrop-filter: none;
-  background-color: rgb(var(--surface) / 0.66);
+  background-color: rgb(var(--gv-tom) / 0.8);
 }
 html.estilo-apple.dark .bg-white[class*="rounded-xl"],
 html.estilo-apple.dark .bg-white[class*="rounded-2xl"],
-html.estilo-apple.dark .bg-white[class*="rounded-[1"] { background-color: rgb(var(--surface) / 0.58); }
+html.estilo-apple.dark .bg-white[class*="rounded-[1"] { background-color: rgb(var(--gv-tom) / 0.58); }
 html.estilo-apple .emd-ws > :is(.emd-painel, section, aside):not(.emd-alca) {
   -webkit-backdrop-filter: none; backdrop-filter: none;
-  background-color: rgb(var(--surface) / 0.78);
+  background-color: rgb(var(--gv-tom) / 0.78);
 }
-html.estilo-apple.dark .emd-ws > :is(.emd-painel, section, aside):not(.emd-alca) { background-color: rgb(var(--surface) / 0.7); }
+html.estilo-apple.dark .emd-ws > :is(.emd-painel, section, aside):not(.emd-alca) { background-color: rgb(var(--gv-tom) / 0.7); }
 html.estilo-apple .emd-lista[role="listbox"] { -webkit-backdrop-filter: none; backdrop-filter: none; background-color: transparent !important; }
