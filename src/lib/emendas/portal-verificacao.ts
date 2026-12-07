@@ -66,7 +66,7 @@ export function cnpjValido(cnpj: string): boolean {
 export function itensFaltando(l: LinhaPortal): string[] {
   const f: string[] = [];
   if (vazio(l.localidade)) f.push("localidade (VI)");
-  if (repasse(l) && !l.inicioPrevisto && !l.terminoPrevisto && !l.vigenciaInicio && !l.vigenciaFim) f.push("cronograma (VII)");
+  if (!l.inicioPrevisto && !l.terminoPrevisto && !l.vigenciaInicio && !l.vigenciaFim) f.push("cronograma (VII)");
   if (repasse(l) && vazio(l.termo)) f.push("termo/instrumento (VIII)");
   if (!repasse(l) && executada(l) && vazio(l.processo)) f.push("processo administrativo (VIII)");
   if (repasse(l) && l.instrumento !== "convenio" && !temDocumento(l, "plano_trabalho")) f.push("plano de trabalho (IX)");
@@ -237,7 +237,7 @@ export function verificarPortal(linhas: LinhaPortal[], meta: MetaVerificacao, ho
     });
   };
   item("localidade", "Localidade beneficiada não informada", "IN TCE-MG 05/2025, art. 7º, VI", (l) => vazio(l.localidade), "Emenda › Transparência › Localidade.", undefined, { antes: true });
-  item("cronograma", "Cronograma (início e término) não informado", "IN TCE-MG 05/2025, art. 7º, VII", (l) => repasse(l) && !l.inicioPrevisto && !l.terminoPrevisto && !l.vigenciaInicio && !l.vigenciaFim, "Emenda › Transparência › Cronograma.", undefined, { antes: true });
+  item("cronograma", "Cronograma (início e término) não informado", "IN TCE-MG 05/2025, art. 7º, VII", (l) => !l.inicioPrevisto && !l.terminoPrevisto && !l.vigenciaInicio && !l.vigenciaFim, "Emenda › Transparência › Cronograma.", undefined, { antes: true });
   item("termo", "Repasse sem número do termo", "IN TCE-MG 05/2025, art. 7º, VIII; Lei 13.019/2014, art. 42", (l) => repasse(l) && executada(l) && vazio(l.termo), "Emenda › Parceria › Termo.");
   item("processo", "Execução direta empenhada sem processo administrativo", "IN TCE-MG 05/2025, art. 7º, VIII", (l) => !repasse(l) && executada(l) && vazio(l.processo), "Emenda › vincular o processo do Compras.");
   item("plano", "Repasse sem plano de trabalho publicado", "IN TCE-MG 05/2025, art. 7º, IX; Recomendação MPC-MG 01/2025, art. 2º, IV", (l) => repasse(l) && l.instrumento !== "convenio" && !temDocumento(l, "plano_trabalho"), "Emenda › Anexos › Plano de trabalho (PDF).", undefined, { antes: true });
