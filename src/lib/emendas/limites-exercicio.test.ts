@@ -17,10 +17,10 @@ describe("limites do exercício", () => {
     expect(l.tetoValor).toBe(4000000);
     expect(l.tetoDescricao).toBe("2% da RCL");
     expect(l.restosTeto).toBe(1000000);
-    expect(l.restosDescricao).toBe("0,5% da RCL do ano corrente");
+    expect(l.restosDescricao).toBe("0,5% da RCL realizada no exercício anterior (LOM, art. 98, § 15)");
     expect(l.acimaDoTeto).toBeCloseTo(1157490.05, 2);
   });
-  it("restos usam a RCL do ano corrente, separada da RCL do teto", () => {
+  it("restos usam a RCL realizada no exercício anterior, separada da RCL do teto", () => {
     const l = calcularLimites({ ...base, rcl: 200000000, rclRestos: 300000000 });
     expect(l.tetoValor).toBe(4000000);
     expect(l.restosTeto).toBe(1500000);

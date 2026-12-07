@@ -7,7 +7,7 @@
 export type EntradaLimites = {
   /** RCL do ano ANTERIOR ao envio da emenda: base do teto (valor a aprovar). */
   rcl: number | null;
-  /** RCL do ano CORRENTE ao envio da emenda: base do limite de restos a pagar. */
+  /** RCL realizada no exercício anterior ao da execução (linha III do RREO): base do limite de restos a pagar (LOM, art. 98, § 15). */
   rclRestos?: number | null;
   percentualTeto: number | null;
   percentualRestos: number | null;
@@ -61,7 +61,7 @@ export function calcularLimites(e: EntradaLimites): LimitesExercicio {
   } else if (baseRclRestos != null && typeof e.percentualRestos === "number" && e.percentualRestos >= 0) {
     restosTeto = casas(baseRclRestos * (e.percentualRestos / 100));
     restosOrigem = "percentual";
-    restosDescricao = `${pctTexto(e.percentualRestos)} da RCL do ano corrente`;
+    restosDescricao = `${pctTexto(e.percentualRestos)} da RCL realizada no exercício anterior (LOM, art. 98, § 15)`;
   }
 
   const acimaDoTeto = tetoValor != null ? casas(Math.max(0, aprovadoReferencia - tetoValor)) : null;

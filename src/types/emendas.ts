@@ -39,7 +39,7 @@ export type Exercicio = {
   percentual_saude_min: number;
   /** RCL do ano anterior ao envio da emenda (base do teto). */
   rcl: number | null;
-  /** RCL do ano corrente ao envio da emenda (base dos restos a pagar). */
+  /** RCL realizada no exercício anterior ao da execução (base dos restos a pagar, LOM art. 98, § 15). */
   rcl_restos: number | null;
   percentual_rcl: number | null;
   /** Máximo (R$) que pode ficar em restos a pagar em 31/12; null = não informado. */
