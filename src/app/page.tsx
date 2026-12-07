@@ -24,7 +24,7 @@ function saudacao(): string {
 }
 
 const CARTAO =
-  "rounded-3xl border border-[rgba(12,29,51,0.07)] bg-white/80 dark:border-white/10 dark:bg-[rgb(var(--surface)/0.72)] shadow-[0_1px_2px_rgba(12,29,51,0.05),0_10px_30px_rgba(12,29,51,0.06)] backdrop-blur";
+  "lg-cartao rounded-3xl border border-[rgba(12,29,51,0.07)] bg-white/80 dark:border-white/10 dark:bg-[rgb(var(--surface)/0.72)] shadow-[0_1px_2px_rgba(12,29,51,0.05),0_10px_30px_rgba(12,29,51,0.06)] backdrop-blur";
 const CARTAO_TRAVADO = "rounded-3xl border-[1.5px] border-dashed border-[rgba(12,29,51,0.20)] bg-white/40 dark:border-white/20 dark:bg-white/5";
 
 function IconeModulo({ chave, cor, travado }: { chave: string; cor: string; travado?: boolean }) {
@@ -61,7 +61,7 @@ export default async function PaginaInicial({
   const temAlgumAcesso = modulos.some((m) => m.temAcesso);
 
   return (
-    <div className="hub-home-fundo min-h-dvh">
+    <div className="hub-home-fundo sem-marca min-h-dvh">
       <GerenciadorTours />
       <CabecalhoHub usuario={usuario} />
 
