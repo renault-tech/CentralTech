@@ -9,6 +9,7 @@ import { caminhoNoZip, lerManifesto, montarManifesto, NOME_MANIFESTO, planoDeImp
 import { concluirImportacaoArquivo, consultarImportacao, definirTroca, iniciarImportacaoArquivo, listarParaBackup, registrarBackupConcluido } from "@/lib/documentos/actions-troca";
 import { enviarParaGoogle } from "@/lib/documentos/enviar-navegador";
 import type { StatusArmazenamento } from "@/lib/documentos/config";
+import { AvisoOk } from "@/components/ui/toaster";
 
 const BOTAO = "inline-flex min-h-9 items-center justify-center gap-1.5 rounded-lg bg-cataguases-marinho px-3.5 py-1 text-sm font-medium text-white hover:brightness-125 disabled:opacity-50";
 const BOTAO_2 = "inline-flex min-h-9 items-center justify-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3.5 py-1 text-sm text-cataguases-marinho hover:bg-slate-50 disabled:opacity-50";
@@ -101,7 +102,7 @@ export function TrocaDeConta({ status }: { status: StatusArmazenamento }) {
         )}
       </div>
       {progresso && <p role="status" className="mt-2 text-xs text-slate-600">{progresso}</p>}
-      {aviso && <p role="status" className={`mt-2 rounded-md border px-2 py-1 text-xs ${aviso.tipo === "ok" ? "border-emerald-200 bg-emerald-50 text-emerald-900" : "border-red-200 bg-red-50 text-red-800"}`}>{aviso.texto}</p>}
+      {aviso && (aviso.tipo === "ok" ? <AvisoOk>{aviso.texto}</AvisoOk> : <p role="alert" className="mt-2 rounded-md border border-red-200 bg-red-50 px-2 py-1 text-xs text-red-800">{aviso.texto}</p>)}
     </div>
   );
 }
@@ -197,7 +198,7 @@ export function ImportarBackup({ status }: { status: StatusArmazenamento }) {
           ))}
         </ul>
       )}
-      {aviso && <p role="status" className={`mt-2 rounded-md border px-2 py-1 text-xs ${aviso.tipo === "ok" ? "border-emerald-200 bg-emerald-50 text-emerald-900" : "border-red-200 bg-red-50 text-red-800"}`}>{aviso.texto}</p>}
+      {aviso && (aviso.tipo === "ok" ? <AvisoOk>{aviso.texto}</AvisoOk> : <p role="alert" className="mt-2 rounded-md border border-red-200 bg-red-50 px-2 py-1 text-xs text-red-800">{aviso.texto}</p>)}
     </div>
   );
 }

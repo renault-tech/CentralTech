@@ -9,6 +9,7 @@ import { escolherPastaNoGoogle } from "@/components/hub/seletor-pasta-google";
 import { apontarPasta, definirPermissaoDocumentos, desconectarDrive, dadosDoSeletor, prepararPastas, prepararPastasDosDocumentos, renomearPasta, testarConexao } from "@/lib/documentos/actions";
 import type { PastaStatus, StatusArmazenamento } from "@/lib/documentos/config";
 import type { LinhaPermissaoDocumentos } from "@/lib/dados/documentos-config";
+import { AvisoOk } from "@/components/ui/toaster";
 
 const BOTAO = "inline-flex min-h-9 items-center justify-center gap-1.5 rounded-lg bg-cataguases-marinho px-3.5 py-1 text-sm font-medium text-white hover:brightness-125 disabled:opacity-50";
 const BOTAO_2 = "inline-flex min-h-9 items-center justify-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3.5 py-1 text-sm text-cataguases-marinho hover:bg-slate-50 disabled:opacity-50";
@@ -78,8 +79,9 @@ export function PainelDocumentos({
 
   return (
     <div className="flex flex-col gap-4">
-      {aviso && (
-        <p ref={refAviso} role="status" className={`rounded-lg border px-3 py-2 text-sm ${aviso.tipo === "ok" ? "border-emerald-200 bg-emerald-50 text-emerald-900" : "border-red-200 bg-red-50 text-red-800"}`}>
+      {aviso && aviso.tipo === "ok" && <AvisoOk>{aviso.texto}</AvisoOk>}
+      {aviso && aviso.tipo !== "ok" && (
+        <p ref={refAviso} role="alert" className="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-800">
           {aviso.texto}
         </p>
       )}

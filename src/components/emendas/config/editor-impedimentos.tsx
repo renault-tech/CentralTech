@@ -5,6 +5,7 @@ import * as React from "react";
 import { BOTAO_PRIMARIO, CAMPO } from "@/components/emendas/detalhe-emenda";
 import { salvarConfigImpedimentos } from "@/lib/emendas/actions-impedimentos";
 import type { ConfigImpedimentos } from "@/lib/emendas/impedimentos";
+import { AvisoOk } from "@/components/ui/toaster";
 
 const texto = (v: number | null) => (v == null ? "" : String(v));
 const numero = (t: string) => (t.trim() === "" ? null : Number(t));
@@ -92,7 +93,7 @@ export function EditorImpedimentos({ inicial }: { inicial: ConfigImpedimentos })
       </fieldset>
 
       {erro && <p className="text-xs text-red-700" role="alert">{erro}</p>}
-      {ok && <p className="text-xs text-emerald-700" role="status">Configuração salva.</p>}
+      {ok && <AvisoOk>Configuração salva.</AvisoOk>}
       <div>
         <button type="submit" className={BOTAO_PRIMARIO} disabled={salvando}>{salvando ? "Salvando…" : "Salvar"}</button>
       </div>

@@ -8,6 +8,7 @@ import { BOTAO, CAMPO, Erro, Secao, useSalvar } from "@/components/emendas/confi
 import { abrirExercicio, fecharExercicio, reabrirExercicio } from "@/lib/emendas/actions-config";
 import { cn } from "@/lib/utils";
 import { useDialogos } from "@/components/ui/dialogos";
+import { AvisoOk } from "@/components/ui/toaster";
 
 export type DadosAssistente = {
   ano: number;
@@ -151,7 +152,7 @@ function FecharAnterior({ dados }: { dados: DadosAssistente }) {
           Reabrir {a.ano}
         </button>
       )}
-      {aviso && <p className="text-xs text-green-800" role="status">{aviso}</p>}
+      {aviso && <AvisoOk>{aviso}</AvisoOk>}
       <Erro texto={erro} />
     </div>
   );
@@ -200,7 +201,7 @@ function NovoExercicio({ anos }: { anos: number[] }) {
           {salvando ? "Abrindo…" : "Abrir exercício"}
         </button>
       </div>
-      {aviso && <p className="text-xs text-green-800" role="status">{aviso}</p>}
+      {aviso && <AvisoOk>{aviso}</AvisoOk>}
       <Erro texto={erro} />
     </div>
   );

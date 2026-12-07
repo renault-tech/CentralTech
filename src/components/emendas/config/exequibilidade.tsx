@@ -12,6 +12,7 @@ import { BOTAO, CAMPO, Erro, Secao, useSalvar } from "@/components/emendas/confi
 import { registrarImpedimentosEmLote, removerParecer, salvarDadosPublicacao, salvarDatasExercicio, salvarParecer, salvarPermissaoLancamentos } from "@/lib/emendas/actions-config";
 import { brl, dataBr } from "@/lib/emendas/regras";
 import type { Exercicio, ParecerExequibilidade, Secretaria } from "@/types/emendas";
+import { AvisoOk } from "@/components/ui/toaster";
 
 /** Datas do ano, preenchidas uma vez: valem para todas as emendas. */
 export function EditorDadosPublicacao({ exercicio }: { exercicio: Exercicio }) {
@@ -45,7 +46,7 @@ export function EditorDadosPublicacao({ exercicio }: { exercicio: Exercicio }) {
         <button type="button" className={BOTAO} disabled={salvando || problemaDoDocumento("cnpj", cnpj) !== null} onClick={() => void salvar(() => salvarDadosPublicacao({ ano: exercicio.ano, municipioNome: nome, municipioCnpj: cnpj, unidadeParlamentar: unidade }), () => setSalvo(true))}>
           {salvando ? "Salvando…" : "Salvar"}
         </button>
-        {salvo && <span className="text-sm text-green-700">Salvo.</span>}
+        {salvo && <AvisoOk>Salvo.</AvisoOk>}
       </div>
       <Erro texto={erro} />
     </Secao>
@@ -314,7 +315,7 @@ function ImpedimentosEmLote({ ano, secretariaId, protocolo, lista }: { ano: numb
             </button>
             {livres.length === 0 && <span className="text-xs text-slate-500">Todas as emendas já estão impedidas.</span>}
           </div>
-          {msg && <p className="text-sm text-green-700" role="status">{msg}</p>}
+          {msg && <AvisoOk>{msg}</AvisoOk>}
           <Erro texto={erro} />
         </div>
       )}

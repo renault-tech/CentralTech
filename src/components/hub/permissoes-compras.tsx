@@ -6,6 +6,7 @@ import { Lock } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { definirPermissoesCompras } from "@/lib/actions/configuracoes";
 import { alternarPermissao, GRUPOS_COMPRAS, MODELOS_COMPRAS, normalizarPermissoes, permissaoEfetiva } from "@/lib/permissoes/catalogo";
+import { AvisoOk } from "@/components/ui/toaster";
 
 /**
  * Permissões do Compras de UMA pessoa. O cabeçalho (quem + de qual módulo + salvar) fica fixo enquanto se rola a lista,
@@ -99,7 +100,7 @@ export function PermissoesCompras({ usuarioId, nome, perfil, inicial, retiradas 
         ))}
       </div>
 
-      {msg && <p className={`border-t border-slate-100 px-3 py-2 text-xs ${msg.ok ? "text-green-700" : "text-red-700"}`}>{msg.texto}</p>}
+      {msg && (msg.ok ? <AvisoOk>{msg.texto}</AvisoOk> : <p role="alert" className="border-t border-slate-100 px-3 py-2 text-xs text-red-700">{msg.texto}</p>)}
     </section>
   );
 }

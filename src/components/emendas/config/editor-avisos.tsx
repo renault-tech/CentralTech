@@ -4,6 +4,7 @@ import * as React from "react";
 
 import { BOTAO_PRIMARIO, CAMPO } from "@/components/emendas/detalhe-emenda";
 import { salvarConfigAvisos } from "@/lib/emendas/actions-avisos";
+import { AvisoOk } from "@/components/ui/toaster";
 
 /** Aviso antecipado do início da execução e do prazo da prestação de contas das parcerias de repasse. */
 export function EditorAvisos({ inicial }: { inicial: { dias: number; inicio: boolean; prestacao: boolean } }) {
@@ -52,7 +53,7 @@ export function EditorAvisos({ inicial }: { inicial: { dias: number; inicio: boo
         </span>
       </label>
       {erro && <p className="text-xs text-red-700" role="alert">{erro}</p>}
-      {ok && <p className="text-xs text-emerald-700" role="status">Configuração salva.</p>}
+      {ok && <AvisoOk>Configuração salva.</AvisoOk>}
       <div>
         <button type="submit" className={BOTAO_PRIMARIO} disabled={salvando}>{salvando ? "Salvando…" : "Salvar"}</button>
       </div>

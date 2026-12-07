@@ -7,6 +7,7 @@ import { definirMaster, definirPermissoes } from "@/lib/emendas/actions-config";
 import { DESCRICAO_PERFIL, NOME_PERFIL } from "@/lib/emendas/regras";
 import { cn } from "@/lib/utils";
 import type { PerfilEfetivo, PerfilEmendas, Secretaria } from "@/types/emendas";
+import { AvisoOk } from "@/components/ui/toaster";
 
 export type UsuarioMatriz = {
   id: string;
@@ -235,7 +236,7 @@ function Editor({ usuario, secretarias, aoSalvar, master, haMasters, souAdmin }:
       <div className="mt-5 flex flex-wrap items-center justify-between gap-3">
         <span className="text-xs text-slate-600">Quem só visualiza não vê os botões de registro. A regra vale no banco de dados, não só na tela.</span>
         <div className="flex items-center gap-3">
-          {msg && <span className={cn("text-sm", msg.ok ? "text-green-800" : "text-red-700")} role="status">{msg.texto}</span>}
+          {msg && (msg.ok ? <AvisoOk>{msg.texto}</AvisoOk> : <span className="text-sm text-red-700" role="alert">{msg.texto}</span>)}
           <button type="button" disabled={salvando} onClick={salvar} className="h-10 rounded-lg bg-[#6B4FBB] px-5 text-sm font-medium text-white hover:bg-[#5B3FA8] disabled:opacity-50">
             {salvando ? "Salvando…" : "Salvar permissões"}
           </button>

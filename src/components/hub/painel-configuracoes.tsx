@@ -14,6 +14,7 @@ import type { UsuarioComAcessos } from "@/lib/dados/usuarios";
 import type { DecisaoAprovacao, ResultadoModulo } from "@/lib/actions/provisionamento-modulos";
 import type { Modulo } from "@/types/database";
 import { useDialogos } from "@/components/ui/dialogos";
+import { AvisoOk } from "@/components/ui/toaster";
 
 const TODOS_MODULOS = Object.values(MODULOS);
 
@@ -649,7 +650,7 @@ function LiberarContratosEmLote({ quantidade }: { quantidade: number }) {
       <Button size="sm" variant="outline" disabled={pendente} onClick={liberar}>
         {pendente ? "Liberando…" : "Liberar leitura a todos"}
       </Button>
-      {msg && <span className={msg.ok ? "text-green-700" : "text-red-700"}>{msg.texto}</span>}
+      {msg && (msg.ok ? <AvisoOk>{msg.texto}</AvisoOk> : <span role="alert" className="text-red-700">{msg.texto}</span>)}
     </div>
   );
 }
