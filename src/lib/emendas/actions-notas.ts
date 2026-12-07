@@ -125,17 +125,17 @@ export async function confirmarNotaFiscal(dados: z.input<typeof esquema>): Promi
 }
 
 /** Para a conferência na tela de Aprovações: o que já foi conferido nesta emenda e o valor dela, para avisar se o total das notas não bate. */
-export async function contextoNotasDoEnvio(envioId: string): Promise<{ sucesso: true; jaConferido: number; valorEmenda: number; empenhado: number } | { sucesso: false }> {
+export async function contextoNotasDoEnvio(envioId: string): Promise<{ sucesso: true; jaConferido: number; valorEmenda: number; empenhado: number; pago: number } | { sucesso: false }> {
   if (!z.uuid().safeParse(envioId).success) return { sucesso: false };
   const ctx = await obterContextoEmendas();
   if (ctx.situacao !== "ok" || !ehGestor(ctx.perfil)) return { sucesso: false };
   const db = await criarClienteEmendas();
   const { data: env } = await db.from("documentos_enviados").select("emenda_id,tipo").eq("id", envioId).maybeSingle();
-  if (!env || env.tipo !== "nota_fiscal") return { sucesso: false };
+  if (!env || (env.tipo !== "nota_fiscal" && env.tipo !== "atesto")) return { sucesso: false };
   const [em, notas] = await Promise.all([
-    db.from("v_emendas").select("valor,empenhado").eq("id", env.emenda_id).maybeSingle(),
+    db.from("v_emendas").select("valor,empenhado,pago").eq("id", env.emenda_id).maybeSingle(),
     db.from("notas_fiscais").select("valor").eq("emenda_id", env.emenda_id),
   ]);
   if (!em.data) return { sucesso: false };
-  return { sucesso: true, jaConferido: (notas.data ?? []).reduce((s, n) => s + Number(n.valor), 0), valorEmenda: Number(em.data.valor ?? 0), empenhado: Number(em.data.empenhado ?? 0) };
+  return { sucesso: true, jaConferido: (notas.data ?? []).reduce((s, n) => s + Number(n.valor), 0), valorEmenda: Number(em.data.valor ?? 0), empenhado: Number(em.data.empenhado ?? 0), pago: Number(em.data.pago ?? 0) };
 }

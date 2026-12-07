@@ -79,9 +79,13 @@ export function ListaEnvios({ envios, gestor }: { envios: EnvioListado[]; gestor
                         <button type="button" className={BOTAO} disabled={pendente} onClick={() => setConferindo(conferindo === e.id ? null : e.id)}>
                           Conferir e aprovar
                         </button>
+                      ) : e.tipo === "atesto" || e.tipo === "habilitacao" ? (
+                        <button type="button" className={BOTAO} disabled={pendente} onClick={() => setConferindo(conferindo === e.id ? null : e.id)} aria-expanded={conferindo === e.id}>
+                          Conferir e aprovar
+                        </button>
                       ) : (
                         <button type="button" className={BOTAO} disabled={pendente} onClick={() => decidir(e.id, "aprovar")}>
-                          {e.tipo === "atesto" ? "Conferir e aprovar" : "Aprovar"}
+                          Aprovar
                         </button>
                       )}
                       <button
@@ -96,6 +100,17 @@ export function ListaEnvios({ envios, gestor }: { envios: EnvioListado[]; gestor
                         Devolver
                       </button>
                     </>
+                  )}
+                  {gestor && conferindo === e.id && (e.tipo === "atesto" || e.tipo === "habilitacao") && (
+                    <ConferirDocumento
+                      envioId={e.id}
+                      tipo={e.tipo}
+                      numeroEmenda={g.numero}
+                      itemNome={e.item_nome}
+                      pendente={pendente}
+                      aoCancelar={() => setConferindo(null)}
+                      aoAprovar={() => decidir(e.id, "aprovar")}
+                    />
                   )}
                   {gestor && conferindo === e.id && e.tipo === "nota_fiscal" && (
                     <ConferirNota envioId={e.id} pendente={pendente} aoCancelar={() => setConferindo(null)} aoAprovar={(nota) => decidir(e.id, "aprovar", undefined, nota)} />
@@ -185,5 +200,84 @@ function ConferirNota({ envioId, pendente, aoCancelar, aoAprovar }: { envioId: s
         <button type="submit" className={BOTAO} disabled={pendente}>Confirmar dados e aprovar</button>
       </div>
     </form>
+  );
+}
+
+const REAIS = (v: number) => v.toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
+
+/** Conferência de verdade antes de aprovar atesto e documentos de habilitação: abrir o arquivo e marcar cada ponto. Só então o botão libera. */
+function ConferirDocumento({
+  envioId,
+  tipo,
+  numeroEmenda,
+  itemNome,
+  pendente,
+  aoCancelar,
+  aoAprovar,
+}: {
+  envioId: string;
+  tipo: "atesto" | "habilitacao";
+  numeroEmenda: number | string | null;
+  itemNome: string | null;
+  pendente: boolean;
+  aoCancelar: () => void;
+  aoAprovar: () => void;
+}) {
+  const [contexto, setContexto] = React.useState<{ valorEmenda: number; empenhado: number; pago: number } | null>(null);
+  const [abriu, setAbriu] = React.useState(false);
+  const [marcas, setMarcas] = React.useState<boolean[]>([]);
+  React.useEffect(() => {
+    let vivo = true;
+    void contextoNotasDoEnvio(envioId).then((c) => vivo && c.sucesso && setContexto({ valorEmenda: c.valorEmenda, empenhado: c.empenhado, pago: c.pago }));
+    return () => {
+      vivo = false;
+    };
+  }, [envioId]);
+
+  const pontos =
+    tipo === "atesto"
+      ? [
+          `É o atesto da emenda nº ${numeroEmenda ?? "—"} (número, beneficiário e objeto conferem).`,
+          "Os valores citados conferem com a emenda (valor, empenhado e pago).",
+          "Está assinado pelo responsável e legível.",
+        ]
+      : [
+          `É o documento certo${itemNome ? ` (${itemNome})` : ""} e é desta emenda.`,
+          "Está legível, completo e dentro da validade.",
+        ];
+  const tudo = abriu && pontos.every((_, i) => marcas[i]);
+  return (
+    <div className="w-full rounded-lg bg-slate-50 p-3" role="group" aria-label="Conferência do documento">
+      <p className="text-xs font-medium text-slate-700">Confira antes de aprovar. O documento só passa a valer na emenda depois da sua confirmação.</p>
+      {contexto && tipo === "atesto" && (
+        <p className="mt-1 text-xs text-slate-600">
+          Na plataforma: valor da emenda {REAIS(contexto.valorEmenda)} · empenhado {REAIS(contexto.empenhado)} · pago {REAIS(contexto.pago)}.
+        </p>
+      )}
+      <div className="mt-2 flex flex-col gap-1.5">
+        <a href={`/api/documentos/arquivo/${envioId}`} target="_blank" rel="noopener noreferrer" className={`${BOTAO_2} self-start`} onClick={() => setAbriu(true)}>
+          1. Abrir o documento{abriu ? " ✓" : ""}
+        </a>
+        {pontos.map((t, i) => (
+          <label key={t} className="flex items-start gap-2 text-sm text-slate-700">
+            <input
+              type="checkbox"
+              className="mt-1 h-4 w-4 shrink-0"
+              disabled={!abriu}
+              checked={Boolean(marcas[i])}
+              onChange={(ev) => setMarcas((m) => Object.assign([...m], { [i]: ev.target.checked }))}
+            />
+            <span className={abriu ? "" : "text-slate-400"}>
+              {i + 2}. {t}
+            </span>
+          </label>
+        ))}
+      </div>
+      {!abriu && <p className="mt-1.5 text-xs text-slate-500">Abra o documento para liberar a conferência.</p>}
+      <div className="mt-3 flex justify-end gap-2">
+        <button type="button" className={BOTAO_2} onClick={aoCancelar}>Cancelar</button>
+        <button type="button" className={BOTAO} disabled={pendente || !tudo} onClick={aoAprovar}>Confirmar conferência e aprovar</button>
+      </div>
+    </div>
   );
 }

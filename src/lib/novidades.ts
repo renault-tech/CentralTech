@@ -14,6 +14,12 @@ export type Novidade = {
 export const NOVIDADES: Novidade[] = [
   {
     data: "2026-12-07",
+    titulo: "Aprovações: o atesto e a habilitação agora passam pela conferência",
+    descricao:
+      "Ao clicar em \"Conferir e aprovar\" num atesto (ou documento de habilitação), abre a conferência: abrir o documento e marcar cada ponto (é da emenda certa, valores conferem, está assinado). O botão de aprovar só libera depois disso. Antes, o clique aprovava direto.",
+  },
+  {
+    data: "2026-12-07",
     titulo: "Avisos no canto da tela, barra de progresso e títulos que aparecem suavemente",
     descricao:
       "Confirmações de \"salvo com sucesso\" agora aparecem como um aviso no canto inferior direito e somem sozinhas. A leitura de documentos (procurar dados pessoais para tarjar, gerar o PDF) mostra uma barra de progresso no alto, à direita. Os títulos das telas aparecem com um efeito suave de revelação.",
