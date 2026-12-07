@@ -95,7 +95,7 @@ export function estadoDoImpedimento(i: ImpedimentoBase, hoje: string): EstadoImp
 }
 
 export const ROTULO_ESTADO: Record<EstadoImpedimento, string> = {
-  regularizacao_no_prazo: "Em regularização",
+  regularizacao_no_prazo: "Aguardando documentação (em regularização)",
   regularizacao_vencida: "Regularização com prazo vencido",
   regularizado: "Regularizado",
   aguardando_oficio: "Não regularizado — falta o ofício ao vereador",
@@ -114,4 +114,87 @@ export function motivoDoOficio(tipo: TipoImpedimento): string {
     case "recusa":
       return "a entidade beneficiária formalizou a recusa da emenda após a sua aprovação, o que impede a execução da indicação";
   }
+}
+
+// ------------------------------------------------------------------ processo em 5 passos
+/**
+ * O impedimento segue o diagrama do Setor de Convênios (igual para impedimento legal, técnico e recusa da entidade):
+ *  1 ofício/documento ao Setor de Convênios (é o documento do registro) → 2 pedido de parecer à Procuradoria →
+ *  3 parecer devolvido ao Setor → 4 ofício aos vereadores (gerado pela plataforma) → 5 ofício assinado pelo Prefeito = vereadores informados.
+ * Antes disso vale o prazo de "aguardando documentação" (regularização): só depois de esgotado ou decidido como não regularizado
+ * o processo avança do passo 2 em diante.
+ */
+export type PassoImpedimento = 1 | 2 | 3 | 4 | 5;
+
+export const PASSOS_IMPEDIMENTO: { n: PassoImpedimento; titulo: string; quem: string; documento: boolean }[] = [
+  { n: 1, titulo: "Ofício ao Setor de Convênios", quem: "Secretaria / entidade", documento: true },
+  { n: 2, titulo: "Pedido de parecer à Procuradoria", quem: "Setor de Convênios", documento: true },
+  { n: 3, titulo: "Parecer devolvido ao Setor de Convênios", quem: "Procuradoria", documento: true },
+  { n: 4, titulo: "Ofício aos vereadores", quem: "Setor de Convênios", documento: false },
+  { n: 5, titulo: "Ofício assinado pelo Prefeito", quem: "Prefeito", documento: true },
+];
+
+/** Chave do documento de um passo: o passo 1 usa a chave base (`imp_<id>`), os demais acrescentam `_p2`, `_p3`, `_p5`. */
+export function chaveDoPasso(impedimentoId: string, n: PassoImpedimento): string {
+  const base = `imp_${impedimentoId.replace(/-/g, "")}`;
+  return n === 1 ? base : `${base}_p${n}`;
+}
+
+/** Lê a chave de um documento de impedimento: o id (sem hífens) e o passo. */
+export function lerChaveDoPasso(chave: string | null | undefined): { idSemHifen: string; n: PassoImpedimento } | null {
+  const m = /^imp_([0-9a-f]{32})(?:_p([235]))?$/.exec(chave ?? "");
+  return m ? { idSemHifen: m[1], n: (m[2] ? Number(m[2]) : 1) as PassoImpedimento } : null;
+}
+
+export type SituacaoPasso = "feito" | "atual" | "bloqueado";
+export type PassoCalculado = { n: PassoImpedimento; titulo: string; quem: string; documento: boolean; situacao: SituacaoPasso; motivo: string | null };
+
+/**
+ * Situação de cada passo. `anexados` = passos que já têm documento (ligado ou enviado e aguardando aprovação).
+ * Em regularização, do passo 2 em diante fica bloqueado com o motivo; depois, cada passo só libera com o anterior pronto.
+ */
+export function passosDoImpedimento(i: Pick<ImpedimentoBase, "situacao" | "resolvido_em" | "oficio_numero">, anexados: ReadonlySet<PassoImpedimento>): PassoCalculado[] {
+  // Ofício já emitido antes deste fluxo: os passos 2 e 3 (parecer) não foram registrados na época e contam como cumpridos.
+  const feito = (n: PassoImpedimento) => (n === 4 ? i.oficio_numero != null : (n === 2 || n === 3) && i.oficio_numero != null ? true : anexados.has(n));
+  const emRegularizacao = i.situacao === "em_regularizacao" && !i.resolvido_em;
+  let atualAchado = false;
+  return PASSOS_IMPEDIMENTO.map((p) => {
+    if (feito(p.n)) return { ...p, situacao: "feito" as const, motivo: null };
+    const anterior = p.n === 1 ? true : feito((p.n - 1) as PassoImpedimento);
+    if (p.n >= 2 && emRegularizacao) return { ...p, situacao: "bloqueado" as const, motivo: "Libera quando o prazo de regularização acabar ou for decidido que não foi regularizado" };
+    if (!anterior) return { ...p, situacao: "bloqueado" as const, motivo: `Libera depois do passo ${p.n - 1}` };
+    if (!atualAchado) {
+      atualAchado = true;
+      return { ...p, situacao: "atual" as const, motivo: null };
+    }
+    return { ...p, situacao: "bloqueado" as const, motivo: `Libera depois do passo ${p.n - 1}` };
+  });
+}
+
+/** Motivo para NÃO aceitar o documento do passo `n` agora (ou null). O passo 1 é o do registro e não passa por aqui. */
+export function motivoPassoBloqueado(i: Pick<ImpedimentoBase, "situacao" | "resolvido_em" | "oficio_numero">, n: PassoImpedimento, anexados: ReadonlySet<PassoImpedimento>): string | null {
+  if (i.resolvido_em) return "Este impedimento já foi encerrado.";
+  const p = passosDoImpedimento(i, anexados).find((x) => x.n === n);
+  return p && p.situacao === "bloqueado" ? `Passo ${n}: ${p.motivo?.toLowerCase()}.` : null;
+}
+
+/** Concluído quando o ofício assinado (passo 5) está anexado: vereadores informados. */
+export const impedimentoConcluido = (anexados: ReadonlySet<PassoImpedimento>) => anexados.has(5);
+
+/** Passos com documento, a partir dos documentos ligados e dos envios ainda em análise (só os de impedimento). */
+export function anexadosDoImpedimento(
+  impedimentoId: string,
+  ligados: { tipo: string; item_chave?: string | null }[],
+  enviados: { tipo: string; item_chave?: string | null; status: string }[]
+): Set<PassoImpedimento> {
+  const alvo = impedimentoId.replace(/-/g, "");
+  const out = new Set<PassoImpedimento>();
+  const olha = (tipo: string, chave: string | null | undefined) => {
+    if (tipo !== "impedimento") return;
+    const k = lerChaveDoPasso(chave);
+    if (k && k.idSemHifen === alvo) out.add(k.n);
+  };
+  for (const d of ligados) olha(d.tipo, d.item_chave);
+  for (const e of enviados) if (e.status === "aguardando" || e.status === "aprovado") olha(e.tipo, e.item_chave);
+  return out;
 }

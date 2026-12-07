@@ -333,15 +333,10 @@ export function DetalheEmendaCliente({
       {avisoGeral && <p className="rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-900" role="status">{avisoGeral}</p>}
 
       <PainelImpedimentos
-        emendaId={emenda.id}
         impedimentos={abertos}
-        diligencias={detalhe.diligencias ?? []}
         docsDrive={detalhe.docsDrive}
-        podeEditar={podeEditar}
-        gestor={gestor}
-        hoje={hojeLocal()}
-        aoResolver={(id, resolucao) => executar(() => resolverImpedimento({ id, emendaId: emenda.id, resolucao }))}
-        executar={executar}
+        enviados={envio?.enviados ?? []}
+        irParaDocumentos={() => setAba("documentacao")}
       />
 
       {aba !== null && (
@@ -385,6 +380,11 @@ export function DetalheEmendaCliente({
               bloqueioPrestacao={motivoPrestacaoAntecipada(fases)}
               docsDrive={detalhe.docsDrive}
               envio={envio ?? null}
+              impedimentos={impedimentos}
+              diligencias={detalhe.diligencias ?? []}
+              podeEditar={podeEditar}
+              hoje={hojeLocal()}
+              aoResolver={(id, resolucao) => executar(() => resolverImpedimento({ id, emendaId: emenda.id, resolucao }))}
               nomes={nomesUsuarios}
               execucao={detalhe.execucao}
               emendaId={emenda.id}

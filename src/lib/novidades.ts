@@ -14,6 +14,12 @@ export type Novidade = {
 export const NOVIDADES: Novidade[] = [
   {
     data: "2026-12-07",
+    titulo: "Emendas: impedimento como processo de 5 passos",
+    descricao:
+      "O impedimento (legal, técnico ou recusa da entidade) segue o fluxo do Setor de Convênios: ofício, pedido de parecer à Procuradoria, parecer, ofício aos vereadores (gerado pela plataforma) e ofício assinado pelo Prefeito. Na aba Documentação, cada impedimento é uma seção com os passos, os documentos anexados e o que falta. Enquanto vale o prazo de regularização, o status é “aguardando documentação”. A aba Documentação também passou a ter seções que abrem e fecham.",
+  },
+  {
+    data: "2026-12-07",
     titulo: "Emendas: devoluções e histórico completo de documentos",
     descricao:
       "Em Aprovações, a nova seção “Devoluções e decisões recentes” mostra cada documento devolvido (com o motivo) ou aprovado, quem decidiu e quando. O histórico de cada emenda agora também registra envios, aprovações, devoluções, vínculos de documentos, fases e justificativas de pendências, inclusive os já feitos antes (como na emenda 134).",

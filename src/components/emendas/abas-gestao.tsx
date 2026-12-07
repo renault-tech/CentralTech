@@ -13,7 +13,8 @@ import { DicaAjuda } from "@/components/emendas/dica-ajuda";
 import { dataBr } from "@/lib/emendas/regras";
 import { cn } from "@/lib/utils";
 import { TIPOS_DRIVE, type ContextoFicha, type DocumentoDrive, type DocumentoExigido, type TipoDrive } from "@/lib/emendas/documentos-drive";
-import type { SituacaoFase } from "@/types/emendas";
+import type { DiligenciaImpedimento, Impedimento, SituacaoFase } from "@/types/emendas";
+import { ProcessoImpedimento } from "@/components/emendas/processo-impedimento";
 import { useDialogos } from "@/components/ui/dialogos";
 import { DocumentosEmenda, type LinhaDocumento } from "@/components/emendas/documentos-emenda";
 import { progressoHabilitacao, type ItemHabilitacao } from "@/lib/emendas/habilitacao";
@@ -333,7 +334,17 @@ export function AbaDocumentacao({
   executar,
   execucao = null,
   envio = null,
+  impedimentos = [],
+  diligencias = [],
+  podeEditar = false,
+  hoje = "",
+  aoResolver,
 }: {
+  impedimentos?: Impedimento[];
+  diligencias?: DiligenciaImpedimento[];
+  podeEditar?: boolean;
+  hoje?: string;
+  aoResolver?: (id: string, resolucao: string) => Promise<Resultado>;
   envio?: { pronto: boolean; pode: boolean; enviados: DocumentoEnviadoRow[]; contaAtual: string | null; habilitacao?: ItemHabilitacao[] } | null;
   nomes?: Record<string, string>;
   execucao?: { numero_termo?: string | null; data_publicacao_extrato?: string | null; data_extrato_saneador?: string | null } | null;
@@ -429,6 +440,27 @@ export function AbaDocumentacao({
         outrosTipos={TIPOS_ENVIO.filter((t) => !nasLinhas.has(t))}
         executar={executar}
       />
+      {impedimentos.map((i, idx) => (
+        <ProcessoImpedimento
+          key={i.id}
+          i={i}
+          numero={idx + 1}
+          emendaId={emendaId}
+          diligencias={diligencias.filter((d) => d.impedimento_id === i.id)}
+          docsDrive={docsDrive}
+          enviados={envio?.enviados ?? []}
+          contexto={contexto}
+          execucao={execucao}
+          gestor={gestor}
+          podeEditar={podeEditar}
+          pode={envio?.pode ?? false}
+          prontoParaEnviar={envio?.pronto ?? false}
+          contaAtual={envio?.contaAtual ?? null}
+          hoje={hoje}
+          aoResolver={aoResolver ?? (async () => ({ sucesso: false as const, erro: "Indisponível." }))}
+          executar={executar}
+        />
+      ))}
       <PainelAtesto emendaId={emendaId} versao={docsDrive.length} />
       </>
       )}

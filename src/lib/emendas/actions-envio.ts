@@ -4,6 +4,7 @@ import { z } from "zod";
 
 import { revalidarCaminho as revalidatePath } from "@/lib/emendas/invalidar";
 import { obterContextoEmendas } from "@/lib/emendas/dados";
+import { motivoDocumentoDoPasso } from "@/lib/emendas/impedimentos-servidor";
 import { TIPOS_DRIVE, TIPOS_DRIVE_PUBLICOS, ROTULO_DRIVE, type TipoDrive } from "@/lib/emendas/documentos-drive";
 import { ehGestor } from "@/lib/emendas/regras";
 import { validarNota } from "@/lib/emendas/nota-fiscal";
@@ -87,6 +88,10 @@ export async function iniciarEnvioDocumento(dados: z.input<typeof esquemaInicio>
     const bloqueio = await conferirItemHabilitacao(p.emendas, a.data.emendaId, a.data.itemChave);
     if (bloqueio) return { sucesso: false, erro: bloqueio };
   }
+  if (a.data.tipo === "impedimento") {
+    const bloqueio = await motivoDocumentoDoPasso(p.emendas, a.data.emendaId, a.data.itemChave);
+    if (bloqueio) return { sucesso: false, erro: bloqueio };
+  }
 
   const { data: emenda } = await p.emendas.from("v_emendas").select("id,numero,ano,secretaria_nome").eq("id", a.data.emendaId).maybeSingle();
   if (!emenda) return { sucesso: false, erro: "Emenda não encontrada." };
@@ -98,7 +103,7 @@ export async function iniciarEnvioDocumento(dados: z.input<typeof esquemaInicio>
     const pastaSecretaria = await pastaDestinoEmendas(token, { pasta: publico ? "originais" : a.data.tipo === "habilitacao" ? "habilitacao" : "internos", ano: emenda.ano, secretaria: emenda.secretaria_nome });
     if (!pastaSecretaria) return { sucesso: false, erro: "As pastas do Drive ainda não foram preparadas. Peça ao administrador." };
 
-    let nome = nomeDocumento({ tipo: a.data.tipo, numeroEmenda: emenda.numero, ano: emenda.ano, numeroTermo: exec?.numero_termo ?? null, item: a.data.tipo === "habilitacao" ? a.data.itemChave : null, sufixo: publico ? "original" : null });
+    let nome = nomeDocumento({ tipo: a.data.tipo, numeroEmenda: emenda.numero, ano: emenda.ano, numeroTermo: exec?.numero_termo ?? null, item: a.data.tipo === "habilitacao" ? a.data.itemChave : a.data.tipo === "impedimento" ? (a.data.itemChave?.match(/_p(\d)$/)?.[1] ? `passo ${a.data.itemChave.match(/_p(\d)$/)?.[1]}` : null) : null, sufixo: publico ? "original" : null });
     const { count } = await p.emendas.from("documentos_enviados").select("id", { count: "exact", head: true }).eq("emenda_id", emenda.id).eq("nome", nome);
     if ((count ?? 0) > 0) nome = nomeComData(nome, new Date());
 
@@ -135,6 +140,10 @@ export async function concluirEnvioDocumento(dados: z.input<typeof esquemaFim>):
   }
   if (a.data.tipo === "habilitacao") {
     const bloqueio = await conferirItemHabilitacao(p.emendas, a.data.emendaId, a.data.itemChave);
+    if (bloqueio) return { sucesso: false, erro: bloqueio };
+  }
+  if (a.data.tipo === "impedimento") {
+    const bloqueio = await motivoDocumentoDoPasso(p.emendas, a.data.emendaId, a.data.itemChave);
     if (bloqueio) return { sucesso: false, erro: bloqueio };
   }
 

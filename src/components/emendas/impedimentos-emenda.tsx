@@ -1,13 +1,12 @@
 "use client";
 
 import * as React from "react";
-import { AlertTriangle, FileText } from "lucide-react";
+import { AlertTriangle } from "lucide-react";
 
 import { DicaImpedimentos } from "@/components/emendas/dica-impedimentos";
-import { useDialogos } from "@/components/ui/dialogos";
-import { emitirOficioImpedimento, marcarNaoRegularizado, registrarDiligencia } from "@/lib/emendas/actions-impedimentos";
-import { urlDocumento, type DocumentoDrive } from "@/lib/emendas/documentos-drive";
-import { ROTULO_ESTADO, ROTULO_IMPEDIMENTO, estadoDoImpedimento, type EstadoImpedimento } from "@/lib/emendas/impedimentos";
+import { marcarNaoRegularizado, registrarDiligencia } from "@/lib/emendas/actions-impedimentos";
+import type { DocumentoDrive } from "@/lib/emendas/documentos-drive";
+import { PASSOS_IMPEDIMENTO, ROTULO_ESTADO, ROTULO_IMPEDIMENTO, anexadosDoImpedimento, estadoDoImpedimento, passosDoImpedimento, type EstadoImpedimento } from "@/lib/emendas/impedimentos";
 import { dataBr } from "@/lib/emendas/regras";
 import { cn } from "@/lib/utils";
 import type { DiligenciaImpedimento, Impedimento } from "@/types/emendas";
@@ -31,29 +30,19 @@ const COR_ESTADO: Record<EstadoImpedimento, string> = {
 type Modo = null | "diligencia" | "regularizar" | "nao";
 
 /**
- * Impedimentos em aberto da emenda: tipo, situação (em regularização → regularizado ou não regularizado → ofício ao vereador),
- * documento que o comprova (com a data do documento), diligências e as ações de cada fase.
+ * Resumo dos impedimentos em aberto: tipo e passo atual do processo (o trabalho de verdade — documentos de cada passo, ofício e
+ * regularização — fica na aba Documentação, na seção do impedimento).
  */
 export function PainelImpedimentos({
-  emendaId,
   impedimentos,
-  diligencias,
   docsDrive,
-  podeEditar,
-  gestor,
-  hoje,
-  aoResolver,
-  executar,
+  enviados,
+  irParaDocumentos,
 }: {
-  emendaId: string;
   impedimentos: Impedimento[];
-  diligencias: DiligenciaImpedimento[];
   docsDrive: DocumentoDrive[];
-  podeEditar: boolean;
-  gestor: boolean;
-  hoje: string;
-  aoResolver: (id: string, resolucao: string) => Promise<Resultado>;
-  executar: (acao: () => Promise<Resultado>) => Promise<Resultado>;
+  enviados: { tipo: string; item_chave?: string | null; status: string }[];
+  irParaDocumentos: () => void;
 }) {
   if (!impedimentos.length) return null;
   return (
@@ -61,21 +50,32 @@ export function PainelImpedimentos({
       <p className="flex items-center gap-2 text-sm font-semibold text-amber-900">
         <AlertTriangle className="h-4 w-4" aria-hidden /> Emenda impedida <DicaImpedimentos />
       </p>
-      <div className="mt-2 flex flex-col gap-3">
-        {impedimentos.map((i) => (
-          <Item key={i.id} i={i} emendaId={emendaId} diligencias={diligencias.filter((d) => d.impedimento_id === i.id)} doc={docsDrive.find((d) => d.tipo === "impedimento" && d.item_chave === `imp_${i.id.replace(/-/g, "")}`)} podeEditar={podeEditar} gestor={gestor} hoje={hoje} aoResolver={aoResolver} executar={executar} />
-        ))}
-      </div>
-      {gestor && <p className="mt-2 text-xs text-amber-900">Para destravar: regularize, ou, não sendo possível, emita o ofício ao vereador e remaneje a emenda.</p>}
+      <ul className="mt-2 flex flex-col gap-1.5 text-[0.8125rem] text-amber-950">
+        {impedimentos.map((i) => {
+          const passos = passosDoImpedimento(i, anexadosDoImpedimento(i.id, docsDrive, enviados));
+          const feitos = passos.filter((p) => p.situacao === "feito").length;
+          const atual = passos.find((p) => p.situacao === "atual");
+          const regularizando = i.situacao === "em_regularizacao" && !i.resolvido_em;
+          return (
+            <li key={i.id} className="flex flex-wrap items-center gap-x-2 gap-y-1">
+              <strong>{ROTULO_IMPEDIMENTO[i.tipo]}</strong>
+              <span className="rounded-full bg-white/80 px-2 py-0.5 text-xs font-medium tabular-nums">{feitos} de {PASSOS_IMPEDIMENTO.length} passos</span>
+              <span className="text-xs">{regularizando ? "Aguardando documentação (prazo de regularização)" : atual ? `Agora: passo ${atual.n} · ${atual.titulo}` : "Processo concluído: vereadores informados"}</span>
+            </li>
+          );
+        })}
+      </ul>
+      <button type="button" className="mt-2 text-xs font-medium text-amber-900 underline underline-offset-2" onClick={irParaDocumentos}>
+        Abrir o processo em Documentos
+      </button>
     </div>
   );
 }
 
-function Item({
+export function BlocoRegularizacao({
   i,
   emendaId,
   diligencias,
-  doc,
   podeEditar,
   gestor,
   hoje,
@@ -85,14 +85,12 @@ function Item({
   i: Impedimento;
   emendaId: string;
   diligencias: DiligenciaImpedimento[];
-  doc: DocumentoDrive | undefined;
   podeEditar: boolean;
   gestor: boolean;
   hoje: string;
   aoResolver: (id: string, resolucao: string) => Promise<Resultado>;
   executar: (acao: () => Promise<Resultado>) => Promise<Resultado>;
 }) {
-  const { confirmar } = useDialogos();
   const [modo, setModo] = React.useState<Modo>(null);
   const [texto, setTexto] = React.useState("");
   const [dataDil, setDataDil] = React.useState(hoje);
@@ -113,8 +111,6 @@ function Item({
     } else setErro(r.erro);
   }
 
-  const abrirOficio = () => window.open(`/emendas/${emendaId}/oficio?i=${i.id}`, "_blank", "noopener");
-
   return (
     <div className="rounded-lg border border-amber-200 bg-white/70 p-3 text-[0.8125rem] text-amber-950">
       <div className="flex flex-wrap items-center justify-between gap-2">
@@ -123,18 +119,7 @@ function Item({
       </div>
       <p className="mt-1.5">{i.justificativa}</p>
 
-      <p className="mt-2 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-slate-700">
-        <FileText className="h-3.5 w-3.5 shrink-0" aria-hidden />
-        {doc ? (
-          <>
-            <a href={urlDocumento(doc)} target="_blank" rel="noreferrer" className="font-medium underline underline-offset-2">Documento do impedimento</a>
-            <span>{doc.data_documento ? `· feito em ${dataBr(doc.data_documento)}` : "· data do documento não informada"}</span>
-          </>
-        ) : (
-          <span>Documento enviado, aguardando a aprovação do gestor.</span>
-        )}
-        <span>· fato de {dataBr(i.data)}</span>
-      </p>
+      <p className="mt-1 text-xs text-slate-700">Fato de {dataBr(i.data)}</p>
 
       {emRegularizacao && i.prazo_regularizacao && (
         <p className="mt-1 text-xs text-slate-700">
@@ -142,12 +127,6 @@ function Item({
         </p>
       )}
       {i.situacao === "nao_regularizado" && i.nao_regularizado_motivo && <p className="mt-1 text-xs text-slate-700">Não regularizado em {dataBr(i.nao_regularizado_em)}: {i.nao_regularizado_motivo}</p>}
-      {i.oficio_numero != null && (
-        <p className="mt-1 text-xs text-slate-700">
-          Ofício nº {i.oficio_numero}/{i.oficio_ano} emitido em {dataBr(i.oficio_emitido_em)}; o vereador tem até <strong>{dataBr(i.oficio_prazo_resposta)}</strong> para se manifestar.
-        </p>
-      )}
-
       {diligencias.length > 0 && (
         <ul className="mt-2 flex flex-col gap-1 border-t border-amber-200 pt-2 text-xs text-slate-800">
           {diligencias.map((d) => (
@@ -190,28 +169,6 @@ function Item({
           {emRegularizacao && podeEditar && <button type="button" className={BOTAO} onClick={() => setModo("diligencia")}>Registrar diligência</button>}
           {emRegularizacao && podeEditar && <button type="button" className={BOTAO} onClick={() => setModo("regularizar")}>Regularizado</button>}
           {emRegularizacao && gestor && <button type="button" className={BOTAO} onClick={() => setModo("nao")}>Não foi possível regularizar</button>}
-          {i.situacao === "nao_regularizado" && !i.resolvido_em && gestor && i.oficio_numero == null && (
-            <button
-              type="button"
-              className={BOTAO_FORTE}
-              disabled={ocupado}
-              onClick={async () => {
-                if (!(await confirmar({ titulo: "Emitir o ofício ao vereador?", mensagem: "O ofício recebe um número e a data de hoje, e o prazo do vereador começa a contar. O PDF pode ser baixado de novo depois.", rotuloConfirmar: "Emitir ofício" }))) return;
-                setOcupado(true);
-                setErro(null);
-                const r = await emitirOficioImpedimento({ id: i.id, emendaId });
-                setOcupado(false);
-                if (!r.sucesso) setErro(r.erro);
-                else {
-                  abrirOficio();
-                  await executar(async () => ({ sucesso: true }));
-                }
-              }}
-            >
-              Emitir ofício ao vereador
-            </button>
-          )}
-          {i.oficio_numero != null && gestor && <button type="button" className={BOTAO} onClick={abrirOficio}>Baixar ofício (PDF)</button>}
         </div>
       )}
     </div>

@@ -3,6 +3,13 @@ import "server-only";
 import { criarClienteEmendas } from "@/lib/supabase/emendas-cliente";
 import { criarClienteServidor } from "@/lib/supabase/server";
 import type { DocumentoEnviadoRow } from "@/types/emendas";
+import { PASSOS_IMPEDIMENTO, lerChaveDoPasso } from "@/lib/emendas/impedimentos";
+
+const passoDaChave = (chave: string) => {
+  const k = lerChaveDoPasso(chave);
+  const p = k ? PASSOS_IMPEDIMENTO.find((x) => x.n === k.n) : null;
+  return p ? `Passo ${p.n} · ${p.titulo}` : null;
+};
 
 export type EnvioListado = DocumentoEnviadoRow & { emenda_numero: number | null; emenda_objeto: string | null; autor_nome: string | null; item_nome: string | null; decisor_nome?: string | null };
 
@@ -39,5 +46,5 @@ async function enriquecer(envios: DocumentoEnviadoRow[]): Promise<EnvioListado[]
   const nomesItens = new Map((itens ?? []).map((i) => [i.chave, i.nome]));
   const porId = new Map((ems ?? []).map((e) => [e.id, e]));
   const nomes = new Map((us ?? []).map((u) => [u.id, u.nome]));
-  return envios.map((e) => ({ ...e, emenda_numero: porId.get(e.emenda_id)?.numero ?? null, emenda_objeto: porId.get(e.emenda_id)?.objeto ?? null, autor_nome: nomes.get(e.enviado_por) ?? null, decisor_nome: e.decidido_por ? (nomes.get(e.decidido_por) ?? null) : null, item_nome: e.item_chave ? (nomesItens.get(e.item_chave) ?? null) : null }));
+  return envios.map((e) => ({ ...e, emenda_numero: porId.get(e.emenda_id)?.numero ?? null, emenda_objeto: porId.get(e.emenda_id)?.objeto ?? null, autor_nome: nomes.get(e.enviado_por) ?? null, decisor_nome: e.decidido_por ? (nomes.get(e.decidido_por) ?? null) : null, item_nome: e.item_chave ? (nomesItens.get(e.item_chave) ?? (e.tipo === "impedimento" ? passoDaChave(e.item_chave) : null)) : null }));
 }

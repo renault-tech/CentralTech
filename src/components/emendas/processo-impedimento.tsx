@@ -1,0 +1,147 @@
+"use client";
+
+import * as React from "react";
+import { ChevronDown, FileText } from "lucide-react";
+
+import { BlocoRegularizacao } from "@/components/emendas/impedimentos-emenda";
+import { DocumentosEmenda, type LinhaDocumento } from "@/components/emendas/documentos-emenda";
+import { useDialogos } from "@/components/ui/dialogos";
+import { emitirOficioImpedimento } from "@/lib/emendas/actions-impedimentos";
+import type { ContextoFicha, DocumentoDrive } from "@/lib/emendas/documentos-drive";
+import { PASSOS_IMPEDIMENTO, ROTULO_ESTADO, ROTULO_IMPEDIMENTO, anexadosDoImpedimento, chaveDoPasso, estadoDoImpedimento, impedimentoConcluido, passosDoImpedimento, type PassoImpedimento } from "@/lib/emendas/impedimentos";
+import { dataBr } from "@/lib/emendas/regras";
+import { cn } from "@/lib/utils";
+import type { DiligenciaImpedimento, DocumentoEnviadoRow, Impedimento } from "@/types/emendas";
+
+type Resultado = { sucesso: true; aviso?: string } | { sucesso: false; erro: string };
+
+const BOTAO_FORTE = "inline-flex min-h-8 items-center justify-center rounded-md bg-[#6B4FBB] px-3 py-1 text-center text-xs font-medium text-white hover:bg-[#5B3FA8] disabled:opacity-50";
+const BOTAO = "inline-flex min-h-8 items-center justify-center rounded-md border border-slate-300 bg-white px-3 py-1 text-center text-xs text-cataguases-marinho hover:bg-slate-50 disabled:opacity-50";
+
+export type PropsProcessoImpedimento = {
+  i: Impedimento;
+  numero: number;
+  emendaId: string;
+  diligencias: DiligenciaImpedimento[];
+  docsDrive: DocumentoDrive[];
+  enviados: DocumentoEnviadoRow[];
+  contexto: ContextoFicha;
+  execucao: { numero_termo?: string | null; data_publicacao_extrato?: string | null; data_extrato_saneador?: string | null } | null;
+  gestor: boolean;
+  podeEditar: boolean;
+  pode: boolean;
+  prontoParaEnviar: boolean;
+  contaAtual: string | null;
+  hoje: string;
+  aoResolver: (id: string, resolucao: string) => Promise<Resultado>;
+  executar: (acao: () => Promise<Resultado>) => Promise<Resultado>;
+};
+
+/**
+ * Um impedimento como processo de 5 passos (diagrama do Setor de Convênios): barra de progresso, cada passo com quem faz,
+ * o documento anexado (Ver/Remover) ou o botão de enviar, e o ofício aos vereadores gerado pela plataforma no passo 4.
+ * Concluído quando o ofício assinado é anexado.
+ */
+export function ProcessoImpedimento(p: PropsProcessoImpedimento) {
+  const { i, executar, gestor } = p;
+  const { confirmar } = useDialogos();
+  const [ocupado, setOcupado] = React.useState(false);
+  const [erro, setErro] = React.useState<string | null>(null);
+  const anexados = anexadosDoImpedimento(i.id, p.docsDrive, p.enviados);
+  const passos = passosDoImpedimento(i, anexados);
+  const concluido = impedimentoConcluido(anexados);
+  const feitos = passos.filter((x) => x.situacao === "feito").length;
+  const atual = passos.find((x) => x.situacao === "atual");
+  const regularizando = i.situacao === "em_regularizacao" && !i.resolvido_em;
+  const estado = estadoDoImpedimento(i, p.hoje);
+  const prontoBloqueio = (n: PassoImpedimento) => passos.find((x) => x.n === n);
+
+  const linhaDoPasso = (n: PassoImpedimento): LinhaDocumento => {
+    const def = PASSOS_IMPEDIMENTO.find((x) => x.n === n)!;
+    const st = prontoBloqueio(n);
+    return { tipo: "impedimento", itemChave: chaveDoPasso(i.id, n), rotulo: `${n} · ${def.titulo}`, detalhe: `Passo ${n} · ${def.quem}`, ...(st?.situacao === "bloqueado" ? { bloqueio: st.motivo ?? undefined } : {}) };
+  };
+  const comuns = { docsDrive: p.docsDrive, enviados: p.enviados, contexto: p.contexto, execucao: p.execucao, emendaId: p.emendaId, gestor, pode: p.pode, prontoParaEnviar: p.prontoParaEnviar, contaAtual: p.contaAtual, outrosTipos: [], modo: "processo" as const, executar };
+
+  const abrirOficio = () => window.open(`/emendas/${p.emendaId}/oficio?i=${i.id}`, "_blank", "noopener");
+  const st4 = prontoBloqueio(4)!;
+
+  async function gerar() {
+    if (!(await confirmar({ titulo: "Gerar o ofício aos vereadores?", mensagem: "O ofício recebe um número e a data de hoje, e o prazo do vereador começa a contar. O PDF pode ser baixado de novo depois.", rotuloConfirmar: "Gerar ofício" }))) return;
+    setOcupado(true);
+    setErro(null);
+    const r = await emitirOficioImpedimento({ id: i.id, emendaId: p.emendaId });
+    setOcupado(false);
+    if (!r.sucesso) setErro(r.erro);
+    else {
+      abrirOficio();
+      await executar(async () => ({ sucesso: true }));
+    }
+  }
+
+  return (
+    <details open={!concluido && !i.resolvido_em} className="group overflow-hidden rounded-lg border border-pink-300 bg-white">
+      <summary className="flex cursor-pointer list-none flex-wrap items-center gap-x-2 gap-y-1 bg-pink-50 px-3 py-2 text-pink-900 [&::-webkit-details-marker]:hidden">
+        <ChevronDown className="h-4 w-4 shrink-0 transition-transform group-[:not([open])]:-rotate-90" aria-hidden />
+        <h3 className="text-sm font-semibold">Impedimento nº {p.numero}</h3>
+        <span className="rounded-full bg-white/80 px-2 py-0.5 text-xs font-medium">{ROTULO_IMPEDIMENTO[i.tipo]}</span>
+        {concluido ? <span className="rounded-full bg-emerald-100 px-2 py-0.5 text-xs font-medium text-emerald-900">Concluído · vereadores informados</span> : i.resolvido_em ? <span className="rounded-full bg-slate-200 px-2 py-0.5 text-xs font-medium text-slate-700">Encerrado (emenda remanejada)</span> : <span className="text-xs">{regularizando ? ROTULO_ESTADO[estado] : atual ? `passo ${atual.n} em andamento` : ""}</span>}
+        <span className="ml-auto text-xs font-medium tabular-nums">{feitos} de {PASSOS_IMPEDIMENTO.length}</span>
+      </summary>
+
+      <div className="flex gap-1 px-3 pt-3" role="progressbar" aria-valuemin={0} aria-valuemax={PASSOS_IMPEDIMENTO.length} aria-valuenow={feitos} aria-label="Passos do impedimento">
+        {passos.map((x) => (
+          <i key={x.n} className={cn("h-1.5 flex-1 rounded", x.situacao === "feito" ? "bg-emerald-600" : x.situacao === "atual" ? "bg-pink-700" : "bg-slate-200")} />
+        ))}
+      </div>
+      <p className="px-3 pt-1 text-xs text-slate-600">
+        Aberto em {dataBr(i.data)} · Setor de Convênios → Procuradoria → Prefeito → Vereadores
+      </p>
+      <p className="px-3 pt-1 text-[0.8125rem] text-slate-700">{i.justificativa}</p>
+
+      {regularizando && (
+        <div className="px-3 pt-2">
+          <BlocoRegularizacao i={i} emendaId={p.emendaId} diligencias={p.diligencias} podeEditar={p.podeEditar} gestor={gestor} hoje={p.hoje} aoResolver={p.aoResolver} executar={executar} />
+        </div>
+      )}
+
+      <div className="mx-3 my-3 flex flex-col gap-2 border-l-2 border-slate-200 pl-3">
+        <DocumentosEmenda {...comuns} linhas={[linhaDoPasso(1), linhaDoPasso(2), linhaDoPasso(3)]} />
+
+        <div className={cn("flex flex-wrap items-start gap-x-3 gap-y-2 rounded-lg border px-3 py-3", st4.situacao === "feito" ? "border-emerald-200 bg-emerald-50/50" : st4.situacao === "atual" ? "border-pink-300 bg-white" : "border-slate-200 bg-slate-50")}>
+          <div className="min-w-0 flex-1 basis-56">
+            <p className="text-sm text-cataguases-marinho">4 · {PASSOS_IMPEDIMENTO[3].titulo}</p>
+            <p className="text-xs text-slate-500">Passo 4 · {PASSOS_IMPEDIMENTO[3].quem} · gerado pela plataforma a partir do parecer</p>
+            {i.oficio_numero != null && (
+              <p className="mt-1 text-xs text-slate-700">
+                Ofício nº {i.oficio_numero}/{i.oficio_ano} emitido em {dataBr(i.oficio_emitido_em)}; o vereador tem até <strong>{dataBr(i.oficio_prazo_resposta)}</strong> para se manifestar.
+              </p>
+            )}
+            {st4.situacao === "bloqueado" && st4.motivo && <p className="mt-1 text-xs text-slate-600">{st4.motivo}</p>}
+            {erro && <p className="mt-1 text-xs text-red-700" role="alert">{erro}</p>}
+          </div>
+          <div className="flex items-center gap-2">
+            {i.oficio_numero != null ? (
+              <button type="button" className={BOTAO} onClick={abrirOficio}>
+                <FileText className="mr-1 h-3.5 w-3.5" aria-hidden /> Ver ofício (PDF)
+              </button>
+            ) : (
+              gestor && st4.situacao === "atual" && (
+                <button type="button" className={BOTAO_FORTE} disabled={ocupado} onClick={() => void gerar()}>
+                  Gerar ofício
+                </button>
+              )
+            )}
+          </div>
+        </div>
+
+        <DocumentosEmenda {...comuns} linhas={[linhaDoPasso(5)]} />
+      </div>
+
+      <div className={cn("mx-3 mb-3 rounded-lg px-3 py-2 text-sm", concluido ? "bg-emerald-800 text-white" : "bg-slate-200 text-slate-600")}>
+        <strong>Vereadores informados</strong>
+        <span className="ml-2 text-xs opacity-90">{concluido ? "O ofício assinado foi anexado: processo concluído." : "Conclui o processo quando o ofício assinado é anexado."}</span>
+      </div>
+    </details>
+  );
+}

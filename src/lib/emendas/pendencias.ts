@@ -139,7 +139,7 @@ export function pendencias(e: EntradaPendencias): Pendencia[] {
     if (estado === "regularizacao_vencida") {
       add({ regra: "impedimento_regularizacao", gravidade: "alta", titulo: "Prazo de regularização do impedimento vencido", detalhe: `O prazo para regularizar terminou em ${dataBr(imp.prazo_regularizacao!)}: regularize ou marque como não regularizado para emitir o ofício ao vereador.`, aba: "fases" });
     } else if (estado === "aguardando_oficio") {
-      add({ regra: "impedimento_oficio", gravidade: "alta", titulo: "Impedimento não regularizado: falta o ofício ao vereador", detalhe: "O impedimento não foi regularizado. Emita o ofício ao vereador para ele indicar a nova destinação.", aba: "fases" });
+      add({ regra: "impedimento_oficio", gravidade: "alta", titulo: "Impedimento não regularizado: falta o ofício ao vereador", detalhe: "O impedimento não foi regularizado. Siga o processo na aba Documentação: parecer da Procuradoria, ofício aos vereadores e ofício assinado pelo Prefeito.", aba: "fases" });
     } else if (estado === "oficio_vencido") {
       add({ regra: "impedimento_vereador", gravidade: "media", titulo: "Vereador sem resposta ao ofício", detalhe: `O prazo do vereador terminou em ${dataBr(imp.oficio_prazo_resposta!)}: cobre a manifestação ou remaneje a emenda.`, aba: "fases" });
     }

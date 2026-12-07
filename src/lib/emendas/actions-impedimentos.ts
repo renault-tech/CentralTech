@@ -5,6 +5,7 @@ import { z } from "zod";
 import { obterContextoEmendas } from "@/lib/emendas/dados";
 import { revalidarCaminho as revalidatePath } from "@/lib/emendas/invalidar";
 import { addDias } from "@/lib/emendas/impedimentos";
+import { passosAnexados } from "@/lib/emendas/impedimentos-servidor";
 import { lerConfigImpedimentos } from "@/lib/emendas/config-impedimentos";
 import { ehGestor } from "@/lib/emendas/regras";
 import { criarClienteEmendas } from "@/lib/supabase/emendas-cliente";
@@ -82,6 +83,9 @@ export async function emitirOficioImpedimento(dados: z.input<typeof esquemaOfici
   if (!imp) return { sucesso: false, erro: "Impedimento não encontrado." };
   if (imp.resolvido_em || imp.situacao !== "nao_regularizado") return { sucesso: false, erro: "O ofício só é emitido para impedimento não regularizado." };
   if (imp.oficio_numero != null) return { sucesso: true, numero: imp.oficio_numero, ano: imp.oficio_ano ?? undefined };
+  // Passo 4 do processo: o ofício aos vereadores só sai depois do parecer da Procuradoria (passo 3).
+  const anexados = await passosAnexados(db, a.data.emendaId, a.data.id.replace(/-/g, ""));
+  if (!anexados.has(3)) return { sucesso: false, erro: `Anexe o parecer da Procuradoria (passo 3) antes de gerar o ofício aos vereadores.` };
 
   const hoje = hojeBrasilia();
   const ano = Number(hoje.slice(0, 4));

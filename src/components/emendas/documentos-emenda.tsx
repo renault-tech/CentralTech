@@ -2,7 +2,7 @@
 
 import * as React from "react";
 import Link from "next/link";
-import { AlertTriangle, CircleDashed, Clock3, FileUp, Globe, Lock, Undo2 } from "lucide-react";
+import { AlertTriangle, ChevronDown, CircleDashed, Clock3, FileUp, Globe, Lock, Undo2 } from "lucide-react";
 
 import { JanelaFicha } from "@/components/modulo/janela-ficha";
 import { MarcaEstado } from "@/components/emendas/ui";
@@ -61,7 +61,7 @@ export function DocumentosEmenda({
   /** Tipos que a emenda não exige mas aceita (ex.: anuência do SUS fora da saúde, convênio). */
   outrosTipos: TipoDrive[];
   /** "habilitacao": só os documentos do checklist da OSC/ente (sub-aba Habilitação). */
-  modo?: "documentos" | "habilitacao";
+  modo?: "documentos" | "habilitacao" | "processo";
   executar: Executar;
 }) {
   const { confirmar, pedirTexto } = useDialogos();
@@ -202,7 +202,7 @@ export function DocumentosEmenda({
     };
   }, [emendaId, temNota, idsNotas]);
   const outrosDisponiveis = habilitacaoModo ? [] : outrosTipos.filter((t) => !docsDrive.some((d) => d.tipo === t) && !enviados.some((e) => e.tipo === t && e.status === "aguardando"));
-  const outrosLigados = habilitacaoModo ? [] : docsDrive.filter((d) => !tiposDasLinhas.has(d.tipo) && d.tipo !== "habilitacao");
+  const outrosLigados = habilitacaoModo ? [] : docsDrive.filter((d) => !tiposDasLinhas.has(d.tipo) && d.tipo !== "habilitacao" && d.tipo !== "impedimento");
 
   const ehPublico = (t: TipoDrive) => (TIPOS_DRIVE_PUBLICOS as readonly string[]).includes(t);
   const linha = (l: LinhaDocumento) => {
@@ -311,17 +311,26 @@ export function DocumentosEmenda({
     );
   };
 
-  const grupo = (g: { linhas: LinhaDocumento[]; titulo: string; legenda: string; icone: React.ReactNode; classe: string; divisor: string; cabecalho: string }) =>
-    g.linhas.length === 0 ? null : (
-      <section className={`overflow-hidden rounded-lg border ${g.classe}`} aria-label={g.titulo}>
-        <header className={`flex flex-wrap items-center gap-x-2 gap-y-0.5 px-3 py-2 ${g.cabecalho}`}>
+  const grupo = (g: { linhas: LinhaDocumento[]; titulo: string; legenda: string; icone: React.ReactNode; classe: string; divisor: string; cabecalho: string }) => {
+    if (g.linhas.length === 0) return null;
+    const prontas = g.linhas.filter((l) => docsDrive.some((d) => d.tipo === l.tipo && (d.item_chave ?? undefined) === l.itemChave)).length;
+    return (
+      <details open className={`group overflow-hidden rounded-lg border ${g.classe}`} aria-label={g.titulo}>
+        <summary className={`flex cursor-pointer list-none flex-wrap items-center gap-x-2 gap-y-0.5 px-3 py-2 [&::-webkit-details-marker]:hidden ${g.cabecalho}`}>
+          <ChevronDown className="h-4 w-4 shrink-0 transition-transform group-[:not([open])]:-rotate-90" aria-hidden />
           {g.icone}
           <h3 className="text-sm font-semibold">{g.titulo}</h3>
           <span className="text-xs opacity-80">{g.legenda}</span>
-        </header>
+          <span className="ml-auto rounded-full bg-white/70 px-2 py-0.5 text-xs font-medium tabular-nums">
+            {prontas} de {g.linhas.length}
+          </span>
+        </summary>
         <ul className={`divide-y border-t ${g.divisor} ${g.classe.split(" ")[0]}`}>{g.linhas.map(linha)}</ul>
-      </section>
+      </details>
     );
+  };
+
+  if (modo === "processo") return <ul className="divide-y divide-slate-100 overflow-hidden rounded-lg border border-slate-200 bg-white">{linhas.map(linha)}</ul>;
 
   return (
     <div className="flex flex-col gap-2">
