@@ -46,7 +46,7 @@ export function NavModulo({
   const pathname = usePathname();
 
   return (
-    <div className="border-b border-slate-300 bg-white shadow-[0_1px_3px_rgba(15,23,42,0.06)] print:hidden">
+    <div className="gv-barra border-b border-slate-300 bg-white shadow-[0_1px_3px_rgba(15,23,42,0.06)] print:hidden">
       <div className={cn("mx-auto flex flex-wrap items-center justify-between gap-x-3 px-3 py-1.5 sm:px-5", largura)}>
         <nav className="flex flex-wrap gap-1" aria-label={rotuloAria} data-tour={tour}>
           {itens.map((item) => {
