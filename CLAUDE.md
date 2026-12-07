@@ -2625,3 +2625,12 @@ Diagrama do Setor de Convênios (igual para legal, técnico e recusa): 1 ofício
 - **Servidor**: `impedimentos-servidor.ts` (`motivoDocumentoDoPasso`) barra documento de passo bloqueado em `iniciar/concluirEnvioDocumento`; o ofício (passo 4) só sai com o parecer (passo 3) anexado.
 - **Tela**: aba Documentação = seções em acordeão (`<details>`); cada impedimento é `ProcessoImpedimento` (`processo-impedimento.tsx`, usa `DocumentosEmenda modo="processo"`). O banner da emenda (`PainelImpedimentos`) virou resumo com link para a aba. Regularização (diligências, regularizado, não foi possível) = `BlocoRegularizacao`.
 - **Também**: triggers de auditoria em `documentos_enviados`, `documentos_drive`, `emenda_fases`, `pendencias_justificadas`, `impedimento_diligencias` e `propostas` (histórico da emenda mostra envio/devolução de documentos), e a seção "Devoluções e decisões recentes" em Aprovações.
+
+## Emendas — conferência com as normas (07/12/2026)
+
+Lidas: Lei Orgânica (texto de 06/07/2026), IN TCE-MG 05/2025, Recomendação MPC-MG 01/2025 e a Análise Técnica da CGM de 17/11/2026.
+- **Execução direta volta a ser cobrada** por cronograma (art. 7º, VII) e plano (IX): a IN não exclui a direta e a Recomendação (art. 2º, IV) exige plano prévio dos Poderes também; o processo do Compras com o termo de referência supre o plano. A isenção feita no mesmo dia foi desfeita.
+- **Regras novas** (`pendencias.ts`): `pago_antes_empenho` (Lei 4.320, art. 60; alta) e `empenho_antes_termo` (parecer da CGM, A10; média, só repasse).
+- `base-legal.ts` passou a citar a LOM (art. 98 §§ 9–15; art. 211 §§ 1–2). **A LDO 2026 e o Decreto 6.206/2026 não foram conferidos**: não citar artigos deles antes de lê-los.
+- **Decisão pendente (Procuradoria/CGM)**: a LOM atualizada fixa 1,55% da RCL (art. 98, § 9º; art. 210, II só trata de 2027 em diante), o cadastro de 2026 usa 2%. Não alterado.
+- O rol de impedimentos do art. 211, § 1º tem 14 incisos; "recusa da entidade" não está literal — precisa de enquadramento por parecer.

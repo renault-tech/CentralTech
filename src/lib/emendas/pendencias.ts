@@ -60,6 +60,8 @@ export const ASSUNTO_DA_REGRA: Record<string, { area: (typeof AREAS_PENDENCIA)[n
   data_fora_de_ordem: { area: "Prazos e vigência", nome: "Datas fora de ordem" },
   relatorio_gestao: { area: "Prazos e vigência", nome: "Relatório de gestão" },
   nao_iniciada: { area: "Execução", nome: "Sem andamento" },
+  pago_antes_empenho: { area: "Financeiro", nome: "Pagamento antes do empenho" },
+  empenho_antes_termo: { area: "Prazos e vigência", nome: "Empenho antes do início do termo" },
   instrumento_incompativel: { area: "Cadastro", nome: "Instrumento incompatível com o beneficiário" },
   impedimento: { area: "Execução", nome: "Impedimento em aberto" },
   impedimento_regularizacao: { area: "Prazos e vigência", nome: "Regularização do impedimento com prazo vencido" },
@@ -91,7 +93,7 @@ export type EntradaPendencias = {
   execucao: Pick<
     ExecucaoEmenda,
     "numero_termo" | "vigencia_fim" | "data_publicacao_extrato" | "conta_bancaria"
-  > & { data_extrato_saneador?: string | null } & { processo_licitatorio?: string | null; processo_id?: string | null } & { instrumento?: ExecucaoEmenda["instrumento"] } | null;
+  > & { data_extrato_saneador?: string | null; vigencia_inicio?: string | null } & { processo_licitatorio?: string | null; processo_id?: string | null } & { instrumento?: ExecucaoEmenda["instrumento"] } | null;
   exercicio: Pick<Exercicio, "prazo_exequibilidade"> | null;
   temParecer: boolean;
   /** Conciliação com o IPM (saldo não executado, anulação do saldo do empenho, fonte do excesso). */
@@ -281,6 +283,32 @@ export function pendencias(e: EntradaPendencias): Pendencia[] {
       gravidade: "media",
       titulo: "Parceria sem conta bancária específica",
       detalhe: convenio ? "Informar a conta específica da transferência (IN TCE-MG 05/2025, art. 6º)." : "Informar a conta específica da parceria (Lei 13.019, art. 51; IN TCE-MG 05/2025, art. 6º).",
+      aba: "execucao",
+    });
+  }
+
+  // Despesa sem prévio empenho (Lei 4.320/1964, art. 60): o primeiro pagamento não pode ser anterior ao primeiro empenho.
+  const menorData = (t: string) => movsDaEmenda.filter((m) => m.tipo === t && m.data).map((m) => m.data as string).sort()[0] ?? null;
+  const primeiroEmpenho = menorData("empenho");
+  const primeiroPagamento = menorData("pagamento");
+  if (primeiroEmpenho && primeiroPagamento && primeiroPagamento < primeiroEmpenho) {
+    add({
+      regra: "pago_antes_empenho",
+      gravidade: "alta",
+      titulo: "Pagamento anterior ao empenho",
+      detalhe: `O primeiro pagamento (${dataBr(primeiroPagamento)}) é anterior ao primeiro empenho (${dataBr(primeiroEmpenho)}). Confira as datas no IPM: se estiverem certas, registre nota técnica e peça a prestação de contas da execução.`,
+      assinatura: `pago_antes_empenho|${primeiroPagamento}|${primeiroEmpenho}`,
+      aba: "financeiro",
+    });
+  }
+  // Empenho antes do início do termo: não é vedado por si, mas indica despesa comprometida sem o instrumento formalizado (parecer da CGM, A10).
+  if (tipo !== "direta" && execucao?.vigencia_inicio && primeiroEmpenho && primeiroEmpenho < execucao.vigencia_inicio.slice(0, 10)) {
+    add({
+      regra: "empenho_antes_termo",
+      gravidade: "media",
+      titulo: "Empenho anterior ao início do termo",
+      detalhe: `O primeiro empenho (${dataBr(primeiroEmpenho)}) é anterior ao início da vigência do termo (${dataBr(execucao.vigencia_inicio)}). Confira as datas de empenho, assinatura e vigência e justifique no processo; se houve pagamento antes da vigência, trate como pagamento antes do extrato.`,
+      assinatura: `empenho_antes_termo|${primeiroEmpenho}|${execucao.vigencia_inicio.slice(0, 10)}`,
       aba: "execucao",
     });
   }

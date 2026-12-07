@@ -2,32 +2,38 @@
  * Fundamentos legais citados nas telas do módulo Emendas. Um lugar só, para a redação ficar
  * igual em toda parte e ser revisada por quem entende (jurídico/controle interno).
  *
- * Atenção: a execução impositiva de emendas de VEREADORES é regida pela Lei Orgânica do Município;
- * as regras da CF (art. 166) valem aqui por simetria. Confirme os percentuais e prazos locais na LOM.
+ * A execução impositiva das emendas de VEREADORES é regida pela Lei Orgânica do Município (art. 98, §§ 9º a 16,
+ * e arts. 210 e 211, texto atualizado em 06/07/2026); as regras da CF (art. 166) valem por simetria. Citações da
+ * LOM, da IN TCE-MG 05/2025 e da Recomendação MPC-MG 01/2025 conferidas contra o texto das normas em 07/12/2026.
+ * A LDO 2026 (Lei 5.138/2025) e o Decreto 6.206/2026 NÃO foram conferidos: citar só depois de lê-los.
  */
 export type BaseLegal = { citacao: string; resumo: string };
 
 export const BASES: Record<string, BaseLegal> = {
   impedimento: {
-    citacao: "CF, art. 166, §§ 13 e 14 (por simetria)",
+    citacao: "Lei Orgânica de Cataguases, art. 98, §§ 13 e 14, e art. 211, §§ 1º e 2º; CF, art. 166, §§ 13 e 14 (por simetria)",
     resumo:
-      "A execução da emenda é obrigatória, salvo impedimento de ordem técnica, que deve ser justificado e, se não superado, leva ao remanejamento da programação.",
+      "A execução é obrigatória, salvo impedimento de ordem técnica insuperável (rol do art. 211, § 1º, I a XIV da LOM), apurado pelos gestores da execução e comunicado formalmente pelo Executivo. Impedimento cujo prazo de superação inviabilize o empenho ou o pagamento no exercício também conta (inciso XIV).",
   },
   execucao_obrigatoria: {
-    citacao: "CF, art. 166, §§ 9º a 11 (por simetria); Lei Orgânica do Município",
-    resumo: "Emendas individuais têm execução orçamentária e financeira obrigatória no exercício, dentro do limite definido na Lei Orgânica.",
+    citacao: "Lei Orgânica de Cataguases, art. 98, §§ 9º, 11, 12 e 15; CF, art. 166, §§ 9º a 11 (por simetria)",
+    resumo: "A execução orçamentária e financeira é obrigatória e equitativa (igualitária e impessoal, sem distinção de autoria). Restos a pagar contam para a execução financeira até 0,5% da receita corrente líquida (art. 98, § 15).",
   },
   saude: {
-    citacao: "CF, art. 166, §§ 9º e 9º-A (reprodução obrigatória: ADIs 6670 e 7493, STF; IN TCE-MG 05/2025, art. 8º, X); Lei Orgânica do Município",
-    resumo: "Os entes municipais devem observar os percentuais da CF para emendas individuais e a parcela destinada a ações e serviços públicos de saúde.",
+    citacao: "Lei Orgânica de Cataguases, art. 98, §§ 9º e 10; CF, art. 166, §§ 9º e 9º-A (ADIs 6670 e 7493, STF); IN TCE-MG 05/2025, art. 8º, X",
+    resumo: "Metade do limite das emendas individuais é destinada a ações e serviços públicos de saúde, computada no mínimo constitucional, sendo vedada a destinação a pagamento de pessoal ou encargos sociais (art. 98, § 10).",
   },
   exequibilidade: {
-    citacao: "CF, art. 166, §§ 13 e 14 (por simetria)",
-    resumo: "As secretarias analisam, dentro do prazo, se cada emenda é tecnicamente exequível; o impedimento deve ser justificado.",
+    citacao: "Lei Orgânica de Cataguases, art. 98, § 14, e art. 211, § 2º; CF, art. 166, §§ 13 e 14 (por simetria)",
+    resumo: "As secretarias analisam, no cronograma fixado pela LDO, se cada emenda é tecnicamente exequível; o impedimento é apurado pelo gestor da execução e comunicado formalmente.",
   },
   empenho: {
     citacao: "Lei 4.320/1964, arts. 58 a 60",
     resumo: "O empenho cria a obrigação de pagamento e não pode exceder o crédito orçamentário concedido (art. 59).",
+  },
+  ordem_da_despesa: {
+    citacao: "Lei 4.320/1964, art. 60 (vedada despesa sem prévio empenho) e arts. 62 e 63",
+    resumo: "Nenhuma despesa é realizada sem prévio empenho, e o pagamento só ocorre depois da liquidação regular.",
   },
   liquidacao: {
     citacao: "Lei 4.320/1964, arts. 62 e 63",
@@ -119,6 +125,8 @@ export const BASE_DA_PENDENCIA: Record<string, keyof typeof BASES> = {
   impedimento_oficio: "impedimento",
   impedimento_vereador: "impedimento",
   empenho_maior: "empenho",
+  pago_antes_empenho: "ordem_da_despesa",
+  empenho_antes_termo: "termo_extrato",
   pago_maior: "pagamento",
   tipo_incoerente: "natureza_despesa",
   instrumento_incompativel: "instrumento_parceria",

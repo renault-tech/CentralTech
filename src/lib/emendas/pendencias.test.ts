@@ -53,6 +53,23 @@ describe("pendencias", () => {
     expect(regras({ emenda: { ...emenda, etapa: "processo_compra" } })).not.toContain("nao_iniciada");
   });
 
+  it("pagamento anterior ao empenho e empenho anterior ao início do termo (Lei 4.320, art. 60; parecer da CGM)", () => {
+    const base = { numero_termo: "10/2026", vigencia_fim: null, data_publicacao_extrato: null, conta_bancaria: null, vigencia_inicio: "2026-07-01" };
+    const movs = [
+      { emenda_id: "e1", tipo: "pagamento", numero: "1", data: "2026-07-27" },
+      { emenda_id: "e1", tipo: "empenho", numero: "9", data: "2026-07-30" },
+    ];
+    const r = regras({ execucao: base, movimentos: movs, emenda: { ...emenda, empenhado: 500, pago: 500 } });
+    expect(r).toContain("pago_antes_empenho");
+    expect(r).not.toContain("empenho_antes_termo");
+    const ok = [{ emenda_id: "e1", tipo: "empenho", numero: "9", data: "2026-06-10" }, { emenda_id: "e1", tipo: "pagamento", numero: "1", data: "2026-07-27" }];
+    const r2 = regras({ execucao: base, movimentos: ok, emenda: { ...emenda, empenhado: 500, pago: 500 } });
+    expect(r2).not.toContain("pago_antes_empenho");
+    expect(r2).toContain("empenho_antes_termo");
+    // execução direta não tem termo: nunca gera a pendência de empenho antes do termo
+    expect(regras({ execucao: base, movimentos: ok, emenda: { ...emenda, tipo_execucao: "direta", modalidade: "direta", empenhado: 500 } })).not.toContain("empenho_antes_termo");
+  });
+
   it("objeto só com o nome do órgão não é pendência se a descrição traz a finalidade", () => {
     const base = { ...emenda, objeto: "A Casa da Criança" };
     expect(regras({ emenda: base })).toContain("objeto_generico");
