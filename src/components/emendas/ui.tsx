@@ -164,12 +164,13 @@ export function SeloEtapa({
   const ressalva = ressalvaDaEtapa(info.grupo, financeiro);
   return (
     <span
-      className={cn("inline-flex max-w-[11rem] items-center gap-1.5 px-2.5 py-0.5 text-xs font-medium leading-tight", ressalva ? "rounded-[0.875rem]" : "rounded-full")}
+      className={cn(
+        "inline-flex max-w-[11rem] items-center gap-1.5 px-2.5 py-0.5 text-xs font-medium leading-tight",
+        ressalva ? "rounded-[0.875rem]" : "rounded-full",
+        // Classes (e não cores fixas) para o modo escuro remapear o fundo em vez de virar uma pílula branca.
+        ressalva ? "bg-amber-100 text-amber-900" : info.grupo === 0 ? "bg-slate-100 text-slate-700" : escuro ? "bg-violet-100 text-violet-900" : "bg-violet-50 text-violet-900"
+      )}
       title={ressalva ? `${info.nome}, mas com ${ressalva}: a emenda ainda não está cumprida.` : undefined}
-      style={{
-        backgroundColor: ressalva ? "#FEF3C7" : info.grupo === 0 ? "#F1F5F9" : escuro ? "#EDE9FE" : "#F5F3FF",
-        color: ressalva ? "#78350F" : info.grupo === 0 ? "#334155" : "#3B2A7A",
-      }}
     >
       <span className="emd-ponto h-1.5 w-1.5 rounded-full" style={{ backgroundColor: ressalva ? "#D97706" : info.cor === "#CBD5E1" ? "#94A3B8" : info.cor }} aria-hidden />
       {info.nome}
