@@ -161,6 +161,8 @@ const esquemaFase = z.object({
   data: data.nullable(),
   documento: textoOpcional(120),
   observacao: textoOpcional(2000),
+  /** Só a fase do processo: aproveita processo já existente (a data não conta para a ordem das fases). */
+  aproveitado: z.boolean().optional(),
 });
 
 /** Situação de uma fase MANUAL. Ao concluir uma fase que adianta a emenda, o cache
@@ -212,7 +214,7 @@ export async function salvarFase(dados: z.input<typeof esquemaFase>): Promise<Re
     data: a.data.data,
     documento: a.data.documento,
     observacao: a.data.observacao,
-    origem: "manual",
+    origem: a.data.aproveitado && a.data.chave === "processo" ? "aproveitado" : "manual",
     atualizado_por: ctx.usuario.id,
     atualizado_em: new Date().toISOString(),
   });

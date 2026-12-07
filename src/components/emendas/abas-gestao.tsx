@@ -206,6 +206,7 @@ function EditorFase({
   const [data, setData] = React.useState(fase.data ?? (fase.situacao === "concluida" ? "" : hojeLocal()));
   const [documento, setDocumento] = React.useState(fase.documento ?? "");
   const [observacao, setObservacao] = React.useState(fase.observacao ?? "");
+  const [aproveitado, setAproveitado] = React.useState(!!fase.aproveitado);
   const { confirmar } = useDialogos();
   const [pendente, iniciar] = React.useTransition();
   const [erro, setErro] = React.useState<string | null>(null);
@@ -217,7 +218,7 @@ function EditorFase({
     setErro(null);
     iniciar(async () => {
       const r = await executar(() =>
-        salvarFase({ emendaId, chave: fase.fase.chave, situacao, data: informaData && data ? data : null, documento, observacao })
+        salvarFase({ emendaId, chave: fase.fase.chave, situacao, data: informaData && data ? data : null, documento, observacao, aproveitado: fase.fase.chave === "processo" ? aproveitado : undefined })
       );
       if (r.sucesso) aoFechar();
       else setErro(r.erro);
@@ -238,6 +239,14 @@ function EditorFase({
         </select>
       </label>
       {bloqueioConclusao && <p className="text-xs text-slate-600 sm:col-span-2">{bloqueioConclusao}</p>}
+      {fase.fase.chave === "processo" && (
+        <label className="flex items-start gap-2 rounded-md border border-slate-200 bg-white p-2 text-xs text-slate-700 sm:col-span-2">
+          <input type="checkbox" className="mt-0.5" checked={aproveitado} onChange={(e) => setAproveitado(e.target.checked)} />
+          <span>
+            <strong>Processo já existente (aproveitado)</strong>: a emenda foi cumprida com processo licitatório anterior. A data dele pode ser anterior às demais fases e não gera pendência de “datas fora de ordem”. Informe o nº do processo ao lado.
+          </span>
+        </label>
+      )}
       {informaData && (
         <label className="flex flex-col gap-1 text-xs font-medium text-slate-600">
           Data
@@ -519,8 +528,8 @@ export function AbaPendencias({
                 </div>
               </div>
             ) : (
-              <button type="button" className="mt-2 text-xs font-medium text-slate-600 hover:underline" onClick={() => { setJustificando(p.regra); setTexto(""); setErro(null); }}>
-                Justificar e silenciar
+              <button type="button" className={`mt-2 ${BOTAO_SECUNDARIO}`} onClick={() => { setJustificando(p.regra); setTexto(""); setErro(null); }}>
+                Justificar esta pendência
               </button>
             ))
           )}

@@ -14,6 +14,12 @@ export type Novidade = {
 export const NOVIDADES: Novidade[] = [
   {
     data: "2026-12-07",
+    titulo: "Emendas: processo já existente e extrato saneador",
+    descricao:
+      "Na fase do processo, a opção “Processo já existente (aproveitado)” dispensa a pendência de datas fora de ordem quando a emenda usa licitação anterior. O botão “Justificar esta pendência” ficou mais visível. O extrato saneador voltou a poder ser enviado e aparece como subitem do extrato, em Documentação.",
+  },
+  {
+    data: "2026-12-07",
     titulo: "Aprovações: o atesto e a habilitação agora passam pela conferência",
     descricao:
       "Ao clicar em \"Conferir e aprovar\" num atesto (ou documento de habilitação), abre a conferência: marcar cada ponto (é da emenda certa, valores conferem, está assinado). O botão de aprovar só libera depois disso. Antes, o clique aprovava direto.",

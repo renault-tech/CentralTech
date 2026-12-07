@@ -57,6 +57,8 @@ export type FaseCalculada = {
   data: string | null;
   documento: string | null;
   observacao: string | null;
+  /** Fase manual marcada como aproveitada de processo anterior: a data dela não entra na regra de datas fora de ordem. */
+  aproveitado?: boolean;
   /** Fase em andamento com saldo ainda por fazer (ex.: empenho menor que o valor disponível). */
   parcial?: boolean;
   /** Data do 1º lançamento financeiro da fase (mesmo com a fase ainda parcial): usada para saber se o repasse veio antes do extrato. */
@@ -266,6 +268,7 @@ export function situacaoFases(entrada: EntradaFases): FaseCalculada[] {
           ...base,
           situacao: manual.situacao,
           origem: "manual",
+          aproveitado: manual.origem === "aproveitado",
           data: manual.data,
           documento: manual.documento,
           observacao: manual.observacao,
@@ -322,7 +325,8 @@ export function faseAtual(fases: FaseCalculada[]): FaseCalculada | null {
 export function datasForaDeOrdem(fases: FaseCalculada[], extratoSaneadorEm?: string | null): [FaseCalculada, FaseCalculada][] {
   const comData = fases.filter((f) => f.situacao === "concluida" && f.data && f.origem !== "presumida");
   const out: [FaseCalculada, FaseCalculada][] = [];
-  const sequencia = comData.filter((f) => f.fase.derivacao !== "extrato");
+  // Fase aproveitada de processo anterior (ex.: licitação já existente) tem data legitimamente anterior às demais.
+  const sequencia = comData.filter((f) => f.fase.derivacao !== "extrato" && !f.aproveitado);
   for (let i = 1; i < sequencia.length; i++) {
     const anterior = sequencia[i - 1];
     if ((sequencia[i].data as string) < (anterior.data as string)) out.push([anterior, sequencia[i]]);

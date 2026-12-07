@@ -121,6 +121,18 @@ describe("datasForaDeOrdem", () => {
     expect(fora).toHaveLength(1);
     expect(fora[0][1].fase.chave).toBe("empenho");
   });
+
+  it("ignora a data de fase aproveitada de processo anterior", () => {
+    const r = situacaoFases(
+      base({
+        exercicio: { data_aprovacao_loa: "2025-12-20" },
+        manuais: new Map([["plano", manual("plano", "concluida", "2026-05-10")]]),
+        movimentos: [{ tipo: "empenho", data: "2026-04-01" }],
+      })
+    );
+    const marcada = r.map((f) => (f.fase.chave === "empenho" ? { ...f, aproveitado: true } : f));
+    expect(datasForaDeOrdem(marcada)).toHaveLength(0);
+  });
 });
 
 describe("termo e extrato: o dado e o PDF contam a mesma história", () => {
