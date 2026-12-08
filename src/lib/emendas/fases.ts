@@ -335,7 +335,7 @@ export function datasForaDeOrdem(fases: FaseCalculada[], extratoSaneadorEm?: str
   // Vale também o repasse PARCIAL: pagou antes do extrato, o termo precisa ser saneado, mesmo que ainda falte pagar.
   const repasse = fases.find((f) => f.fase.derivacao === "pagamento" && f.origem !== "presumida" && (f.data || f.primeiraData));
   const dataRepasse = repasse ? (repasse.data || repasse.primeiraData) : null;
-  // Extrato saneador publicado (decisão do Controle Interno): o repasse anterior ao extrato fica regularizado e deixa de ser pendência.
+  // Despacho saneador publicado (decisão do Controle Interno): o repasse anterior ao extrato fica regularizado e deixa de ser pendência.
   if (extrato && repasse && dataRepasse && !extratoSaneadorEm && dataRepasse < (extrato.data as string) && !out.some(([, d]) => d === repasse)) out.push([extrato, repasse]);
   return out;
 }

@@ -4,7 +4,7 @@ import { z } from "zod";
 
 import { tokenDeAcesso } from "@/lib/documentos/config";
 import { baixar } from "@/lib/documentos/google";
-import { obterContextoEmendas } from "@/lib/emendas/dados";
+import { obterContextoEmendas, podeEditarSecretaria } from "@/lib/emendas/dados";
 import { revalidarCaminho as revalidatePath } from "@/lib/emendas/invalidar";
 import { exigeNotasNoAtesto, lerNotaFiscalDoTexto, podeGerarAtesto, validarNota, type NotaConferida, type NotaLida } from "@/lib/emendas/nota-fiscal";
 import { tipoDaEmenda } from "@/lib/emendas/fases";
@@ -18,7 +18,7 @@ import { criarClienteEmendas } from "@/lib/supabase/emendas-cliente";
  */
 
 export type NotaDaEmenda = { documentoId: string; titulo: string; conferida: NotaConferida | null };
-export type EstadoNotas = { direta: boolean; podeConferir: boolean; notas: NotaDaEmenda[]; podeGerar: boolean; exigeNotas: boolean; motivo: string | null; valorEmenda: number; empenhado: number; pago: number };
+export type EstadoNotas = { direta: boolean; /** Quando o atesto foi gerado (ISO), ou null. */ atestoGeradoEm: string | null; /** A pessoa pode gerar/desfazer o atesto desta emenda. */ podeGerarAtesto: boolean; podeConferir: boolean; notas: NotaDaEmenda[]; podeGerar: boolean; exigeNotas: boolean; motivo: string | null; valorEmenda: number; empenhado: number; pago: number };
 
 const LIMITE_BYTES = 10 * 1024 * 1024;
 
@@ -27,10 +27,11 @@ export async function listarNotasDaEmenda(emendaId: string): Promise<EstadoNotas
   const ctx = await obterContextoEmendas();
   if (ctx.situacao !== "ok") return null;
   const db = await criarClienteEmendas();
-  const [em, docs, notas] = await Promise.all([
-    db.from("v_emendas").select("tipo_execucao,modalidade,valor,empenhado,pago,ano").eq("id", emendaId).maybeSingle(),
+  const [em, docs, notas, ex] = await Promise.all([
+    db.from("v_emendas").select("tipo_execucao,modalidade,valor,empenhado,pago,ano,secretaria_id").eq("id", emendaId).maybeSingle(),
     db.from("documentos_drive").select("id,titulo").eq("emenda_id", emendaId).eq("tipo", "nota_fiscal").order("criado_em"),
     db.from("notas_fiscais").select("id,numero,emissao,valor,fornecedor,cnpj").eq("emenda_id", emendaId),
+    db.from("execucao").select("atesto_gerado_em").eq("id", emendaId).maybeSingle(),
   ]);
   if (!em.data) return null;
   const direta = tipoDaEmenda({ tipo_execucao: em.data.tipo_execucao, modalidade: em.data.modalidade } as never) === "direta";
@@ -38,7 +39,7 @@ export async function listarNotasDaEmenda(emendaId: string): Promise<EstadoNotas
   const lista: NotaDaEmenda[] = (docs.data ?? []).map((d) => ({ documentoId: d.id as string, titulo: String(d.titulo), conferida: conf.get(d.id as string) ?? null }));
   const confs = lista.filter((n) => n.conferida);
   const estado = podeGerarAtesto(lista.length, confs.length, { totalNotas: confs.reduce((t, n) => t + (n.conferida?.valor ?? 0), 0), pago: Number(em.data.pago ?? 0), empenhado: Number(em.data.empenhado ?? 0) }, Number(em.data.ano));
-  return { direta, podeConferir: ehGestor(ctx.perfil), notas: lista, podeGerar: estado.pode, exigeNotas: exigeNotasNoAtesto(Number(em.data.ano)), motivo: estado.motivo, valorEmenda: Number(em.data.valor ?? 0), empenhado: Number(em.data.empenhado ?? 0), pago: Number(em.data.pago ?? 0) };
+  return { direta, atestoGeradoEm: (ex.data?.atesto_gerado_em as string | null) ?? null, podeGerarAtesto: ehGestor(ctx.perfil) || podeEditarSecretaria(ctx, em.data.secretaria_id as string), podeConferir: ehGestor(ctx.perfil), notas: lista, podeGerar: estado.pode, exigeNotas: exigeNotasNoAtesto(Number(em.data.ano)), motivo: estado.motivo, valorEmenda: Number(em.data.valor ?? 0), empenhado: Number(em.data.empenhado ?? 0), pago: Number(em.data.pago ?? 0) };
 }
 
 export type LeituraNota = { sucesso: true; semTexto: boolean; nota: NotaLida } | { sucesso: false; erro: string };
@@ -138,4 +139,35 @@ export async function contextoNotasDoEnvio(envioId: string): Promise<{ sucesso: 
   ]);
   if (!em.data) return { sucesso: false };
   return { sucesso: true, jaConferido: (notas.data ?? []).reduce((s, n) => s + Number(n.valor), 0), valorEmenda: Number(em.data.valor ?? 0), empenhado: Number(em.data.empenhado ?? 0), pago: Number(em.data.pago ?? 0) };
+}
+
+/**
+ * Marca que o atesto foi gerado (`gerado = true`) ou desfaz a marca. Só depois de gerado o atesto assinado pode ser anexado;
+ * desfazer volta ao botão de gerar (para gerar de novo, se algo mudou). Quem edita a emenda faz; gerar só vale quando o atesto pode ser gerado.
+ */
+export async function marcarAtestoGerado(emendaId: string, gerado: boolean): Promise<{ sucesso: true } | { sucesso: false; erro: string }> {
+  if (!z.uuid().safeParse(emendaId).success) return { sucesso: false, erro: "Emenda inválida." };
+  const ctx = await obterContextoEmendas();
+  if (ctx.situacao !== "ok") return { sucesso: false, erro: "Sem acesso ao módulo." };
+  const estado = await listarNotasDaEmenda(emendaId);
+  if (!estado) return { sucesso: false, erro: "Emenda não encontrada." };
+  if (!estado.direta) return { sucesso: false, erro: "O atesto vale só para emendas de execução direta." };
+  if (!estado.podeGerarAtesto) return { sucesso: false, erro: "Sem permissão para gerar o atesto desta emenda." };
+  if (gerado && !estado.podeGerar) return { sucesso: false, erro: estado.motivo ?? "O atesto ainda não pode ser gerado." };
+  if (!gerado && estado.atestoGeradoEm) {
+    const db = await criarClienteEmendas();
+    const [{ data: docs }, { data: env }] = await Promise.all([
+      db.from("documentos_drive").select("id").eq("emenda_id", emendaId).eq("tipo", "atesto").limit(1),
+      db.from("documentos_enviados").select("id").eq("emenda_id", emendaId).eq("tipo", "atesto").eq("status", "aguardando").limit(1),
+    ]);
+    if ((docs?.length ?? 0) > 0 || (env?.length ?? 0) > 0) return { sucesso: false, erro: "Já há um atesto anexado ou aguardando análise: remova-o antes de desfazer." };
+  }
+  const db = await criarClienteEmendas();
+  const { error } = await db.from("execucao").upsert({ id: emendaId, atesto_gerado_em: gerado ? new Date().toISOString() : null, atualizado_em: new Date().toISOString(), atualizado_por: ctx.usuario.id });
+  if (error) {
+    console.error("[marcarAtestoGerado]", error);
+    return { sucesso: false, erro: "Não consegui registrar. Tente de novo." };
+  }
+  revalidatePath(`/emendas/${emendaId}`);
+  return { sucesso: true };
 }

@@ -274,8 +274,10 @@ export type ExecucaoEmenda = {
   vigencia_inicio: string | null;
   vigencia_fim: string | null;
   data_publicacao_extrato: string | null;
-  /** Publicação do extrato saneador: regulariza o termo cujo extrato saiu depois do repasse (Lei 13.019, art. 38). */
+  /** Publicação do despacho saneador: regulariza o termo cujo extrato saiu depois do repasse (Lei 13.019, art. 38). */
   data_extrato_saneador: string | null;
+  /** Quando o atesto de cumprimento foi gerado (execução direta); nulo = não gerado ou desfeito. */
+  atesto_gerado_em: string | null;
   conta_bancaria: string | null;
   gestor_osc: string | null;
   gestor_pmc: string | null;

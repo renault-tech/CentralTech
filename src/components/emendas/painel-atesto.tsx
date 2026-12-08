@@ -3,10 +3,9 @@
 import * as React from "react";
 
 import { CampoDocumento } from "@/components/modulo/campo-documento";
-import { CheckCircle2, FileText } from "lucide-react";
+import { CheckCircle2 } from "lucide-react";
 
 import { BOTAO_PRIMARIO, BOTAO_SECUNDARIO, CAMPO } from "@/components/emendas/detalhe-emenda";
-import { useDialogos } from "@/components/ui/dialogos";
 import { DicaAjuda } from "@/components/emendas/dica-ajuda";
 import { confirmarNotaFiscal, lerNotaFiscal, listarNotasDaEmenda, type EstadoNotas, type NotaDaEmenda } from "@/lib/emendas/actions-notas";
 import { compararNotasComEmenda, formatarCnpj } from "@/lib/emendas/nota-fiscal";
@@ -16,7 +15,6 @@ import { brl, dataBr } from "@/lib/emendas/regras";
 export function PainelAtesto({ emendaId, versao }: { emendaId: string; versao: number }) {
   const [estado, setEstado] = React.useState<EstadoNotas | null | undefined>(undefined);
   const [editando, setEditando] = React.useState<string | null>(null);
-  const { avisar } = useDialogos();
 
   React.useEffect(() => {
     let vivo = true;
@@ -37,7 +35,7 @@ export function PainelAtesto({ emendaId, versao }: { emendaId: string; versao: n
     <section className="rounded-xl border border-slate-200 bg-white p-4">
       <h2 className="flex items-center gap-1.5 text-sm font-semibold text-cataguases-marinho">
         Notas fiscais e atesto
-        <DicaAjuda texto="A execução pode ter mais de uma nota fiscal: anexe todas em Documentos. Cada nota só fica anexada depois que a gestão confere os dados na tela de Aprovações; só então o atesto pode ser gerado, relacionando as notas, e o atesto assinado também passa pela aprovação." rotulo="Como funciona" alinhar="inicio" />
+        <DicaAjuda texto="A execução pode ter mais de uma nota fiscal: anexe todas em Documentos. Cada nota só fica anexada depois que a gestão confere os dados na tela de Aprovações; só então o atesto pode ser gerado (botão “Gerar atesto” na linha do atesto, em Documentos), relacionando as notas, e o atesto assinado também passa pela aprovação." rotulo="Como funciona" alinhar="inicio" />
       </h2>
       {estado.notas.length === 0 && (
         <p className="mt-2 rounded-md bg-sky-50 px-2.5 py-1.5 text-xs text-sky-900">Neste exercício o atesto sai sem as notas fiscais: o termo traz os valores registrados (empenhado, pago e saldos). A nota fiscal volta a ser exigida a partir de 2027.</p>
@@ -72,39 +70,11 @@ export function PainelAtesto({ emendaId, versao }: { emendaId: string; versao: n
       <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-slate-100 pt-3">
         <p className="text-xs text-slate-600">
           {estado.notas.length > 0 && <>Total das notas conferidas: <strong className="tabular-nums text-cataguases-marinho">{brl(total)}</strong></>}
-          {!estado.podeGerar && estado.motivo && <span className="block text-amber-800">{estado.motivo}</span>}
         </p>
         {comparacao.situacao === "diferente" && estado.notas.every((n) => n.conferida) && (
           <p role="alert" className="basis-full rounded-md bg-amber-50 px-2.5 py-1.5 text-xs text-amber-900">
             <strong>Atenção:</strong> {comparacao.mensagem}
           </p>
-        )}
-        {estado.podeGerar ? (
-          <a
-            href={`/emendas/${emendaId}/atesto`}
-            target="_blank"
-            rel="noopener noreferrer"
-            className={`${BOTAO_PRIMARIO} no-underline`}
-            onClick={() => {
-              const semEmpenho = Math.max(0, Math.round((estado.valorEmenda - estado.empenhado) * 100) / 100);
-              const aPagar = Math.max(0, Math.round((estado.empenhado - estado.pago) * 100) / 100);
-              const linhas = [
-                semEmpenho > 0 ? `• Valor sem empenhar: ${brl(semEmpenho)} — registre como saldo não executado (economia) na aba Financeiro, com a justificativa.` : null,
-                aPagar > 0 ? `• Empenhado e não pago: ${brl(aPagar)} — pague, anule o empenho no IPM ou registre como restos a pagar.` : null,
-              ].filter(Boolean);
-              void avisar({
-                titulo: "Atesto gerado — ainda há o que fazer",
-                mensagem: `${linhas.length ? linhas.join("\n") + "\n\n" : ""}A emenda segue cumprida, mas os saldos só deixam de aparecer como pendência quando a ação correspondente é registrada na aba Financeiro. Depois do atesto assinado, anexe-o em Documentação e encerre a emenda.`,
-                tom: "info",
-              });
-            }}
-          >
-            <FileText className="h-4 w-4" aria-hidden /> Gerar atesto (PDF)
-          </a>
-        ) : (
-          <button type="button" className={BOTAO_PRIMARIO} disabled title={estado.motivo ?? undefined}>
-            <FileText className="h-4 w-4" aria-hidden /> Gerar atesto (PDF)
-          </button>
         )}
       </div>
     </section>

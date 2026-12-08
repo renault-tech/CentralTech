@@ -13,6 +13,12 @@ export type Novidade = {
 
 export const NOVIDADES: Novidade[] = [
   {
+    data: "2026-12-08",
+    titulo: "Emendas: lista sempre ao lado, topo mais enxuto e atesto na linha do documento",
+    descricao:
+      "A lista de emendas passa a ficar ao lado dos gráficos em qualquer tela (até em TV ou janela estreita); só no celular o detalhe abre por cima. Exportar e Nova emenda foram para junto da busca e da contagem, “Limpar filtros” deixou de ocupar uma linha inteira e as abas de tipo ganharam nomes curtos em tela menor. No atesto (execução direta), o botão “Gerar atesto” fica no lugar do botão de anexar; depois de gerado ele vira o de anexar, com “Desfazer” para gerar de novo se algo mudar. “Extrato saneador” passou a se chamar “Despacho saneador”. O fundo da página agora pinta a cor de base no primeiro quadro, sem a tela branca ao recarregar.",
+  },
+  {
     data: "2026-12-07",
     titulo: "Emendas: impedimento como processo de 5 passos",
     descricao:
@@ -26,9 +32,9 @@ export const NOVIDADES: Novidade[] = [
   },
   {
     data: "2026-12-07",
-    titulo: "Emendas: processo já existente e extrato saneador",
+    titulo: "Emendas: processo já existente e despacho saneador",
     descricao:
-      "Na fase do processo, a opção “Processo já existente (aproveitado)” dispensa a pendência de datas fora de ordem quando a emenda usa licitação anterior. O botão “Justificar esta pendência” ficou mais visível. O extrato saneador voltou a poder ser enviado e aparece como subitem do extrato, em Documentação.",
+      "Na fase do processo, a opção “Processo já existente (aproveitado)” dispensa a pendência de datas fora de ordem quando a emenda usa licitação anterior. O botão “Justificar esta pendência” ficou mais visível. O despacho saneador voltou a poder ser enviado e aparece como subitem do extrato, em Documentação.",
   },
   {
     data: "2026-12-07",
@@ -550,7 +556,7 @@ export const NOVIDADES: Novidade[] = [
     data: "2026-11-22",
     titulo: "Emendas: Conformidade na área de trabalho, Pendências com dois gráficos e apagar propostas",
     descricao:
-      "A tela de Conformidade passou para o mesmo padrão de Emendas, Pendências e Panorama: indicadores e dois gráficos de filtro à esquerda (item exigido, secretaria, tipo ou execução), a lista de emendas com itens a completar ao lado e os detalhes da emenda à direita, na aba Parceria. Pendências também ganhou dois gráficos combináveis (área, gravidade, assunto, motivo, secretaria, tipo ou documentos faltando). No painel da emenda, todas as abas aparecem na faixa (sem “Mais” nem o menu de três pontos) e “Corrigir cadastro” fica no cabeçalho. O fluxo de fases agrupa o Repasse em Pagamento e Execução e monitoramento em Execução e prestação, e a pendência de datas fora de ordem do repasse antes do extrato passou a indicar a saída orientada pelo Controle Interno: o extrato saneador. Em Aprovações, o gestor pode apagar propostas (uma a uma, marcadas ou todas as decididas), inclusive as em conflito, que antes ficavam presas na lista.",
+      "A tela de Conformidade passou para o mesmo padrão de Emendas, Pendências e Panorama: indicadores e dois gráficos de filtro à esquerda (item exigido, secretaria, tipo ou execução), a lista de emendas com itens a completar ao lado e os detalhes da emenda à direita, na aba Parceria. Pendências também ganhou dois gráficos combináveis (área, gravidade, assunto, motivo, secretaria, tipo ou documentos faltando). No painel da emenda, todas as abas aparecem na faixa (sem “Mais” nem o menu de três pontos) e “Corrigir cadastro” fica no cabeçalho. O fluxo de fases agrupa o Repasse em Pagamento e Execução e monitoramento em Execução e prestação, e a pendência de datas fora de ordem do repasse antes do extrato passou a indicar a saída orientada pelo Controle Interno: o despacho saneador. Em Aprovações, o gestor pode apagar propostas (uma a uma, marcadas ou todas as decididas), inclusive as em conflito, que antes ficavam presas na lista.",
   },
   {
     data: "2026-11-22",

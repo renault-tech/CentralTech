@@ -172,11 +172,11 @@ describe("datasForaDeOrdem e o extrato", () => {
   });
 });
 
-describe("extrato saneador", () => {
+describe("despacho saneador", () => {
   const fase = (chave: string, derivacao: string | null, data: string) =>
     ({ fase: { chave, nome: chave, derivacao }, situacao: "concluida", data, origem: "dado" }) as unknown as FaseCalculada;
   const f = [fase("extrato", "extrato", "2026-03-29"), fase("repasse", "pagamento", "2026-03-26")];
-  it("com a publicação do extrato saneador registrada, o repasse antes do extrato deixa de ser apontado", () => {
+  it("com a publicação do despacho saneador registrada, o repasse antes do extrato deixa de ser apontado", () => {
     expect(datasForaDeOrdem(f)).toHaveLength(1);
     expect(datasForaDeOrdem(f, "2026-11-30")).toHaveLength(0);
     expect(datasForaDeOrdem(f, null)).toHaveLength(1);

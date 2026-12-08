@@ -274,7 +274,7 @@ export function AreaTrabalhoLista<T>(p: PropsAreaTrabalho<T>) {
                     <ChevronRight className="h-3.5 w-3.5" aria-hidden />
                   </Link>
                 )}
-                <button type="button" onClick={() => setExpandidaId(expandido ? "" : escolhidaId)} aria-pressed={expandido} title={expandido ? "Voltar à lista (Esc)" : "Expandir o painel"} className="inline-flex min-h-8 flex-none items-center gap-1.5 rounded-lg px-2 py-1 text-[0.8125rem] font-medium text-slate-700 transition-colors hover:bg-slate-200/70 hover:text-cataguases-marinho max-lg:hidden">
+                <button type="button" onClick={() => setExpandidaId(expandido ? "" : escolhidaId)} aria-pressed={expandido} title={expandido ? "Voltar à lista (Esc)" : "Expandir o painel"} className="inline-flex min-h-8 flex-none items-center gap-1.5 rounded-lg px-2 py-1 text-[0.8125rem] font-medium text-slate-700 transition-colors hover:bg-slate-200/70 hover:text-cataguases-marinho max-sm:hidden">
                   {expandido ? <Minimize2 className="h-4 w-4" aria-hidden /> : <Maximize2 className="h-4 w-4" aria-hidden />}
                   {expandido ? "Recolher" : "Expandir"}
                 </button>

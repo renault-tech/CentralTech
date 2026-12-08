@@ -2,7 +2,7 @@
 
 import * as React from "react";
 import Link from "next/link";
-import { AlertTriangle, ChevronDown, CircleDashed, Clock3, FileUp, Globe, Lock, Undo2 } from "lucide-react";
+import { AlertTriangle, ChevronDown, CircleDashed, Clock3, FilePlus2, FileUp, Globe, Lock, Undo2 } from "lucide-react";
 
 import { JanelaFicha } from "@/components/modulo/janela-ficha";
 import { MarcaEstado } from "@/components/emendas/ui";
@@ -10,19 +10,20 @@ import { useDialogos } from "@/components/ui/dialogos";
 import { enviarParaGoogle } from "@/lib/documentos/enviar-navegador";
 import { confirmarDataDoDocumento } from "@/lib/documentos/pedir-data-documento";
 import { removerDocumentoDrive } from "@/lib/emendas/actions-drive";
-import { listarNotasDaEmenda } from "@/lib/emendas/actions-notas";
+import { listarNotasDaEmenda, marcarAtestoGerado, type EstadoNotas } from "@/lib/emendas/actions-notas";
 import { concluirEnvioDocumento, iniciarEnvioDocumento } from "@/lib/emendas/actions-envio";
 import { ROTULO_DRIVE, TIPOS_DRIVE_MULTIPLOS, TIPOS_DRIVE_PUBLICOS, avisosDoDocumento, montarFicha, urlDocumento, type ContextoFicha, type DocumentoDrive, type TipoDrive } from "@/lib/emendas/documentos-drive";
-import { dataBr } from "@/lib/emendas/regras";
+import { brl, dataBr } from "@/lib/emendas/regras";
 import type { Resultado } from "@/lib/emendas/actions";
 import type { DocumentoEnviadoRow } from "@/types/emendas";
 
 /** Uma linha da lista: o documento que a emenda precisa ter (por lei ou para comprovar o cumprimento). */
-export type LinhaDocumento = { tipo: TipoDrive; /** Habilitação: item do checklist. */ itemChave?: string; rotulo: string; base?: string; detalhe?: string; /** Motivo pelo qual ainda não dá para enviar este documento. */ bloqueio?: string; /** Subitem de outra linha (ex.: extrato saneador sob o extrato). */ sub?: boolean; /** Não é exigido: só quando se aplica. */ opcional?: boolean };
+export type LinhaDocumento = { tipo: TipoDrive; /** Habilitação: item do checklist. */ itemChave?: string; rotulo: string; base?: string; detalhe?: string; /** Motivo pelo qual ainda não dá para enviar este documento. */ bloqueio?: string; /** Subitem de outra linha (ex.: despacho saneador sob o extrato). */ sub?: boolean; /** Não é exigido: só quando se aplica. */ opcional?: boolean };
 
 type Executar = (acao: () => Promise<Resultado>) => Promise<Resultado>;
 
 const BOTAO_ENVIAR = "inline-flex min-h-8 min-w-8 cursor-pointer items-center justify-center gap-1 rounded-md border border-slate-300 bg-white px-1.5 py-0.5 text-xs font-medium text-[#5B3FA8] hover:bg-slate-50 focus-within:ring-2 focus-within:ring-[#6B4FBB]";
+const BOTAO_GERAR = "inline-flex min-h-8 cursor-pointer items-center justify-center gap-1.5 rounded-md bg-[color:var(--modulo-texto)] px-2.5 py-0.5 text-xs font-semibold text-white transition-colors hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-45";
 const NOME = "min-w-0 max-w-[9rem] truncate text-[0.6875rem] text-slate-400";
 const LINHA_ACOES = "flex max-w-full flex-nowrap items-center justify-end gap-1.5 whitespace-nowrap";
 
@@ -64,7 +65,7 @@ export function DocumentosEmenda({
   modo?: "documentos" | "habilitacao" | "processo";
   executar: Executar;
 }) {
-  const { confirmar, pedirTexto } = useDialogos();
+  const { confirmar, pedirTexto, avisar } = useDialogos();
   const [enviando, definirEnviando] = React.useState<{ tipo: TipoDrive; itemChave?: string; pct: number; texto?: string } | null>(null);
   const [aviso, definirAviso] = React.useState<{ tipo: TipoDrive; itemChave?: string; mensagem: string } | null>(null);
   const [erro, definirErro] = React.useState<{ tipo: TipoDrive; itemChave?: string; mensagem: string } | null>(null);
@@ -177,7 +178,7 @@ export function DocumentosEmenda({
     );
 
   const habilitacaoModo = modo === "habilitacao";
-  // O extrato saneador regulariza o extrato: aparece como subitem logo abaixo dele (e só vale quando o extrato saiu depois do repasse).
+  // O despacho saneador regulariza o extrato: aparece como subitem logo abaixo dele (e só vale quando o extrato saiu depois do repasse).
   const linhasTodas: LinhaDocumento[] = habilitacaoModo
     ? linhas
     : linhas.flatMap((l) =>
@@ -201,6 +202,42 @@ export function DocumentosEmenda({
       vivo = false;
     };
   }, [emendaId, temNota, idsNotas]);
+  // Atesto (execução direta): o botão "Gerar atesto" fica no lugar do de anexar; depois de gerado vira o de anexar, com "Desfazer" para gerar de novo.
+  const temLinhaAtesto = !habilitacaoModo && linhasTodas.some((l) => l.tipo === "atesto");
+  const [estadoAtesto, definirEstadoAtesto] = React.useState<EstadoNotas | null | undefined>(undefined);
+  const chaveAtesto = `${docsDrive.map((d) => d.id).join(",")}|${enviados.map((e) => `${e.id}${e.status}`).join(",")}`;
+  React.useEffect(() => {
+    if (!temLinhaAtesto) return;
+    let vivo = true;
+    void listarNotasDaEmenda(emendaId).then((r) => vivo && definirEstadoAtesto(r));
+    return () => {
+      vivo = false;
+    };
+  }, [emendaId, temLinhaAtesto, chaveAtesto]);
+  async function gerarAtesto() {
+    window.open(`/emendas/${emendaId}/atesto`, "_blank", "noopener,noreferrer"); // dentro do clique, para o navegador não bloquear
+    const r = await executar(() => marcarAtestoGerado(emendaId, true));
+    definirEstadoAtesto(await listarNotasDaEmenda(emendaId));
+    const e = estadoAtesto;
+    if (r.sucesso && e) {
+      const semEmpenho = Math.max(0, Math.round((e.valorEmenda - e.empenhado) * 100) / 100);
+      const aPagar = Math.max(0, Math.round((e.empenhado - e.pago) * 100) / 100);
+      const linhasAviso = [
+        semEmpenho > 0 ? `• Valor sem empenhar: ${brl(semEmpenho)} — registre como saldo não executado (economia) na aba Financeiro, com a justificativa.` : null,
+        aPagar > 0 ? `• Empenhado e não pago: ${brl(aPagar)} — pague, anule o empenho no IPM ou registre como restos a pagar.` : null,
+      ].filter(Boolean);
+      void avisar({
+        titulo: "Atesto gerado",
+        mensagem: `${linhasAviso.length ? linhasAviso.join("\n") + "\n\n" : ""}Imprima, colha a assinatura e anexe o atesto assinado nesta mesma linha (o botão de anexar já está liberado). Se algo mudar antes da assinatura, use “Desfazer” e gere de novo.`,
+        tom: "info",
+      });
+    }
+  }
+  async function desfazerAtesto() {
+    if (!(await confirmar({ titulo: "Desfazer o atesto gerado?", mensagem: "O botão de anexar volta a ficar bloqueado e será preciso gerar o atesto de novo (com os dados de hoje). O PDF já baixado não é apagado, mas não deve ser usado.", rotuloConfirmar: "Desfazer", tom: "perigo" }))) return;
+    await executar(() => marcarAtestoGerado(emendaId, false));
+    definirEstadoAtesto(await listarNotasDaEmenda(emendaId));
+  }
   const outrosDisponiveis = habilitacaoModo ? [] : outrosTipos.filter((t) => !docsDrive.some((d) => d.tipo === t) && !enviados.some((e) => e.tipo === t && e.status === "aguardando"));
   const outrosLigados = habilitacaoModo ? [] : docsDrive.filter((d) => !tiposDasLinhas.has(d.tipo) && d.tipo !== "habilitacao" && d.tipo !== "impedimento");
 
@@ -300,7 +337,25 @@ export function DocumentosEmenda({
               <Undo2 className="mt-0.5 h-3.5 w-3.5 flex-none" aria-hidden /> Devolvido: {devolvido.motivo ?? "sem motivo informado"}
             </p>
           )}
-          {docs.length === 0 && pendentes.length === 0 && (mostrarEnviar ? botaoEnviar(l.tipo, l.itemChave, l.rotulo) : <span className="text-xs text-slate-600">{l.bloqueio ? "Bloqueado" : l.opcional ? "Opcional" : "Pendente"}</span>)}
+          {docs.length === 0 && pendentes.length === 0 && (l.tipo === "atesto" && !l.bloqueio && estadoAtesto?.direta && estadoAtesto.podeGerarAtesto ? (
+            estadoAtesto.atestoGeradoEm ? (
+              <div className="flex max-w-full flex-col items-end gap-1">
+                {mostrarEnviar && botaoEnviar(l.tipo, l.itemChave, l.rotulo)}
+                <p className="flex flex-wrap items-center justify-end gap-x-2 text-xs text-slate-600">
+                  <span>Gerado em {dataBr(estadoAtesto.atestoGeradoEm.slice(0, 10))}</span>
+                  <a href={`/emendas/${emendaId}/atesto`} target="_blank" rel="noopener noreferrer" className="font-medium text-[#5B3FA8] hover:underline">Abrir de novo</a>
+                  <button type="button" onClick={() => void desfazerAtesto()} className="inline-flex items-center gap-1 text-slate-500 hover:text-red-700 hover:underline"><Undo2 className="h-3 w-3" aria-hidden />Desfazer</button>
+                </p>
+              </div>
+            ) : (
+              <div className="flex max-w-[22rem] flex-col items-end gap-1">
+                <button type="button" className={BOTAO_GERAR} disabled={!estadoAtesto.podeGerar} title={estadoAtesto.podeGerar ? "Gera o atesto em PDF, no papel timbrado, para assinatura" : (estadoAtesto.motivo ?? undefined)} onClick={() => void gerarAtesto()}>
+                  <FilePlus2 className="h-4 w-4" aria-hidden /> Gerar atesto
+                </button>
+                {!estadoAtesto.podeGerar && estadoAtesto.motivo && <p className="text-right text-xs text-amber-800">{estadoAtesto.motivo}</p>}
+              </div>
+            )
+          ) : mostrarEnviar && !(l.tipo === "atesto" && estadoAtesto?.direta) ? botaoEnviar(l.tipo, l.itemChave, l.rotulo) : <span className="text-xs text-slate-600">{l.bloqueio ? "Bloqueado" : l.opcional ? "Opcional" : "Pendente"}</span>)}
           {(TIPOS_DRIVE_MULTIPLOS as readonly string[]).includes(l.tipo) && docs.length > 0 && pendentes.length === 0 && podeEnviar && !l.bloqueio && (
             <div className="flex items-center gap-1.5 text-xs text-slate-600">
               Mais notas fiscais (pode escolher várias) {botaoEnviar(l.tipo)}

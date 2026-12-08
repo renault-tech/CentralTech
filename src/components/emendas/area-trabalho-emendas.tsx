@@ -19,7 +19,6 @@ import { chipsDosFiltros } from "@/components/emendas/painel-lista";
 import { SeloPendencias, TipoSelo } from "@/components/emendas/tipo-selo";
 import { Chip, SeloEtapa } from "@/components/emendas/ui";
 import { useFiltrosUrl } from "@/components/modulo/use-filtros-url";
-import { CLASSE_BOTAO } from "@/components/modulo/ui";
 import { ORDEM_TIPOS, TIPOS_EXECUCAO, tipoDaEmenda } from "@/lib/emendas/fases";
 import { ordenarEmendasLista } from "@/lib/emendas/ordenacao-lista";
 import { filtrarEmendasLista, lerFiltrosLista, paramsDeExportacao } from "@/lib/emendas/painel-lista";
@@ -135,6 +134,8 @@ const LinhaEmenda = React.memo(function LinhaEmenda({ r, res, sel, primeiraSemSe
  *      abre à direita. Os filtros continuam valendo (chips no topo da lista); a faixa devolve os gráficos.
  * Em telas estreitas vale o empilhado de sempre e tocar numa emenda abre a página dela.
  */
+const NOME_CURTO_TIPO: Record<string, string> = { direta: "Direta", osc: "OSC", ente: "Entes" };
+
 export function AreaTrabalhoEmendas({ emendas: emendasServidor, resumos: resumosServidor, ano, podeCriar }: { emendas: EmendaResumo[]; resumos: Record<string, ResumoLinha>; ano: number; podeCriar: boolean }) {
   // Depois de gravar, a emenda recalculada entra aqui na hora; quando o servidor devolve a lista nova (revalidação em segundo
   // plano) as atualizações locais são descartadas, porque a lista já as traz.
@@ -226,7 +227,7 @@ export function AreaTrabalhoEmendas({ emendas: emendasServidor, resumos: resumos
 
   return (
     <div className="flex flex-col gap-2">
-      <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 xl:flex-nowrap">
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
         <h1 className="!text-[1.25rem] font-semibold leading-tight tracking-[-0.02em] text-cataguases-marinho">Emendas de {ano}</h1>
         <div role="tablist" aria-label="Tipo de execução" className="emd-segmento flex min-w-0 flex-wrap items-center gap-0.5 rounded-xl bg-slate-200/60 p-0.5">
           {[{ chave: "", nome: "Consolidado", cor: "#0C1D33", qtd: semTipo.length }, ...ORDEM_TIPOS.map((t) => ({ chave: t as string, nome: TIPOS_EXECUCAO[t].nome, cor: TIPOS_EXECUCAO[t].cor, qtd: semTipo.filter((r) => tipoDaEmenda(r) === t).length }))].map((t) => (
@@ -236,31 +237,14 @@ export function AreaTrabalhoEmendas({ emendas: emendasServidor, resumos: resumos
               role="tab"
               aria-selected={f.t === t.chave}
               onClick={() => definir({ t: t.chave })}
-              className={cn("inline-flex min-h-8 py-1 items-center gap-1.5 rounded-lg px-3 text-sm transition-all duration-200", f.t === t.chave ? "bg-white font-semibold text-cataguases-marinho shadow-sm" : "font-medium text-slate-600 hover:text-cataguases-marinho")}
+              className={cn("inline-flex min-h-8 items-center gap-1.5 rounded-lg px-2.5 py-0.5 text-sm transition-all duration-200 xl:px-3", f.t === t.chave ? "bg-white font-semibold text-cataguases-marinho shadow-sm" : "font-medium text-slate-600 hover:text-cataguases-marinho")}
             >
               {t.chave && <span className="h-2 w-2 rounded-full" style={{ backgroundColor: t.cor }} aria-hidden />}
-              {t.nome}
+              <span className={t.chave ? "hidden xl:inline" : undefined}>{t.nome}</span>
+              {t.chave && <span className="xl:hidden">{NOME_CURTO_TIPO[t.chave] ?? t.nome}</span>}
               <span className="tabular-nums text-slate-500">{t.qtd}</span>
             </button>
           ))}
-        </div>
-        <div className="ml-auto flex shrink-0 items-center gap-2 print:hidden">
-          <MenuExportar
-            opcoes={[
-              { rotulo: "PDF com gráficos", detalhe: "Indicadores, gráficos e a lista do recorte atual", href: `/emendas/exportar?${exportar}&formato=executivo` },
-              { rotulo: "PDF só gráficos", detalhe: "Para apresentar ao prefeito, sem a tabela", href: `/emendas/exportar?${exportar}&formato=executivo&tabela=0` },
-              { rotulo: "PDF da lista", detalhe: "Lista resumida para imprimir ou enviar", href: comColunas(`/emendas/exportar?${exportar}&formato=pdf`, colunas) },
-              { rotulo: "Excel (.xlsx)", detalhe: "Planilha completa, com execução e parceria", href: comColunas(`/emendas/exportar?${exportar}`, colunas) },
-              { rotulo: "Escolher colunas…", detalhe: colunas ? `${colunas.length} colunas escolhidas (PDF da lista e Excel)` : "Define o que aparece no PDF da lista e no Excel", aoClicar: () => setEscolhendoColunas(true) },
-            ]}
-          />
-          {escolhendoColunas && <EscolherColunas inicial={colunas} aoSalvar={(c) => { setColunas(c); setEscolhendoColunas(false); }} aoFechar={() => setEscolhendoColunas(false)} />}
-          {podeCriar && (
-            <Link href="/emendas/nova" className={CLASSE_BOTAO}>
-              <Plus className="h-4 w-4" aria-hidden />
-              Nova emenda
-            </Link>
-          )}
         </div>
       </div>
 
@@ -313,6 +297,25 @@ export function AreaTrabalhoEmendas({ emendas: emendasServidor, resumos: resumos
                   Limpar tudo
                 </button>
               )}
+              <div className="ml-auto flex shrink-0 items-center gap-1.5 print:hidden">
+                <MenuExportar
+                  compacto
+                  opcoes={[
+                    { rotulo: "PDF com gráficos", detalhe: "Indicadores, gráficos e a lista do recorte atual", href: `/emendas/exportar?${exportar}&formato=executivo` },
+                    { rotulo: "PDF só gráficos", detalhe: "Para apresentar ao prefeito, sem a tabela", href: `/emendas/exportar?${exportar}&formato=executivo&tabela=0` },
+                    { rotulo: "PDF da lista", detalhe: "Lista resumida para imprimir ou enviar", href: comColunas(`/emendas/exportar?${exportar}&formato=pdf`, colunas) },
+                    { rotulo: "Excel (.xlsx)", detalhe: "Planilha completa, com execução e parceria", href: comColunas(`/emendas/exportar?${exportar}`, colunas) },
+                    { rotulo: "Escolher colunas…", detalhe: colunas ? `${colunas.length} colunas escolhidas (PDF da lista e Excel)` : "Define o que aparece no PDF da lista e no Excel", aoClicar: () => setEscolhendoColunas(true) },
+                  ]}
+                />
+                {escolhendoColunas && <EscolherColunas inicial={colunas} aoSalvar={(c) => { setColunas(c); setEscolhendoColunas(false); }} aoFechar={() => setEscolhendoColunas(false)} />}
+                {podeCriar && (
+                  <Link href="/emendas/nova" className="inline-flex h-8 items-center gap-1 rounded-lg bg-[color:var(--modulo-texto)] px-2.5 text-xs font-semibold text-white no-underline transition-colors hover:opacity-90">
+                    <Plus className="h-3.5 w-3.5" aria-hidden />
+                    Nova emenda
+                  </Link>
+                )}
+              </div>
             </div>
           </div>
 

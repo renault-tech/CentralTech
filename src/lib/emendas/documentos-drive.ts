@@ -22,7 +22,7 @@ export const ROTULO_DRIVE: Record<TipoDrive, string> = {
   termo: "Termo de fomento",
   plano_trabalho: "Plano de trabalho",
   extrato: "Extrato publicado",
-  extrato_saneador: "Extrato saneador (publicação de regularização)",
+  extrato_saneador: "Despacho saneador (publicação de regularização)",
   anuencia_sus: "Anuência do SUS",
   relatorio_gestao: "Relatório de gestão",
   jornal_edicao: "Edição do Jornal Oficial",
@@ -131,7 +131,7 @@ export type ContextoFicha = {
   vigenciaInicio: string | null;
   vigenciaFim: string | null;
   extratoPublicadoEm: string | null;
-  /** Publicação do extrato saneador (quando o extrato original saiu depois do repasse). */
+  /** Publicação do despacho saneador (quando o extrato original saiu depois do repasse). */
   extratoSaneadorEm?: string | null;
   gestorPrefeitura: string | null;
   conta: string | null;
@@ -233,14 +233,14 @@ export function montarFicha(doc: Pick<DocumentoDrive, "tipo" | "titulo">, c: Con
       };
     case "extrato_saneador":
       return {
-        titulo: c.termo ? `Extrato saneador do termo nº ${c.termo}` : "Extrato saneador do termo de fomento",
+        titulo: c.termo ? `Despacho saneador do termo nº ${c.termo}` : "Despacho saneador do termo de fomento",
         base: "Lei 13.019/2014, art. 38 (publicação do extrato) · orientação do Controle Interno",
         campos: [
           { rotulo: "Termo", valor: c.termo },
           { rotulo: "Valor do repasse", valor: brl(c.valor) },
           { rotulo: "Organização da sociedade civil", valor: c.beneficiario },
           { rotulo: "Extrato original publicado em", valor: c.extratoPublicadoEm ? dataBr(c.extratoPublicadoEm) : null },
-          { rotulo: "Extrato saneador publicado em", valor: c.extratoSaneadorEm ? dataBr(c.extratoSaneadorEm) : null },
+          { rotulo: "Despacho saneador publicado em", valor: c.extratoSaneadorEm ? dataBr(c.extratoSaneadorEm) : null },
         ],
       };
     case "anuencia_sus": {
@@ -306,6 +306,6 @@ export function avisosDoDocumento(
   if (doc.tambem_em?.length) a.push(`O mesmo arquivo também está ligado à(s) emenda(s) nº ${doc.tambem_em.join(", ")}.`);
   if ((doc.tipo === "termo" || doc.tipo === "convenio") && !execucao?.numero_termo) a.push("Documento ligado, mas o nº do termo não está no cadastro.");
   if (doc.tipo === "extrato" && !execucao?.data_publicacao_extrato) a.push("Extrato ligado, mas a data de publicação não está no cadastro.");
-  if (doc.tipo === "extrato_saneador" && !execucao?.data_extrato_saneador) a.push("Extrato saneador ligado, mas a data de publicação não está no cadastro (Parceria › Publicação do extrato saneador).");
+  if (doc.tipo === "extrato_saneador" && !execucao?.data_extrato_saneador) a.push("Despacho saneador ligado, mas a data de publicação não está no cadastro (Parceria › Publicação do despacho saneador).");
   return a;
 }

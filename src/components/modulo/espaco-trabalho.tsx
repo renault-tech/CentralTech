@@ -5,7 +5,7 @@ import { ChevronLeft, ChevronRight, FilterX, GripVertical, PanelLeftOpen } from 
 
 import { cn } from "@/lib/utils";
 
-export const ehDesktop = () => typeof window !== "undefined" && window.matchMedia("(min-width: 1024px)").matches;
+export const ehDesktop = () => typeof window !== "undefined" && window.matchMedia("(min-width: 640px)").matches;
 
 // Largura do detalhe = fração (0,28–0,72) do espaço que sobra para lista + detalhe. Guardada por navegador; os três encaixes são atalhos da alça.
 const CHAVE_LARGURA = "ws-largura-detalhe";
@@ -16,7 +16,7 @@ const limitarLargura = (p: number) => Math.min(0.72, Math.max(0.28, p));
 /**
  * Esqueleto da área de trabalho do módulo (gráficos e filtros | lista | detalhe), usado por Emendas, Pendências e Panorama:
  * a página não rola, cada painel rola por dentro. Com um item escolhido (`aberto`) os gráficos recolhem numa faixa, a lista
- * desliza para o lugar deles e o detalhe abre à direita; `expandido` leva o detalhe à largura toda. Abaixo de 1024 px o detalhe
+ * desliza para o lugar deles e o detalhe abre à direita; `expandido` leva o detalhe à largura toda. Abaixo de 640 px (celular) o detalhe
  * abre como folha por cima da lista (CSS em `globals.css`), com fundo que fecha ao toque. Esc recolhe o expandido ou fecha o detalhe.
  * Com o detalhe aberto, uma alça entre a lista e o detalhe (arrastar, setas ou os botões) muda a largura de cada um; Enter/duplo clique expande.
  * Em tela larga a área marca `data-ws` no `<html>`: o shell do app pode então tirar reservas de rodapé que só servem a páginas que rolam.
@@ -180,24 +180,23 @@ export function EspacoTrabalho({
 
   return (
     <>
-      {aberto && <button type="button" tabIndex={-1} aria-label="Fechar o detalhe" onClick={aoFechar} className="fixed inset-0 z-40 bg-slate-900/40 lg:hidden print:hidden" />}
+      {aberto && <button type="button" tabIndex={-1} aria-label="Fechar o detalhe" onClick={aoFechar} className="fixed inset-0 z-40 bg-slate-900/40 sm:hidden print:hidden" />}
       <div ref={areaRef} data-detalhe={aberto} data-expandido={expandido} className="emd-ws min-h-[320px]">
         <aside data-tour="ws-graficos" aria-label="Gráficos e filtros" inert={expandido} className="emd-painel relative overflow-hidden rounded-2xl border border-slate-200 bg-white">
+          {/* Limpar filtros: só existe quando há filtro e não ocupa linha — flutua no canto, pequeno. */}
+          {aoLimpar && filtrosAtivos > 0 && !aberto && (
+            <button
+              type="button"
+              onClick={aoLimpar}
+              title="Limpar todos os filtros"
+              className="absolute right-1.5 top-1 z-20 inline-flex h-6 items-center gap-1 rounded-full border border-slate-300 bg-white/90 px-2 text-[0.6875rem] font-medium text-slate-700 shadow-sm transition-colors hover:bg-slate-100 hover:text-cataguases-marinho"
+            >
+              <FilterX className="h-3 w-3" aria-hidden />
+              Limpar
+              <span className="tabular-nums text-[color:var(--modulo-tinta)]">{filtrosAtivos}</span>
+            </button>
+          )}
           <div className="emd-conteudo-graficos flex h-full flex-col" inert={aberto} aria-hidden={aberto}>
-            {aoLimpar && (
-              <div className="flex h-8 flex-none items-center justify-end border-b border-slate-200 px-2.5">
-                <button
-                  type="button"
-                  onClick={aoLimpar}
-                  disabled={filtrosAtivos === 0}
-                  className="inline-flex h-6 items-center gap-1 rounded-md px-1.5 text-xs font-medium text-slate-600 transition-colors enabled:hover:bg-slate-100 enabled:hover:text-cataguases-marinho disabled:cursor-default disabled:opacity-40"
-                >
-                  <FilterX className="h-3.5 w-3.5" aria-hidden />
-                  Limpar filtros
-                  {filtrosAtivos > 0 && <span className="tabular-nums text-[color:var(--modulo-tinta)]">({filtrosAtivos})</span>}
-                </button>
-              </div>
-            )}
             <div className="flex min-h-0 flex-1 flex-col overflow-hidden">{graficos}</div>
           </div>
           <button
@@ -217,7 +216,7 @@ export function EspacoTrabalho({
           </button>
         </aside>
 
-        <section data-tour="ws-lista" aria-label={rotuloLista} inert={expandido} className="emd-painel flex min-h-0 flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white max-lg:h-[70dvh] print:hidden">
+        <section data-tour="ws-lista" aria-label={rotuloLista} inert={expandido} className="emd-painel flex min-h-0 flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white max-sm:h-[70dvh] print:hidden">
           {lista}
         </section>
 

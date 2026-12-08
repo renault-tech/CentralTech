@@ -84,8 +84,8 @@ export function FaixaIndicadores({ emendas, resumos, filtros: f, definir }: Base
     ["Pago", brlCurto(tot.pago), tot.valor ? `${pct(tot.pago / tot.valor, 0)} do indicado` : ""],
   ];
   return (
-    <div className="border-b border-slate-200">
-      <div className="grid grid-cols-[repeat(4,minmax(0,1fr))_auto] items-stretch divide-x divide-slate-200">
+    <div className="emd-cd border-b border-slate-200">
+      <div className="emd-kpi grid grid-cols-[repeat(4,minmax(0,1fr))_auto] items-stretch divide-x divide-slate-200">
         <CaixaInfo
           as="div"
           className="min-w-0 px-3 py-2"

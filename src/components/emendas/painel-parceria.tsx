@@ -85,7 +85,7 @@ export function PainelParceria({
           execucao?.vigencia_inicio || execucao?.vigencia_fim ? `${dataBr(execucao?.vigencia_inicio)} a ${dataBr(execucao?.vigencia_fim)}` : null,
         ],
         [convenio ? "Publicação do convênio" : "Publicação do extrato", execucao?.data_publicacao_extrato ? dataBr(execucao.data_publicacao_extrato) : null],
-        ...(execucao?.data_extrato_saneador ? ([["Publicação do extrato saneador", dataBr(execucao.data_extrato_saneador)]] as [string, string][]) : []),
+        ...(execucao?.data_extrato_saneador ? ([["Publicação do despacho saneador", dataBr(execucao.data_extrato_saneador)]] as [string, string][]) : []),
         ["Conta bancária da entidade", execucao?.conta_bancaria ?? null],
         ["Gestor da parceria na entidade", execucao?.gestor_osc ?? null],
         ["Gestor da parceria na Prefeitura", execucao?.gestor_pmc ?? null],
@@ -244,10 +244,10 @@ function DialogoParceria({
                   <input type="date" className={CAMPO} {...campo("dataPublicacaoExtrato")} />
                 </label>
                 <label className={`${rotulo} sm:col-span-2`}>
-                  Publicação do extrato saneador
+                  Publicação do despacho saneador
                   <input type="date" className={CAMPO} {...campo("dataExtratoSaneador")} />
                   <span className="text-xs font-normal text-slate-600">
-                    Só quando o extrato do termo saiu depois do repasse: a publicação do extrato saneador (decisão do Controle Interno) regulariza a situação e baixa a pendência “Datas fora de ordem”. Anexe o PDF em Documentação.
+                    Só quando o extrato do termo saiu depois do repasse: a publicação do despacho saneador (decisão do Controle Interno) regulariza a situação e baixa a pendência “Datas fora de ordem”. Anexe o PDF em Documentação.
                   </span>
                 </label>
                 <label className={rotulo}>

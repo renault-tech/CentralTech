@@ -321,42 +321,8 @@ html.estilo-apple .fixed.inset-0.z-40.bg-black\/80 {
   -webkit-backdrop-filter: blur(6px);
   backdrop-filter: blur(6px);
 }
-/* Fundo com manchas suaves de azul e dourado — é o que o vidro "mostra". */
-html.estilo-apple .fundo-institucional {
-  background:
-    radial-gradient(720px 540px at 6% -6%, rgba(46, 107, 184, 0.4), transparent 62%),
-    radial-gradient(640px 460px at 98% 36%, rgba(233, 166, 59, 0.26), transparent 60%),
-    radial-gradient(780px 560px at 42% 112%, rgba(29, 79, 145, 0.26), transparent 60%),
-    linear-gradient(180deg, #f2f5fa, #eaeef5);
-  background-attachment: fixed;
-}
-html.estilo-apple.dark .fundo-institucional {
-  background:
-    radial-gradient(720px 540px at 6% -6%, rgba(46, 107, 184, 0.5), transparent 62%),
-    radial-gradient(640px 460px at 98% 36%, rgba(233, 166, 59, 0.12), transparent 60%),
-    radial-gradient(780px 560px at 42% 112%, rgba(91, 155, 232, 0.22), transparent 60%),
-    linear-gradient(180deg, #08111f, #050b15);
-  background-attachment: fixed;
-}
-
-/* Páginas dos módulos: o fundo com manchas vai no <body> e a raiz da página (min-h-dvh bg-slate-50)
-   fica transparente — é o que o vidro dos cartões "mostra". */
-html.estilo-apple body {
-  background:
-    radial-gradient(720px 540px at 6% -6%, rgba(46, 107, 184, 0.4), transparent 62%),
-    radial-gradient(640px 460px at 98% 36%, rgba(233, 166, 59, 0.26), transparent 60%),
-    radial-gradient(780px 560px at 42% 112%, rgba(29, 79, 145, 0.26), transparent 60%),
-    linear-gradient(180deg, #f2f5fa, #eaeef5);
-  background-attachment: fixed;
-}
-html.estilo-apple.dark body {
-  background:
-    radial-gradient(720px 540px at 6% -6%, rgba(46, 107, 184, 0.5), transparent 62%),
-    radial-gradient(640px 460px at 98% 36%, rgba(233, 166, 59, 0.12), transparent 60%),
-    radial-gradient(780px 560px at 42% 112%, rgba(91, 155, 232, 0.22), transparent 60%),
-    linear-gradient(180deg, #08111f, #050b15);
-  background-attachment: fixed;
-}
+/* O fundo do estilo Apple tem UMA definição só (bloco "Liquid Glass" mais abaixo): cor sólida no <html> e as manchas numa camada fixa. */
+/* Páginas dos módulos: a raiz da página (min-h-dvh bg-slate-50) fica transparente — é o que o vidro dos cartões "mostra". */
 html.estilo-apple .min-h-dvh.bg-slate-50,
 html.estilo-apple .min-h-dvh.bg-slate-100 { background-color: transparent; }
 
@@ -825,6 +791,15 @@ html:has(.emd) { scroll-behavior: smooth; }
 
 /* Conteúdo do detalhe que se reorganiza pela largura do PRÓPRIO painel (1, 2 ou 3 colunas), não pela da janela: o painel muda com a alça e o Expandir. */
 .emd-cd { container-type: inline-size; }
+.emd .emd-kpi > :last-child { min-width: 3.5rem; }
+/* Faixa de indicadores em painel estreito (tela pequena ou detalhe aberto): 2 por linha, o anel de andamento embaixo, sem cortar valor. */
+@container (max-width: 27rem) {
+  .emd .emd-kpi { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .emd .emd-kpi > * { border-left-width: 0; border-top: 1px solid color-mix(in srgb, currentColor 12%, transparent); }
+  .emd .emd-kpi > :nth-child(-n + 2) { border-top-width: 0; }
+  .emd .emd-kpi > :nth-child(even) { border-left: 1px solid color-mix(in srgb, currentColor 12%, transparent); }
+  .emd .emd-kpi > :last-child { grid-column: 1 / -1; justify-content: center; padding-block: 0.375rem; }
+}
 .emd-cd-grade { display: grid; grid-template-columns: minmax(0, 1fr); }
 @container (min-width: 34rem) { .emd-cd-grade { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @container (min-width: 56rem) { .emd-cd-grade { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
@@ -844,7 +819,7 @@ html:has(.emd) { scroll-behavior: smooth; }
 .emd .emd-ws[data-movendo] .emd-lista { pointer-events: none; }
 .emd .emd-ws[data-detalhe="false"] .emd-detalhe { opacity: 0; }
 .emd .emd-alca { display: none; }
-@media (min-width: 1024px) {
+@media (min-width: 640px) {
   .emd .emd-ws {
     gap: 0;
     grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr) 0 minmax(0, 0fr);
@@ -853,7 +828,7 @@ html:has(.emd) { scroll-behavior: smooth; }
   /* Detalhe aberto: gráficos viram faixa, a lista e o detalhe dividem o resto pela alça (--ws-fl/--ws-fd, gravadas por EspacoTrabalho). */
   .emd .emd-ws[data-detalhe="true"] { grid-template-columns: minmax(4.5rem, 0.04fr) minmax(0, var(--ws-fl, 0.44fr)) 1.25rem minmax(0, var(--ws-fd, 0.56fr)); }
   .emd .emd-ws > :nth-child(1) { margin-right: 1rem; transition: margin 0.4s var(--emd-curva); }
-  .emd .emd-conteudo-graficos { min-width: 30rem; }
+  .emd .emd-conteudo-graficos { min-width: clamp(14rem, 36vw, 30rem); }
   /* Painel expandido: o detalhe ocupa a largura toda; gráficos e lista recolhem a zero. */
   .emd .emd-ws[data-detalhe="true"][data-expandido="true"] { grid-template-columns: minmax(0, 0fr) minmax(0, 0fr) 0 minmax(0, 1fr); }
   .emd .emd-ws[data-expandido="true"] > :nth-child(1), .emd .emd-ws[data-expandido="true"] > :nth-child(2) { margin-right: 0; opacity: 0; border-color: transparent; }
@@ -865,9 +840,9 @@ html:has(.emd) { scroll-behavior: smooth; }
   /* Durante o arraste a largura responde ao ponteiro, sem animação nem seleção de texto. */
   .emd .emd-ws[data-arrastando="true"] { transition: none; cursor: col-resize; user-select: none; }
 }
-/* Abaixo de 1024 px o detalhe abre como folha por cima da lista (a lista continua atrás, escurecida). */
+/* Só em celular (abaixo de 640 px) o detalhe abre como folha por cima da lista (a lista continua atrás, escurecida); de 640 px em diante a lista fica sempre ao lado. */
 @keyframes emd-folha { from { transform: translateY(100%); } to { transform: none; } }
-@media (max-width: 1023.98px) {
+@media (max-width: 639.98px) {
   .emd .emd-ws[data-detalhe="false"] .emd-detalhe { display: none; }
   html .emd .emd-ws[data-detalhe="true"] .emd-detalhe.emd-detalhe {
     position: fixed; inset: 3.5rem 0 0 0; z-index: 50; border-radius: 1.25rem 1.25rem 0 0; border-color: transparent;
@@ -1052,24 +1027,27 @@ html.estilo-apple.dark .lg-ramo::before { background: rgba(255, 255, 255, 0.18);
 @media print { .lg-nav { display: none !important; } }
 
 /* ===== Liquid Glass: fundo creme, contêineres na cor da barra lateral e marca d'água ===== */
-/* Fundo gelo (cinza-azulado claro, um pouco mais escuro que o branco) para o vidro se destacar. */
-html.estilo-apple:not(.dark) body,
-html.estilo-apple:not(.dark) .fundo-institucional {
+/* Fundo gelo (cinza-azulado claro, um pouco mais escuro que o branco) para o vidro se destacar.
+   A COR vai no <html> (pinta no primeiro quadro, antes de qualquer camada: sem tela branca ao recarregar) e as manchas numa camada fixa
+   própria (`html::before`): bem mais leve de pintar que `background-attachment: fixed`, que em tela grande (TV 4K) atrasava a pintura. */
+html.estilo-apple:not(.dark) { background-color: #d6dee9; }
+html.estilo-apple.dark { background-color: #050b15; }
+html.estilo-apple::before {
+  content: ""; position: fixed; inset: 0; z-index: -2; pointer-events: none;
   background:
     radial-gradient(760px 560px at 6% -6%, rgba(46, 107, 184, 0.1), transparent 62%),
     radial-gradient(800px 560px at 96% 110%, rgba(29, 79, 145, 0.08), transparent 60%),
     linear-gradient(180deg, #e3e9f1, #d6dee9);
-  background-attachment: fixed;
 }
 /* Sem mancha dourada no escuro também. */
-html.estilo-apple.dark body,
-html.estilo-apple.dark .fundo-institucional {
+html.estilo-apple.dark::before {
   background:
     radial-gradient(760px 560px at 6% -6%, rgba(46, 107, 184, 0.4), transparent 62%),
     radial-gradient(780px 560px at 42% 112%, rgba(91, 155, 232, 0.18), transparent 60%),
     linear-gradient(180deg, #08111f, #050b15);
-  background-attachment: fixed;
 }
+html.estilo-apple body, html.estilo-apple .fundo-institucional { background: transparent; }
+@media print { html.estilo-apple::before { display: none; } }
 /* Marca da Prefeitura no fundo, bem suave: o vidro desfoca e "contorna" o desenho por trás dos cartões. */
 html.estilo-apple body::before {
   content: ""; position: fixed; inset: 0; z-index: -1; pointer-events: none;
