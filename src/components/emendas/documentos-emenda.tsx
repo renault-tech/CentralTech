@@ -2,7 +2,7 @@
 
 import * as React from "react";
 import Link from "next/link";
-import { AlertTriangle, ChevronDown, CircleDashed, Clock3, FilePlus2, FileUp, Globe, Lock, Undo2 } from "lucide-react";
+import { AlertTriangle, Check, ChevronDown, CircleDashed, Clock3, FilePlus2, FileUp, Globe, History, Lock, Undo2 } from "lucide-react";
 
 import { JanelaFicha } from "@/components/modulo/janela-ficha";
 import { MarcaEstado } from "@/components/emendas/ui";
@@ -15,6 +15,7 @@ import { concluirEnvioDocumento, iniciarEnvioDocumento } from "@/lib/emendas/act
 import { ROTULO_DRIVE, TIPOS_DRIVE_MULTIPLOS, TIPOS_DRIVE_PUBLICOS, avisosDoDocumento, montarFicha, urlDocumento, type ContextoFicha, type DocumentoDrive, type TipoDrive } from "@/lib/emendas/documentos-drive";
 import { brl, dataBr } from "@/lib/emendas/regras";
 import type { Resultado } from "@/lib/emendas/actions";
+import type { Saneamento } from "@/lib/emendas/saneamento";
 import type { DocumentoEnviadoRow } from "@/types/emendas";
 
 /** Uma linha da lista: o documento que a emenda precisa ter (por lei ou para comprovar o cumprimento). */
@@ -45,6 +46,8 @@ export function DocumentosEmenda({
   contaAtual,
   outrosTipos,
   modo = "documentos",
+  historico = [],
+  saneamentos = [],
   executar,
 }: {
   linhas: LinhaDocumento[];
@@ -63,6 +66,10 @@ export function DocumentosEmenda({
   outrosTipos: TipoDrive[];
   /** "habilitacao": só os documentos do checklist da OSC/ente (sub-aba Habilitação). */
   modo?: "documentos" | "habilitacao" | "processo";
+  /** Versões antigas (substituídas): aparecem riscadas no histórico de cada linha; nada é apagado. */
+  historico?: DocumentoDrive[];
+  /** Irregularidades que se corrigem com documento: o quadro "Para sanear" aparece dentro da própria linha. */
+  saneamentos?: Saneamento[];
   executar: Executar;
 }) {
   const { confirmar, pedirTexto, avisar } = useDialogos();
@@ -144,7 +151,7 @@ export function DocumentosEmenda({
     else definirAviso({ tipo, itemChave, mensagem: `${arquivos.length} arquivos enviados. Cada um passa pela conferência da gestão em Aprovações.` });
   }
 
-  const botaoEnviar = (tipo: TipoDrive, itemChave?: string, rotulo?: string) => (
+  const botaoEnviar = (tipo: TipoDrive, itemChave?: string, rotulo?: string, texto?: string) => (
     <label className={BOTAO_ENVIAR} title={`Enviar ${(rotulo ?? ROTULO_DRIVE[tipo]).toLowerCase()} (PDF até 25 MB${(TIPOS_DRIVE_MULTIPLOS as readonly string[]).includes(tipo) ? "; pode escolher vários de uma vez" : ""})`}>
       <input
         type="file"
@@ -160,6 +167,7 @@ export function DocumentosEmenda({
         }}
       />
       <FileUp className="h-4 w-4" aria-hidden />
+      {texto && <span className="px-0.5">{texto}</span>}
       {enviando?.tipo === tipo && enviando.itemChave === itemChave && <span className="tabular-nums">{enviando.texto ?? `${enviando.pct}%`}</span>}
     </label>
   );
@@ -178,15 +186,9 @@ export function DocumentosEmenda({
     );
 
   const habilitacaoModo = modo === "habilitacao";
-  // O despacho saneador regulariza o extrato: aparece como subitem logo abaixo dele (e só vale quando o extrato saiu depois do repasse).
-  const linhasTodas: LinhaDocumento[] = habilitacaoModo
-    ? linhas
-    : linhas.flatMap((l) =>
-        l.tipo === "extrato" && !linhas.some((x) => x.tipo === "extrato_saneador")
-          ? [l, { tipo: "extrato_saneador" as TipoDrive, rotulo: ROTULO_DRIVE.extrato_saneador, detalhe: "Só se o extrato saiu depois do repasse. Regulariza o extrato acima (Lei 13.019/2014, art. 38).", sub: true, opcional: true }]
-          : [l],
-      );
-  const tiposDasLinhas = new Set<TipoDrive>(linhasTodas.map((l) => l.tipo));
+  const linhasTodas: LinhaDocumento[] = linhas;
+  // Termo aditivo e despacho saneador não são linhas fixas: aparecem no quadro "Para sanear" e, depois, no histórico do termo/extrato.
+  const tiposDasLinhas = new Set<TipoDrive>([...linhasTodas.map((l) => l.tipo), "termo_aditivo", "extrato_saneador"]);
   // Número da nota fiscal (dado conferido na aprovação) ao lado do nome do arquivo, para achar uma nota entre várias.
   const [numerosNotas, setNumerosNotas] = React.useState<Record<string, string | null>>({});
   const temNota = docsDrive.some((d) => d.tipo === "nota_fiscal");
@@ -249,6 +251,11 @@ export function DocumentosEmenda({
     const devolvido = enviados.filter((e) => e.tipo === l.tipo && (e.item_chave ?? undefined) === l.itemChave && e.status === "devolvido").at(-1);
     const publicoTipo = (TIPOS_DRIVE_PUBLICOS as readonly string[]).includes(l.tipo);
     const pronto = docs.length > 0;
+    const sanear = saneamentos.filter((q) => q.tipoLinha === l.tipo);
+    const antigos = historico.filter((h) => h.tipo === l.tipo && (h.item_chave ?? undefined) === l.itemChave);
+    // Documentos que regularizam esta linha: o termo aditivo do termo, o despacho saneador do extrato (vigentes e antigos).
+    const tipoExtra: TipoDrive | null = l.tipo === "termo" || l.tipo === "convenio" ? "termo_aditivo" : l.tipo === "extrato" ? "extrato_saneador" : null;
+    const extras = tipoExtra ? [...docsDrive, ...historico].filter((x) => x.tipo === tipoExtra) : [];
     // Um documento por linha: o botão de enviar só volta depois de remover o anterior (ou se o envio foi devolvido).
     const mostrarEnviar = podeEnviar && !l.bloqueio && docs.length === 0 && pendentes.length === 0;
     return (
@@ -361,12 +368,21 @@ export function DocumentosEmenda({
               </div>
             )
           ) : mostrarEnviar && !(l.tipo === "atesto" && estadoAtesto?.direta) ? botaoEnviar(l.tipo, l.itemChave, l.rotulo) : <span className="text-xs text-slate-600">{l.bloqueio ? "Bloqueado" : l.opcional ? "Opcional" : "Pendente"}</span>)}
+          {docs.length > 0 && pendentes.length === 0 && podeEnviar && !l.bloqueio && !(TIPOS_DRIVE_MULTIPLOS as readonly string[]).includes(l.tipo) && l.tipo !== "atesto" && (
+            <span className="text-xs text-slate-500" title="O documento novo assume a linha; o atual passa para o histórico (nada é apagado)">
+              {botaoEnviar(l.tipo, l.itemChave, `nova versão de ${l.rotulo}`, "Nova versão")}
+            </span>
+          )}
           {(TIPOS_DRIVE_MULTIPLOS as readonly string[]).includes(l.tipo) && docs.length > 0 && pendentes.length === 0 && podeEnviar && !l.bloqueio && (
             <div className="flex items-center gap-1.5 text-xs text-slate-600">
               Mais notas fiscais (pode escolher várias) {botaoEnviar(l.tipo)}
             </div>
           )}
         </div>
+        {sanear.map((q) => (
+          <QuadroSanear key={q.id} q={q} emendaId={emendaId} docs={docsDrive} gestor={gestor} podeEnviar={podeEnviar} botaoEnviar={botaoEnviar} enviando={enviando} />
+        ))}
+        <HistoricoLinha vigentes={docs} antigos={antigos} extras={extras} />
       </li>
     );
   };
@@ -463,6 +479,129 @@ export function DocumentosEmenda({
         </div>
       )}
       {pode && !prontoParaEnviar && <p className="text-xs text-slate-500">O envio de documentos ainda não está configurado: peça ao administrador para conectar o Drive em Configurações → Documentos.</p>}
+    </div>
+  );
+}
+
+
+// "Já gerei este documento" fica guardado no navegador (o botão Gerar passa a Anexar assinado).
+const EVENTO_GERADO = "documento-gerado";
+const assinarGerados = (aviso: () => void) => {
+  window.addEventListener(EVENTO_GERADO, aviso);
+  return () => window.removeEventListener(EVENTO_GERADO, aviso);
+};
+const lerGerado = (chave: string) => {
+  try { return localStorage.getItem(chave) === "1"; } catch { return false; }
+};
+const gravarGerado = (chave: string) => {
+  try { localStorage.setItem(chave, "1"); } catch { /* sem armazenamento: segue sem lembrar */ }
+  window.dispatchEvent(new Event(EVENTO_GERADO));
+};
+
+const dataCurta = (iso: string | null | undefined) => (iso ? dataBr(iso.slice(0, 10)) : "");
+
+/** Histórico da linha: versões antigas riscadas (nada é apagado) e os documentos que a regularizaram. Recolhido por padrão. */
+function HistoricoLinha({ vigentes, antigos, extras }: { vigentes: DocumentoDrive[]; antigos: DocumentoDrive[]; extras: DocumentoDrive[] }) {
+  const total = antigos.length + extras.length;
+  if (total === 0) return null;
+  const ordenados = [...antigos].sort((a, b) => (b.substituido_em ?? "").localeCompare(a.substituido_em ?? ""));
+  return (
+    <details className="group basis-full pl-9 text-xs">
+      <summary className="inline-flex cursor-pointer list-none items-center gap-1.5 py-0.5 text-slate-600 hover:text-cataguases-marinho [&::-webkit-details-marker]:hidden">
+        <ChevronDown className="h-3.5 w-3.5 transition-transform group-[:not([open])]:-rotate-90" aria-hidden />
+        <History className="h-3.5 w-3.5" aria-hidden /> Histórico · {total} {total === 1 ? "registro" : "registros"}
+      </summary>
+      <ol className="mt-1 flex flex-col gap-1.5 border-l-2 border-slate-200 pl-3">
+        {vigentes.map((d) => (
+          <li key={d.id} className="flex flex-wrap items-center gap-x-2 gap-y-0.5">
+            <span className="rounded-full bg-violet-50 px-1.5 py-0.5 font-medium text-[#5B3FA8]">vigente</span>
+            <span className="min-w-0 truncate text-slate-700" title={d.titulo}>{d.titulo}</span>
+            <span className="text-slate-500">{dataCurta(d.criado_em)}</span>
+          </li>
+        ))}
+        {extras.map((x) => (
+          <li key={x.id} className="flex flex-wrap items-center gap-x-2 gap-y-0.5">
+            <span className="rounded-full bg-sky-50 px-1.5 py-0.5 font-medium text-sky-900">{x.tipo === "termo_aditivo" ? "Aditivo" : "Despacho"}</span>
+            <span className={`min-w-0 truncate ${x.substituido_em ? "text-slate-400 line-through" : "text-slate-700"}`} title={x.titulo}>{x.titulo}</span>
+            <span className="text-slate-500">{dataCurta(x.data_documento ?? x.criado_em)}</span>
+            <a href={urlDocumento(x)} target="_blank" rel="noopener noreferrer" className="font-medium text-[#5B3FA8] hover:underline">Ver</a>
+          </li>
+        ))}
+        {ordenados.map((a) => (
+          <li key={a.id} className="flex flex-col gap-0.5">
+            <span className="flex flex-wrap items-center gap-x-2 gap-y-0.5">
+              <span className="rounded-full bg-slate-100 px-1.5 py-0.5 font-medium text-slate-600">Substituído {dataCurta(a.substituido_em)}</span>
+              <span className="min-w-0 truncate text-slate-400 line-through" title={a.titulo}>{a.titulo}</span>
+              <a href={urlDocumento(a)} target="_blank" rel="noopener noreferrer" className="font-medium text-[#5B3FA8] hover:underline">Ver</a>
+            </span>
+            {a.motivo_substituicao && <span className="border-l-2 border-emerald-500 pl-2 text-slate-600">{a.motivo_substituicao}</span>}
+          </li>
+        ))}
+      </ol>
+    </details>
+  );
+}
+
+/** "Para sanear": a irregularidade aparece dentro da própria etapa, com os passos para corrigi-la. Some quando a pendência baixa; o registro fica no histórico. */
+function QuadroSanear({ q, emendaId, docs, gestor, podeEnviar, botaoEnviar, enviando }: { q: Saneamento; emendaId: string; docs: DocumentoDrive[]; gestor: boolean; podeEnviar: boolean; botaoEnviar: (tipo: TipoDrive, itemChave?: string, rotulo?: string, texto?: string) => React.ReactNode; enviando: { tipo: TipoDrive } | null }) {
+  const chaveLocal = (chave: string) => `gerado:${emendaId}:${q.id}:${chave}`;
+  const marcas = React.useSyncExternalStore(assinarGerados, () => q.passos.map((p) => (lerGerado(chaveLocal(p.chave)) ? "1" : "0")).join(""), () => "");
+  const gerados = Object.fromEntries(q.passos.map((p, i) => [p.chave, marcas[i] === "1"]));
+  const proximo = q.passos.findIndex((p) => !p.feito && !p.bloqueio);
+  return (
+    <div className="basis-full pl-9" role="group" aria-label={`Para sanear: ${q.titulo}`}>
+      <div className="flex flex-col gap-2 rounded-lg border border-amber-300 bg-amber-50 p-2.5">
+        <p className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-amber-950">
+          <AlertTriangle className="h-4 w-4 flex-none text-amber-700" aria-hidden />
+          <strong>Para sanear</strong>
+          <span className="text-amber-900">{q.titulo.replace(/^Irregular · /, "")}</span>
+        </p>
+        <p className="text-xs text-amber-900">{q.detalhe}</p>
+        <ol className="flex flex-col gap-1.5">
+          {q.passos.map((p, i) => {
+            const vez = i === proximo;
+            const doc = p.tipoDoc && !p.novaVersao ? docs.find((d) => d.tipo === p.tipoDoc) : undefined;
+            return (
+              <li key={p.chave} className={`flex flex-wrap items-center gap-x-2 gap-y-1 rounded-md border bg-white px-2.5 py-1.5 text-xs ${p.bloqueio && !p.feito ? "border-slate-200 text-slate-400" : "border-amber-200 text-slate-800"}`}>
+                <span className={`grid h-5 w-5 flex-none place-items-center rounded-full text-[0.625rem] font-bold ${p.feito ? "bg-emerald-600 text-white" : vez ? "bg-amber-700 text-white" : "bg-slate-200 text-slate-600"}`}>
+                  {p.feito ? <Check className="h-3 w-3" aria-hidden /> : p.bloqueio ? <Lock className="h-3 w-3" aria-hidden /> : i + 1}
+                </span>
+                <strong className="font-medium">{p.rotulo}</strong>
+                {p.feito && doc && (
+                  <a href={urlDocumento(doc)} target="_blank" rel="noopener noreferrer" className="font-medium text-[#5B3FA8] hover:underline">Ver</a>
+                )}
+                {!p.feito && !p.bloqueio && p.tipoDoc && (
+                  <span className="flex flex-wrap items-center gap-2">
+                    {p.gerar && gestor && !p.novaVersao && !gerados[p.chave] && (
+                      <a
+                        href={p.gerar.href}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className={BOTAO_GERAR}
+                        onClick={() => {
+                          gravarGerado(chaveLocal(p.chave));
+                        }}
+                      >
+                        <FilePlus2 className="h-4 w-4" aria-hidden /> {p.gerar.rotulo}
+                      </a>
+                    )}
+                    {(gerados[p.chave] || !p.gerar || p.novaVersao || !gestor) && podeEnviar && (
+                      <>
+                        {gerados[p.chave] && p.gerar && <a href={p.gerar.href} target="_blank" rel="noopener noreferrer" className="font-medium text-[#5B3FA8] hover:underline">abrir de novo</a>}
+                        {botaoEnviar(p.tipoDoc, undefined, p.rotulo, p.novaVersao ? "Anexar novo" : "Anexar assinado")}
+                      </>
+                    )}
+                    {enviando?.tipo === p.tipoDoc && <span className="text-slate-500">enviando…</span>}
+                  </span>
+                )}
+                {p.bloqueio && !p.feito && <span>{p.bloqueio}</span>}
+                {p.dica && !p.feito && !p.bloqueio && <span className="text-slate-600">{p.dica}</span>}
+                {p.novaVersao && !p.feito && !p.bloqueio && <span className="text-slate-500">o termo novo assume a linha; o atual vai para o histórico</span>}
+              </li>
+            );
+          })}
+        </ol>
+      </div>
     </div>
   );
 }

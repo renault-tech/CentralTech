@@ -18,7 +18,7 @@ export async function motivoDocumentacaoFalta(emendaId: string, acao: "concluir"
   const [calculo, { data: em }, { data: docs }] = await Promise.all([
     calcularDaEmenda(emendaId),
     emendas.from("v_emendas").select("tipo_execucao,modalidade,ano").eq("id", emendaId).maybeSingle(),
-    emendas.from("documentos_drive").select("tipo").eq("emenda_id", emendaId),
+    emendas.from("documentos_drive").select("tipo").eq("emenda_id", emendaId).is("substituido_em", null),
   ]);
   if (!calculo || !em) return null;
   if (acao === "concluir") {

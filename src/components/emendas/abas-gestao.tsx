@@ -7,7 +7,8 @@ import { ChevronDown, CircleDashed, Minus } from "lucide-react";
 
 import { desfazerFase, justificarPendencia, removerJustificativa, salvarFase, type Resultado } from "@/lib/emendas/actions";
 import { motivoBloqueioConclusao, type FaseCalculada } from "@/lib/emendas/fases";
-import { NOME_GRAVIDADE, type Pendencia } from "@/lib/emendas/pendencias";
+import { NOME_GRAVIDADE, abertas, type Pendencia } from "@/lib/emendas/pendencias";
+import { saneamentosDaEmenda } from "@/lib/emendas/saneamento";
 import { MarcaEstado } from "@/components/emendas/ui";
 import { DicaAjuda } from "@/components/emendas/dica-ajuda";
 import { dataBr } from "@/lib/emendas/regras";
@@ -327,6 +328,8 @@ export function AbaDocumentacao({
   comprovacao = [],
   bloqueioPrestacao = null,
   docsDrive,
+  historico = [],
+  pendencias = [],
   contexto,
   tipoRotulo,
   emendaId,
@@ -354,6 +357,9 @@ export function AbaDocumentacao({
   /** Motivo para a prestação de contas ainda não poder ser anexada (fases anteriores incompletas), ou null. */
   bloqueioPrestacao?: string | null;
   docsDrive: DocumentoDrive[];
+  /** Versões antigas (substituídas) dos documentos: aparecem riscadas no histórico de cada linha. */
+  historico?: DocumentoDrive[];
+  pendencias?: Pendencia[];
   contexto: ContextoFicha;
   tipoRotulo: string;
   emendaId: string;
@@ -384,6 +390,7 @@ export function AbaDocumentacao({
   const disponiveis = exigidos.filter((e) => docsDrive.some((d) => d.tipo === e.tipo)).length;
   const propsComuns = {
     docsDrive,
+    historico,
     enviados: envio?.enviados ?? [],
     contexto,
     execucao,
@@ -438,6 +445,8 @@ export function AbaDocumentacao({
         prontoParaEnviar={envio?.pronto ?? false}
         contaAtual={envio?.contaAtual ?? null}
         outrosTipos={TIPOS_ENVIO.filter((t) => !nasLinhas.has(t))}
+        historico={historico}
+        saneamentos={saneamentosDaEmenda({ emendaId, pendencias: abertas(pendencias), docs: docsDrive, linhas: linhas.map((l) => l.tipo), execucao })}
         executar={executar}
       />
       {impedimentos.map((i, idx) => (

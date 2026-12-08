@@ -1,5 +1,6 @@
 "use server";
 
+import { substituirVigentes } from "@/lib/emendas/versoes";
 import { revalidateTag } from "next/cache";
 import { z } from "zod";
 
@@ -137,14 +138,9 @@ async function registrarPublicacao(
     return { sucesso: false, erro: "O documento foi ligado, mas o envio não foi marcado como decidido. Atualize a página." };
   }
 
-  let aviso = d.original ? "Documento publicado. Sem tarja, o próprio arquivo enviado é o documento público (não foi gravada outra cópia)." : "Documento publicado. O original continua guardado em Originais.";
-  if (d.substituirIds.length > 0 && p.ctx.usuario.admin_hub && novo?.id) {
-    const { error: erroTroca } = await p.emendas.from("documentos_drive").delete().in("id", d.substituirIds).eq("emenda_id", env.emenda_id).eq("tipo", env.tipo).eq("publico", true).neq("id", novo.id);
-    if (erroTroca) {
-      console.error("[registrarPublicacao] substituir", erroTroca);
-      aviso += " Não foi possível remover o vínculo do documento anterior; remova-o na aba Documentação.";
-    }
-  }
+  const aviso = d.original ? "Documento publicado. Sem tarja, o próprio arquivo enviado é o documento público (não foi gravada outra cópia)." : "Documento publicado. O original continua guardado em Originais.";
+  // O novo documento assume a linha; o que estava vigente vai para o histórico (nunca é apagado nem trocado).
+  if (novo?.id) await substituirVigentes(p.emendas, { emendaId: env.emenda_id, tipo: env.tipo, itemChave: env.item_chave ?? null, novoId: novo.id });
   revalidateTag(TAG_PORTAL, "max");
   revalidatePath(`/emendas/${env.emenda_id}`, "page");
   revalidatePath("/emendas/aprovacoes", "page");

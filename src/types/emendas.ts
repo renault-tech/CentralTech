@@ -432,7 +432,7 @@ export type Proposta = {
 export type DocumentoDriveRow = {
   id: string;
   emenda_id: string;
-  tipo: "termo" | "plano_trabalho" | "extrato" | "extrato_saneador" | "anuencia_sus" | "relatorio_gestao" | "jornal_edicao" | "convenio" | "nota_fiscal" | "atesto" | "prestacao_contas" | "habilitacao" | "impedimento";
+  tipo: "termo" | "plano_trabalho" | "extrato" | "extrato_saneador" | "anuencia_sus" | "relatorio_gestao" | "jornal_edicao" | "convenio" | "nota_fiscal" | "atesto" | "prestacao_contas" | "habilitacao" | "impedimento" | "termo_aditivo";
   item_chave: string | null;
   titulo: string;
   drive_file_id: string;
@@ -448,6 +448,10 @@ export type DocumentoDriveRow = {
   atualizado_em: string;
   /** Data em que o documento foi feito (lida do próprio arquivo e confirmada por quem enviou), não a do envio. */
   data_documento: string | null;
+  /** Versões: quando foi substituído por outro documento (vazio = vigente). */
+  substituido_em: string | null;
+  substituido_por: string | null;
+  motivo_substituicao: string | null;
 };
 
 /** Documento enviado pela plataforma ao Drive (`emendas.documentos_enviados`); o arquivo fica no Drive, nunca no banco. */

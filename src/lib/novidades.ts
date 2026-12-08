@@ -14,6 +14,12 @@ export type Novidade = {
 export const NOVIDADES: Novidade[] = [
   {
     data: "2026-12-08",
+    titulo: "Documentos: versões com histórico e quadro \"Para sanear\" dentro de cada etapa",
+    descricao:
+      "Agora é possível enviar uma nova versão de um documento (termo, plano, extrato, itens de habilitação…) sem remover o anterior: o novo assume a linha principal e o antigo vai para o \"Histórico\" da própria etapa, riscado e guardado, e só o vigente vai ao portal. Quando há uma irregularidade que se corrige com documento (conta fora de banco público, extrato publicado depois do repasse), a própria linha do termo ou do extrato mostra o quadro \"Para sanear\", com os passos: gerar o termo aditivo ou o despacho saneador pela plataforma, anexar o assinado e anexar o termo novo. Quando a pendência baixa, o quadro some e o registro da regularização continua no histórico da etapa.",
+  },
+  {
+    data: "2026-12-08",
     titulo: "Impedimento: pedido de parecer gerado pela plataforma e menos espaço perdido no topo",
     descricao:
       "No processo do impedimento, o passo 2 (pedido de parecer à Procuradoria) agora libera assim que o ofício do passo 1 é anexado, sem esperar o prazo de regularização. No passo 2 há um link discreto, \"Gerar pedido (PDF)\", que monta o pedido no papel timbrado com os dados da emenda, do impedimento, do documento e das diligências. Também reduzimos o espaço vertical do cabeçalho e dos topos das telas, em todos os modos, para a lista e os gráficos ganharem altura.",

@@ -34,7 +34,7 @@ async function ler(hoje: string): Promise<LinhaAcompanhamento[]> {
         db.from("v_emendas").select(COLUNAS).in("id", lote),
         db.from("execucao").select("id,vigencia_inicio,vigencia_fim,inicio_previsto,termino_previsto").in("id", lote),
         db.from("acompanhamentos").select("id,prestacao_situacao,prestacao_entregue_em").in("id", lote),
-        db.from("documentos_drive").select("emenda_id").eq("tipo", "relatorio_gestao").in("emenda_id", lote),
+        db.from("documentos_drive").select("emenda_id").eq("tipo", "relatorio_gestao").is("substituido_em", null).in("emenda_id", lote),
       ]);
       if (em.error) throw new Error("Não foi possível carregar o acompanhamento. Tente novamente.");
       return { em: em.data ?? [], ex: ex.data ?? [], ac: ac.data ?? [], dc: dc.data ?? [] };

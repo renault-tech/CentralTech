@@ -313,7 +313,7 @@ export async function listarDocumentosResumo(idsEmendas: string[]): Promise<{ em
       const [{ data, error }, drive] = await Promise.all([
         emendas.from("documentos").select("emenda_id,tipo,competencia").in("emenda_id", lote),
         // Os documentos ligados no Drive contam como entregues (o arquivo em si nunca fica no banco).
-        emendas.from("documentos_drive").select("emenda_id,tipo,item_chave").in("emenda_id", lote),
+        emendas.from("documentos_drive").select("emenda_id,tipo,item_chave").is("substituido_em", null).in("emenda_id", lote),
       ]);
       if (error) falhou("documentos", error);
       const antigos = (data ?? []).map((x) => ({ emenda_id: x.emenda_id as string, tipo: x.tipo as string, competencia: (x.competencia as number | null) ?? null }));
@@ -357,6 +357,8 @@ export type DetalheEmenda = {
   justificadas: PendenciaJustificada[];
   /** Links para os documentos no Drive (nenhum arquivo fica no banco). */
   docsDrive: DocumentoDrive[];
+  /** Versões antigas (substituídas): guardadas no histórico de cada documento, nunca apagadas. */
+  docsHistorico: DocumentoDrive[];
   conciliacao: Conciliacao | null;
   encerramento: Encerramento | null;
 };
@@ -377,7 +379,7 @@ export async function obterDetalheEmenda(id: string): Promise<DetalheEmenda | nu
     emendas.from("pendencias_justificadas").select("*").eq("emenda_id", id),
     emendas
       .from("documentos_drive")
-      .select("id,tipo,titulo,drive_file_id,drive_versao,publico,no_app,conferido_em,leitura_aviso,item_chave,data_documento")
+      .select("id,tipo,titulo,drive_file_id,drive_versao,publico,no_app,conferido_em,leitura_aviso,item_chave,data_documento,criado_em,substituido_em,substituido_por,motivo_substituicao")
       .eq("emenda_id", id)
       .order("tipo")
       .order("titulo"),
@@ -393,7 +395,9 @@ export async function obterDetalheEmenda(id: string): Promise<DetalheEmenda | nu
     if (r.error) falhou("detalhe-filhos", r.error);
   }
 
-  const docsLista = ((docsDrive.error ? [] : docsDrive.data) ?? []) as DocumentoDrive[];
+  const docsTodos = ((docsDrive.error ? [] : docsDrive.data) ?? []) as DocumentoDrive[];
+  const docsLista = docsTodos.filter((d) => !d.substituido_em);
+  const docsHistorico = docsTodos.filter((d) => d.substituido_em);
   // Mesmo arquivo ligado a outras emendas? (só sinaliza; pode ser legítimo, ex.: um extrato com várias emendas)
   if (docsLista.length) {
     // Uma consulta só (antes eram duas em sequência): o número vem junto, pela chave estrangeira.
@@ -433,6 +437,7 @@ export async function obterDetalheEmenda(id: string): Promise<DetalheEmenda | nu
     justificadas: justificadas.data ?? [],
     // Os links do Drive são acessório: se a leitura falhar, a emenda abre do mesmo jeito, sem eles.
     docsDrive: docsLista,
+    docsHistorico,
     conciliacao: (conciliacao.error ? null : conciliacao.data) as Conciliacao | null,
     encerramento: (encerramento.error ? null : encerramento.data) as Encerramento | null,
   };

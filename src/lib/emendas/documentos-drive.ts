@@ -9,14 +9,14 @@ import { brl, dataBr } from "@/lib/emendas/regras";
  * Arquivo puro (sem `server-only`): usado nas telas internas, no portal e nos testes.
  */
 
-export const TIPOS_DRIVE = ["termo", "plano_trabalho", "extrato", "extrato_saneador", "anuencia_sus", "relatorio_gestao", "jornal_edicao", "convenio", "nota_fiscal", "atesto", "prestacao_contas", "habilitacao", "impedimento"] as const;
+export const TIPOS_DRIVE = ["termo", "plano_trabalho", "extrato", "extrato_saneador", "anuencia_sus", "relatorio_gestao", "jornal_edicao", "convenio", "nota_fiscal", "atesto", "prestacao_contas", "habilitacao", "impedimento", "termo_aditivo"] as const;
 export type TipoDrive = (typeof TIPOS_DRIVE)[number];
 
 /** Tipos que aceitam mais de um arquivo na mesma emenda (a execução pode ter várias notas fiscais). */
 export const TIPOS_DRIVE_MULTIPLOS: readonly TipoDrive[] = ["nota_fiscal"];
 
 /** Só estes tipos podem aparecer no portal sem login. Certidões, RG, orçamentos e demais anexos nunca entram. */
-export const TIPOS_DRIVE_PUBLICOS: readonly TipoDrive[] = ["termo", "plano_trabalho", "extrato", "extrato_saneador", "anuencia_sus", "relatorio_gestao", "convenio"];
+export const TIPOS_DRIVE_PUBLICOS: readonly TipoDrive[] = ["termo", "plano_trabalho", "extrato", "extrato_saneador", "anuencia_sus", "relatorio_gestao", "convenio", "termo_aditivo"];
 
 export const ROTULO_DRIVE: Record<TipoDrive, string> = {
   termo: "Termo de fomento",
@@ -32,6 +32,7 @@ export const ROTULO_DRIVE: Record<TipoDrive, string> = {
   prestacao_contas: "Prestação de contas (cumprimento)",
   habilitacao: "Documento de habilitação",
   impedimento: "Justificativa do impedimento",
+  termo_aditivo: "Termo aditivo",
 };
 
 /** Instrumento da parceria: termo de fomento/colaboração (MROSC) ou convênio (ex.: contrato de rateio com consórcio público). */
@@ -59,6 +60,11 @@ export type DocumentoDrive = {
   item_chave?: string | null;
   /** Data em que o documento foi feito (lida do arquivo e confirmada por quem enviou). */
   data_documento?: string | null;
+  /** Versões: quando foi substituído por outro documento (vazio = vigente) e por qual. Nada é apagado. */
+  criado_em?: string | null;
+  substituido_em?: string | null;
+  substituido_por?: string | null;
+  motivo_substituicao?: string | null;
 };
 
 /** Endereço do arquivo no Drive. Só o arquivo (nunca a pasta): quem abre não vê os outros. */
@@ -257,6 +263,17 @@ export function montarFicha(doc: Pick<DocumentoDrive, "tipo" | "titulo">, c: Con
         ],
       };
     }
+    case "termo_aditivo":
+      return {
+        titulo: c.termo ? `Termo aditivo ao termo nº ${c.termo}` : "Termo aditivo",
+        base: "Alteração do termo de fomento (termo aditivo)",
+        campos: [
+          { rotulo: "Termo alterado", valor: c.termo },
+          { rotulo: "Organização da sociedade civil", valor: c.beneficiario },
+          { rotulo: "Conta bancária específica", valor: c.conta, largo: true },
+          { rotulo: "Vigência", valor: periodo(c.vigenciaInicio, c.vigenciaFim) },
+        ],
+      };
     case "relatorio_gestao":
       return {
         titulo: "Relatório de gestão",

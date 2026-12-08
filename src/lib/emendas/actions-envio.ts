@@ -18,6 +18,7 @@ import { nomeComData, nomeDocumento } from "@/lib/documentos/nomes";
 import { permissoesDocumentos } from "@/lib/documentos/permissoes";
 import { origemDaRequisicao } from "@/lib/origem";
 import { criarClienteEmendas } from "@/lib/supabase/emendas-cliente";
+import { substituirVigentes } from "@/lib/emendas/versoes";
 
 import type { Resultado } from "@/lib/emendas/actions";
 
@@ -51,11 +52,9 @@ async function conferirItemHabilitacao(emendas: ClienteEmendas, emendaId: string
   const { data: itens } = await emendas.from("checklist_itens").select("tipo,chave,nome,referencia_legal,condicao,ordem,ativo").eq("chave", itemChave);
   const lista = itensHabilitacao(em.tipo_execucao ?? "", (itens ?? []) as ItemChecklist[], { saude: !!em.saude, consorcio: em.beneficiario_categoria === "consorcio" });
   if (!lista.some((i) => i.chave === itemChave)) return "Este item não faz parte do checklist desta emenda.";
-  const [{ count: ligados }, { count: esperando }] = await Promise.all([
-    emendas.from("documentos_drive").select("id", { count: "exact", head: true }).eq("emenda_id", emendaId).eq("tipo", "habilitacao").eq("item_chave", itemChave),
+  const [{ count: esperando }] = await Promise.all([
     emendas.from("documentos_enviados").select("id", { count: "exact", head: true }).eq("emenda_id", emendaId).eq("tipo", "habilitacao").eq("item_chave", itemChave).eq("status", "aguardando"),
   ]);
-  if ((ligados ?? 0) > 0) return "Este item já tem documento ligado. Remova o anterior antes de enviar outro.";
   if ((esperando ?? 0) > 0) return "Este item já tem um documento aguardando a conferência da gestão.";
   return null;
 }
@@ -214,6 +213,8 @@ async function ligarAoDrive(emendas: ClienteEmendas, emendaId: string, tipo: Tip
     const { data: ja } = await emendas.from("documentos_drive").select("id").eq("emenda_id", emendaId).eq("drive_file_id", driveFileId).maybeSingle();
     documentoId = ja?.id as string | undefined;
   }
+  // Documento novo na mesma linha: o vigente anterior vai para o histórico (nunca é apagado).
+  if (documentoId) await substituirVigentes(emendas, { emendaId, tipo, itemChave, novoId: documentoId });
   return { sucesso: true, documentoId };
 }
 

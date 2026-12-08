@@ -379,6 +379,8 @@ export function DetalheEmendaCliente({
               comprovacao={[...documentosComprobatorios(tipoDaEmenda(emenda), emenda.ano).map((c) => ({ ...c, obrigatorio: true })), ...(tipoDaEmenda(emenda) === "direta" ? [] : [{ ...PROVA_PRESTACAO, obrigatorio: false }])]}
               bloqueioPrestacao={motivoPrestacaoAntecipada(fases)}
               docsDrive={detalhe.docsDrive}
+              historico={detalhe.docsHistorico}
+              pendencias={pendencias}
               envio={envio ?? null}
               impedimentos={impedimentos}
               diligencias={detalhe.diligencias ?? []}

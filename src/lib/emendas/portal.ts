@@ -65,7 +65,7 @@ async function carregar(ano: number): Promise<LinhaPortal[]> {
       db.from("movimentos_financeiros").select("emenda_id,tipo,data,valor,numero").in("emenda_id", lote).in("tipo", ["empenho", "liquidacao", "pagamento", "anulacao"]).order("data"),
       db.from("documentos").select("id,emenda_id,tipo,competencia,nome_arquivo").in("emenda_id", lote).in("tipo", [...TIPOS_DOCUMENTO_PUBLICO]).order("criado_em"),
       // Lista fechada de tipos e só o que a gestão marcou como público; certidão, RG etc. nunca estão nesta tabela como público.
-      db.from("documentos_drive").select("id,emenda_id,tipo,titulo,drive_file_id,drive_versao,no_app").in("emenda_id", lote).eq("publico", true).in("tipo", [...TIPOS_DRIVE_PUBLICOS]).order("titulo"),
+      db.from("documentos_drive").select("id,emenda_id,tipo,titulo,drive_file_id,drive_versao,no_app").in("emenda_id", lote).is("substituido_em", null).eq("publico", true).in("tipo", [...TIPOS_DRIVE_PUBLICOS]).order("titulo"),
     ]);
     for (const r of drv.data ?? []) {
       if (!idDriveValido(r.drive_file_id as string)) continue;

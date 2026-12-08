@@ -25,7 +25,7 @@ export default async function PaginaAnalisar({ params }: { params: Promise<{ id:
   if (!env || env.pasta !== "originais" || env.status !== "aguardando" || !(TIPOS_DRIVE_PUBLICOS as readonly string[]).includes(env.tipo)) redirect("/emendas/aprovacoes");
   const [{ data: emenda }, { data: atuais }] = await Promise.all([
     emendas.from("v_emendas").select("numero").eq("id", env.emenda_id).maybeSingle(),
-    emendas.from("documentos_drive").select("id,titulo").eq("emenda_id", env.emenda_id).eq("tipo", env.tipo).eq("publico", true).order("titulo"),
+    emendas.from("documentos_drive").select("id,titulo").eq("emenda_id", env.emenda_id).eq("tipo", env.tipo).eq("publico", true).is("substituido_em", null).order("titulo"),
   ]);
 
   return (

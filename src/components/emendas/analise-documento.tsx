@@ -57,7 +57,7 @@ export function AnaliseDocumento({ envioId, rotuloTipo, emendaNumero, extrato, n
   const [leituras, definirLeituras] = React.useState<ReadonlyMap<number, LeituraPagina[]>>(new Map());
   const [termo, definirTermo] = React.useState("");
   const [semDadosPessoais, definirSemDadosPessoais] = React.useState(false);
-  const [substituirIds, definirSubstituirIds] = React.useState<ReadonlySet<string>>(() => new Set(podeSubstituir ? existentes.map((d) => d.id) : []));
+  const substituirIds: ReadonlySet<string> = new Set<string>();
   const [trabalhando, definirTrabalhando] = React.useState<string | null>(null);
   const [final, definirFinal] = React.useState<{ bytes: Uint8Array; url: string; aviso: string | null; tratado: boolean } | null>(null);
   const [publicado, definirPublicado] = React.useState<string | null>(null);
@@ -293,12 +293,7 @@ export function AnaliseDocumento({ envioId, rotuloTipo, emendaNumero, extrato, n
       mensagem: (
         <>
           O {rotuloTipo.toLowerCase()} da emenda nº {emendaNumero}, a partir do arquivo “{nomeArquivo}”, ficará disponível no portal da transparência, {tratado ? `com ${ativas.length} tarja(s) aplicada(s)` : "sem nenhuma tarja"}. {tratado ? "O original continua guardado em Originais, sem acesso público." : "Como não há tarja, o próprio arquivo enviado será o documento público (não é gravada outra cópia)."}
-          {substituirIds.size > 0 && (
-            <>
-              {" "}
-              Será removido o vínculo de: {existentes.filter((d) => substituirIds.has(d.id)).map((d) => `“${d.titulo}”`).join(", ")}.
-            </>
-          )}
+          {existentes.length > 0 && <> O documento vigente anterior passa para o histórico da etapa (continua guardado, riscado).</>}
         </>
       ),
       rotuloConfirmar: "Publicar",
@@ -478,26 +473,11 @@ export function AnaliseDocumento({ envioId, rotuloTipo, emendaNumero, extrato, n
 
         {existentes.length > 0 && (
           <div className="rounded-xl border border-slate-200 bg-white p-3 text-xs">
-            <p className="font-medium text-cataguases-marinho">Já publicado nesta emenda ({existentes.length})</p>
+            <p className="font-medium text-cataguases-marinho">Já publicado nesta emenda ({existentes.length}) · passa para o histórico</p>
             <ul className="mt-1.5 flex flex-col gap-1">
               {existentes.map((d) => (
                 <li key={d.id}>
-                  {podeSubstituir ? (
-                    <label className="flex items-start gap-1.5 text-slate-700">
-                      <input
-                        type="checkbox"
-                        className="mt-0.5"
-                        checked={substituirIds.has(d.id)}
-                        onChange={(e) => definirSubstituirIds((atual) => { const n = new Set(atual); if (e.target.checked) n.add(d.id); else n.delete(d.id); return n; })}
-                      />
-                      <span className="min-w-0 break-words">
-                        <span className="text-slate-500">Substituir: </span>
-                        {d.titulo}
-                      </span>
-                    </label>
-                  ) : (
-                    <span className="break-words text-slate-700">{d.titulo}</span>
-                  )}
+                  <span className="break-words text-slate-700">{d.titulo}</span>
                 </li>
               ))}
             </ul>
