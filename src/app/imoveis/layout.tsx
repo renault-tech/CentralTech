@@ -102,7 +102,7 @@ export default async function LayoutImoveis({ children }: { children: React.Reac
       <div className="lg:hidden">
         <NavModulo itens={itens} rotuloAria="Seções do módulo Imóveis e Consumo" largura={LARGURA_MODULO} />
       </div>
-      <div className="mx-auto flex max-w-[110rem] gap-4 px-3 py-4 sm:px-5 sm:py-5 print:block print:max-w-none print:p-0">
+      <div className="mx-auto flex max-w-[110rem] gap-4 px-3 py-2 sm:px-5 sm:py-2.5 print:block print:max-w-none print:p-0">
         <BarraLateral modulo="imoveis" grupos={gruposImoveis(itens)} rotuloAria="Seções do módulo Imóveis e Consumo" tour="nav-imoveis" recolhidaInicial={barraRecolhida} />
         <main id="conteudo" className="min-w-0 flex-1 print:max-w-none print:p-0">
           <AjusteDeRolagem />

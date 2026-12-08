@@ -26,10 +26,12 @@ describe("passos do impedimento", () => {
     const p = passosDoImpedimento({ ...base, oficio_numero: 3 }, s(1));
     expect(p.map((x) => x.situacao)).toEqual(["feito", "feito", "feito", "feito", "atual"]);
   });
-  it("em regularização, do passo 2 em diante fica bloqueado pelo prazo", () => {
+  it("em regularização, o pedido de parecer já libera e o ofício aos vereadores espera o prazo", () => {
     const p = passosDoImpedimento({ ...base, situacao: "em_regularizacao" }, s(1));
-    expect(p[1].situacao).toBe("bloqueado");
-    expect(p[1].motivo).toMatch(/regulariza/i);
+    expect(p[1].situacao).toBe("atual");
+    const q = passosDoImpedimento({ ...base, situacao: "em_regularizacao" }, s(1, 2, 3));
+    expect(q[3].situacao).toBe("bloqueado");
+    expect(q[3].motivo).toMatch(/regulariza/i);
   });
   it("barra o documento de um passo ainda bloqueado e libera o atual", () => {
     expect(motivoPassoBloqueado(base, 3, s(1))).toMatch(/passo 2/i);

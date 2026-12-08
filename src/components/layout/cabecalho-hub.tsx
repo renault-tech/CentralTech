@@ -94,7 +94,7 @@ export function CabecalhoVisual({
       >
         Pular para o conteúdo
       </a>
-      <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 px-4 py-2 sm:px-6">
+      <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 px-4 py-1.5 sm:px-6 sm:py-1">
         {modulo ? (
           /* Dentro de um módulo: brasão, "← Central" (volta à Central) e o nome do módulo com a cor dele. */
           <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 sm:gap-x-3">

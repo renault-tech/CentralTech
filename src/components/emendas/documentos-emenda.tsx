@@ -18,7 +18,7 @@ import type { Resultado } from "@/lib/emendas/actions";
 import type { DocumentoEnviadoRow } from "@/types/emendas";
 
 /** Uma linha da lista: o documento que a emenda precisa ter (por lei ou para comprovar o cumprimento). */
-export type LinhaDocumento = { tipo: TipoDrive; /** Habilitação: item do checklist. */ itemChave?: string; rotulo: string; base?: string; detalhe?: string; /** Motivo pelo qual ainda não dá para enviar este documento. */ bloqueio?: string; /** Subitem de outra linha (ex.: despacho saneador sob o extrato). */ sub?: boolean; /** Não é exigido: só quando se aplica. */ opcional?: boolean };
+export type LinhaDocumento = { tipo: TipoDrive; /** Habilitação: item do checklist. */ itemChave?: string; rotulo: string; base?: string; detalhe?: string; /** Motivo pelo qual ainda não dá para enviar este documento. */ bloqueio?: string; /** Subitem de outra linha (ex.: despacho saneador sob o extrato). */ sub?: boolean; /** Não é exigido: só quando se aplica. */ opcional?: boolean; /** Link discreto que gera o documento do passo (PDF no papel timbrado), só para o gestor. */ gerar?: { href: string; rotulo: string; dica?: string } };
 
 type Executar = (acao: () => Promise<Resultado>) => Promise<Resultado>;
 
@@ -336,6 +336,11 @@ export function DocumentosEmenda({
             <p className="flex max-w-[22rem] items-start gap-1 rounded-md bg-red-50 px-2 py-1 text-left text-xs text-red-800">
               <Undo2 className="mt-0.5 h-3.5 w-3.5 flex-none" aria-hidden /> Devolvido: {devolvido.motivo ?? "sem motivo informado"}
             </p>
+          )}
+          {l.gerar && gestor && !l.bloqueio && docs.length === 0 && pendentes.length === 0 && (
+            <a href={l.gerar.href} target="_blank" rel="noopener noreferrer" title={l.gerar.dica} className="inline-flex items-center gap-1 text-xs font-medium text-[#5B3FA8] hover:underline">
+              <FilePlus2 className="h-3.5 w-3.5" aria-hidden /> {l.gerar.rotulo}
+            </a>
           )}
           {docs.length === 0 && pendentes.length === 0 && (l.tipo === "atesto" && !l.bloqueio && estadoAtesto?.direta && estadoAtesto.podeGerarAtesto ? (
             estadoAtesto.atestoGeradoEm ? (

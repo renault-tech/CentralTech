@@ -14,6 +14,12 @@ export type Novidade = {
 export const NOVIDADES: Novidade[] = [
   {
     data: "2026-12-08",
+    titulo: "Impedimento: pedido de parecer gerado pela plataforma e menos espaço perdido no topo",
+    descricao:
+      "No processo do impedimento, o passo 2 (pedido de parecer à Procuradoria) agora libera assim que o ofício do passo 1 é anexado, sem esperar o prazo de regularização. No passo 2 há um link discreto, \"Gerar pedido (PDF)\", que monta o pedido no papel timbrado com os dados da emenda, do impedimento, do documento e das diligências. Também reduzimos o espaço vertical do cabeçalho e dos topos das telas, em todos os modos, para a lista e os gráficos ganharem altura.",
+  },
+  {
+    data: "2026-12-08",
     titulo: "Emendas: lista sempre ao lado, topo mais enxuto e atesto na linha do documento",
     descricao:
       "A lista de emendas passa a ficar ao lado dos gráficos em qualquer tela (até em TV ou janela estreita); só no celular o detalhe abre por cima. Exportar e Nova emenda foram para junto da busca e da contagem, “Limpar filtros” deixou de ocupar uma linha inteira e as abas de tipo ganharam nomes curtos em tela menor. No atesto (execução direta), o botão “Gerar atesto” fica no lugar do botão de anexar; depois de gerado ele vira o de anexar, com “Desfazer” para gerar de novo se algo mudar. “Extrato saneador” passou a se chamar “Despacho saneador”. O fundo da página agora pinta a cor de base no primeiro quadro, sem a tela branca ao recarregar.",

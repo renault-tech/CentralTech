@@ -88,7 +88,7 @@ export function FaixaIndicadores({ emendas, resumos, filtros: f, definir }: Base
       <div className="emd-kpi grid grid-cols-[repeat(4,minmax(0,1fr))_auto] items-stretch divide-x divide-slate-200">
         <CaixaInfo
           as="div"
-          className="min-w-0 px-3 py-2"
+          className="min-w-0 px-3 py-1.5"
           conteudo={
             <>
               <CaixaTitulo rotulo="Emendas no recorte" valor={`${tot.n} de ${todas.n}`} />
@@ -111,7 +111,7 @@ export function FaixaIndicadores({ emendas, resumos, filtros: f, definir }: Base
           <span className="sr-only">{f.p === "1" ? " (clique para mostrar todas)" : " (clique para mostrar só as que têm pendência)"}</span>
         </CaixaInfo>
         {celulas.map(([rotulo, valor, apoio]) => (
-          <CaixaInfo key={rotulo} as="div" className="min-w-0 px-3 py-2" conteudo={infos[rotulo]}>
+          <CaixaInfo key={rotulo} as="div" className="min-w-0 px-3 py-1.5" conteudo={infos[rotulo]}>
             <p className="text-xs font-medium text-slate-600">{rotulo}</p>
             <p className="text-base font-semibold leading-tight tabular-nums text-cataguases-marinho">{valor}</p>
             <p className="text-xs leading-tight tabular-nums text-slate-500">{apoio}</p>

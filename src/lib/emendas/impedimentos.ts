@@ -121,8 +121,8 @@ export function motivoDoOficio(tipo: TipoImpedimento): string {
  * O impedimento segue o diagrama do Setor de Convênios (igual para impedimento legal, técnico e recusa da entidade):
  *  1 ofício/documento ao Setor de Convênios (é o documento do registro) → 2 pedido de parecer à Procuradoria →
  *  3 parecer devolvido ao Setor → 4 ofício aos vereadores (gerado pela plataforma) → 5 ofício assinado pelo Prefeito = vereadores informados.
- * Antes disso vale o prazo de "aguardando documentação" (regularização): só depois de esgotado ou decidido como não regularizado
- * o processo avança do passo 2 em diante.
+ * Enquanto vale o prazo de "aguardando documentação" (regularização), os passos 2 e 3 (parecer) já podem andar; o ofício aos
+ * vereadores (passo 4) só sai depois de esgotado o prazo ou decidido como não regularizado.
  */
 export type PassoImpedimento = 1 | 2 | 3 | 4 | 5;
 
@@ -151,7 +151,7 @@ export type PassoCalculado = { n: PassoImpedimento; titulo: string; quem: string
 
 /**
  * Situação de cada passo. `anexados` = passos que já têm documento (ligado ou enviado e aguardando aprovação).
- * Em regularização, do passo 2 em diante fica bloqueado com o motivo; depois, cada passo só libera com o anterior pronto.
+ * Em regularização, do passo 4 em diante fica bloqueado com o motivo; além disso, cada passo só libera com o anterior pronto.
  */
 export function passosDoImpedimento(i: Pick<ImpedimentoBase, "situacao" | "resolvido_em" | "oficio_numero">, anexados: ReadonlySet<PassoImpedimento>): PassoCalculado[] {
   // Ofício já emitido antes deste fluxo: os passos 2 e 3 (parecer) não foram registrados na época e contam como cumpridos.
@@ -161,7 +161,8 @@ export function passosDoImpedimento(i: Pick<ImpedimentoBase, "situacao" | "resol
   return PASSOS_IMPEDIMENTO.map((p) => {
     if (feito(p.n)) return { ...p, situacao: "feito" as const, motivo: null };
     const anterior = p.n === 1 ? true : feito((p.n - 1) as PassoImpedimento);
-    if (p.n >= 2 && emRegularizacao) return { ...p, situacao: "bloqueado" as const, motivo: "Libera quando o prazo de regularização acabar ou for decidido que não foi regularizado" };
+    // O pedido de parecer (2) e o parecer (3) podem andar durante a regularização; o ofício aos vereadores (4) só sai depois dela.
+    if (p.n >= 4 && emRegularizacao) return { ...p, situacao: "bloqueado" as const, motivo: "Libera quando o prazo de regularização acabar ou for decidido que não foi regularizado" };
     if (!anterior) return { ...p, situacao: "bloqueado" as const, motivo: `Libera depois do passo ${p.n - 1}` };
     if (!atualAchado) {
       atualAchado = true;

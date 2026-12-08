@@ -148,8 +148,8 @@ export function AreaTrabalhoLista<T>(p: PropsAreaTrabalho<T>) {
   const noSemItens = p.itens.length === 0;
 
   return (
-    <div className="flex flex-col gap-3">
-      <div className="flex flex-wrap items-center gap-x-5 gap-y-2">
+    <div className="flex flex-col gap-2">
+      <div className="flex flex-wrap items-center gap-x-5 gap-y-1">
         <h1 className="!text-[1.25rem] font-semibold leading-tight tracking-[-0.02em] text-cataguases-marinho">{p.titulo}</h1>
         {(p.acoes || p.exportar) && (
           <div className="ml-auto flex flex-wrap items-center gap-2 print:hidden">
@@ -184,7 +184,7 @@ export function AreaTrabalhoLista<T>(p: PropsAreaTrabalho<T>) {
             {kpis.length > 0 && (
               <div className="grid grid-cols-2 border-b border-slate-200 sm:[grid-template-columns:repeat(var(--n),minmax(0,1fr))]" style={{ ["--n" as string]: kpis.length }}>
                 {kpis.map((k) => (
-                  <div key={k.rotulo} className="min-w-0 border-slate-200 px-3 py-2 max-sm:[&:nth-child(even)]:border-l max-sm:[&:nth-child(n+3)]:border-t sm:border-l sm:first:border-l-0">
+                  <div key={k.rotulo} className="min-w-0 border-slate-200 px-3 py-1.5 max-sm:[&:nth-child(even)]:border-l max-sm:[&:nth-child(n+3)]:border-t sm:border-l sm:first:border-l-0">
                     <p className="truncate text-xs font-medium text-slate-600">{k.rotulo}</p>
                     <p className="truncate text-base font-semibold leading-tight tabular-nums text-cataguases-marinho">{k.valor}</p>
                     {k.apoio && <p className="truncate text-xs tabular-nums text-slate-500">{k.apoio}</p>}

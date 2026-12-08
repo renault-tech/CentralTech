@@ -59,7 +59,8 @@ export function ProcessoImpedimento(p: PropsProcessoImpedimento) {
   const linhaDoPasso = (n: PassoImpedimento): LinhaDocumento => {
     const def = PASSOS_IMPEDIMENTO.find((x) => x.n === n)!;
     const st = prontoBloqueio(n);
-    return { tipo: "impedimento", itemChave: chaveDoPasso(i.id, n), rotulo: `${n} · ${def.titulo}`, detalhe: `Passo ${n} · ${def.quem}`, ...(st?.situacao === "bloqueado" ? { bloqueio: st.motivo ?? undefined } : {}) };
+    const gerar = n === 2 ? { gerar: { href: `/emendas/${p.emendaId}/parecer?i=${i.id}`, rotulo: "Gerar pedido (PDF)", dica: "Gera o pedido de parecer à Procuradoria, com os dados do impedimento, no papel timbrado, para assinatura. Depois de assinado, anexe aqui." } } : {};
+    return { tipo: "impedimento", itemChave: chaveDoPasso(i.id, n), rotulo: `${n} · ${def.titulo}`, detalhe: `Passo ${n} · ${def.quem}`, ...gerar, ...(st?.situacao === "bloqueado" ? { bloqueio: st.motivo ?? undefined } : {}) };
   };
   const comuns = { docsDrive: p.docsDrive, enviados: p.enviados, contexto: p.contexto, execucao: p.execucao, emendaId: p.emendaId, gestor, pode: p.pode, prontoParaEnviar: p.prontoParaEnviar, contaAtual: p.contaAtual, outrosTipos: [], modo: "processo" as const, executar };
 

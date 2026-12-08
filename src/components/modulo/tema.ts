@@ -24,4 +24,4 @@ export function estiloModulo(m: Pick<InfoModulo, "cor" | "corTexto" | "corTextoE
  * esticar leitura corrida, porque as telas dos módulos são tabelas e painéis.
  */
 export const LARGURA_MODULO = "max-w-[90rem]";
-export const MARGENS_MODULO = "px-4 py-5 sm:px-6 sm:py-6";
+export const MARGENS_MODULO = "px-4 py-3 sm:px-6 sm:py-3";

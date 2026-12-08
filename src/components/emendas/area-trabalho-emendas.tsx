@@ -226,7 +226,7 @@ export function AreaTrabalhoEmendas({ emendas: emendasServidor, resumos: resumos
   }
 
   return (
-    <div className="flex flex-col gap-2">
+    <div className="flex flex-col gap-1.5">
       <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
         <h1 className="!text-[1.25rem] font-semibold leading-tight tracking-[-0.02em] text-cataguases-marinho">Emendas de {ano}</h1>
         <div role="tablist" aria-label="Tipo de execução" className="emd-segmento flex min-w-0 flex-wrap items-center gap-0.5 rounded-xl bg-slate-200/60 p-0.5">
@@ -237,7 +237,7 @@ export function AreaTrabalhoEmendas({ emendas: emendasServidor, resumos: resumos
               role="tab"
               aria-selected={f.t === t.chave}
               onClick={() => definir({ t: t.chave })}
-              className={cn("inline-flex min-h-8 items-center gap-1.5 rounded-lg px-2.5 py-0.5 text-sm transition-all duration-200 xl:px-3", f.t === t.chave ? "bg-white font-semibold text-cataguases-marinho shadow-sm" : "font-medium text-slate-600 hover:text-cataguases-marinho")}
+              className={cn("inline-flex min-h-7 items-center gap-1.5 rounded-lg px-2.5 py-0.5 text-sm transition-all duration-200 xl:px-3", f.t === t.chave ? "bg-white font-semibold text-cataguases-marinho shadow-sm" : "font-medium text-slate-600 hover:text-cataguases-marinho")}
             >
               {t.chave && <span className="h-2 w-2 rounded-full" style={{ backgroundColor: t.cor }} aria-hidden />}
               <span className={t.chave ? "hidden xl:inline" : undefined}>{t.nome}</span>
@@ -261,7 +261,7 @@ export function AreaTrabalhoEmendas({ emendas: emendasServidor, resumos: resumos
         graficos={paineisDeGraficos}
         lista={
           <>
-          <div className="space-y-2.5 border-b border-slate-200 px-4 pb-3 pt-3.5">
+          <div className="space-y-1.5 border-b border-slate-200 px-3 pb-2 pt-2.5">
             <div className="flex flex-wrap items-center gap-2">
               <label className="relative min-w-[11rem] flex-1">
                 <span className="sr-only">Buscar emendas</span>
@@ -281,7 +281,7 @@ export function AreaTrabalhoEmendas({ emendas: emendasServidor, resumos: resumos
                 </select>
               </label>
             </div>
-            <div className="flex min-h-7 flex-wrap items-center gap-x-2 gap-y-1.5" role="group" aria-label="Filtros ativos">
+            <div className="flex min-h-7 flex-wrap items-center gap-x-2 gap-y-1" role="group" aria-label="Filtros ativos">
               <span className="text-[0.8125rem] tabular-nums text-slate-600" aria-live="polite">
                 <strong className="font-semibold text-cataguases-marinho">{ordenadas.length}</strong> de {emendas.length} emendas · {brlCurto(total)}
               </span>

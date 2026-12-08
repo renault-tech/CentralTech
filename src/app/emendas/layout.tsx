@@ -166,7 +166,7 @@ export default async function LayoutEmendas({ children }: { children: React.Reac
       <div className="lg:hidden">
         <NavModulo itens={itens} rotuloAria="Seções do módulo Emendas" largura={LARGURA_MODULO} />
       </div>
-      <div className="mx-auto flex max-w-[110rem] gap-4 px-3 py-4 sm:px-5 sm:py-5 print:block print:max-w-none print:p-0">
+      <div className="mx-auto flex max-w-[110rem] gap-4 px-3 py-2 sm:px-5 sm:py-2.5 print:block print:max-w-none print:p-0">
         <BarraLateral
           modulo="emendas"
           grupos={gruposEmendas(itens)}
