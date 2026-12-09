@@ -408,9 +408,9 @@ export function AbaDocumentacao({
   return (
     <div className="flex flex-col gap-3">
       {totalHab > 0 && (
-        <div role="tablist" aria-label="Tipo de documento" className="flex gap-1 rounded-lg bg-slate-100 p-1 text-sm">
+        <div role="tablist" aria-label="Tipo de documento" className="-mt-1 flex gap-0.5 rounded-lg bg-slate-100 p-0.5 text-xs">
           {([["documentos", "Documentos da emenda"], ["habilitacao", `Habilitação (${feitosTotal} de ${totalHab})`]] as const).map(([k, rot]) => (
-            <button key={k} type="button" role="tab" aria-selected={sub === k} onClick={() => definirSub(k)} className={`min-h-9 flex-1 rounded-md px-3 py-1 font-medium ${sub === k ? "bg-white text-cataguases-marinho shadow-sm" : "text-slate-600 hover:text-cataguases-marinho"}`}>
+            <button key={k} type="button" role="tab" aria-selected={sub === k} onClick={() => definirSub(k)} className={`min-h-7 flex-1 rounded-md px-2 py-0.5 font-medium ${sub === k ? "bg-white text-cataguases-marinho shadow-sm" : "text-slate-600 hover:text-cataguases-marinho"}`}>
               {rot}
             </button>
           ))}

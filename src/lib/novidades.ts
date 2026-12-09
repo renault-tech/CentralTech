@@ -14,6 +14,11 @@ export type Novidade = {
 export const NOVIDADES: Novidade[] = [
   {
     data: "2026-12-09",
+    titulo: "Emendas: abas Documentos e Habilitação mais compactas",
+    descricao: "Os títulos das abas \"Documentos da emenda\" e \"Habilitação\" ficaram menores e com menos espaço acima, deixando mais área para a lista.",
+  },
+  {
+    data: "2026-12-09",
     titulo: "Emendas: documentos em uma linha também em telas menores",
     descricao:
       "Na aba Documentos, quando o painel da emenda é mais estreito (TV, notebook com o detalhe ao lado), as ações de cada documento ficam na mesma linha do título: o nome do arquivo passa a aparecer só ao parar o mouse sobre a linha, e \"Remover\" vira um ícone de lixeira.",
