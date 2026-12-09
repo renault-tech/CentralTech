@@ -38,11 +38,11 @@ function Acao({ rotulo, children }: { rotulo: string; children: (fechar: () => v
   const [aberta, setAberta] = React.useState(false);
   if (!aberta)
     return (
-      <button type="button" onClick={() => setAberta(true)} className={cn(BOTAO_PRIMARIO, ALVO, "w-full justify-center px-2 py-1 text-[0.6875rem] leading-tight")}>
+      <button type="button" onClick={() => setAberta(true)} className={cn(BOTAO_PRIMARIO, ALVO, "justify-center px-2.5 py-1 text-xs leading-tight")}>
         {rotulo}
       </button>
     );
-  return <div data-aberta className="flex flex-col gap-2 rounded-lg border border-slate-200 bg-slate-50 p-2.5">{children(() => setAberta(false))}</div>;
+  return <div data-aberta className="flex max-w-2xl flex-col gap-2 rounded-lg border border-slate-200 bg-slate-50 p-2.5">{children(() => setAberta(false))}</div>;
 }
 
 function Botoes({ confirmar, pendente, desabilitar, fechar, rotulo = "Confirmar" }: { confirmar: () => void; pendente: boolean; desabilitar?: boolean; fechar: () => void; rotulo?: string }) {
@@ -74,17 +74,30 @@ function Desfazer({ onClick, pendente }: { onClick: () => void; pendente: boolea
   );
 }
 
-function Cartao({ rotulo, valor, cor, dica, alinhar, children }: { rotulo: string; valor: number; cor?: string; dica: React.ReactNode; alinhar?: "inicio" | "centro" | "fim"; children?: React.ReactNode }) {
+/** Cartão de valor: só rótulo e número. Situações e ações do valor ficam na faixa de baixo, em linha (sem coluna estreita vazia). */
+function Cartao({ rotulo, valor, cor, dica, alinhar, ok }: { rotulo: string; valor: number; cor?: string; dica: React.ReactNode; alinhar?: "inicio" | "centro" | "fim"; ok?: string }) {
   return (
-    <div className="flex min-w-0 flex-col gap-1 has-[[data-aberta]]:col-span-full">
-      <div className="rounded-lg border border-slate-200 px-2 py-1.5">
-        <dt className="flex items-center gap-1 text-[0.6875rem] leading-tight text-slate-600">
-          {rotulo}
-          <DicaAjuda texto={dica} rotulo={`O que é: ${rotulo}`} alinhar={alinhar} />
-        </dt>
-        <dd className={cn("text-[0.9375rem] font-semibold tabular-nums", cor ?? "text-cataguases-marinho")}>{brl(valor)}</dd>
-      </div>
-      {children}
+    <div className="min-w-0 rounded-lg border border-slate-200 px-2 py-1.5">
+      <dt className="flex items-center gap-1 text-[0.6875rem] leading-tight text-slate-600">
+        {rotulo}
+        <DicaAjuda texto={dica} rotulo={`O que é: ${rotulo}`} alinhar={alinhar} />
+      </dt>
+      <dd className={cn("flex items-center gap-1 text-[0.9375rem] font-semibold tabular-nums", cor ?? "text-cataguases-marinho")}>
+        {brl(valor)}
+        {ok && <CheckCircle2 className="h-3.5 w-3.5 flex-none text-green-700" aria-label={ok} />}
+      </dd>
+    </div>
+  );
+}
+
+/** Uma situação registrada, em linha: o que é, quando, observação e desfazer, ocupando a largura toda. */
+const LINHA = "flex flex-wrap items-center gap-x-3 gap-y-1 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs text-slate-700";
+
+/** Faixa abaixo dos cartões: cada item que vier vazio some; linhas e formulários abertos ocupam a largura toda, botões ficam lado a lado. */
+function Faixa({ children }: { children: React.ReactNode }) {
+  return (
+    <div className="flex flex-wrap items-start gap-2 empty:hidden">
+      {React.Children.map(children, (c) => (c ? <div className="empty:hidden has-[[data-aberta]]:basis-full has-[[data-linha]]:basis-full">{c}</div> : null))}
     </div>
   );
 }
@@ -128,34 +141,29 @@ export function CartoesFinanceiros({
   const semSaldoPendente = semEmpenhar <= 0.005 && aPagar <= 0.005;
   const form = { emendaId, tipo, provasLigadas, ano, gestor, executar, valor, empenhado, pago };
   return (
-    <div className="flex flex-col gap-2">
+    <div className="emd-fin flex flex-col gap-2">
       {encerramento && <FaixaEncerramento enc={encerramento} tipo={tipo} gestor={gestor} emendaId={emendaId} executar={executar} />}
-    <dl className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,6.5rem),1fr))] items-start gap-2" aria-label="Valores da emenda">
+    <dl className="emd-fin-grade" aria-label="Valores da emenda">
       <Cartao rotulo="Valor da emenda" valor={valor} alinhar="inicio" dica="Valor total indicado pelo vereador, dentro da cota do exercício." />
       <Cartao rotulo="Empenhado" valor={empenhado} dica="Soma dos empenhos lançados. Fica sempre com o valor exato do IPM, sem arredondamento." />
-      <Cartao rotulo="Pago" valor={pago} dica="Soma dos pagamentos lançados (inclui retenções, quando houver).">
-        {gestor && !encerramento && semSaldoPendente && empenhado > 0.005 && pago > 0.005 && (
-          <Acao rotulo={tipo === "direta" ? "Marcar emenda como cumprida" : "Encerrar a emenda"}>
-            {(fechar) => <FormEncerramento {...form} opcoes={tipo === "direta" ? ["cumprida", "nao_cumprida"] : ["cumprida", "cumprida_economia", "nao_cumprida"]} fechar={fechar} />}
-          </Acao>
-        )}
-      </Cartao>
-      <Cartao rotulo="A pagar (do empenhado)" valor={aPagar} cor={sit.saldoEmpenho > 0 ? "text-amber-800" : undefined} dica="Empenhado menos pago. Se a execução terminou e ainda sobra empenho sem pagar, o saldo deve ser anulado no IPM.">
-        <AcaoAnulacao emendaId={emendaId} sit={sit} valor={sit.saldoEmpenho || aPagar} c={c} gestor={gestor} executar={executar} />
-        {gestor && !encerramento && aPagar > 0.005 && (
-          <Acao rotulo="Inscrever em restos a pagar">{(fechar) => <FormEncerramento {...form} opcoes={["restos_a_pagar"]} fechar={fechar} />}</Acao>
-        )}
-      </Cartao>
+      <Cartao rotulo="Pago" valor={pago} dica="Soma dos pagamentos lançados (inclui retenções, quando houver)." />
+      <Cartao rotulo="A pagar (do empenhado)" valor={aPagar} cor={sit.saldoEmpenho > 0 ? "text-amber-800" : undefined} ok={c?.anulacao_solicitada_em ? "Anulação solicitada" : undefined} dica="Empenhado menos pago. Se a execução terminou e ainda sobra empenho sem pagar, o saldo deve ser anulado no IPM." />
       {acima ? (
-        <Cartao rotulo="Acima da emenda" valor={-semEmpenhar} cor="text-red-700" alinhar="fim" dica="Empenhado maior que o valor da emenda. O excesso só é aceito com a fonte de recurso que o cobriu, conforme o IPM.">
-          <AcaoExcesso emendaId={emendaId} sit={sit} c={c} gestor={gestor} executar={executar} />
-        </Cartao>
+        <Cartao rotulo="Acima da emenda" valor={-semEmpenhar} cor="text-red-700" alinhar="fim" ok={sit.fonteExcessoInformada ? "Fonte informada" : undefined} dica="Empenhado maior que o valor da emenda. O excesso só é aceito com a fonte de recurso que o cobriu, conforme o IPM." />
       ) : (
-        <Cartao rotulo="Sem empenhar" valor={semEmpenhar} cor={semEmpenhar > 0.005 ? "text-amber-800" : "text-slate-500"} alinhar="fim" dica="Valor da emenda menos o empenhado. Quando a execução termina com sobra, ela é registrada como saldo não executado (conferida com o IPM).">
-          <AcaoSaldo sit={sit} c={c} falta={semEmpenhar} empenhado={empenhado} aPagar={aPagar} situacaoEnc={encerramento?.situacao ?? null} gestor={gestor} semEncerramento={!encerramento} form={form} />
-        </Cartao>
+        <Cartao rotulo="Sem empenhar" valor={semEmpenhar} cor={sit.saldoRegistrado ? "text-slate-600" : semEmpenhar > 0.005 ? "text-amber-800" : "text-slate-500"} alinhar="fim" ok={sit.saldoRegistrado ? "Saldo registrado" : undefined} dica="Valor da emenda menos o empenhado. Quando a execução termina com sobra, ela é registrada como saldo não executado (conferida com o IPM)." />
       )}
     </dl>
+    <Faixa>
+      {acima ? <AcaoExcesso emendaId={emendaId} sit={sit} c={c} gestor={gestor} executar={executar} /> : <AcaoSaldo sit={sit} c={c} falta={semEmpenhar} empenhado={empenhado} aPagar={aPagar} situacaoEnc={encerramento?.situacao ?? null} gestor={gestor} semEncerramento={!encerramento} form={form} />}
+      <AcaoAnulacao emendaId={emendaId} sit={sit} valor={sit.saldoEmpenho || aPagar} c={c} gestor={gestor} executar={executar} />
+      {gestor && !encerramento && aPagar > 0.005 && <Acao rotulo="Inscrever em restos a pagar">{(fechar) => <FormEncerramento {...form} opcoes={["restos_a_pagar"]} fechar={fechar} />}</Acao>}
+      {gestor && !encerramento && semSaldoPendente && empenhado > 0.005 && pago > 0.005 && (
+        <Acao rotulo={tipo === "direta" ? "Marcar emenda como cumprida" : "Encerrar a emenda"}>
+          {(fechar) => <FormEncerramento {...form} opcoes={tipo === "direta" ? ["cumprida", "nao_cumprida"] : ["cumprida", "cumprida_economia", "nao_cumprida"]} fechar={fechar} />}
+        </Acao>
+      )}
+    </Faixa>
     </div>
   );
 }
@@ -171,13 +179,14 @@ function AcaoSaldo({ sit, c, falta, empenhado, aPagar, situacaoEnc, gestor, semE
   const comRestos = situacaoEnc === "restos_a_pagar" || (semEncerramento && aPagar > 0.005);
   if (sit.saldoRegistrado)
     return (
-      <div className="flex flex-col gap-1">
+      <div data-linha className={LINHA}>
         <span className={cn(SELO, "bg-green-50 text-green-800")}>
-          <CheckCircle2 className="h-3 w-3" aria-hidden /> Saldo registrado em {dataBr(c?.saldo_registrado_em)}
+          <CheckCircle2 className="h-3 w-3" aria-hidden /> Saldo sem empenhar registrado
         </span>
-        {c?.saldo_observacao && <p className="text-xs text-slate-600">“{c.saldo_observacao}”</p>}
+        <span className="tabular-nums">{brl(falta)} em {dataBr(c?.saldo_registrado_em)}</span>
+        {c?.saldo_observacao && <span className="min-w-0 text-slate-600">“{c.saldo_observacao}”</span>}
         {gestor && (semEncerramento || situacaoEnc === "restos_a_pagar") && <Desfazer pendente={pendente} onClick={() => enviar(() => desfazerConciliacao({ emendaId: form.emendaId, bloco: "saldo" }))} />}
-        {erro && <p role="alert" className="text-xs text-red-700">{erro}</p>}
+        {erro && <p role="alert" className="basis-full text-xs text-red-700">{erro}</p>}
       </div>
     );
   if (gestor && comRestos && empenhado > 0.005 && falta > 0.005)
@@ -186,7 +195,7 @@ function AcaoSaldo({ sit, c, falta, empenhado, aPagar, situacaoEnc, gestor, semE
         <button
           type="button"
           disabled={pendente}
-          className={cn(BOTAO_PRIMARIO, ALVO, "w-full justify-center px-2 py-1 text-[0.6875rem] leading-tight")}
+          className={cn(BOTAO_PRIMARIO, ALVO, "justify-center px-2.5 py-1 text-xs leading-tight")}
           title="O valor sem empenhar volta ao caixa. O empenho a pagar segue como restos a pagar."
           onClick={async () => {
             const obs = await pedirTexto({ titulo: "Registrar saldo sem empenhar", rotulo: "Justificativa (economia; o saldo volta ao caixa)", minimo: 5, multilinha: true });
@@ -318,12 +327,12 @@ function AcaoAnulacao({ emendaId, sit, valor, c, gestor, executar }: { emendaId:
   if (sit.saldoEmpenho <= 0 && !solicitada) return null;
   if (solicitada)
     return (
-      <div className="flex flex-col gap-1">
+      <div data-linha className={LINHA}>
         <span className={cn(SELO, "bg-blue-50 text-blue-800")}>Anulação solicitada em {dataBr(c?.anulacao_solicitada_em)}</span>
-        {c?.anulacao_documento && <p className="text-xs text-slate-600">{c.anulacao_documento}</p>}
-        <p className="text-xs leading-snug text-slate-600">Depois que a Contabilidade anular no IPM, lance a <strong>Anulação de empenho</strong> em “Lançar movimento”: este aviso some sozinho.</p>
+        {c?.anulacao_documento && <span className="text-slate-600">{c.anulacao_documento}</span>}
+        <span className="min-w-0 basis-full leading-snug text-slate-600 sm:basis-auto">Depois que a Contabilidade anular no IPM, lance a <strong>Anulação de empenho</strong> em “Lançar movimento”: este aviso some sozinho.</span>
         {gestor && <Desfazer pendente={pendente} onClick={() => enviar(() => desfazerConciliacao({ emendaId, bloco: "anulacao" }))} />}
-        {erro && <p role="alert" className="text-xs text-red-700">{erro}</p>}
+        {erro && <p role="alert" className="basis-full text-xs text-red-700">{erro}</p>}
       </div>
     );
   if (!gestor) return <span className={cn(SELO, "bg-amber-50 text-amber-900")}>Anulação a solicitar ({brl(valor)})</span>;
@@ -353,13 +362,13 @@ function AcaoExcesso({ emendaId, sit, c, gestor, executar }: { emendaId: string;
   const [doc, setDoc] = React.useState(c?.excesso_documento ?? "");
   if (sit.fonteExcessoInformada)
     return (
-      <div className="flex flex-col gap-1">
+      <div data-linha className={LINHA}>
         <span className={cn(SELO, "bg-green-50 text-green-800")}>
-          <CheckCircle2 className="h-3 w-3" aria-hidden /> Fonte informada
+          <CheckCircle2 className="h-3 w-3" aria-hidden /> Fonte do excesso informada
         </span>
-        <p className="text-xs text-slate-600">{c?.excesso_fonte}</p>
+        <span className="min-w-0 text-slate-600">{c?.excesso_fonte}</span>
         {gestor && <Desfazer pendente={pendente} onClick={() => enviar(() => desfazerConciliacao({ emendaId, bloco: "excesso" }))} />}
-        {erro && <p role="alert" className="text-xs text-red-700">{erro}</p>}
+        {erro && <p role="alert" className="basis-full text-xs text-red-700">{erro}</p>}
       </div>
     );
   if (!gestor) return <span className={cn(SELO, "bg-red-50 text-red-800")}>Sem fonte de recurso</span>;

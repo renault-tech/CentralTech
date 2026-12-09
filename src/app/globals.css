@@ -803,6 +803,12 @@ html:has(.emd) { scroll-behavior: smooth; }
 .emd-cd-grade { display: grid; grid-template-columns: minmax(0, 1fr); }
 @container (min-width: 34rem) { .emd-cd-grade { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @container (min-width: 56rem) { .emd-cd-grade { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+/* Cartões de valores da emenda (aba Financeiro): nunca deixam cartão sozinho na linha.
+   Estreito: valor da emenda na linha toda + 2×2; a partir de 36rem do próprio painel: os 5 numa linha só. */
+.emd-fin { container-type: inline-size; }
+.emd-fin-grade { display: grid; gap: 0.5rem; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.emd-fin-grade > :first-child { grid-column: 1 / -1; }
+@container (min-width: 36rem) { .emd-fin-grade { grid-template-columns: repeat(5, minmax(0, 1fr)); } .emd-fin-grade > :first-child { grid-column: auto; } }
 
 /* ===== Emendas — área de trabalho (gráficos | lista | resumo) ===== */
 @keyframes emd-troca { from { opacity: 0; transform: translateX(14px); } to { opacity: 1; transform: none; } }
