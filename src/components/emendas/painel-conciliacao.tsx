@@ -225,7 +225,7 @@ function FormEncerramento({ emendaId, tipo, provasLigadas, ano, executar, opcoes
   const [devDoc, setDevDoc] = React.useState("");
   const provas = documentosComprobatorios(tipo, ano);
   const faltam = provas.filter((p) => !provasLigadas.includes(p.tipo));
-  const exigeProva = situacao === "cumprida" || situacao === "cumprida_economia";
+  const exigeProva = situacao === "cumprida";
   const comDevolucao = situacao === "cumprida_economia" && tipo !== "direta";
   const devNum = Number(dev.replace(/\./g, "").replace(",", "."));
 

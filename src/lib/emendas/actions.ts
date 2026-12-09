@@ -717,7 +717,9 @@ export async function salvarConciliacao(dados: z.input<typeof esquemaConciliacao
   if (!em) return { sucesso: false, erro: "Emenda não encontrada." };
   // A fonte do excesso é pré-requisito para empenhar além do valor; não depende da documentação final.
   const soExcesso = !a.data.registrarSaldo && a.data.saldoObservacao === undefined && a.data.anulacaoSolicitadaEm === undefined && a.data.anulacaoDocumento === undefined && a.data.conciliadoIpmEm === undefined;
-  const faltaDoc = soExcesso ? null : await motivoDocumentacaoFalta(a.data.emendaId, "conciliar");
+  // Registrar só o saldo sem empenhar (economia) também não exige nota fiscal nem atesto.
+  const soSaldo = !!a.data.registrarSaldo && a.data.anulacaoSolicitadaEm === undefined && a.data.anulacaoDocumento === undefined && a.data.conciliadoIpmEm === undefined;
+  const faltaDoc = soExcesso || soSaldo ? null : await motivoDocumentacaoFalta(a.data.emendaId, "conciliar");
   if (faltaDoc) return { sucesso: false, erro: faltaDoc };
   const t = totaisFinanceiros(movs ?? []);
   const sit = situacaoConciliacao({ valor: Number(em.valor), empenhado: t.empenhado, pago: t.pago, etapa: em.etapa }, atual ?? null);
@@ -817,8 +819,9 @@ export async function salvarEncerramento(dados: z.input<typeof esquemaEncerramen
   });
   if (impedimento) return { sucesso: false, erro: impedimento };
   // Concluir (cumprida) exige a documentação toda em ordem; sem ela, nem o saldo da conciliação é gravado (regra do dono, 29/11/2026).
-  const faltaDoc = await motivoDocumentacaoFalta(a.data.emendaId, a.data.situacao === "cumprida" || a.data.situacao === "cumprida_economia" ? "concluir" : "conciliar");
-  if (faltaDoc && (a.data.situacao === "cumprida" || a.data.situacao === "cumprida_economia")) return { sucesso: false, erro: faltaDoc };
+  // Cumprida com economia e restos a pagar não exigem a documentação (nem atesto) para registrar o saldo; só a cumprida por inteiro.
+  const faltaDoc = a.data.situacao === "cumprida" ? await motivoDocumentacaoFalta(a.data.emendaId, "concluir") : null;
+  if (faltaDoc) return { sucesso: false, erro: faltaDoc };
   const hoje = new Date().toISOString().slice(0, 10);
   const { error } = await emendas.from("encerramentos").upsert({
     id: a.data.emendaId,
