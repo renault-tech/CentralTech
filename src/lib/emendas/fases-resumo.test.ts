@@ -76,3 +76,19 @@ describe("proximoPasso", () => {
     expect(proximoPasso({ ...base, empenhado: 20100 }, direta).acao).toBeNull();
   });
 });
+
+describe("proximoPasso lê encerramento e saldo registrado (uma fonte só)", () => {
+  it("emenda em restos a pagar com saldo registrado: pagar restos, não fechar empenho", () => {
+    const p = proximoPasso({ valor: 30000, empenhado: 29974.25, pago: 12817.81, situacao: "ativa", impedimentos_abertos: 0, situacao_encerramento: "restos_a_pagar", saldo_registrado: 25.75 }, []);
+    expect(p.titulo).toMatch(/restos a pagar/i);
+    expect(p.titulo).not.toMatch(/Fechar o empenho/);
+  });
+  it("cumprida com economia na execução direta: emenda cumprida", () => {
+    const p = proximoPasso({ valor: 100, empenhado: 80, pago: 80, situacao: "ativa", impedimentos_abertos: 0, situacao_encerramento: "cumprida_economia", tipo_execucao: "direta" }, []);
+    expect(p.titulo).toBe("Emenda cumprida");
+  });
+  it("sem decisão continua pedindo para fechar o empenho", () => {
+    const p = proximoPasso({ valor: 100, empenhado: 80, pago: 80, situacao: "ativa", impedimentos_abertos: 0 }, []);
+    expect(p.titulo).toMatch(/Fechar o empenho/);
+  });
+});

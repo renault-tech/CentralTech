@@ -1,5 +1,6 @@
 "use client";
 
+import { estadoFinanceiro } from "@/lib/emendas/estado-financeiro";
 import * as React from "react";
 
 import { CaixaInfo } from "@/components/modulo/caixa-info";
@@ -22,8 +23,9 @@ export function HoverAndamento({ emenda: e, resumo, children, as, className }: {
   const macros = macrosDoResumo(resumo);
   const proxima = indiceDaProxima(macros);
   const p = resumo.total > 0 ? Math.round((resumo.concluidas / resumo.total) * 100) : 0;
-  const aPagar = Math.max(0, e.empenhado - e.pago);
-  const semEmpenhar = Math.max(0, e.valor - e.empenhado);
+  const fin = estadoFinanceiro(e);
+  const aPagar = fin.aPagar;
+  const semEmpenhar = fin.faltaEmpenhar;
 
   const linha = (rotulo: string, valor: number, base: number, cor: string, nota: string) => {
     const w = base > 0 ? Math.min(100, Math.max(0, (valor / base) * 100)) : 0;
@@ -58,8 +60,8 @@ export function HoverAndamento({ emenda: e, resumo, children, as, className }: {
               {linha("Empenhado", e.empenhado, e.valor, COR_DINHEIRO.empenhado, `${pct(e.valor ? e.empenhado / e.valor : 0, 0)} do valor da emenda`)}
               {linha("Pago", e.pago, e.empenhado || e.valor, COR_DINHEIRO.pago, e.empenhado ? `${pct(e.pago / e.empenhado, 0)} do empenhado` : "sem empenho ainda")}
               <div className="grid grid-cols-2 gap-2 text-[0.8125rem]">
-                <div className="rounded-lg bg-slate-50 px-2 py-1"><span className="flex items-center gap-1.5 text-[0.6875rem] text-slate-600"><span className="h-2 w-2 rounded-[2px]" style={{ backgroundColor: COR_DINHEIRO.aPagar }} aria-hidden />A pagar</span><span className="font-semibold tabular-nums">{brl(aPagar)}</span></div>
-                <div className="rounded-lg bg-slate-50 px-2 py-1"><span className="flex items-center gap-1.5 text-[0.6875rem] text-slate-600"><span className="h-2 w-2 rounded-[2px]" style={{ backgroundColor: COR_DINHEIRO.semEmpenhar }} aria-hidden />Sem empenhar</span><span className="font-semibold tabular-nums">{brl(semEmpenhar)}</span></div>
+                <div className="rounded-lg bg-slate-50 px-2 py-1"><span className="flex items-center gap-1.5 text-[0.6875rem] text-slate-600"><span className="h-2 w-2 rounded-[2px]" style={{ backgroundColor: COR_DINHEIRO.aPagar }} aria-hidden />{fin.emRestos ? "Restos a pagar" : "A pagar"}</span><span className="font-semibold tabular-nums">{brl(aPagar)}</span></div>
+                <div className="rounded-lg bg-slate-50 px-2 py-1"><span className="flex items-center gap-1.5 text-[0.6875rem] text-slate-600"><span className="h-2 w-2 rounded-[2px]" style={{ backgroundColor: COR_DINHEIRO.semEmpenhar }} aria-hidden />{fin.saldoRegistrado > 0 && semEmpenhar <= 0 ? "Economia registrada" : "Sem empenhar"}</span><span className="font-semibold tabular-nums">{brl(fin.saldoRegistrado > 0 && semEmpenhar <= 0 ? fin.saldoRegistrado : semEmpenhar)}</span></div>
               </div>
             </div>
 

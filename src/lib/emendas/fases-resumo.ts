@@ -1,3 +1,4 @@
+import { estadoFinanceiro, type EntradaEstadoFinanceiro } from "@/lib/emendas/estado-financeiro";
 import { brl } from "@/lib/emendas/regras";
 
 /**
@@ -85,32 +86,46 @@ const CENTAVO = 0.005;
 
 /** O que fazer agora com a emenda, a partir do dinheiro e das macro-etapas. Só orienta; quem decide é a pessoa. */
 export function proximoPasso(
-  e: { valor: number; empenhado: number; pago: number; situacao: string; impedimentos_abertos: number },
+  e: EntradaEstadoFinanceiro & { situacao: string; impedimentos_abertos: number; tipo_execucao?: string | null },
   macros: MacroEtapa[]
 ): PassoSeguinte {
+  // Mesma regra de todas as telas (estado-financeiro.ts): saldo registrado e situação de encerramento já valem aqui.
+  const f = estadoFinanceiro(e);
   if (e.situacao === "cancelada") return { titulo: "Emenda cancelada", texto: "Não há próximo passo.", acao: null };
   if (e.impedimentos_abertos > 0) {
     return { titulo: "Emenda impedida", texto: "Há impedimento aberto (aviso acima). Resolva-o ou remaneje a emenda em Configurações.", acao: null };
   }
+  if (f.situacao === "nao_cumprida") return { titulo: "Emenda não cumprida", texto: "A situação de encerramento foi registrada como não cumprida.", acao: null, atalho: { rotulo: "Ver financeiro", aba: "financeiro" } };
   if (e.empenhado > e.valor + CENTAVO) {
     return { titulo: `Empenho acima do valor da emenda: ${brl(e.empenhado - e.valor)}`, texto: "Informe a fonte de recurso que cobriu o excesso, na aba Financeiro.", acao: null, atalho: { rotulo: "Ver financeiro", aba: "financeiro" } };
   }
-  if (e.empenhado > 0 && e.empenhado < e.valor - CENTAVO) {
+  if (e.empenhado > 0 && f.faltaEmpenhar > CENTAVO) {
     return {
-      titulo: `Fechar o empenho: faltam ${brl(e.valor - e.empenhado)}`,
+      titulo: `Fechar o empenho: faltam ${brl(f.faltaEmpenhar)}`,
       texto: `Empenhado ${brl(e.empenhado)} de ${brl(e.valor)}. Se a diferença for saldo, registre-o no Financeiro; se for empenho, lance o complemento.`,
       acao: "empenho",
       rotuloAcao: "Lançar empenho",
       atalho: { rotulo: "Registrar saldo", aba: "financeiro" },
     };
   }
-  if (e.empenhado > 0 && e.pago < e.empenhado - CENTAVO) {
+  if (f.emRestos) {
+    return {
+      titulo: `Pagar restos a pagar: ${brl(f.aPagar)}`,
+      texto: `Empenho inscrito em restos a pagar${f.saldoRegistrado > CENTAVO ? `; saldo de ${brl(f.saldoRegistrado)} registrado como economia` : ""}. Lance os pagamentos quando forem feitos.`,
+      acao: "pagamento",
+      rotuloAcao: "Lançar pagamento",
+    };
+  }
+  if (e.empenhado > 0 && f.aPagar > CENTAVO && !f.encerrada) {
     return {
       titulo: `Pagar: faltam ${brl(e.empenhado - e.pago)}`,
       texto: `Empenhado ${brl(e.empenhado)}, pago ${brl(e.pago)}.`,
       acao: "pagamento",
       rotuloAcao: "Lançar pagamento",
     };
+  }
+  if (f.encerrada && e.tipo_execucao === "direta") {
+    return { titulo: "Emenda cumprida", texto: f.saldoRegistrado > CENTAVO ? `Execução encerrada; saldo de ${brl(f.saldoRegistrado)} registrado como economia.` : "Execução encerrada.", acao: null };
   }
   const i = indiceDaProxima(macros);
   if (i < 0) return { titulo: macros.length ? "Todas as etapas concluídas" : "Sem fluxo de fases", texto: macros.length ? "Nada pendente no fluxo desta emenda." : "Esta emenda ainda não tem fases calculadas.", acao: null };

@@ -167,6 +167,12 @@ export type EmendaResumo = {
   ultimo_pagamento: string | null;
   remanejada: boolean;
   impedimentos_abertos: number;
+  /** Situação de encerramento (view v_emendas): cumprida, cumprida_economia, nao_cumprida, restos_a_pagar ou null. */
+  situacao_encerramento?: string | null;
+  /** Saldo sem empenhar registrado na conciliação (view v_emendas). */
+  saldo_registrado?: number | null;
+  /** Anulação do saldo do empenho solicitada (view v_emendas). */
+  anulacao_solicitada?: boolean | null;
 };
 
 export type ExclusaoJustificada = {

@@ -127,7 +127,7 @@ const COLUNAS_RESUMO =
   "id,ano,numero,numero_vereador,objeto,valor,saude,modalidade,tipo_execucao,etapa,situacao,etapa_atualizada_em,criado_em,atualizado_em," +
   "funcional_programatica,natureza_despesa,dotacao_texto,ficha,vereador_id,vereador_numero,vereador_nome," +
   "beneficiario_id,beneficiario_nome,beneficiario_cnpj,beneficiario_categoria,unidade_id,unidade_codigo,unidade_nome,secretaria_id,secretaria_nome," +
-  "empenhado,liquidado,pago,ultimo_pagamento,remanejada,impedimentos_abertos";
+  "empenhado,liquidado,pago,ultimo_pagamento,remanejada,impedimentos_abertos,situacao_encerramento,saldo_registrado,anulacao_solicitada";
 
 /**
  * Mesma leitura de `listarEmendas`, com cache curto por pessoa. Só para telas de CONSULTA: ações que decidem algo a
@@ -155,6 +155,7 @@ export const listarEmendas = cache(async (ano: number, comDescricao = false): Pr
     liquidado: Number(r.liquidado),
     pago: Number(r.pago),
     impedimentos_abertos: Number(r.impedimentos_abertos),
+    saldo_registrado: r.saldo_registrado == null ? null : Number(r.saldo_registrado),
   }));
 });
 
@@ -424,6 +425,7 @@ export async function obterDetalheEmenda(id: string): Promise<DetalheEmenda | nu
       liquidado: Number(emenda.liquidado),
       pago: Number(emenda.pago),
       impedimentos_abertos: Number(emenda.impedimentos_abertos),
+      saldo_registrado: emenda.saldo_registrado == null ? null : Number(emenda.saldo_registrado),
     },
     andamentos: andamentos.data ?? [],
     movimentos: (movimentos.data ?? []).map((m) => ({ ...m, valor: Number(m.valor) })),

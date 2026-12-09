@@ -1,3 +1,4 @@
+import { estadoFinanceiro } from "@/lib/emendas/estado-financeiro";
 import { consolidarFases, indiceDaProxima, NOME_MACRO, type ChaveMacro } from "@/lib/emendas/fases-resumo";
 import { combinaSituacaoFinanceira, quitadaDentroDaVigencia, ultimoPagamento } from "@/lib/emendas/regras";
 import type { ResumoLinha } from "@/lib/emendas/resumo";
@@ -157,8 +158,10 @@ export function montarPainel(e: EntradaPainel): Painel {
     total += r.valor;
     empenhado += r.empenhado;
     pago += r.pago;
-    aPagar += Math.max(0, r.empenhado - r.pago);
-    semEmpenhar += Math.max(0, r.valor - r.empenhado);
+    // Mesma regra de todas as telas: saldo registrado como economia e emenda encerrada não contam como "falta empenhar".
+    const f = estadoFinanceiro(r);
+    aPagar += f.aPagar;
+    semEmpenhar += f.faltaEmpenhar;
   }
 
   // ---- situação financeira (as mesmas classes do filtro "Situação financeira" da lista)
@@ -267,6 +270,7 @@ export function montarPainel(e: EntradaPainel): Painel {
       const valor = dele.reduce((s, r) => s + r.valor, 0);
       const pg = dele.reduce((s, r) => s + r.pago, 0);
       const ap = dele.reduce((s, r) => s + Math.max(0, r.empenhado - r.pago), 0);
+      const falta = dele.reduce((s, r) => s + estadoFinanceiro(r).faltaEmpenhar, 0);
       const saude = dele.filter((r) => r.saude).reduce((s, r) => s + r.valor, 0);
       return {
         id: v.id,
@@ -275,7 +279,8 @@ export function montarPainel(e: EntradaPainel): Painel {
         cota: valor,
         pago: pg,
         empenhadoAPagar: ap,
-        semEmpenhar: Math.max(0, valor - pg - ap),
+        // O que falta empenhar de verdade (economia registrada e emendas encerradas não contam).
+        semEmpenhar: Math.min(Math.max(0, valor - pg - ap), falta),
         saudeOk: saude + 0.005 >= e.cotaPorVereador * (e.saudeMinimoPct / 100),
       };
     })

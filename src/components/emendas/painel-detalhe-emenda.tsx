@@ -1,5 +1,6 @@
 "use client";
 
+import { estadoFinanceiro } from "@/lib/emendas/estado-financeiro";
 import * as React from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -208,8 +209,10 @@ function PainelCorpo({
   useCatalogo();
   const tipo = tipoDaEmenda(e);
   const cor = TIPOS_EXECUCAO[tipo].cor;
-  const aPagar = Math.max(0, e.empenhado - e.pago);
-  const semEmpenhar = Math.max(0, e.valor - e.empenhado);
+  // Mesma regra do Financeiro e da lista: saldo registrado (economia) e situação de encerramento já descontados.
+  const fin = estadoFinanceiro(e);
+  const aPagar = fin.aPagar;
+  const semEmpenhar = fin.faltaEmpenhar;
   const macros = React.useMemo(() => macrosDoResumo(resumo), [resumo]);
   const iProxima = indiceDaProxima(macros);
   const passo = React.useMemo(() => proximoPasso(e, macros), [e, macros]);
@@ -368,9 +371,10 @@ function PainelCorpo({
                   { rotulo: "Pago", valor: brl(e.pago), cor: COR_PAGO, apoio: e.empenhado ? `${pct(e.pago / e.empenhado, 0)} do empenhado` : undefined },
                   { rotulo: "A pagar", valor: brl(aPagar), cor: COR_A_PAGAR },
                   { rotulo: "Sem empenhar", valor: brl(semEmpenhar), cor: COR_SEM_EMPENHO },
+                  ...(fin.saldoRegistrado > 0 ? [{ rotulo: "Economia registrada", valor: brl(fin.saldoRegistrado), apoio: "volta ao caixa" }] : []),
                 ]}
               />
-              <CaixaNota>Pago + a pagar = empenhado. O que não foi empenhado ainda não saiu do valor da emenda.</CaixaNota>
+              <CaixaNota>Pago + a pagar = empenhado.{fin.emRestos ? " O a pagar está inscrito em restos a pagar." : ""}{fin.saldoRegistrado > 0 ? " O saldo sem empenhar foi registrado como economia." : " O que não foi empenhado ainda não saiu do valor da emenda."}</CaixaNota>
             </>
           }
         >
@@ -388,8 +392,8 @@ function PainelCorpo({
             {(
               [
                 ["Pago", e.pago, COR_PAGO],
-                ["A pagar", aPagar, COR_A_PAGAR],
-                ["Sem empenhar", semEmpenhar, COR_SEM_EMPENHO],
+                [fin.emRestos ? "Restos a pagar" : "A pagar", aPagar, COR_A_PAGAR],
+                [fin.saldoRegistrado > 0 && semEmpenhar <= 0 ? "Economia registrada" : "Sem empenhar", fin.saldoRegistrado > 0 && semEmpenhar <= 0 ? fin.saldoRegistrado : semEmpenhar, COR_SEM_EMPENHO],
               ] as [string, number, string][]
             ).map(([nome, v, c]) => (
               <div key={nome}>

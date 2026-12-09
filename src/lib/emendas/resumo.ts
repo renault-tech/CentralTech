@@ -8,7 +8,7 @@ import { avaliarArt7, contasRepetidas, relatoriosDeGestao, type DocumentoResumo,
 import { situacaoConciliacao, type Conciliacao } from "@/lib/emendas/conciliacao";
 import type { ImpedimentoBase } from "@/lib/emendas/impedimentos";
 import { itensHabilitacao, progressoHabilitacao } from "@/lib/emendas/habilitacao";
-import { documentosExigidos } from "@/lib/emendas/documentos-drive";
+import { documentosExigidos, ROTULO_DRIVE } from "@/lib/emendas/documentos-drive";
 import { maiorGravidade, ORDEM_GRAVIDADE, pendencias, type Gravidade, type Pendencia } from "@/lib/emendas/pendencias";
 import { CATALOGO_PADRAO, type CatalogoEtapas } from "@/lib/emendas/regras";
 import type {
@@ -33,6 +33,8 @@ export type CalculoEmenda = {
   cumprida: Cumprida | null;
   /** Tipos dos impedimentos abertos da emenda. */
   impedimentoTipos: string[];
+  /** Dados de outras áreas da emenda (Parceria e execução, documentos ligados) para a busca por palavra achá-la. */
+  textoBusca?: string;
 };
 
 export type Cumprida = { em: string; situacao: "cumprida" | "cumprida_economia"; observacao: string | null };
@@ -204,6 +206,23 @@ export function calcularEmendas(e: EntradaResumos): Map<string, CalculoEmenda> {
       pendencias: pend,
       documentosFaltando,
       impedimentoTipos: (impedimentos.get(emenda.id) ?? []).filter((i) => !i.resolvido_em).flatMap((i) => (i.tipo ? [i.tipo] : [])),
+      // A busca enxerga a emenda inteira: termo, processo, contrato, conta, gestores, localidade, plano e documentos ligados.
+      textoBusca: [
+        execucao?.numero_termo ? `termo ${execucao.numero_termo}` : "",
+        execucao?.processo_licitatorio ? `processo ${execucao.processo_licitatorio}` : "",
+        execucao?.numero_contrato ? `contrato ${execucao.numero_contrato}` : "",
+        execucao?.conta_bancaria ?? "",
+        execucao?.gestor_osc ?? "",
+        execucao?.gestor_pmc ?? "",
+        execucao?.localidade ?? "",
+        execucao?.plano_metas ?? "",
+        execucao?.fonte_recurso ?? "",
+        execucao?.identificador_contabil ?? "",
+        execucao?.observacao ?? "",
+        ...(docs.get(emenda.id) ?? []).map((d) => ROTULO_DRIVE[d.tipo as keyof typeof ROTULO_DRIVE] ?? d.tipo),
+      ]
+        .filter(Boolean)
+        .join(" "),
       cumprida: (() => {
         const enc = encerramentos.get(emenda.id);
         return enc && (enc.situacao === "cumprida" || enc.situacao === "cumprida_economia") ? { em: enc.definida_em, situacao: enc.situacao, observacao: enc.observacao } : null;
@@ -222,10 +241,10 @@ export function resumoDaLinha(c: CalculoEmenda): ResumoLinha {
     abertas: c.pendencias.filter((x) => !x.justificativa).length,
     gravidade: maiorGravidade(c.pendencias),
     regras: Array.from(new Set(c.pendencias.filter((x) => !x.justificativa).map((x) => x.regra.split(":")[0]))),
-    busca: c.pendencias
-      .filter((x) => !x.justificativa)
-      .map((x) => [x.titulo, x.detalhe, ...(x.motivos ?? []).map((m) => m.rotulo)].join(" "))
-      .join(" "),
+    busca: [
+      ...c.pendencias.filter((x) => !x.justificativa).map((x) => [x.titulo, x.detalhe, ...(x.motivos ?? []).map((m) => m.rotulo)].join(" ")),
+      c.textoBusca ?? "",
+    ].join(" "),
     fases: c.fases
       .filter((f) => f.situacao !== "nao_se_aplica")
       .map((f) => ({

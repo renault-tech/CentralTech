@@ -14,6 +14,12 @@ export type Novidade = {
 export const NOVIDADES: Novidade[] = [
   {
     data: "2026-12-09",
+    titulo: "Emendas: todas as áreas leem a mesma situação financeira",
+    descricao:
+      "O Resumo, a lista, o Financeiro, a caixa de andamento e o Painel passaram a usar a mesma regra: saldo registrado como economia e situação de encerramento (cumprida, restos a pagar) já valem em todas as telas. Ex.: emenda em restos a pagar com saldo registrado deixa de pedir para \"fechar o empenho\" e mostra \"Pagar restos a pagar\". A busca da lista também passou a encontrar dados de Parceria e execução (termo, processo, contrato, conta, gestores, localidade, metas) e os documentos ligados.",
+  },
+  {
+    data: "2026-12-09",
     titulo: "Emendas: Aprovações com busca e filtros",
     descricao:
       "A tela de Aprovações foi dividida em duas abas: \"Aguardando decisão\" (alterações propostas e documentos para analisar, no topo) e \"Histórico de decisões\". Cada alteração proposta mostra em linguagem simples o que muda (ex.: qual pagamento, valor e data serão corrigidos) e o atalho para conferir na emenda. Também ganhou busca (nº da emenda, objeto, documento ou quem enviou) e filtros por situação (aguardando ou decididos), tipo (documentos ou propostas de alteração) e por quem enviou. Os avisos de \"documento enviado\" de documentos que já entraram aprovados deixaram de ficar como não lidos.",

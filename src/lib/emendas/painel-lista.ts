@@ -3,6 +3,7 @@
  * o MESMO filtro (`filtrarEmendasLista`), então o que o gráfico mostra é exatamente o que a lista exibe.
  */
 
+import { estadoFinanceiro } from "@/lib/emendas/estado-financeiro";
 import { tipoDaEmenda } from "@/lib/emendas/fases";
 import { combinaSituacaoFinanceira } from "@/lib/emendas/regras";
 import type { EmendaResumo } from "@/types/emendas";
@@ -190,7 +191,8 @@ export function faixaFinanceira(emendas: EmendaResumo[]): { pago: number; aPagar
     const emp = Math.min(Math.max(e.empenhado, 0), e.valor);
     pago += p;
     aPagar += Math.max(0, emp - p);
-    semEmpenho += Math.max(0, e.valor - Math.max(emp, p));
+    // Saldo registrado como economia ou emenda encerrada: não é "sem empenho" pendente (mesma regra de estado-financeiro.ts).
+    semEmpenho += Math.min(Math.max(0, e.valor - Math.max(emp, p)), estadoFinanceiro(e).faltaEmpenhar);
   }
   return { pago, aPagar, semEmpenho };
 }
