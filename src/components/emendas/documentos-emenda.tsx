@@ -188,7 +188,7 @@ export function DocumentosEmenda({
   const habilitacaoModo = modo === "habilitacao";
   const linhasTodas: LinhaDocumento[] = linhas;
   // Termo aditivo e despacho saneador não são linhas fixas: aparecem no quadro "Para sanear" e, depois, no histórico do termo/extrato.
-  const tiposDasLinhas = new Set<TipoDrive>([...linhasTodas.map((l) => l.tipo), "termo_aditivo", "extrato_saneador"]);
+  const tiposDasLinhas = new Set<TipoDrive>(linhasTodas.map((l) => l.tipo));
   // Número da nota fiscal (dado conferido na aprovação) ao lado do nome do arquivo, para achar uma nota entre várias.
   const [numerosNotas, setNumerosNotas] = React.useState<Record<string, string | null>>({});
   const temNota = docsDrive.some((d) => d.tipo === "nota_fiscal");
@@ -253,9 +253,6 @@ export function DocumentosEmenda({
     const pronto = docs.length > 0;
     const sanear = saneamentos.filter((q) => q.tipoLinha === l.tipo);
     const antigos = historico.filter((h) => h.tipo === l.tipo && (h.item_chave ?? undefined) === l.itemChave);
-    // Documentos que regularizam esta linha: o termo aditivo do termo, o despacho saneador do extrato (vigentes e antigos).
-    const tipoExtra: TipoDrive | null = l.tipo === "termo" || l.tipo === "convenio" ? "termo_aditivo" : l.tipo === "extrato" ? "extrato_saneador" : null;
-    const extras = tipoExtra ? [...docsDrive, ...historico].filter((x) => x.tipo === tipoExtra) : [];
     // Um documento por linha: o botão de enviar só volta depois de remover o anterior (ou se o envio foi devolvido).
     const mostrarEnviar = podeEnviar && !l.bloqueio && docs.length === 0 && pendentes.length === 0;
     return (
@@ -382,7 +379,7 @@ export function DocumentosEmenda({
         {sanear.map((q) => (
           <QuadroSanear key={q.id} q={q} emendaId={emendaId} docs={docsDrive} gestor={gestor} podeEnviar={podeEnviar} botaoEnviar={botaoEnviar} enviando={enviando} />
         ))}
-        <HistoricoLinha vigentes={docs} antigos={antigos} extras={extras} />
+        <HistoricoLinha vigentes={docs} antigos={antigos} />
       </li>
     );
   };
@@ -501,8 +498,8 @@ const gravarGerado = (chave: string) => {
 const dataCurta = (iso: string | null | undefined) => (iso ? dataBr(iso.slice(0, 10)) : "");
 
 /** Histórico da linha: versões antigas riscadas (nada é apagado) e os documentos que a regularizaram. Recolhido por padrão. */
-function HistoricoLinha({ vigentes, antigos, extras }: { vigentes: DocumentoDrive[]; antigos: DocumentoDrive[]; extras: DocumentoDrive[] }) {
-  const total = antigos.length + extras.length;
+function HistoricoLinha({ vigentes, antigos }: { vigentes: DocumentoDrive[]; antigos: DocumentoDrive[] }) {
+  const total = antigos.length;
   if (total === 0) return null;
   const ordenados = [...antigos].sort((a, b) => (b.substituido_em ?? "").localeCompare(a.substituido_em ?? ""));
   return (
@@ -517,14 +514,6 @@ function HistoricoLinha({ vigentes, antigos, extras }: { vigentes: DocumentoDriv
             <span className="rounded-full bg-violet-50 px-1.5 py-0.5 font-medium text-[#5B3FA8]">vigente</span>
             <span className="min-w-0 truncate text-slate-700" title={d.titulo}>{d.titulo}</span>
             <span className="text-slate-500">{dataCurta(d.criado_em)}</span>
-          </li>
-        ))}
-        {extras.map((x) => (
-          <li key={x.id} className="flex flex-wrap items-center gap-x-2 gap-y-0.5">
-            <span className="rounded-full bg-sky-50 px-1.5 py-0.5 font-medium text-sky-900">{x.tipo === "termo_aditivo" ? "Aditivo" : "Despacho"}</span>
-            <span className={`min-w-0 truncate ${x.substituido_em ? "text-slate-400 line-through" : "text-slate-700"}`} title={x.titulo}>{x.titulo}</span>
-            <span className="text-slate-500">{dataCurta(x.data_documento ?? x.criado_em)}</span>
-            <a href={urlDocumento(x)} target="_blank" rel="noopener noreferrer" className="font-medium text-[#5B3FA8] hover:underline">Ver</a>
           </li>
         ))}
         {ordenados.map((a) => (

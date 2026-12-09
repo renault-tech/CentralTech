@@ -13,6 +13,12 @@ export type Novidade = {
 
 export const NOVIDADES: Novidade[] = [
   {
+    data: "2026-12-09",
+    titulo: "Emendas: termo aditivo e despacho saneador como documentos normais",
+    descricao:
+      "Sem pendência, o termo aditivo e o despacho saneador aparecem na lista de Documentos como qualquer outro (o aditivo é público e passa pela tarja). Com pendência aberta, os passos continuam no quadro \"Para sanear\" da própria etapa.",
+  },
+  {
     data: "2026-12-08",
     titulo: "Documentos: versões com histórico e quadro \"Para sanear\" dentro de cada etapa",
     descricao:

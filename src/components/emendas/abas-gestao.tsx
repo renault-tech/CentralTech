@@ -13,7 +13,7 @@ import { MarcaEstado } from "@/components/emendas/ui";
 import { DicaAjuda } from "@/components/emendas/dica-ajuda";
 import { dataBr } from "@/lib/emendas/regras";
 import { cn } from "@/lib/utils";
-import { TIPOS_DRIVE, type ContextoFicha, type DocumentoDrive, type DocumentoExigido, type TipoDrive } from "@/lib/emendas/documentos-drive";
+import { ROTULO_DRIVE, TIPOS_DRIVE, type ContextoFicha, type DocumentoDrive, type DocumentoExigido, type TipoDrive } from "@/lib/emendas/documentos-drive";
 import type { DiligenciaImpedimento, Impedimento, SituacaoFase } from "@/types/emendas";
 import { ProcessoImpedimento } from "@/components/emendas/processo-impedimento";
 import { useDialogos } from "@/components/ui/dialogos";
@@ -380,6 +380,10 @@ export function AbaDocumentacao({
             : undefined,
     })),
   ];
+  // Termo aditivo e despacho saneador: sem pendência, aparecem como documentos normais (assim que existem); com pendência, os passos ficam no quadro "Para sanear" da própria etapa.
+  for (const t of ["termo_aditivo", "extrato_saneador"] as const) {
+    if (docsDrive.some((d) => d.tipo === t)) linhas.push({ tipo: t, rotulo: ROTULO_DRIVE[t], base: t === "termo_aditivo" ? "Altera o termo de fomento (ex.: troca da conta bancária)" : "Regulariza a publicação do extrato (Lei 13.019/2014, art. 38)" });
+  }
   const [sub, definirSub] = React.useState<"documentos" | "habilitacao">("documentos");
   const habilitacao = envio?.habilitacao ?? [];
   const nasLinhas = new Set(linhas.map((l) => l.tipo));
