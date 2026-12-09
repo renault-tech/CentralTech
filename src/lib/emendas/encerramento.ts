@@ -86,8 +86,7 @@ export const JUSTIFICATIVA_OBRIGATORIA = "Informe a justificativa (obrigatória 
 /** Devolve a mensagem do que impede o encerramento, ou null se pode gravar. */
 export function validarEncerramento(e: EntradaEncerramento): string | null {
   const { valor, empenhado, pago } = e.financeiro;
-  // Cumprida com economia (saldo registrado) não exige nota fiscal nem atesto (ajuste do dono, 09/12/2026); só a cumprida por inteiro comprova.
-  const comprova = e.situacao === "cumprida";
+  const comprova = e.situacao === "cumprida" || e.situacao === "cumprida_economia";
   if (justificativaObrigatoria(e.situacao) && (e.observacao ?? "").trim().length < 5) return JUSTIFICATIVA_OBRIGATORIA;
   const faltam = documentosComprobatorios(e.tipo, e.ano).filter((d) => !e.documentosLigados.includes(d.tipo));
   if (comprova && faltam.length > 0) return `Falta ligar: ${faltam.map((d) => d.rotulo.toLowerCase()).join(" e ")}.`;

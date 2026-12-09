@@ -23,9 +23,9 @@ describe("repasse encerra sem prestação de contas", () => {
 });
 
 describe("validarEncerramento", () => {
-  it("cumprida com economia não exige nota fiscal nem atesto (só a cumprida por inteiro)", () => {
-    expect(validarEncerramento({ situacao: "cumprida_economia", tipo: "direta", financeiro: fin(100, 80, 80), observacao: "motivo informado", documentosLigados: [] })).toBeNull();
-    expect(validarEncerramento({ situacao: "cumprida", tipo: "direta", financeiro: fin(100, 100, 100), observacao: "motivo informado", documentosLigados: ["nota_fiscal"] })).toMatch(/atesto/i);
+  it("execução direta exige nota fiscal e atesto", () => {
+    expect(validarEncerramento({ situacao: "cumprida_economia", tipo: "direta", financeiro: fin(100, 80, 80), observacao: "motivo informado", documentosLigados: ["nota_fiscal"] })).toMatch(/atesto/i);
+    expect(validarEncerramento({ situacao: "cumprida_economia", tipo: "direta", financeiro: fin(100, 80, 80), observacao: "motivo informado", documentosLigados: ["atesto"] })).toMatch(/nota fiscal/i);
   });
   it("exige o documento comprobatório para marcar cumprida", () => {
     expect(validarEncerramento({ situacao: "cumprida", tipo: "direta", financeiro: fin(100, 100, 100), observacao: "motivo informado", documentosLigados: [] })).toMatch(/nota fiscal/i);
