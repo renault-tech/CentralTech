@@ -4,7 +4,7 @@ import * as React from "react";
 import { AlertTriangle } from "lucide-react";
 
 import { DicaImpedimentos } from "@/components/emendas/dica-impedimentos";
-import { marcarNaoRegularizado, registrarDiligencia } from "@/lib/emendas/actions-impedimentos";
+import { editarImpedimento, marcarNaoRegularizado, registrarDiligencia } from "@/lib/emendas/actions-impedimentos";
 import type { DocumentoDrive } from "@/lib/emendas/documentos-drive";
 import { PASSOS_IMPEDIMENTO, ROTULO_ESTADO, ROTULO_IMPEDIMENTO, anexadosDoImpedimento, estadoDoImpedimento, passosDoImpedimento, type EstadoImpedimento } from "@/lib/emendas/impedimentos";
 import { dataBr } from "@/lib/emendas/regras";
@@ -27,7 +27,7 @@ const COR_ESTADO: Record<EstadoImpedimento, string> = {
   encerrado: "bg-slate-200 text-slate-800",
 };
 
-type Modo = null | "diligencia" | "regularizar" | "nao";
+type Modo = null | "diligencia" | "regularizar" | "nao" | "editar";
 
 /**
  * Resumo dos impedimentos em aberto: tipo e passo atual do processo (o trabalho de verdade — documentos de cada passo, ofício e
@@ -94,6 +94,8 @@ export function BlocoRegularizacao({
   const [modo, setModo] = React.useState<Modo>(null);
   const [texto, setTexto] = React.useState("");
   const [dataDil, setDataDil] = React.useState(hoje);
+  const [tipoEd, setTipoEd] = React.useState<Impedimento["tipo"]>(i.tipo);
+  const [prazoEd, setPrazoEd] = React.useState(i.prazo_regularizacao ?? "");
   const [ocupado, setOcupado] = React.useState(false);
   const [erro, setErro] = React.useState<string | null>(null);
   const estado = estadoDoImpedimento(i, hoje);
@@ -142,22 +144,41 @@ export function BlocoRegularizacao({
           className="mt-2 flex flex-col gap-2"
           onSubmit={(e) => {
             e.preventDefault();
-            if (modo === "diligencia") void rodar(() => registrarDiligencia({ impedimentoId: i.id, emendaId, data: dataDil, descricao: texto }));
+            if (modo === "editar") void rodar(() => editarImpedimento({ id: i.id, emendaId, tipo: tipoEd, prazoRegularizacao: emRegularizacao ? prazoEd : "" }));
+            else if (modo === "diligencia") void rodar(() => registrarDiligencia({ impedimentoId: i.id, emendaId, data: dataDil, descricao: texto }));
             else if (modo === "regularizar") void rodar(() => aoResolver(i.id, texto));
             else void rodar(() => marcarNaoRegularizado({ id: i.id, emendaId, motivo: texto }));
           }}
         >
           {modo === "diligencia" && <input type="date" required className={cn(CAMPO, "max-w-44")} value={dataDil} onChange={(e) => setDataDil(e.target.value)} aria-label="Data da diligência" />}
-          <textarea
+          {modo === "editar" && (
+            <div className="flex flex-wrap items-end gap-3">
+              <label className="flex flex-col gap-1 text-xs font-medium text-slate-700">
+                Tipo do impedimento
+                <select className={cn(CAMPO, "w-auto")} value={tipoEd} onChange={(e) => setTipoEd(e.target.value as Impedimento["tipo"])}>
+                  {(Object.keys(ROTULO_IMPEDIMENTO) as Impedimento["tipo"][]).map((t) => (
+                    <option key={t} value={t}>{ROTULO_IMPEDIMENTO[t]}</option>
+                  ))}
+                </select>
+              </label>
+              {emRegularizacao && (
+                <label className="flex flex-col gap-1 text-xs font-medium text-slate-700">
+                  Prazo para regularizar
+                  <input type="date" className={cn(CAMPO, "w-auto")} value={prazoEd} onChange={(e) => setPrazoEd(e.target.value)} />
+                </label>
+              )}
+            </div>
+          )}
+          {modo !== "editar" && <textarea
             rows={2}
             required
             className={CAMPO}
-            placeholder={modo === "diligencia" ? "O que foi pedido, a quem e como (ex.: ofício à entidade pedindo a certidão X)" : modo === "regularizar" ? "Como foi regularizado?" : "Por que não foi possível regularizar?"}
+            placeholder={modo === "diligencia" ? "O que foi pedido, a quem e como (ex.: ofício à entidade pedindo a certidão X)" : modo === "regularizar" ? "Como foi regularizado?" : "Por que não foi possível regularizar? (ex.: desistência da entidade)"}
             value={texto}
             onChange={(e) => setTexto(e.target.value)}
-          />
+          />}
           <div className="flex gap-2">
-            <button type="submit" className={BOTAO_FORTE} disabled={ocupado}>{modo === "diligencia" ? "Registrar diligência" : modo === "regularizar" ? "Marcar como regularizado" : "Marcar como não regularizado"}</button>
+            <button type="submit" className={BOTAO_FORTE} disabled={ocupado}>{modo === "editar" ? "Salvar alterações" : modo === "diligencia" ? "Registrar diligência" : modo === "regularizar" ? "Marcar como regularizado" : "Marcar como não regularizado"}</button>
             <button type="button" className={BOTAO} onClick={() => setModo(null)}>Cancelar</button>
           </div>
         </form>
@@ -169,6 +190,7 @@ export function BlocoRegularizacao({
           {emRegularizacao && podeEditar && <button type="button" className={BOTAO} onClick={() => setModo("diligencia")}>Registrar diligência</button>}
           {emRegularizacao && podeEditar && <button type="button" className={BOTAO} onClick={() => setModo("regularizar")}>Regularizado</button>}
           {emRegularizacao && gestor && <button type="button" className={BOTAO} onClick={() => setModo("nao")}>Não foi possível regularizar</button>}
+          {gestor && !i.resolvido_em && !i.oficio_emitido_em && <button type="button" className={BOTAO} onClick={() => setModo("editar")}>Editar tipo e prazo</button>}
         </div>
       )}
     </div>

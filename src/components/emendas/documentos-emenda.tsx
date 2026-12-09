@@ -23,10 +23,10 @@ export type LinhaDocumento = { tipo: TipoDrive; /** Habilitação: item do check
 
 type Executar = (acao: () => Promise<Resultado>) => Promise<Resultado>;
 
-const BOTAO_ENVIAR = "inline-flex min-h-8 min-w-8 cursor-pointer items-center justify-center gap-1 rounded-md border border-slate-300 bg-white px-1.5 py-0.5 text-xs font-medium text-[#5B3FA8] hover:bg-slate-50 focus-within:ring-2 focus-within:ring-[#6B4FBB]";
+const BOTAO_ENVIAR = "inline-flex min-h-7 min-w-7 cursor-pointer items-center justify-center gap-1 rounded-md border border-slate-300 bg-white px-1.5 py-0.5 text-xs font-medium text-[#5B3FA8] hover:bg-slate-50 focus-within:ring-2 focus-within:ring-[#6B4FBB]";
 const BOTAO_GERAR = "inline-flex min-h-8 cursor-pointer items-center justify-center gap-1.5 rounded-md bg-[color:var(--modulo-texto)] px-2.5 py-0.5 text-xs font-semibold text-white transition-colors hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-45";
 const NOME = "min-w-0 max-w-[9rem] truncate text-[0.6875rem] text-slate-400";
-const LINHA_ACOES = "flex max-w-full flex-nowrap items-center justify-end gap-1.5 whitespace-nowrap";
+const LINHA_ACOES = "flex max-w-full flex-wrap items-center justify-end gap-x-1.5 gap-y-0.5";
 
 /**
  * Lista de documentos da emenda: cada linha é um documento necessário, com o estado (falta, enviado aguardando, pronto)
@@ -285,7 +285,7 @@ export function DocumentosEmenda({
           )}
         </div>
         <div className="flex min-w-0 max-w-full flex-col items-end gap-1">
-          {docs.map((d) => (
+          {docs.map((d, idx) => (
             <div key={d.id} className="flex min-w-0 max-w-full flex-col items-end gap-1">
               <div className={LINHA_ACOES}>
                 {publicoTipo && <JanelaFicha rotuloTipo={l.rotulo} ficha={montarFicha(d, contexto)} driveFileId={d.drive_file_id} urlArquivo={urlDocumento(d)} versao={d.drive_versao} />}
@@ -305,6 +305,11 @@ export function DocumentosEmenda({
                 </span>
                 {d.data_documento && <span className="flex-none text-xs tabular-nums text-slate-600" title="Data em que o documento foi feito">{dataBr(d.data_documento)}</span>}
                 {remover(d)}
+                {idx === docs.length - 1 && docs.length > 0 && pendentes.length === 0 && podeEnviar && !l.bloqueio && !(TIPOS_DRIVE_MULTIPLOS as readonly string[]).includes(l.tipo) && l.tipo !== "atesto" && (
+                  <span title="Enviar uma nova versão: o documento atual vai para o histórico (nada é apagado). Use só se o documento mudou." className="flex-none">
+                    {botaoEnviar(l.tipo, l.itemChave, `nova versão de ${l.rotulo}`)}
+                  </span>
+                )}
               </div>
               {avisosDoDocumento(d, docs.length, execucao).map((txt) => (
                 <span key={txt} className="flex max-w-[22rem] items-start gap-1 rounded-md bg-amber-50 px-2 py-1 text-left text-xs text-amber-900" role="note">
@@ -365,11 +370,6 @@ export function DocumentosEmenda({
               </div>
             )
           ) : mostrarEnviar && !(l.tipo === "atesto" && estadoAtesto?.direta) ? botaoEnviar(l.tipo, l.itemChave, l.rotulo) : <span className="text-xs text-slate-600">{l.bloqueio ? "Bloqueado" : l.opcional ? "Opcional" : "Pendente"}</span>)}
-          {docs.length > 0 && pendentes.length === 0 && podeEnviar && !l.bloqueio && !(TIPOS_DRIVE_MULTIPLOS as readonly string[]).includes(l.tipo) && l.tipo !== "atesto" && (
-            <span className="text-xs text-slate-500" title="O documento novo assume a linha; o atual passa para o histórico (nada é apagado)">
-              {botaoEnviar(l.tipo, l.itemChave, `nova versão de ${l.rotulo}`, "Nova versão")}
-            </span>
-          )}
           {(TIPOS_DRIVE_MULTIPLOS as readonly string[]).includes(l.tipo) && docs.length > 0 && pendentes.length === 0 && podeEnviar && !l.bloqueio && (
             <div className="flex items-center gap-1.5 text-xs text-slate-600">
               Mais notas fiscais (pode escolher várias) {botaoEnviar(l.tipo)}

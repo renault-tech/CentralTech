@@ -183,21 +183,27 @@ export function EspacoTrabalho({
       {aberto && <button type="button" tabIndex={-1} aria-label="Fechar o detalhe" onClick={aoFechar} className="fixed inset-0 z-40 bg-slate-900/40 sm:hidden print:hidden" />}
       <div ref={areaRef} data-detalhe={aberto} data-expandido={expandido} className="emd-ws min-h-[320px]">
         <aside data-tour="ws-graficos" aria-label="Gráficos e filtros" inert={expandido} className="emd-painel relative overflow-hidden rounded-2xl border border-slate-200 bg-white">
-          {/* Limpar filtros: só existe quando há filtro e não ocupa linha — flutua no canto, pequeno. */}
-          {aoLimpar && filtrosAtivos > 0 && !aberto && (
-            <button
-              type="button"
-              onClick={aoLimpar}
-              title="Limpar todos os filtros"
-              className="absolute right-1.5 top-1 z-20 inline-flex h-6 items-center gap-1 rounded-full border border-slate-300 bg-white/90 px-2 text-[0.6875rem] font-medium text-slate-700 shadow-sm transition-colors hover:bg-slate-100 hover:text-cataguases-marinho"
-            >
-              <FilterX className="h-3 w-3" aria-hidden />
-              Limpar
-              <span className="tabular-nums text-[color:var(--modulo-tinta)]">{filtrosAtivos}</span>
-            </button>
-          )}
           <div className="emd-conteudo-graficos flex h-full flex-col" inert={aberto} aria-hidden={aberto}>
-            <div className="flex min-h-0 flex-1 flex-col overflow-hidden">{graficos}</div>
+            <div className="flex min-h-0 flex-1 flex-col overflow-hidden [&>*:first-child]:order-[-2]">
+              {/* Limpar filtros: fica logo abaixo da faixa de indicadores (1º item de `graficos`), com altura reservada para não empurrar os gráficos. */}
+              {aoLimpar && (
+                <div className="order-[-1] flex h-6 shrink-0 items-center justify-end px-2">
+                  {filtrosAtivos > 0 && (
+                    <button
+                      type="button"
+                      onClick={aoLimpar}
+                      title="Limpar todos os filtros"
+                      className="inline-flex h-5 items-center gap-1 rounded-full border border-slate-300 bg-white/90 px-2 text-[0.6875rem] font-medium text-slate-700 transition-colors hover:bg-slate-100 hover:text-cataguases-marinho"
+                    >
+                      <FilterX className="h-3 w-3" aria-hidden />
+                      Limpar
+                      <span className="tabular-nums text-[color:var(--modulo-tinta)]">{filtrosAtivos}</span>
+                    </button>
+                  )}
+                </div>
+              )}
+              {graficos}
+            </div>
           </div>
           <button
             type="button"

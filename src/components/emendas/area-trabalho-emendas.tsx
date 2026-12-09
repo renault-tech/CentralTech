@@ -36,7 +36,7 @@ function motivoDoSelo(tipos: string[] | undefined, quantidade: number): string {
 }
 
 const CAMPO =
-  "h-10 min-w-0 rounded-[0.75rem] border border-slate-300 bg-white px-3 text-sm text-cataguases-marinho outline-none transition-shadow focus:border-[color:var(--modulo)] focus:ring-2 focus:ring-[color:var(--modulo)]/25";
+  "h-8 min-w-0 rounded-[0.75rem] border border-slate-300 bg-white px-2.5 text-[0.8125rem] text-cataguases-marinho outline-none transition-shadow focus:border-[color:var(--modulo)] focus:ring-2 focus:ring-[color:var(--modulo)]/25";
 
 const SEM_ATUALIZACOES: Record<string, AtualizacaoEmenda> = {};
 
@@ -265,8 +265,8 @@ export function AreaTrabalhoEmendas({ emendas: emendasServidor, resumos: resumos
             <div className="flex flex-wrap items-center gap-2">
               <label className="relative min-w-[11rem] flex-1">
                 <span className="sr-only">Buscar emendas</span>
-                <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-500" aria-hidden />
-                <input type="search" value={busca} onChange={(e) => definirUrl({ q: e.target.value }, true)} placeholder="Buscar objeto, beneficiário ou vereador" className={`${CAMPO} w-full pl-9`} />
+                <Search className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-500" aria-hidden />
+                <input type="search" value={busca} onChange={(e) => definirUrl({ q: e.target.value }, true)} placeholder="Buscar objeto, beneficiário ou vereador" className={`${CAMPO} w-full pl-8`} />
               </label>
               <label className="flex items-center gap-2 text-sm text-slate-600">
                 <span className="sr-only sm:not-sr-only">Ordem</span>
@@ -310,9 +310,9 @@ export function AreaTrabalhoEmendas({ emendas: emendasServidor, resumos: resumos
                 />
                 {escolhendoColunas && <EscolherColunas inicial={colunas} aoSalvar={(c) => { setColunas(c); setEscolhendoColunas(false); }} aoFechar={() => setEscolhendoColunas(false)} />}
                 {podeCriar && (
-                  <Link href="/emendas/nova" className="inline-flex h-8 items-center gap-1 rounded-lg bg-[color:var(--modulo-texto)] px-2.5 text-xs font-semibold text-white no-underline transition-colors hover:opacity-90">
+                  <Link href="/emendas/nova" title="Nova emenda" className="inline-flex h-7 items-center gap-1 rounded-lg bg-[color:var(--modulo-texto)] px-2 text-[0.6875rem] font-semibold text-white no-underline transition-colors hover:opacity-90">
                     <Plus className="h-3.5 w-3.5" aria-hidden />
-                    Nova emenda
+                    <span className="max-2xl:sr-only">Nova emenda</span>
                   </Link>
                 )}
               </div>

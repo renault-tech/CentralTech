@@ -150,3 +150,29 @@ export async function salvarConfigImpedimentos(dados: z.input<typeof esquemaConf
   revalidatePath("/emendas/configuracoes/impedimentos");
   return { sucesso: true };
 }
+
+const esquemaEdicao = z.object({
+  id: z.uuid(),
+  emendaId: z.uuid(),
+  tipo: z.enum(["tecnico", "legal", "recusa"]),
+  /** Novo prazo de regularização (só enquanto está em regularização). Vazio mantém o atual. */
+  prazoRegularizacao: data.or(z.literal("")).optional(),
+});
+
+/** Corrige o tipo do impedimento e o prazo de regularização (ex.: era "legal" mas foi desistência da entidade). Só o gestor, antes do ofício. */
+export async function editarImpedimento(dados: z.input<typeof esquemaEdicao>): Promise<Resultado> {
+  const a = esquemaEdicao.safeParse(dados);
+  if (!a.success) return { sucesso: false, erro: a.error.issues[0]?.message ?? "Dados inválidos" };
+  const ctx = await obterContextoEmendas();
+  if (ctx.situacao !== "ok" || !ehGestor(ctx.perfil)) return { sucesso: false, erro: "Só o gestor edita o impedimento." };
+  const db = await criarClienteEmendas();
+  const campos = { tipo: a.data.tipo, ...(a.data.prazoRegularizacao ? { prazo_regularizacao: a.data.prazoRegularizacao } : {}) };
+  const { data: linhas, error } = await db.from("impedimentos").update(campos).eq("id", a.data.id).is("resolvido_em", null).is("oficio_emitido_em", null).select("id");
+  if (error) {
+    console.error("[editarImpedimento]", error);
+    return { sucesso: false, erro: "Não foi possível gravar a alteração." };
+  }
+  if (!linhas?.length) return { sucesso: false, erro: "Este impedimento já foi resolvido ou já tem ofício emitido: não dá mais para editar." };
+  revalidatePath(`/emendas/${a.data.emendaId}`, "page");
+  return { sucesso: true };
+}

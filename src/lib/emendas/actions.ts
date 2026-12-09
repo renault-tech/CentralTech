@@ -837,7 +837,7 @@ export async function salvarEncerramento(dados: z.input<typeof esquemaEncerramen
   }
   // Valor da emenda que ficou sem empenhar: registra o saldo não executado (conciliação) para os dois registros concordarem.
   const falta = Math.round((Number(em.valor) - t.empenhado) * 100) / 100;
-  if (falta > 0.005 && t.empenhado > 0 && a.data.situacao !== "restos_a_pagar" && !faltaDoc) {
+  if (falta > 0.005 && t.empenhado > 0 && !faltaDoc) {
     await emendas.from("conciliacoes").upsert({
       id: a.data.emendaId,
       saldo_registrado_em: hoje,

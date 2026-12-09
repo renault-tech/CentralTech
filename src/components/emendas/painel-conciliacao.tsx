@@ -152,7 +152,7 @@ export function CartoesFinanceiros({
         </Cartao>
       ) : (
         <Cartao rotulo="Sem empenhar" valor={semEmpenhar} cor={semEmpenhar > 0.005 ? "text-amber-800" : "text-slate-500"} alinhar="fim" dica="Valor da emenda menos o empenhado. Quando a execução termina com sobra, ela é registrada como saldo não executado (conferida com o IPM).">
-          <AcaoSaldo sit={sit} c={c} falta={semEmpenhar} empenhado={empenhado} gestor={gestor} semEncerramento={!encerramento} form={form} />
+          <AcaoSaldo sit={sit} c={c} falta={semEmpenhar} empenhado={empenhado} aPagar={aPagar} situacaoEnc={encerramento?.situacao ?? null} gestor={gestor} semEncerramento={!encerramento} form={form} />
         </Cartao>
       )}
     </dl>
@@ -164,8 +164,11 @@ type Sit = ReturnType<typeof situacaoConciliacao>;
 
 type PropsForm = { ano?: number | null; emendaId: string; tipo: TipoExecucaoEnc; provasLigadas: string[]; gestor: boolean; executar: Executar; valor: number; empenhado: number; pago: number };
 
-function AcaoSaldo({ sit, c, falta, empenhado, gestor, semEncerramento, form }: { sit: Sit; c: Conciliacao | null; falta: number; empenhado: number; gestor: boolean; semEncerramento: boolean; form: PropsForm }) {
+function AcaoSaldo({ sit, c, falta, empenhado, aPagar, situacaoEnc, gestor, semEncerramento, form }: { sit: Sit; c: Conciliacao | null; falta: number; empenhado: number; aPagar: number; situacaoEnc: SituacaoEncerramento | null; gestor: boolean; semEncerramento: boolean; form: PropsForm }) {
   const { pendente, erro, enviar } = useEnvio(form.executar);
+  const { pedirTexto } = useDialogos();
+  // Com empenho a pagar (restos), "cumprida com economia" não vale; o saldo sem empenhar é registrado à parte, sem encerrar a emenda.
+  const comRestos = situacaoEnc === "restos_a_pagar" || (semEncerramento && aPagar > 0.005);
   if (sit.saldoRegistrado)
     return (
       <div className="flex flex-col gap-1">
@@ -173,7 +176,26 @@ function AcaoSaldo({ sit, c, falta, empenhado, gestor, semEncerramento, form }: 
           <CheckCircle2 className="h-3 w-3" aria-hidden /> Saldo registrado em {dataBr(c?.saldo_registrado_em)}
         </span>
         {c?.saldo_observacao && <p className="text-xs text-slate-600">“{c.saldo_observacao}”</p>}
-        {gestor && semEncerramento && <Desfazer pendente={pendente} onClick={() => enviar(() => desfazerConciliacao({ emendaId: form.emendaId, bloco: "saldo" }))} />}
+        {gestor && (semEncerramento || situacaoEnc === "restos_a_pagar") && <Desfazer pendente={pendente} onClick={() => enviar(() => desfazerConciliacao({ emendaId: form.emendaId, bloco: "saldo" }))} />}
+        {erro && <p role="alert" className="text-xs text-red-700">{erro}</p>}
+      </div>
+    );
+  if (gestor && comRestos && empenhado > 0.005 && falta > 0.005)
+    return (
+      <div className="flex flex-col gap-1">
+        <button
+          type="button"
+          disabled={pendente}
+          className={cn(BOTAO_PRIMARIO, ALVO, "w-full justify-center px-2 py-1 text-[0.6875rem] leading-tight")}
+          title="O valor sem empenhar volta ao caixa. O empenho a pagar segue como restos a pagar."
+          onClick={async () => {
+            const obs = await pedirTexto({ titulo: "Registrar saldo sem empenhar", rotulo: "Justificativa (economia; o saldo volta ao caixa)", minimo: 5, multilinha: true });
+            if (obs === null) return;
+            enviar(() => salvarConciliacao({ emendaId: form.emendaId, registrarSaldo: true, encerrarEmpenho: true, saldoObservacao: obs }));
+          }}
+        >
+          Registrar saldo (economia)
+        </button>
         {erro && <p role="alert" className="text-xs text-red-700">{erro}</p>}
       </div>
     );

@@ -155,8 +155,8 @@ export function PainelDetalheEmenda({
 
   // Depois de gravar: a emenda recalculada aparece na hora (aqui e na linha da lista) e o restante da tela se revalida em segundo plano.
   const aoSucesso = React.useCallback(() => {
-    void carregar(true, true);
-    iniciarTransicao(() => router.refresh());
+    // O pacote da emenda vem primeiro (é o que a pessoa está olhando); a revalidação do resto da tela só depois, para não disputar o servidor.
+    void carregar(true, true).then(() => iniciarTransicao(() => router.refresh()));
   }, [carregar, router]);
 
   const e = pacote?.detalhe.emenda ?? emenda;
