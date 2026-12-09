@@ -61,7 +61,7 @@ export async function iniciarPublicacao(dados: z.input<typeof esquemaInicio>): P
     const { token } = await tokenDeAcesso();
     const pasta = await pastaDestinoEmendas(token, { pasta: "publicada", ano: emenda.ano, secretaria: emenda.secretaria_nome });
     if (!pasta) return { sucesso: false, erro: "As pastas do Drive ainda não foram preparadas. Peça ao administrador." };
-    let nome = nomeDocumento({ tipo: c.env.tipo, numeroEmenda: emenda.numero, ano: emenda.ano, numeroTermo: exec?.numero_termo ?? null, sufixo: "versao publica" });
+    let nome = c.env.tipo === "outro_publico" ? `${String(c.env.nome).replace(/\s*\(original\)/i, "").replace(/\.pdf$/i, "")} (versao publica).pdf` : nomeDocumento({ tipo: c.env.tipo, numeroEmenda: emenda.numero, ano: emenda.ano, numeroTermo: exec?.numero_termo ?? null, sufixo: "versao publica" });
     const { count } = await p.emendas.from("documentos_drive").select("id", { count: "exact", head: true }).eq("emenda_id", emenda.id).eq("titulo", nome);
     if ((count ?? 0) > 0) nome = nomeComData(nome, new Date());
     const urlEnvio = await iniciarEnvio(token, { nome, paiId: pasta, mime: "application/pdf", tamanho: a.data.tamanho, origem: await origemDaRequisicao() });
@@ -174,7 +174,7 @@ export async function publicarOriginal(dados: z.input<typeof esquemaOriginal>): 
       p.emendas.from("execucao").select("numero_termo").eq("id", c.env.emenda_id).maybeSingle(),
     ]);
     if (emenda) {
-      let novo = nomeDocumento({ tipo: c.env.tipo, numeroEmenda: emenda.numero, ano: emenda.ano, numeroTermo: exec?.numero_termo ?? null, sufixo: null });
+      let novo = c.env.tipo === "outro_publico" ? String(c.env.nome).replace(/\s*\(original\)/i, "") : nomeDocumento({ tipo: c.env.tipo, numeroEmenda: emenda.numero, ano: emenda.ano, numeroTermo: exec?.numero_termo ?? null, sufixo: null });
       const { count } = await p.emendas.from("documentos_drive").select("id", { count: "exact", head: true }).eq("emenda_id", c.env.emenda_id).eq("titulo", novo);
       if ((count ?? 0) > 0) novo = nomeComData(novo, new Date());
       // Se não conseguir renomear, publica com o nome que o arquivo já tem.

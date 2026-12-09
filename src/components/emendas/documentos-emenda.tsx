@@ -2,7 +2,7 @@
 
 import * as React from "react";
 import Link from "next/link";
-import { AlertTriangle, Check, ChevronDown, CircleDashed, Clock3, FilePlus2, FileUp, Globe, History, Lock, Trash2, Undo2 } from "lucide-react";
+import { AlertTriangle, Check, ChevronDown, CircleDashed, Clock3, FilePlus2, FileUp, Globe, History, Lock, Plus, Trash2, Undo2 } from "lucide-react";
 
 import { JanelaFicha } from "@/components/modulo/janela-ficha";
 import { useDialogos } from "@/components/ui/dialogos";
@@ -11,7 +11,7 @@ import { confirmarDataDoDocumento } from "@/lib/documentos/pedir-data-documento"
 import { removerDocumentoDrive } from "@/lib/emendas/actions-drive";
 import { listarNotasDaEmenda, marcarAtestoGerado, type EstadoNotas } from "@/lib/emendas/actions-notas";
 import { concluirEnvioDocumento, iniciarEnvioDocumento } from "@/lib/emendas/actions-envio";
-import { ROTULO_DRIVE, TIPOS_DRIVE, TIPOS_DRIVE_MULTIPLOS, TIPOS_DRIVE_PUBLICOS, avisosDoDocumento, montarFicha, urlDocumento, type ContextoFicha, type DocumentoDrive, type TipoDrive } from "@/lib/emendas/documentos-drive";
+import { ROTULO_DRIVE, TIPOS_DRIVE_MULTIPLOS, TIPOS_DRIVE_PUBLICOS, avisosDoDocumento, montarFicha, urlDocumento, type ContextoFicha, type DocumentoDrive, type TipoDrive } from "@/lib/emendas/documentos-drive";
 import { brl, dataBr } from "@/lib/emendas/regras";
 import type { Resultado } from "@/lib/emendas/actions";
 import type { Saneamento } from "@/lib/emendas/saneamento";
@@ -75,9 +75,8 @@ export function DocumentosEmenda({
   const [enviando, definirEnviando] = React.useState<{ tipo: TipoDrive; itemChave?: string; pct: number; texto?: string } | null>(null);
   const [aviso, definirAviso] = React.useState<{ tipo: TipoDrive; itemChave?: string; mensagem: string } | null>(null);
   const [erro, definirErro] = React.useState<{ tipo: TipoDrive; itemChave?: string; mensagem: string } | null>(null);
-  const [outroAberto, definirOutroAberto] = React.useState(false);
+  const [outroAberto, definirOutroAberto] = React.useState<"publico" | "interno" | null>(null);
   const [outroTipo, definirOutroTipo] = React.useState<TipoDrive | "">("");
-  const [outroArea, definirOutroArea] = React.useState<"publico" | "interno">("publico");
   const [outroNome, definirOutroNome] = React.useState("");
   const podeEnviar = pode && prontoParaEnviar;
 
@@ -116,8 +115,9 @@ export function DocumentosEmenda({
       const driveFileId = await enviarParaGoogle(ini.urlEnvio, paraEnviar, (pct) => definirEnviando({ tipo, itemChave, pct }));
       const r = await executar(() => concluirEnvioDocumento({ emendaId, tipo, itemChave, driveFileId, nome: ini.nome, dataDocumento: dataDocumento ?? undefined }));
       if (!r.sucesso) throw new Error(r.erro);
-      definirOutroAberto(false);
+      definirOutroAberto(null);
       definirOutroTipo("");
+      definirOutroNome("");
     } catch (e) {
       definirErro({ tipo, itemChave, mensagem: e instanceof Error ? e.message : "Não foi possível enviar." });
     } finally {
@@ -244,11 +244,14 @@ export function DocumentosEmenda({
     await executar(() => marcarAtestoGerado(emendaId, false));
     definirEstadoAtesto(await listarNotasDaEmenda(emendaId));
   }
-  // "Adicionar outro documento" só existe quando há irregularidade em documento já anexado: é o caminho para anexar a correção sem apagar o errado.
-  const permiteCorrecao = !habilitacaoModo && saneamentos.length > 0;
-  const tiposDaArea = TIPOS_DRIVE.filter((t) => t !== "habilitacao" && t !== "impedimento" && ((TIPOS_DRIVE_PUBLICOS as readonly string[]).includes(t) === (outroArea === "publico")) && !enviados.some((e) => e.tipo === t && e.status === "aguardando"));
   void outrosTipos;
-  const outrosLigados = habilitacaoModo ? [] : docsDrive.filter((d) => !tiposDasLinhas.has(d.tipo) && d.tipo !== "habilitacao" && d.tipo !== "impedimento");
+  // Documentos de nome livre ("outro"): aparecem dentro do próprio grupo, nunca na lista fixa.
+  const ehOutro = (t: string) => t === "outro_publico" || t === "outro_interno";
+  const TIPOS_PRONTOS: Record<"publico" | "interno", TipoDrive[]> = {
+    publico: ["termo_aditivo", "termo", "plano_trabalho", "extrato", "extrato_saneador", "anuencia_sus", "relatorio_gestao", "convenio", "outro_publico"],
+    interno: ["nota_fiscal", "atesto", "prestacao_contas", "outro_interno"],
+  };
+  const outrosLigados = habilitacaoModo ? [] : docsDrive.filter((d) => !tiposDasLinhas.has(d.tipo) && d.tipo !== "habilitacao" && d.tipo !== "impedimento" && !ehOutro(d.tipo));
 
   const ehPublico = (t: TipoDrive) => (TIPOS_DRIVE_PUBLICOS as readonly string[]).includes(t);
   const linha = (l: LinhaDocumento) => {
@@ -402,8 +405,85 @@ export function DocumentosEmenda({
     );
   };
 
-  const grupo = (g: { linhas: LinhaDocumento[]; titulo: string; legenda: string; icone: React.ReactNode; classe: string; divisor: string; cabecalho: string }) => {
-    if (g.linhas.length === 0) return null;
+  const formularioNovo = (area: "publico" | "interno") => {
+    const nomeObrigatorio = outroTipo !== "" && ehOutro(outroTipo);
+    const nomeOk = outroNome.trim().length >= 3;
+    return (
+      <div className="mx-3.5 mb-1 flex flex-col gap-2 rounded-xl border border-violet-200 bg-violet-50/60 p-3 text-xs">
+        <p className="font-semibold text-slate-800">
+          Adicionar documento · {area === "publico" ? "área pública (portal, com tarja)" : "área interna (só a gestão vê)"}
+        </p>
+        <div className="flex flex-wrap items-center gap-2">
+          <select aria-label="Qual documento" value={outroTipo} onChange={(e) => definirOutroTipo(e.target.value as TipoDrive | "")} className="h-8 max-w-full rounded-md border border-slate-300 bg-white px-2 text-xs text-slate-800">
+            <option value="">Escolha o documento…</option>
+            {TIPOS_PRONTOS[area].map((t) => (
+              <option key={t} value={t}>
+                {ehOutro(t) ? "Outro (escolher o nome)…" : ROTULO_DRIVE[t]}
+              </option>
+            ))}
+          </select>
+          <input
+            type="text"
+            value={outroNome}
+            onChange={(e) => definirOutroNome(e.target.value)}
+            maxLength={120}
+            placeholder={nomeObrigatorio ? "Nome do documento (obrigatório)" : "Nome do arquivo (opcional)"}
+            aria-label="Nome do documento"
+            className="h-8 min-w-0 flex-1 basis-56 rounded-md border border-slate-300 bg-white px-2 text-xs text-slate-800"
+          />
+          {outroTipo && (!nomeObrigatorio || nomeOk) && botaoEnviar(outroTipo, undefined, undefined, "Anexar PDF", nomeOk ? outroNome.trim() : undefined)}
+          <button type="button" className="text-slate-600 hover:underline" onClick={() => { definirOutroAberto(null); definirOutroTipo(""); definirOutroNome(""); }}>
+            Cancelar
+          </button>
+        </div>
+        {nomeObrigatorio && !nomeOk && <p className="text-slate-600">Dê um nome ao documento (mín. 3 letras) para liberar o envio.</p>}
+        {outroTipo && !nomeObrigatorio && <p className="text-slate-600">Se já existe um documento deste tipo, o novo assume a linha e o anterior vai para o histórico (nada é apagado).</p>}
+        {area === "publico" && outroTipo && <p className="text-slate-600">Depois de enviado, a gestão faz a tarja e a publicação em Aprovações.</p>}
+        {erro && outroTipo === erro.tipo && (
+          <span role="alert" className="text-red-800">
+            {erro.mensagem}
+          </span>
+        )}
+        {aviso && outroTipo === aviso.tipo && <span role="status" className="text-sky-900">{aviso.mensagem}</span>}
+      </div>
+    );
+  };
+
+  /** Documentos de nome livre já anexados (ou aguardando análise) no grupo. */
+  const extrasDoGrupo = (area: "publico" | "interno") => {
+    const tipo: TipoDrive = area === "publico" ? "outro_publico" : "outro_interno";
+    const ligados = docsDrive.filter((d) => d.tipo === tipo);
+    const esperando = enviados.filter((e) => e.tipo === tipo && e.status === "aguardando");
+    if (ligados.length === 0 && esperando.length === 0) return null;
+    return (
+      <ul className="mx-3.5 mb-3.5 flex flex-col gap-1 rounded-lg border border-slate-100 bg-slate-50 p-2.5 text-xs">
+        <li className="font-semibold text-slate-700">Outros documentos</li>
+        {ligados.map((d) => (
+          <li key={d.id} className="flex flex-wrap items-center gap-x-2 gap-y-0.5">
+            <Check className="h-4 w-4 text-emerald-600" aria-hidden />
+            <span className="min-w-0 truncate text-slate-800" title={d.titulo}>{d.titulo}</span>
+            {d.data_documento && <span className="tabular-nums text-slate-500">{dataBr(d.data_documento)}</span>}
+            <a href={urlDocumento(d)} target="_blank" rel="noopener noreferrer" className="font-medium text-[#5B3FA8] hover:underline">Ver</a>
+            {remover(d)}
+          </li>
+        ))}
+        {esperando.map((e) => (
+          <li key={e.id} className="flex flex-wrap items-center gap-x-2 gap-y-0.5">
+            <Clock3 className="h-4 w-4 text-amber-600" aria-hidden />
+            <span className="min-w-0 truncate text-slate-800" title={e.nome}>{e.nome}</span>
+            <span className="rounded-full bg-amber-50 px-2 py-0.5 font-medium text-amber-900">Aguardando</span>
+            <a href={`/api/documentos/arquivo/${e.id}`} target="_blank" rel="noopener noreferrer" className="font-medium text-[#5B3FA8] hover:underline">Abrir</a>
+            {gestor && area === "publico" && (
+              <Link href={`/emendas/aprovacoes/analisar/${e.id}`} className="font-medium text-[#5B3FA8] hover:underline">Tratar e publicar</Link>
+            )}
+          </li>
+        ))}
+      </ul>
+    );
+  };
+
+  const grupo = (g: { area: "publico" | "interno"; linhas: LinhaDocumento[]; titulo: string; legenda: string; icone: React.ReactNode; classe: string; divisor: string; cabecalho: string }) => {
+    if (g.linhas.length === 0 && outroAberto !== g.area) return null;
     const estado = g.linhas.map((l) => {
       const tem = docsDrive.some((d) => d.tipo === l.tipo && (d.item_chave ?? undefined) === l.itemChave);
       const irregular = saneamentos.some((q) => q.tipoLinha === l.tipo);
@@ -420,6 +500,23 @@ export function DocumentosEmenda({
               <h3 className={`flex items-center gap-1.5 text-sm font-semibold ${g.cabecalho}`}>{g.icone}{g.titulo}</h3>
               <p className="text-xs text-slate-600">{g.legenda}</p>
             </div>
+            {podeEnviar && !habilitacaoModo && (
+              <button
+                type="button"
+                aria-label={`Adicionar documento (${g.area === "publico" ? "área pública" : "área interna"})`}
+                title="Adicionar documento"
+                className="inline-flex h-7 w-7 cursor-pointer items-center justify-center rounded-full border border-slate-300 bg-white text-slate-600 hover:border-[#6B4FBB] hover:text-[#5B3FA8]"
+                onClick={(e) => {
+                  e.preventDefault();
+                  e.stopPropagation();
+                  definirOutroTipo("");
+                  definirOutroNome("");
+                  definirOutroAberto(outroAberto === g.area ? null : g.area);
+                }}
+              >
+                <Plus className="h-4 w-4" aria-hidden />
+              </button>
+            )}
             <span className={`rounded-full px-2 py-0.5 text-xs font-semibold tabular-nums ${alertas > 0 ? "bg-amber-100 text-amber-900" : prontas === g.linhas.length ? "bg-emerald-100 text-emerald-800" : "bg-slate-100 text-slate-700"}`}>
               {prontas} de {g.linhas.length}{alertas > 0 ? ` · ${alertas} ${alertas === 1 ? "alerta" : "alertas"}` : ""}
             </span>
@@ -430,7 +527,9 @@ export function DocumentosEmenda({
             ))}
           </div>
         </summary>
+        {outroAberto === g.area && podeEnviar && formularioNovo(g.area)}
         <ol className="flex flex-col border-t border-slate-100 px-3.5 py-3.5">{g.linhas.map(linha)}</ol>
+        {extrasDoGrupo(g.area)}
       </details>
     );
   };
@@ -440,6 +539,7 @@ export function DocumentosEmenda({
   return (
     <div className="flex flex-col gap-2">
       {grupo({
+        area: "publico",
         linhas: linhasTodas.filter((l) => ehPublico(l.tipo)),
         titulo: "Para o portal da transparência",
         legenda: "Ficam públicos. O gestor trata o documento (tarja de dados pessoais) antes de publicar.",
@@ -449,6 +549,7 @@ export function DocumentosEmenda({
         cabecalho: "text-sky-900",
       })}
       {grupo({
+        area: "interno",
         linhas: linhasTodas.filter((l) => !ehPublico(l.tipo)),
         titulo: habilitacaoModo ? "Documentos de habilitação" : "Documentos internos",
         legenda: habilitacaoModo ? "Só a gestão vê. Cada documento só fica ligado depois da conferência da gestão, em Aprovações." : "Só a gestão vê. Não vão ao portal e não passam por tarja.",
@@ -478,57 +579,6 @@ export function DocumentosEmenda({
         </div>
       )}
 
-      {podeEnviar && permiteCorrecao && (
-        <div className="text-xs">
-          {!outroAberto ? (
-            <button type="button" className="inline-flex min-h-9 items-center gap-1.5 rounded-lg border border-dashed border-amber-500 bg-white px-3 py-1 text-xs font-semibold text-amber-900 hover:bg-amber-50" onClick={() => definirOutroAberto(true)}>
-              <FileUp className="h-4 w-4" aria-hidden /> Adicionar outro documento (correção)
-            </button>
-          ) : (
-            <div className="flex flex-col gap-2.5 rounded-xl border border-amber-300 bg-amber-50 p-3">
-              <p className="text-amber-950"><strong>Adicionar documento de correção.</strong> O documento atual não é apagado: se for do mesmo tipo, o novo assume a linha e o anterior vai para o histórico.</p>
-              <fieldset className="flex flex-wrap gap-x-4 gap-y-1">
-                <legend className="mb-1 font-medium text-slate-800">Onde ele fica</legend>
-                {([["publico", "Área pública (portal da transparência, com tarja)"], ["interno", "Área interna (só a gestão vê)"]] as const).map(([v, rot]) => (
-                  <label key={v} className="inline-flex cursor-pointer items-center gap-1.5">
-                    <input type="radio" name="area-outro" checked={outroArea === v} onChange={() => { definirOutroArea(v); definirOutroTipo(""); }} />
-                    {rot}
-                  </label>
-                ))}
-              </fieldset>
-              <div className="flex flex-wrap items-center gap-2">
-                <select aria-label="Tipo do documento" value={outroTipo} onChange={(e) => definirOutroTipo(e.target.value as TipoDrive | "")} className="h-8 max-w-full rounded-md border border-slate-300 bg-white px-2 text-xs text-slate-800">
-                  <option value="">Escolha o tipo…</option>
-                  {tiposDaArea.map((t) => (
-                    <option key={t} value={t}>
-                      {ROTULO_DRIVE[t]}
-                    </option>
-                  ))}
-                </select>
-                <input
-                  type="text"
-                  value={outroNome}
-                  onChange={(e) => definirOutroNome(e.target.value)}
-                  maxLength={120}
-                  placeholder="Nome do arquivo (opcional; sem ele vale o nome padrão)"
-                  aria-label="Nome do novo documento"
-                  className="h-8 min-w-0 flex-1 basis-60 rounded-md border border-slate-300 bg-white px-2 text-xs text-slate-800"
-                />
-                {outroTipo && botaoEnviar(outroTipo, undefined, undefined, "Anexar", outroNome.trim().length >= 3 ? outroNome.trim() : undefined)}
-                <button type="button" className="text-slate-600 hover:underline" onClick={() => { definirOutroAberto(false); definirOutroTipo(""); definirOutroNome(""); }}>
-                  Cancelar
-                </button>
-              </div>
-              {outroTipo && outroArea === "publico" && <p className="text-slate-700">Documento público: depois de enviado, a gestão faz a tarja e a publicação em Aprovações.</p>}
-              {erro && !linhas.some((l) => l.tipo === erro.tipo) && (
-                <span role="alert" className="text-red-800">
-                  {erro.mensagem}
-                </span>
-              )}
-            </div>
-          )}
-        </div>
-      )}
       {pode && !prontoParaEnviar && <p className="text-xs text-slate-500">O envio de documentos ainda não está configurado: peça ao administrador para conectar o Drive em Configurações → Documentos.</p>}
     </div>
   );

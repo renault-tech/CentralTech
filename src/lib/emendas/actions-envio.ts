@@ -77,6 +77,7 @@ export async function iniciarEnvioDocumento(dados: z.input<typeof esquemaInicio>
   if (!a.success) return { sucesso: false, erro: a.error.issues[0]?.message ?? "Dados inválidos" };
   const p = await podeEnviar(a.data.emendaId);
   if (!p.ok) return { sucesso: false, erro: p.erro };
+  if ((a.data.tipo === "outro_publico" || a.data.tipo === "outro_interno") && !a.data.nomePersonalizado) return { sucesso: false, erro: "Dê um nome ao documento." };
   if (a.data.tipo === "prestacao_contas") {
     const bloqueio = await motivoPrestacaoBloqueada(a.data.emendaId);
     if (bloqueio) return { sucesso: false, erro: bloqueio };
