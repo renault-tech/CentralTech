@@ -39,16 +39,35 @@ export function MatrizPermissoes({ usuarios, secretarias, masters = [], souAdmin
   const router = useRouter();
   const [selId, setSelId] = React.useState<string | null>(usuarios.find((u) => !u.adminHub)?.id ?? usuarios[0]?.id ?? null);
   const sel = usuarios.find((u) => u.id === selId) ?? null;
+  const [busca, setBusca] = React.useState("");
+  const norm = (t: string) => t.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+  const termos = norm(busca).split(/\s+/).filter(Boolean);
+  const visiveis = usuarios.filter((u) => {
+    const perfilU = u.adminHub ? "admin" : u.perfil;
+    const texto = norm(`${u.nome} ${u.email} ${perfilU ? NOME_PERFIL[perfilU] : "pendente"}`);
+    return termos.every((t) => texto.includes(t));
+  });
 
   return (
     <div className="flex flex-wrap items-start gap-5">
       <section className="flex-[1_1_320px] overflow-hidden rounded-xl border border-slate-200 bg-white">
         <div className="flex items-center justify-between gap-2 border-b border-slate-200 px-4 py-3">
           <h2 className="text-[0.9375rem] font-semibold text-cataguases-marinho">Quem acessa o módulo</h2>
-          <span className="text-xs text-slate-500">{usuarios.length}</span>
+          <span className="text-xs text-slate-500">{visiveis.length === usuarios.length ? usuarios.length : `${visiveis.length} de ${usuarios.length}`}</span>
+        </div>
+        <div className="border-b border-slate-100 px-4 py-2">
+          <input
+            type="search"
+            value={busca}
+            onChange={(e) => setBusca(e.target.value)}
+            placeholder="Buscar por nome, e-mail ou perfil…"
+            aria-label="Buscar usuário"
+            className={`${CAMPO} h-9 w-full`}
+          />
         </div>
         <ul>
-          {usuarios.map((u) => {
+          {visiveis.length === 0 && <li className="px-4 py-3 text-sm text-slate-500">Nenhum usuário encontrado.</li>}
+          {visiveis.map((u) => {
             const perfil: PerfilEfetivo | null = u.adminHub ? "admin" : u.perfil;
             const nv = Object.values(u.permissoes).filter((p) => p.ver).length;
             const ne = Object.values(u.permissoes).filter((p) => p.editar).length;

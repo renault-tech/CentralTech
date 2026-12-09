@@ -14,6 +14,11 @@ export type Novidade = {
 export const NOVIDADES: Novidade[] = [
   {
     data: "2026-12-09",
+    titulo: "Busca na lista de usuários do Emendas",
+    descricao: "Em Configurações › Usuários e permissões, um campo de busca filtra a lista por nome, e-mail ou perfil.",
+  },
+  {
+    data: "2026-12-09",
     titulo: "Emendas: administradores da plataforma pelas Configurações",
     descricao:
       "Em Configurações › Usuários e permissões, quem já é administrador da plataforma pode conceder ou retirar esse privilégio de outras pessoas (acesso total à Central e a todos os módulos). Você não retira o seu próprio privilégio, e a plataforma sempre mantém pelo menos um administrador ativo.",
