@@ -24,6 +24,8 @@ export type PropsProcessoImpedimento = {
   emendaId: string;
   diligencias: DiligenciaImpedimento[];
   docsDrive: DocumentoDrive[];
+  /** Versões antigas dos documentos (substituídas): aparecem no histórico de cada passo. */
+  historico?: DocumentoDrive[];
   enviados: DocumentoEnviadoRow[];
   contexto: ContextoFicha;
   execucao: { numero_termo?: string | null; data_publicacao_extrato?: string | null; data_extrato_saneador?: string | null } | null;
@@ -62,7 +64,7 @@ export function ProcessoImpedimento(p: PropsProcessoImpedimento) {
     const gerar = n === 2 ? { gerar: { href: `/emendas/${p.emendaId}/parecer?i=${i.id}`, rotulo: "Gerar pedido (PDF)", dica: "Gera o pedido de parecer à Procuradoria, com os dados do impedimento, no papel timbrado, para assinatura. Depois de assinado, anexe aqui." } } : {};
     return { tipo: "impedimento", itemChave: chaveDoPasso(i.id, n), rotulo: `${n} · ${def.titulo}`, detalhe: `Passo ${n} · ${def.quem}`, ...gerar, ...(st?.situacao === "bloqueado" ? { bloqueio: st.motivo ?? undefined } : {}) };
   };
-  const comuns = { docsDrive: p.docsDrive, enviados: p.enviados, contexto: p.contexto, execucao: p.execucao, emendaId: p.emendaId, gestor, pode: p.pode, prontoParaEnviar: p.prontoParaEnviar, contaAtual: p.contaAtual, outrosTipos: [], modo: "processo" as const, executar };
+  const comuns = { docsDrive: p.docsDrive, historico: p.historico ?? [], enviados: p.enviados, contexto: p.contexto, execucao: p.execucao, emendaId: p.emendaId, gestor, pode: p.pode, prontoParaEnviar: p.prontoParaEnviar, contaAtual: p.contaAtual, outrosTipos: [], modo: "processo" as const, executar };
 
   const abrirOficio = () => window.open(`/emendas/${p.emendaId}/oficio?i=${i.id}`, "_blank", "noopener");
   const st4 = prontoBloqueio(4)!;

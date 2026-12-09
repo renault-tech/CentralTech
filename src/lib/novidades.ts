@@ -14,6 +14,12 @@ export type Novidade = {
 export const NOVIDADES: Novidade[] = [
   {
     data: "2026-12-09",
+    titulo: "Emendas: histórico de versões também nos impedimentos",
+    descricao:
+      "Em cada passo do processo de impedimento, o documento novo assume a linha e o anterior fica no \"Histórico\" que abre e fecha, riscado. Nos documentos de comprovação (atesto e prestação de contas) o histórico já funcionava do mesmo jeito.",
+  },
+  {
+    data: "2026-12-09",
     titulo: "Emendas: termo aditivo e despacho saneador como documentos normais",
     descricao:
       "Sem pendência, o termo aditivo e o despacho saneador aparecem na lista de Documentos como qualquer outro (o aditivo é público e passa pela tarja). Com pendência aberta, os passos continuam no quadro \"Para sanear\" da própria etapa.",

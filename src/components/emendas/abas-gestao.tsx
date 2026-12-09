@@ -461,6 +461,7 @@ export function AbaDocumentacao({
           emendaId={emendaId}
           diligencias={diligencias.filter((d) => d.impedimento_id === i.id)}
           docsDrive={docsDrive}
+          historico={historico}
           enviados={envio?.enviados ?? []}
           contexto={contexto}
           execucao={execucao}
