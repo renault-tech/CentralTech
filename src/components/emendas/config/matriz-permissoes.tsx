@@ -3,7 +3,8 @@
 import * as React from "react";
 import { useRouter } from "next/navigation";
 
-import { definirMaster, definirPermissoes } from "@/lib/emendas/actions-config";
+import { useDialogos } from "@/components/ui/dialogos";
+import { definirAdminPlataforma, definirMaster, definirPermissoes } from "@/lib/emendas/actions-config";
 import { DESCRICAO_PERFIL, NOME_PERFIL } from "@/lib/emendas/regras";
 import { cn } from "@/lib/utils";
 import type { PerfilEfetivo, PerfilEmendas, Secretaria } from "@/types/emendas";
@@ -34,7 +35,7 @@ const COR_PERFIL: Record<PerfilEfetivo, string> = {
 /** Matriz usuário × secretaria (Ver / Editar), como no mockup aprovado. Só o
  * administrador do Hub e o gestor chegam aqui; o banco
  * (`emendas.definir_acesso`) repete essa regra. */
-export function MatrizPermissoes({ usuarios, secretarias, masters = [], souAdmin = false }: { usuarios: UsuarioMatriz[]; secretarias: Secretaria[]; masters?: string[]; souAdmin?: boolean }) {
+export function MatrizPermissoes({ usuarios, secretarias, masters = [], souAdmin = false, meuId = "" }: { usuarios: UsuarioMatriz[]; secretarias: Secretaria[]; masters?: string[]; souAdmin?: boolean; meuId?: string }) {
   const router = useRouter();
   const [selId, setSelId] = React.useState<string | null>(usuarios.find((u) => !u.adminHub)?.id ?? usuarios[0]?.id ?? null);
   const sel = usuarios.find((u) => u.id === selId) ?? null;
@@ -82,12 +83,12 @@ export function MatrizPermissoes({ usuarios, secretarias, masters = [], souAdmin
         </p>
       </section>
 
-      {sel && <Editor key={sel.id} usuario={sel} secretarias={secretarias} aoSalvar={() => router.refresh()} master={masters.includes(sel.id)} haMasters={masters.length > 0} souAdmin={souAdmin} />}
+      {sel && <Editor key={sel.id} usuario={sel} secretarias={secretarias} aoSalvar={() => router.refresh()} master={masters.includes(sel.id)} haMasters={masters.length > 0} souAdmin={souAdmin} meuId={meuId} />}
     </div>
   );
 }
 
-function Editor({ usuario, secretarias, aoSalvar, master, haMasters, souAdmin }: { usuario: UsuarioMatriz; secretarias: Secretaria[]; aoSalvar: () => void; master: boolean; haMasters: boolean; souAdmin: boolean }) {
+function Editor({ usuario, secretarias, aoSalvar, master, haMasters, souAdmin, meuId }: { usuario: UsuarioMatriz; secretarias: Secretaria[]; aoSalvar: () => void; master: boolean; haMasters: boolean; souAdmin: boolean; meuId: string }) {
   const [perfil, setPerfil] = React.useState<PerfilEmendas>(usuario.perfil ?? "admin_secretaria");
   const [secretariaId, setSecretariaId] = React.useState<string>(usuario.secretariaId ?? "");
   const [mapa, setMapa] = React.useState<Record<string, { ver: boolean; editar: boolean }>>(usuario.permissoes);
@@ -99,6 +100,7 @@ function Editor({ usuario, secretarias, aoSalvar, master, haMasters, souAdmin }:
       <section className="flex-[999_1_560px] rounded-xl border border-slate-200 bg-white p-5">
         <h2 className="text-lg font-semibold text-cataguases-marinho">{usuario.nome}</h2>
         <p className="mt-3 rounded-lg border border-violet-200 bg-violet-50 p-4 text-sm text-violet-950">{DESCRICAO_PERFIL.admin} Definido na Central (admin do Hub).</p>
+        {souAdmin && <BlocoAdminPlataforma usuarioId={usuario.id} admin souMesmo={usuario.id === meuId} aoSalvar={aoSalvar} />}
       </section>
     );
   }
@@ -178,6 +180,7 @@ function Editor({ usuario, secretarias, aoSalvar, master, haMasters, souAdmin }:
           <p className="mt-5 rounded-lg border border-violet-200 bg-violet-50 p-4 text-sm text-violet-950">
             Gestor: vê e edita todas as secretarias. Para restringir, troque o perfil para Admin de secretaria ou Operador.
           </p>
+          {souAdmin && <BlocoAdminPlataforma usuarioId={usuario.id} admin={false} souMesmo={false} aoSalvar={aoSalvar} />}
           {usuario.perfil === "gestor" && <BlocoMaster usuarioId={usuario.id} master={master} haMasters={haMasters} souAdmin={souAdmin} aoSalvar={aoSalvar} />}
         </>
       ) : (
@@ -271,6 +274,42 @@ function BlocoMaster({ usuarioId, master, haMasters, souAdmin, aoSalvar }: { usu
         </button>
       ) : (
         <p className="mt-2 text-xs text-slate-500">Só o administrador da Central designa o gestor master.</p>
+      )}
+      {erro && <p className="mt-2 text-sm text-red-700" role="alert">{erro}</p>}
+    </div>
+  );
+}
+
+/** Administrador da plataforma: acesso total à Central e a todos os módulos, inclusive conceder esse mesmo privilégio. Só um administrador altera. */
+function BlocoAdminPlataforma({ usuarioId, admin, souMesmo, aoSalvar }: { usuarioId: string; admin: boolean; souMesmo: boolean; aoSalvar: () => void }) {
+  const { confirmar } = useDialogos();
+  const [salvando, setSalvando] = React.useState(false);
+  const [erro, setErro] = React.useState<string | null>(null);
+  async function alternar() {
+    const ok = await confirmar({
+      titulo: admin ? "Retirar o privilégio de administrador?" : "Tornar esta pessoa administradora da plataforma?",
+      mensagem: admin ? "Ela deixa de ter acesso total e volta a depender das permissões de cada módulo." : "Ela passa a ter acesso total à Central e a todos os módulos, inclusive para conceder ou retirar esse privilégio de outras pessoas.",
+      rotuloConfirmar: admin ? "Retirar" : "Tornar administradora",
+      tom: "perigo",
+    });
+    if (!ok) return;
+    setSalvando(true);
+    setErro(null);
+    const r = await definirAdminPlataforma({ usuarioId, admin: !admin });
+    setSalvando(false);
+    if (!r.sucesso) return setErro(r.erro);
+    aoSalvar();
+  }
+  return (
+    <div className="mt-4 rounded-lg border border-slate-200 p-4">
+      <p className="text-sm font-medium text-cataguases-marinho">Administrador da plataforma {admin && <span className="ml-1 rounded-full bg-violet-100 px-2 py-0.5 text-[0.6875rem] text-violet-900">concedido</span>}</p>
+      <p className="mt-1 text-xs text-slate-600">Acesso total à Central e a todos os módulos, inclusive para conceder esse privilégio a outras pessoas.</p>
+      {admin && souMesmo ? (
+        <p className="mt-2 text-xs text-slate-500">Você não pode retirar o seu próprio privilégio.</p>
+      ) : (
+        <button type="button" onClick={() => void alternar()} disabled={salvando} className="mt-2 inline-flex min-h-9 items-center rounded-lg border border-slate-300 bg-white px-3 py-1 text-sm font-medium text-cataguases-marinho hover:bg-slate-50 disabled:opacity-50">
+          {salvando ? "Salvando…" : admin ? "Retirar administrador" : "Tornar administrador da plataforma"}
+        </button>
       )}
       {erro && <p className="mt-2 text-sm text-red-700" role="alert">{erro}</p>}
     </div>

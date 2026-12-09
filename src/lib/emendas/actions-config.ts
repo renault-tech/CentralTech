@@ -8,6 +8,7 @@ import { cnpjValido } from "@/lib/emendas/portal-verificacao";
 
 import { TAG_PORTAL } from "@/lib/emendas/portal-tag";
 
+import { criarClienteAdmin } from "@/lib/supabase/admin";
 import { criarClienteEmendas } from "@/lib/supabase/emendas-cliente";
 import { obterContextoEmendas } from "@/lib/emendas/dados";
 import { exigirDecisor } from "@/lib/emendas/master";
@@ -1009,6 +1010,31 @@ export async function definirMaster(dados: { usuarioId: string; master: boolean 
     const { error } = await emendas.from("masters").delete().eq("usuario_id", dados.usuarioId);
     if (error) return { sucesso: false, erro: traduzir(error) };
   }
+  revalidar();
+  return { sucesso: true };
+}
+
+/**
+ * Concede ou retira o privilégio de administrador da plataforma (Central). Só quem já é administrador faz isso.
+ * Travas: ninguém retira o próprio privilégio (evita se trancar para fora) e a plataforma nunca fica sem administrador ativo.
+ * A escrita usa a chave de serviço, porque `hub.usuarios` só é gravável por RPC do Hub; a permissão é conferida aqui, no servidor.
+ */
+export async function definirAdminPlataforma(dados: { usuarioId: string; admin: boolean }): Promise<Resultado> {
+  if (!z.uuid().safeParse(dados.usuarioId).success) return { sucesso: false, erro: "Usuário inválido." };
+  const ctx = await obterContextoEmendas();
+  if (ctx.situacao !== "ok" || !ctx.usuario.admin_hub) return { sucesso: false, erro: "Só um administrador da plataforma concede esse privilégio." };
+  if (!dados.admin && dados.usuarioId === ctx.usuario.id) return { sucesso: false, erro: "Você não pode retirar o seu próprio privilégio de administrador." };
+  const admin = criarClienteAdmin();
+  const { data: alvo } = await admin.from("usuarios").select("id,ativo,admin_hub").eq("id", dados.usuarioId).maybeSingle();
+  if (!alvo || !alvo.ativo) return { sucesso: false, erro: "Só uma conta ativa pode ser administradora." };
+  if (alvo.admin_hub === dados.admin) return { sucesso: true };
+  if (!dados.admin) {
+    const { count } = await admin.from("usuarios").select("id", { count: "exact", head: true }).eq("admin_hub", true).eq("ativo", true).neq("id", dados.usuarioId);
+    if (!count) return { sucesso: false, erro: "A plataforma precisa ter pelo menos um administrador ativo." };
+  }
+  const { error } = await admin.from("usuarios").update({ admin_hub: dados.admin }).eq("id", dados.usuarioId);
+  if (error) return { sucesso: false, erro: traduzir(error) };
+  console.info(`[admin-plataforma] ${ctx.usuario.id} ${dados.admin ? "concedeu" : "retirou"} administrador de ${dados.usuarioId}`);
   revalidar();
   return { sucesso: true };
 }

@@ -14,6 +14,12 @@ export type Novidade = {
 export const NOVIDADES: Novidade[] = [
   {
     data: "2026-12-09",
+    titulo: "Emendas: administradores da plataforma pelas Configurações",
+    descricao:
+      "Em Configurações › Usuários e permissões, quem já é administrador da plataforma pode conceder ou retirar esse privilégio de outras pessoas (acesso total à Central e a todos os módulos). Você não retira o seu próprio privilégio, e a plataforma sempre mantém pelo menos um administrador ativo.",
+  },
+  {
+    data: "2026-12-09",
     titulo: "Emendas: abas Documentos e Habilitação mais compactas",
     descricao: "Os títulos das abas \"Documentos da emenda\" e \"Habilitação\" ficaram menores e com menos espaço acima, deixando mais área para a lista.",
   },

@@ -70,5 +70,5 @@ export default async function PaginaUsuariosEmendas() {
     return <Vazio>{gestor ? "Ninguém tem acesso ao módulo ainda. Libere pela Central: Configurações → Usuários e acessos." : "Sua secretaria ainda não tem outras pessoas no módulo."}</Vazio>;
   }
 
-  return <MatrizPermissoes usuarios={linhas} secretarias={secretarias.filter((s) => s.ativo)} masters={masters} souAdmin={ctx.usuario.admin_hub} />;
+  return <MatrizPermissoes usuarios={linhas} secretarias={secretarias.filter((s) => s.ativo)} masters={masters} souAdmin={ctx.usuario.admin_hub} meuId={ctx.usuario.id} />;
 }
