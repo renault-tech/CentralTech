@@ -11,7 +11,7 @@ import { confirmarDataDoDocumento } from "@/lib/documentos/pedir-data-documento"
 import { removerDocumentoDrive } from "@/lib/emendas/actions-drive";
 import { listarNotasDaEmenda, marcarAtestoGerado, type EstadoNotas } from "@/lib/emendas/actions-notas";
 import { concluirEnvioDocumento, iniciarEnvioDocumento } from "@/lib/emendas/actions-envio";
-import { ROTULO_DRIVE, TIPOS_DRIVE_MULTIPLOS, TIPOS_DRIVE_PUBLICOS, avisosDoDocumento, montarFicha, urlDocumento, type ContextoFicha, type DocumentoDrive, type TipoDrive } from "@/lib/emendas/documentos-drive";
+import { ROTULO_DRIVE, TIPOS_DRIVE, TIPOS_DRIVE_MULTIPLOS, TIPOS_DRIVE_PUBLICOS, avisosDoDocumento, montarFicha, urlDocumento, type ContextoFicha, type DocumentoDrive, type TipoDrive } from "@/lib/emendas/documentos-drive";
 import { brl, dataBr } from "@/lib/emendas/regras";
 import type { Resultado } from "@/lib/emendas/actions";
 import type { Saneamento } from "@/lib/emendas/saneamento";
@@ -78,6 +78,11 @@ export function DocumentosEmenda({
   const [outroAberto, definirOutroAberto] = React.useState<"publico" | "interno" | null>(null);
   const [outroTipo, definirOutroTipo] = React.useState<TipoDrive | "">("");
   const [outroNome, definirOutroNome] = React.useState("");
+  // Correção de irregularidade (só existe quando há "Para sanear"): estado próprio, separado do botão "+".
+  const [corrAberto, definirCorrAberto] = React.useState(false);
+  const [corrArea, definirCorrArea] = React.useState<"publico" | "interno">("publico");
+  const [corrTipo, definirCorrTipo] = React.useState<TipoDrive | "">("");
+  const [corrNome, definirCorrNome] = React.useState("");
   const podeEnviar = pode && prontoParaEnviar;
 
   async function enviar(tipo: TipoDrive, arquivo: File, itemChave?: string, nomePersonalizado?: string) {
@@ -118,6 +123,9 @@ export function DocumentosEmenda({
       definirOutroAberto(null);
       definirOutroTipo("");
       definirOutroNome("");
+      definirCorrAberto(false);
+      definirCorrTipo("");
+      definirCorrNome("");
     } catch (e) {
       definirErro({ tipo, itemChave, mensagem: e instanceof Error ? e.message : "Não foi possível enviar." });
     } finally {
@@ -245,6 +253,9 @@ export function DocumentosEmenda({
     definirEstadoAtesto(await listarNotasDaEmenda(emendaId));
   }
   void outrosTipos;
+  // "Adicionar outro documento (correção)": só existe quando há irregularidade em documento já anexado; anexa a correção sem apagar o errado.
+  const permiteCorrecao = !habilitacaoModo && saneamentos.length > 0;
+  const tiposDaArea = TIPOS_DRIVE.filter((t) => t !== "habilitacao" && t !== "impedimento" && ((TIPOS_DRIVE_PUBLICOS as readonly string[]).includes(t) === (corrArea === "publico")) && !enviados.some((e) => e.tipo === t && e.status === "aguardando"));
   // Documentos de nome livre ("outro"): aparecem dentro do próprio grupo, nunca na lista fixa.
   const ehOutro = (t: string) => t === "outro_publico" || t === "outro_interno";
   const TIPOS_PRONTOS: Record<"publico" | "interno", TipoDrive[]> = {
@@ -579,6 +590,57 @@ export function DocumentosEmenda({
         </div>
       )}
 
+      {podeEnviar && permiteCorrecao && (
+        <div className="text-xs">
+          {!corrAberto ? (
+            <button type="button" className="inline-flex min-h-9 items-center gap-1.5 rounded-lg border border-dashed border-amber-500 bg-white px-3 py-1 text-xs font-semibold text-amber-900 hover:bg-amber-50" onClick={() => definirCorrAberto(true)}>
+              <FileUp className="h-4 w-4" aria-hidden /> Adicionar outro documento (correção)
+            </button>
+          ) : (
+            <div className="flex flex-col gap-2.5 rounded-xl border border-amber-300 bg-amber-50 p-3">
+              <p className="text-amber-950"><strong>Adicionar documento de correção.</strong> O documento atual não é apagado: se for do mesmo tipo, o novo assume a linha e o anterior vai para o histórico.</p>
+              <fieldset className="flex flex-wrap gap-x-4 gap-y-1">
+                <legend className="mb-1 font-medium text-slate-800">Onde ele fica</legend>
+                {([["publico", "Área pública (portal da transparência, com tarja)"], ["interno", "Área interna (só a gestão vê)"]] as const).map(([v, rot]) => (
+                  <label key={v} className="inline-flex cursor-pointer items-center gap-1.5">
+                    <input type="radio" name="area-correcao" checked={corrArea === v} onChange={() => { definirCorrArea(v); definirCorrTipo(""); }} />
+                    {rot}
+                  </label>
+                ))}
+              </fieldset>
+              <div className="flex flex-wrap items-center gap-2">
+                <select aria-label="Tipo do documento" value={corrTipo} onChange={(e) => definirCorrTipo(e.target.value as TipoDrive | "")} className="h-8 max-w-full rounded-md border border-slate-300 bg-white px-2 text-xs text-slate-800">
+                  <option value="">Escolha o tipo…</option>
+                  {tiposDaArea.map((t) => (
+                    <option key={t} value={t}>
+                      {ehOutro(t) ? "Outro (escolher o nome)…" : ROTULO_DRIVE[t]}
+                    </option>
+                  ))}
+                </select>
+                <input
+                  type="text"
+                  value={corrNome}
+                  onChange={(e) => definirCorrNome(e.target.value)}
+                  maxLength={120}
+                  placeholder={corrTipo && ehOutro(corrTipo) ? "Nome do documento (obrigatório)" : "Nome do arquivo (opcional; sem ele vale o nome padrão)"}
+                  aria-label="Nome do novo documento"
+                  className="h-8 min-w-0 flex-1 basis-60 rounded-md border border-slate-300 bg-white px-2 text-xs text-slate-800"
+                />
+                {corrTipo && (!ehOutro(corrTipo) || corrNome.trim().length >= 3) && botaoEnviar(corrTipo, undefined, undefined, "Anexar", corrNome.trim().length >= 3 ? corrNome.trim() : undefined)}
+                <button type="button" className="text-slate-600 hover:underline" onClick={() => { definirCorrAberto(false); definirCorrTipo(""); definirCorrNome(""); }}>
+                  Cancelar
+                </button>
+              </div>
+              {corrTipo && corrArea === "publico" && <p className="text-slate-700">Documento público: depois de enviado, a gestão faz a tarja e a publicação em Aprovações.</p>}
+              {erro && corrTipo === erro.tipo && (
+                <span role="alert" className="text-red-800">
+                  {erro.mensagem}
+                </span>
+              )}
+            </div>
+          )}
+        </div>
+      )}
       {pode && !prontoParaEnviar && <p className="text-xs text-slate-500">O envio de documentos ainda não está configurado: peça ao administrador para conectar o Drive em Configurações → Documentos.</p>}
     </div>
   );

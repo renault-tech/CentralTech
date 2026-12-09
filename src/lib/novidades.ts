@@ -15,7 +15,7 @@ export const NOVIDADES: Novidade[] = [
   {
     data: "2026-12-09",
     titulo: "Botão + para adicionar documento a qualquer momento",
-    descricao: "Na aba Documentos da emenda, cada grupo (portal da transparência e interno) tem um botão + discreto no canto direito. Ele abre a escolha do documento (os mais comuns já vêm prontos) ou “Outro”, com o nome que você digitar. Se já existe um documento do mesmo tipo, o novo assume a linha e o anterior vai para o histórico.",
+    descricao: "Na aba Documentos da emenda, cada grupo (portal da transparência e interno) tem um botão + discreto no canto direito. Ele abre a escolha do documento (os mais comuns já vêm prontos) ou “Outro”, com o nome que você digitar. Se já existe um documento do mesmo tipo, o novo assume a linha e o anterior vai para o histórico. O botão “Adicionar outro documento (correção)”, que aparece quando há irregularidade, continua existindo.",
   },
   {
     data: "2026-12-09",
