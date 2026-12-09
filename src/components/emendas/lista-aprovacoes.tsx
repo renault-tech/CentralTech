@@ -38,7 +38,7 @@ const ROTULO_CAMPO: Record<string, string> = {
 const SITUACAO: Record<string, string> = { pendente: "Pendente", em_andamento: "Em andamento", concluida: "Concluída", nao_se_aplica: "Não se aplica" };
 const ESTADO: Record<string, string> = { conferido: "Conferido", presumido: "Presumido", pendente: "Pendente", nao_se_aplica: "Não se aplica" };
 
-function rotulo(p: PropostaListada): string {
+export function rotuloProposta(p: PropostaListada): string {
   if (p.alvo === "execucao") return ROTULO_CAMPO[p.campo ?? ""] ?? p.campo ?? "Execução";
   if (p.alvo === "emenda_fases") return `Fase “${p.chave}”`;
   if (p.alvo === "emenda_checklist") return `Documento “${p.chave}”`;
@@ -141,11 +141,11 @@ export function ListaAprovacoes({ pendentes, decididas, gestor, admin }: { pende
             {ps.map((p) => (
               <li key={p.id} className="flex items-start gap-3 px-4 py-3 text-[0.8125rem]">
                 {gestor && (
-                  <input type="checkbox" className="mt-1 h-4 w-4 accent-[#6B4FBB]" checked={marcadas.has(p.id)} onChange={() => alternar(p.id)} aria-label={`Marcar ${rotulo(p)}`} />
+                  <input type="checkbox" className="mt-1 h-4 w-4 accent-[#6B4FBB]" checked={marcadas.has(p.id)} onChange={() => alternar(p.id)} aria-label={`Marcar ${rotuloProposta(p)}`} />
                 )}
                 <div className="min-w-0 flex-1">
                   <p className="font-medium text-cataguases-marinho">
-                    {rotulo(p)}
+                    {rotuloProposta(p)}
                     <span className="ml-2 text-xs font-normal text-slate-500">
                       {p.origem === "importacao" ? "importação" : `por ${p.autor_nome ?? "secretaria"}`} · {new Date(p.criado_em).toLocaleDateString("pt-BR")}
                     </span>
@@ -186,7 +186,7 @@ export function ListaAprovacoes({ pendentes, decididas, gestor, admin }: { pende
           <ul className="divide-y divide-slate-100">
             {decididas.map((p) => (
               <li key={p.id} className="px-4 py-2.5 text-[0.8125rem] text-slate-700">
-                <span className={p.status === "aprovada" ? "text-green-700" : "text-slate-500"}>{p.status === "aprovada" ? "Aprovada" : "Rejeitada"}</span> · nº {p.emenda_numero} · {rotulo(p)}: {mostrar(p, p.valor_proposto)}
+                <span className={p.status === "aprovada" ? "text-green-700" : "text-slate-500"}>{p.status === "aprovada" ? "Aprovada" : "Rejeitada"}</span> · nº {p.emenda_numero} · {rotuloProposta(p)}: {mostrar(p, p.valor_proposto)}
                 <span className="block text-xs text-slate-500">
                   {p.decidido_em ? new Date(p.decidido_em).toLocaleString("pt-BR", { dateStyle: "short", timeStyle: "short", timeZone: "America/Sao_Paulo" }) : "data não registrada"}
                   {" · por "}{p.decisor_nome ?? "responsável não identificado"}

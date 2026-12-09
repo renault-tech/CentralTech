@@ -1,7 +1,5 @@
-import { ListaEnvios } from "@/components/emendas/lista-envios";
-import { HistoricoEnvios } from "@/components/emendas/historico-envios";
+import { AreaAprovacoes } from "@/components/emendas/area-aprovacoes";
 import { listarEnviosDecididos, listarEnviosPendentes } from "@/lib/emendas/dados-envios";
-import { ListaAprovacoes } from "@/components/emendas/lista-aprovacoes";
 import { listarPropostas, obterContextoEmendas } from "@/lib/emendas/dados";
 import { ehGestor } from "@/lib/emendas/regras";
 
@@ -13,12 +11,8 @@ export default async function PaginaAprovacoes() {
   const [pendentes, decididas, envios, decididos] = await Promise.all([listarPropostas("pendente"), listarPropostas("decididas"), listarEnviosPendentes(), listarEnviosDecididos()]);
   return (
     <div className="flex flex-col gap-4">
-      <div>
-        <h1 className="text-2xl font-semibold tracking-tight text-cataguases-marinho">{gestor ? "Aprovações" : "Minhas propostas"}</h1>
-      </div>
-      <ListaEnvios envios={envios} gestor={gestor} />
-      <HistoricoEnvios envios={decididos} gestor={gestor} />
-      <ListaAprovacoes pendentes={pendentes} decididas={decididas} gestor={gestor} admin={ctx.situacao === "ok" && !!ctx.usuario.admin_hub} />
+      <h1 className="text-2xl font-semibold tracking-tight text-cataguases-marinho">{gestor ? "Aprovações" : "Minhas propostas"}</h1>
+      <AreaAprovacoes envios={envios} decididos={decididos} pendentes={pendentes} decididas={decididas} gestor={gestor} admin={ctx.situacao === "ok" && !!ctx.usuario.admin_hub} />
     </div>
   );
 }

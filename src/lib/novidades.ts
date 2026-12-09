@@ -14,6 +14,12 @@ export type Novidade = {
 export const NOVIDADES: Novidade[] = [
   {
     data: "2026-12-09",
+    titulo: "Emendas: Aprovações com busca e filtros",
+    descricao:
+      "A tela de Aprovações ganhou busca (nº da emenda, objeto, documento ou quem enviou) e filtros por situação (aguardando ou decididos), tipo (documentos ou propostas de alteração) e por quem enviou. Os avisos de \"documento enviado\" de documentos que já entraram aprovados deixaram de ficar como não lidos.",
+  },
+  {
+    data: "2026-12-09",
     titulo: "Emendas: impedimento editável, saldo com restos a pagar e telas menores mais enxutas",
     descricao:
       "O gestor pode corrigir o tipo e o prazo de regularização do impedimento (ex.: era \"legal\" e foi desistência da entidade). Com empenho a pagar em restos, o valor sem empenhar agora pode ser registrado como saldo (economia). \"Nova versão\" virou um botão pequeno na mesma linha do documento, o botão Limpar da lista ficou abaixo dos indicadores, Exportar e Nova emenda ficaram menores em telas menores e a tela atualiza mais rápido depois de anexar documentos.",
