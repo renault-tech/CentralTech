@@ -1162,3 +1162,10 @@ html.estilo-apple .emd-ws > :is(.emd-painel, section, aside):not(.emd-alca) {
 }
 html.estilo-apple.dark .emd-ws > :is(.emd-painel, section, aside):not(.emd-alca) { background-color: rgb(var(--gv-tom) / 0.7); }
 html.estilo-apple .emd-lista[role="listbox"] { -webkit-backdrop-filter: none; backdrop-filter: none; background-color: transparent !important; }
+
+/* Documentos da emenda: em painel estreito (TV, detalhe ao lado) a linha não quebra.
+   O nome do arquivo fica só na dica (title) e "Remover" vira ícone. */
+.emd-doc { container-type: inline-size; }
+@container (max-width: 44rem) {
+  .emd-doc .emd-doc-nome, .emd-doc .emd-doc-txt { display: none; }
+}

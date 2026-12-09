@@ -2,7 +2,7 @@
 
 import * as React from "react";
 import Link from "next/link";
-import { AlertTriangle, Check, ChevronDown, CircleDashed, Clock3, FilePlus2, FileUp, Globe, History, Lock, Undo2 } from "lucide-react";
+import { AlertTriangle, Check, ChevronDown, CircleDashed, Clock3, FilePlus2, FileUp, Globe, History, Lock, Trash2, Undo2 } from "lucide-react";
 
 import { JanelaFicha } from "@/components/modulo/janela-ficha";
 import { MarcaEstado } from "@/components/emendas/ui";
@@ -25,7 +25,7 @@ type Executar = (acao: () => Promise<Resultado>) => Promise<Resultado>;
 
 const BOTAO_ENVIAR = "inline-flex min-h-7 min-w-7 cursor-pointer items-center justify-center gap-1 rounded-md border border-slate-300 bg-white px-1.5 py-0.5 text-xs font-medium text-[#5B3FA8] hover:bg-slate-50 focus-within:ring-2 focus-within:ring-[#6B4FBB]";
 const BOTAO_GERAR = "inline-flex min-h-8 cursor-pointer items-center justify-center gap-1.5 rounded-md bg-[color:var(--modulo-texto)] px-2.5 py-0.5 text-xs font-semibold text-white transition-colors hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-45";
-const NOME = "min-w-0 max-w-[9rem] truncate text-[0.6875rem] text-slate-400";
+const NOME = "emd-doc-nome min-w-0 max-w-[9rem] truncate text-[0.6875rem] text-slate-400";
 const LINHA_ACOES = "flex max-w-full flex-wrap items-center justify-end gap-x-1.5 gap-y-0.5";
 
 /**
@@ -176,12 +176,15 @@ export function DocumentosEmenda({
     gestor && (
       <button
         type="button"
-        className="text-xs text-slate-500 hover:text-red-700 hover:underline"
+        className="inline-flex min-h-7 min-w-7 cursor-pointer items-center justify-center gap-1 rounded-md text-xs text-slate-500 hover:bg-red-50 hover:text-red-700"
+        title="Remover o vínculo (o arquivo continua no Drive)"
+        aria-label={`Remover ${d.titulo}`}
         onClick={async () => {
           if (await confirmar({ titulo: "Remover o vínculo com este documento?", mensagem: `“${d.titulo}”. O arquivo continua no Drive.`, rotuloConfirmar: "Remover", tom: "perigo" })) void executar(() => removerDocumentoDrive(d.id, emendaId));
         }}
       >
-        Remover
+        <Trash2 className="h-3.5 w-3.5" aria-hidden />
+        <span className="emd-doc-txt">Remover</span>
       </button>
     );
 
@@ -256,11 +259,11 @@ export function DocumentosEmenda({
     // Um documento por linha: o botão de enviar só volta depois de remover o anterior (ou se o envio foi devolvido).
     const mostrarEnviar = podeEnviar && !l.bloqueio && docs.length === 0 && pendentes.length === 0;
     return (
-      <li key={`${l.tipo}:${l.itemChave ?? ""}`} className={`flex flex-wrap items-start gap-x-3 gap-y-2 py-3 ${l.sub ? "ml-6 border-l-2 border-sky-200 bg-white/50 pl-3 pr-3" : "px-3"}`}>
+      <li key={`${l.tipo}:${l.itemChave ?? ""}`} className={`emd-doc flex flex-wrap items-start gap-x-3 gap-y-2 py-3 ${l.sub ? "ml-6 border-l-2 border-sky-200 bg-white/50 pl-3 pr-3" : "px-3"}`}>
         <span className="grid h-6 w-6 shrink-0 place-items-center">
           {pronto ? <MarcaEstado estado="completo" /> : pendentes.length > 0 ? <Clock3 className="h-5 w-5 text-amber-600" aria-hidden /> : <CircleDashed className="h-5 w-5 text-slate-400" aria-hidden />}
         </span>
-        <div className="min-w-0 flex-1 basis-56">
+        <div className="min-w-0 flex-1 basis-40">
           <p className="text-sm text-cataguases-marinho">{l.sub ? "↳ " : ""}{l.rotulo}{l.opcional && <span className="ml-1.5 rounded-full bg-slate-100 px-1.5 py-0.5 text-[0.6875rem] font-medium text-slate-600">se necessário</span>}</p>
           {l.base ? <p className="text-xs text-slate-500">Base legal: {l.base}</p> : l.detalhe ? <p className="text-xs text-slate-500">{l.detalhe}</p> : null}
           {docs.length === 0 && pendentes.length === 0 && ((l.tipo === "extrato" && execucao?.data_publicacao_extrato) || ((l.tipo === "termo" || l.tipo === "convenio") && execucao?.numero_termo)) && (

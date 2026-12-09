@@ -14,6 +14,12 @@ export type Novidade = {
 export const NOVIDADES: Novidade[] = [
   {
     data: "2026-12-09",
+    titulo: "Emendas: documentos em uma linha também em telas menores",
+    descricao:
+      "Na aba Documentos, quando o painel da emenda é mais estreito (TV, notebook com o detalhe ao lado), as ações de cada documento ficam na mesma linha do título: o nome do arquivo passa a aparecer só ao parar o mouse sobre a linha, e \"Remover\" vira um ícone de lixeira.",
+  },
+  {
+    data: "2026-12-09",
     titulo: "Emendas: todas as áreas leem a mesma situação financeira",
     descricao:
       "O Resumo, a lista, o Financeiro, a caixa de andamento e o Painel passaram a usar a mesma regra: saldo registrado como economia e situação de encerramento (cumprida, restos a pagar) já valem em todas as telas. Ex.: emenda em restos a pagar com saldo registrado deixa de pedir para \"fechar o empenho\" e mostra \"Pagar restos a pagar\". A busca da lista também passou a encontrar dados de Parceria e execução (termo, processo, contrato, conta, gestores, localidade, metas) e os documentos ligados.",
