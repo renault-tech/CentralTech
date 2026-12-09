@@ -125,6 +125,8 @@ export function pendencias(e: EntradaPendencias): Pendencia[] {
     out.push({ ...p, assinatura: p.assinatura ?? p.detalhe });
 
   if (emenda.situacao === "cancelada") return [];
+  // Recusa da entidade (ex.: Projeto Superação): a emenda não receberá o repasse, então não há o que cobrar dela.
+  if (emenda.situacao === "impedida" && (e.impedimentos ?? []).some((i) => i.tipo === "recusa" && !i.resolvido_em && i.situacao === "nao_regularizado")) return [];
 
   if (emenda.situacao === "impedida" || emenda.impedimentos_abertos > 0) {
     add({

@@ -69,6 +69,7 @@ export function situacaoInicial(tipo: TipoImpedimento, c: ConfigImpedimentos, da
 }
 
 export type ImpedimentoBase = {
+  tipo?: string;
   resolvido_em: string | null;
   situacao: "em_regularizacao" | "regularizado" | "nao_regularizado";
   prazo_regularizacao: string | null;
