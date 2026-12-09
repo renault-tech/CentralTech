@@ -16,7 +16,7 @@ export const NOVIDADES: Novidade[] = [
     data: "2026-12-09",
     titulo: "Emendas: Aprovações com busca e filtros",
     descricao:
-      "A tela de Aprovações ganhou busca (nº da emenda, objeto, documento ou quem enviou) e filtros por situação (aguardando ou decididos), tipo (documentos ou propostas de alteração) e por quem enviou. Os avisos de \"documento enviado\" de documentos que já entraram aprovados deixaram de ficar como não lidos.",
+      "A tela de Aprovações foi dividida em duas abas: \"Aguardando decisão\" (alterações propostas e documentos para analisar, no topo) e \"Histórico de decisões\". Cada alteração proposta mostra em linguagem simples o que muda (ex.: qual pagamento, valor e data serão corrigidos) e o atalho para conferir na emenda. Também ganhou busca (nº da emenda, objeto, documento ou quem enviou) e filtros por situação (aguardando ou decididos), tipo (documentos ou propostas de alteração) e por quem enviou. Os avisos de \"documento enviado\" de documentos que já entraram aprovados deixaram de ficar como não lidos.",
   },
   {
     data: "2026-12-09",

@@ -37,7 +37,7 @@ export function ListaEnvios({ envios, gestor }: { envios: EnvioListado[]; gestor
 
   return (
     <section className="flex flex-col gap-3" aria-label="Documentos enviados">
-      <h2 className="text-sm font-semibold text-cataguases-marinho">Documentos enviados ({envios.length})</h2>
+      <h2 className="text-sm font-semibold text-cataguases-marinho">Documentos para analisar ({envios.length})</h2>
       {grupos.map((g) => (
         <article key={g.emendaId} className="rounded-xl border border-slate-200 bg-white p-4">
           <header className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5 border-b border-slate-100 pb-2">

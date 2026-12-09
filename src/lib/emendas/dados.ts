@@ -495,6 +495,8 @@ export type PropostaListada = Proposta & {
   decisor_nome: string | null;
   /** Só para o gestor: o processo do Compras proposto, por extenso, para conferir se é o certo. */
   processo_proposto?: string;
+  /** Correção de lançamento: o lançamento que será corrigido (tipo, valor, nº e data de hoje), para decidir sabendo o que é. */
+  movimento?: { tipo: string; valor: number; numero: string | null; data: string | null; observacao: string | null } | null;
 };
 
 /** Propostas visíveis a quem pede (RLS: gestor vê todas; os demais, só as próprias). */
@@ -530,8 +532,15 @@ export async function listarPropostas(status: "pendente" | "decididas"): Promise
       })
     );
   }
+  const idsMov = propostas.filter((p) => p.alvo === "movimentos" && p.campo === "correcao" && p.chave).map((p) => p.chave as string);
+  const movs = new Map<string, NonNullable<PropostaListada["movimento"]>>();
+  if (idsMov.length) {
+    const { data: ms } = await emendas.from("movimentos_financeiros").select("id,tipo,valor,numero,data,observacao").in("id", idsMov.slice(0, 150));
+    for (const m of ms ?? []) movs.set(m.id as string, { tipo: m.tipo as string, valor: Number(m.valor), numero: (m.numero as string | null) ?? null, data: (m.data as string | null) ?? null, observacao: (m.observacao as string | null) ?? null });
+  }
   return propostas.map((p) => ({
     ...p,
+    movimento: p.alvo === "movimentos" && p.campo === "correcao" && p.chave ? (movs.get(p.chave) ?? null) : undefined,
     processo_proposto: typeof p.valor_proposto === "string" ? processos.get(p.valor_proposto) : undefined,
     emenda_numero: porId.get(p.emenda_id)?.numero ?? 0,
     emenda_objeto: porId.get(p.emenda_id)?.objeto ?? "",

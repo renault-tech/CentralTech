@@ -34,7 +34,7 @@ export function AreaAprovacoes({
   gestor: boolean;
   admin: boolean;
 }) {
-  const [f, setF] = React.useState<FiltroAprovacoes>(FILTRO_VAZIO);
+  const [f, setF] = React.useState<FiltroAprovacoes>({ ...FILTRO_VAZIO, situacao: "aguardando" });
   const definir = (parte: Partial<FiltroAprovacoes>) => setF((v) => ({ ...v, ...parte }));
 
   const autores = Array.from(new Set([...envios, ...decididos, ...pendentes, ...decididas].map((x) => x.autor_nome).filter((n): n is string => !!n))).sort((a, b) => a.localeCompare(b, "pt-BR"));
@@ -63,6 +63,26 @@ export function AreaAprovacoes({
 
   return (
     <div className="flex flex-col gap-4">
+      <div role="tablist" aria-label="Aprovações" className="flex flex-wrap gap-1 border-b border-slate-200">
+        {([
+          ["aguardando", `Aguardando decisão (${envios.length + pendentes.length})`],
+          ["decididos", `Histórico de decisões (${decididos.length + decididas.length})`],
+        ] as const).map(([v, r]) => (
+          <button
+            key={v}
+            type="button"
+            role="tab"
+            aria-selected={f.situacao === v}
+            onClick={() => definir({ situacao: v })}
+            className={cn(
+              "-mb-px border-b-2 px-3 py-2 text-sm font-medium transition-colors",
+              f.situacao === v ? "border-[color:var(--modulo)] text-[color:var(--modulo-tinta)]" : "border-transparent text-slate-600 hover:text-cataguases-marinho"
+            )}
+          >
+            {r}
+          </button>
+        ))}
+      </div>
       <div className="flex flex-col gap-2 rounded-2xl border border-slate-200 bg-white px-3 py-2.5">
         <div className="flex flex-wrap items-center gap-2">
           <label className="relative min-w-[12rem] flex-1">
@@ -83,31 +103,37 @@ export function AreaAprovacoes({
           )}
         </div>
         <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label="Filtros">
-          {chip(!f.situacao, "Tudo", () => definir({ situacao: "" }))}
-          {chip(f.situacao === "aguardando", "Aguardando decisão", () => definir({ situacao: "aguardando" }), envios.length + pendentes.length)}
-          {chip(f.situacao === "decididos", "Decididos", () => definir({ situacao: "decididos" }))}
-          <span className="mx-1 h-4 w-px bg-slate-200" aria-hidden />
           {chip(!f.tipo, "Documentos e propostas", () => definir({ tipo: "" }))}
           {chip(f.tipo === "documentos", "Documentos", () => definir({ tipo: "documentos" }))}
           {chip(f.tipo === "propostas", "Propostas de alteração", () => definir({ tipo: "propostas" }))}
-          {temFiltro(f) && (
-            <button type="button" onClick={() => setF(FILTRO_VAZIO)} className="ml-auto inline-flex h-7 items-center gap-1 rounded-full px-2 text-xs font-medium text-slate-600 hover:bg-slate-100">
+          {(f.q || f.tipo || f.autor) && (
+            <button type="button" onClick={() => setF({ ...FILTRO_VAZIO, situacao: f.situacao })} className="ml-auto inline-flex h-7 items-center gap-1 rounded-full px-2 text-xs font-medium text-slate-600 hover:bg-slate-100">
               <X className="h-3 w-3" aria-hidden /> Limpar
             </button>
           )}
         </div>
-        <p className="text-xs text-slate-500" aria-live="polite">
-          {aguardando === 0 ? "Nada aguardando decisão neste recorte." : `${aguardando} aguardando decisão neste recorte.`}
-        </p>
       </div>
 
-      {nada && temFiltro(f) ? (
-        <p className="rounded-2xl border border-slate-200 bg-white p-8 text-center text-sm text-slate-500">Nada encontrado com esses filtros.</p>
+      {f.situacao === "aguardando" ? (
+        aguardando === 0 ? (
+          <p className="rounded-2xl border border-slate-200 bg-white p-8 text-center text-sm text-slate-500">{temFiltro({ ...f, situacao: "" }) ? "Nada aguardando com esses filtros." : "Nada aguardando a sua decisão."}</p>
+        ) : (
+          <>
+            {propsPendentes.length > 0 && (
+              <section className="flex flex-col gap-2" aria-label="Alterações propostas">
+                <h2 className="text-sm font-semibold text-cataguases-marinho">Alterações propostas ({propsPendentes.length})</h2>
+                <ListaAprovacoes pendentes={propsPendentes} decididas={[]} gestor={gestor} admin={admin} modo="pendentes" />
+              </section>
+            )}
+            <ListaEnvios envios={docsAguardando} gestor={gestor} />
+          </>
+        )
+      ) : nada ? (
+        <p className="rounded-2xl border border-slate-200 bg-white p-8 text-center text-sm text-slate-500">Nenhuma decisão registrada{temFiltro({ ...f, situacao: "" }) ? " com esses filtros" : ""}.</p>
       ) : (
         <>
-          {mostraTipo(f, "documentos") && mostraSituacao(f, "aguardando") && <ListaEnvios envios={docsAguardando} gestor={gestor} />}
           {docsDecididos.length > 0 && <HistoricoEnvios envios={docsDecididos} gestor={gestor} />}
-          {mostraTipo(f, "propostas") && <ListaAprovacoes pendentes={propsPendentes} decididas={propsDecididas} gestor={gestor} admin={admin} />}
+          {propsDecididas.length > 0 && <ListaAprovacoes pendentes={[]} decididas={propsDecididas} gestor={gestor} admin={admin} modo="decididas" />}
         </>
       )}
     </div>

@@ -67,7 +67,41 @@ function mostrar(p: PropostaListada, v: unknown): string {
   return JSON.stringify(v);
 }
 
-export function ListaAprovacoes({ pendentes, decididas, gestor, admin }: { pendentes: PropostaListada[]; decididas: PropostaListada[]; gestor: boolean; admin: boolean }) {
+/** Aba da página da emenda onde se confere o dado da proposta. */
+function abaDaProposta(p: PropostaListada): string {
+  if (p.alvo === "movimentos") return "financeiro";
+  if (p.alvo === "emenda_checklist") return "documentacao";
+  return "fases";
+}
+
+/** Frase em linguagem simples: o que é o dado e o que muda se aprovar. */
+function contexto(p: PropostaListada): string | null {
+  if (p.alvo === "movimentos" && p.campo === "correcao") {
+    const m = p.movimento;
+    if (!m) return "O lançamento a corrigir não foi encontrado (pode ter sido apagado).";
+    return `${(NOME_MOV[m.tipo] ?? m.tipo).replace(/^./, (c) => c.toUpperCase())} de ${brl(m.valor)}${m.numero ? `, nº ${m.numero}` : ""}${m.data ? `, de ${dataBr(m.data)}` : ", sem data"}${m.observacao ? ` (${m.observacao})` : ""}. Aprovar grava o número e a data propostos nesse lançamento.`;
+  }
+  if (p.alvo === "movimentos") return "Aprovar inclui este lançamento no financeiro da emenda.";
+  if (p.alvo === "execucao") return "Aprovar troca o dado da parceria/execução pelo valor proposto.";
+  if (p.alvo === "emenda_fases") return "Aprovar atualiza a situação desta fase.";
+  if (p.alvo === "emenda_checklist") return "Aprovar marca este item da documentação.";
+  return null;
+}
+
+export function ListaAprovacoes({
+  pendentes,
+  decididas,
+  gestor,
+  admin,
+  modo = "tudo",
+}: {
+  pendentes: PropostaListada[];
+  decididas: PropostaListada[];
+  gestor: boolean;
+  admin: boolean;
+  /** "pendentes": só o que aguarda decisão; "decididas": só o histórico (aberto); "tudo": os dois. */
+  modo?: "tudo" | "pendentes" | "decididas";
+}) {
   const { confirmar } = useDialogos();
   const [marcadas, setMarcadas] = React.useState<Set<string>>(new Set());
   const [pendente, iniciar] = React.useTransition();
@@ -110,7 +144,7 @@ export function ListaAprovacoes({ pendentes, decididas, gestor, admin }: { pende
 
   return (
     <div className="flex flex-col gap-5">
-      {gestor && marcaveis.length > 0 && (
+      {modo !== "decididas" && gestor && marcaveis.length > 0 && (
         <div className="flex flex-wrap items-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-3">
           <button type="button" className={BOTAO_SECUNDARIO} onClick={() => setMarcadas(new Set(marcadas.size === marcaveis.length ? [] : marcaveis.map((p) => p.id)))}>
             {marcadas.size === marcaveis.length ? "Desmarcar todas" : `Marcar todas (${marcaveis.length})`}
@@ -128,8 +162,8 @@ export function ListaAprovacoes({ pendentes, decididas, gestor, admin }: { pende
       )}
       {msg && <p className="rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-700" role="status">{msg}</p>}
 
-      {porEmenda.size === 0 && <p className="rounded-xl border border-slate-200 bg-white p-8 text-center text-sm text-slate-500">Nenhuma proposta aguardando.</p>}
-      {Array.from(porEmenda.entries()).map(([emendaId, ps]) => (
+      {modo !== "decididas" && porEmenda.size === 0 && <p className="rounded-xl border border-slate-200 bg-white p-8 text-center text-sm text-slate-500">Nenhuma proposta aguardando.</p>}
+      {modo !== "decididas" && Array.from(porEmenda.entries()).map(([emendaId, ps]) => (
         <section key={emendaId} className="rounded-xl border border-slate-200 bg-white">
           <h2 className="border-b border-slate-100 px-4 py-2.5 text-sm">
             <Link href={`/emendas/${emendaId}`} className="font-semibold text-cataguases-marinho hover:underline">
@@ -155,6 +189,10 @@ export function ListaAprovacoes({ pendentes, decididas, gestor, admin }: { pende
                     <span className="text-slate-600">Hoje: <span className="text-slate-800">{mostrar(p, p.valor_atual)}</span></span>
                     <span className="text-slate-600">Proposto: <strong className="text-cataguases-marinho">{mostrar(p, p.valor_proposto)}</strong></span>
                   </p>
+                  {contexto(p) && <p className="mt-1 rounded-md bg-slate-50 px-2 py-1 text-xs text-slate-700">{contexto(p)}</p>}
+                  <Link href={`/emendas/${p.emenda_id}?aba=${abaDaProposta(p)}`} target="_blank" rel="noopener noreferrer" className="mt-1 inline-block text-xs font-medium text-[#5B3FA8] hover:underline">
+                    Conferir na emenda ({abaDaProposta(p) === "financeiro" ? "Financeiro" : abaDaProposta(p) === "documentacao" ? "Documentos" : "Fases"}) ↗
+                  </Link>
                 </div>
                 {gestor && (
                   <div className="flex gap-1.5">
@@ -173,9 +211,9 @@ export function ListaAprovacoes({ pendentes, decididas, gestor, admin }: { pende
         </section>
       ))}
 
-      {decididas.length > 0 && (
-        <details className="rounded-xl border border-slate-200 bg-white">
-          <summary className="cursor-pointer px-4 py-3 text-sm font-medium text-cataguases-marinho">Decididas recentemente ({decididas.length})</summary>
+      {modo !== "pendentes" && decididas.length > 0 && (
+        <details open={modo === "decididas"} className="rounded-xl border border-slate-200 bg-white">
+          <summary className="cursor-pointer px-4 py-3 text-sm font-medium text-cataguases-marinho">{modo === "decididas" ? "Propostas de alteração decididas" : "Decididas recentemente"} ({decididas.length})</summary>
           {admin && (
             <div className="border-t border-slate-100 px-4 py-2.5">
               <button type="button" className={cn(BOTAO_SECUNDARIO, "h-8 border-red-200 px-3 text-red-800 hover:bg-red-50")} disabled={pendente} onClick={() => apagar(decididas.map((p) => p.id), `as ${decididas.length} propostas decididas`)}>
