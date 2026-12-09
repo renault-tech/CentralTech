@@ -9,7 +9,7 @@ import { situacaoConciliacao, type Conciliacao } from "@/lib/emendas/conciliacao
 import type { ImpedimentoBase } from "@/lib/emendas/impedimentos";
 import { itensHabilitacao, progressoHabilitacao } from "@/lib/emendas/habilitacao";
 import { documentosExigidos, ROTULO_DRIVE } from "@/lib/emendas/documentos-drive";
-import { maiorGravidade, ORDEM_GRAVIDADE, pendencias, type Gravidade, type Pendencia } from "@/lib/emendas/pendencias";
+import { emendaSuspensa, maiorGravidade, ORDEM_GRAVIDADE, pendencias, type Gravidade, type Pendencia } from "@/lib/emendas/pendencias";
 import { CATALOGO_PADRAO, type CatalogoEtapas } from "@/lib/emendas/regras";
 import type {
   EmendaResumo,
@@ -198,7 +198,7 @@ export function calcularEmendas(e: EntradaResumos): Map<string, CalculoEmenda> {
     anexarAlertas(fases, pend);
     const entregues = new Set((docs.get(emenda.id) ?? []).map((d) => d.tipo));
     const documentosFaltando = documentosExigidos(tipoDaEmenda(emenda), { saude: emenda.saude, anuenciaSus: execucao?.anuencia_sus ?? null, instrumento: execucao?.instrumento ?? null })
-      .filter((d) => d.tipo !== "relatorio_gestao" && !entregues.has(d.tipo))
+      .filter((d) => !emendaSuspensa(emenda) && d.tipo !== "relatorio_gestao" && !entregues.has(d.tipo))
       .map((d) => ({ tipo: d.tipo as string, rotulo: d.rotulo }));
     saida.set(emenda.id, {
       fases,

@@ -405,8 +405,14 @@ export function AbaDocumentacao({
     contaAtual: envio?.contaAtual ?? null,
     executar,
   };
+  const suspensa = impedimentos.some((i) => !i.resolvido_em && i.situacao !== "regularizado");
   return (
     <div className="flex flex-col gap-3">
+      {suspensa && (
+        <p role="status" className="rounded-lg border border-amber-300 bg-amber-50 px-3 py-2 text-sm text-amber-900">
+          <strong>Pendências suspensas.</strong> A emenda está impedida e sem solução: a cobrança de documentos e as demais pendências ficam suspensas. Continuam valendo só as do próprio impedimento (regularização, ofício ao vereador e documentos do processo). Se o impedimento for corrigido, a cobrança volta.
+        </p>
+      )}
       {totalHab > 0 && (
         <div role="tablist" aria-label="Tipo de documento" className="-mt-1 flex gap-0.5 rounded-lg bg-slate-100 p-0.5 text-xs">
           {([["documentos", "Documentos da emenda"], ["habilitacao", `Habilitação (${feitosTotal} de ${totalHab})`]] as const).map(([k, rot]) => (

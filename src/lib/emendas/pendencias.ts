@@ -93,7 +93,7 @@ export type EntradaPendencias = {
   execucao: Pick<
     ExecucaoEmenda,
     "numero_termo" | "vigencia_fim" | "data_publicacao_extrato" | "conta_bancaria"
-  > & { data_extrato_saneador?: string | null; vigencia_inicio?: string | null } & { processo_licitatorio?: string | null; processo_id?: string | null } & { instrumento?: ExecucaoEmenda["instrumento"] } | null;
+  > & { data_extrato_saneador?: string | null; vigencia_inicio?: string | null; inicio_previsto?: string | null; termino_previsto?: string | null } & { processo_licitatorio?: string | null; processo_id?: string | null } & { instrumento?: ExecucaoEmenda["instrumento"] } | null;
   exercicio: Pick<Exercicio, "prazo_exequibilidade"> | null;
   temParecer: boolean;
   /** Conciliação com o IPM (saldo não executado, anulação do saldo do empenho, fonte do excesso). */
@@ -115,6 +115,11 @@ export type EntradaPendencias = {
 const DIA = 86_400_000;
 const diasEntre = (a: string, b: string) => Math.round((Date.parse(b.slice(0, 10)) - Date.parse(a.slice(0, 10))) / DIA);
 
+/** Impedida e sem solução: pendências comuns (documentos, vigência…) suspensas. */
+export function emendaSuspensa(emenda: { situacao: string }): boolean {
+  return emenda.situacao === "impedida";
+}
+
 export function pendencias(e: EntradaPendencias): Pendencia[] {
   const { emenda, execucao } = e;
   const tipo = tipoDaEmenda(emenda);
@@ -125,8 +130,6 @@ export function pendencias(e: EntradaPendencias): Pendencia[] {
     out.push({ ...p, assinatura: p.assinatura ?? p.detalhe });
 
   if (emenda.situacao === "cancelada") return [];
-  // Recusa da entidade (ex.: Projeto Superação): a emenda não receberá o repasse, então não há o que cobrar dela.
-  if (emenda.situacao === "impedida" && (e.impedimentos ?? []).some((i) => i.tipo === "recusa" && !i.resolvido_em && i.situacao === "nao_regularizado")) return [];
 
   if (emenda.situacao === "impedida" || emenda.impedimentos_abertos > 0) {
     add({
@@ -313,6 +316,25 @@ export function pendencias(e: EntradaPendencias): Pendencia[] {
       assinatura: `empenho_antes_termo|${primeiroEmpenho}|${execucao.vigencia_inicio.slice(0, 10)}`,
       aba: "execucao",
     });
+  }
+
+  // Execução direta: o cronograma fica entre 26/02 (LOA + 60 dias) e 31/12 do exercício; dentro disso pode ser qualquer período.
+  if (tipo === "direta" && execucao?.inicio_previsto && execucao?.termino_previsto) {
+    const minimo = `${emenda.ano}-02-26`;
+    const maximo = `${emenda.ano}-12-31`;
+    const ini = execucao.inicio_previsto.slice(0, 10);
+    const fim = execucao.termino_previsto.slice(0, 10);
+    if (ini < minimo || fim > maximo || ini > fim) {
+      add({
+        regra: "cronograma_fora_do_exercicio",
+        gravidade: "media",
+        titulo: "Cronograma fora do período permitido",
+        detalhe: `Cronograma ${dataBr(ini)} a ${dataBr(fim)}. Na execução direta o início não pode ser anterior a ${dataBr(minimo)} nem o término posterior a ${dataBr(maximo)}; corrija na aba Parceria e execução.`,
+        assinatura: `cronograma|${ini}|${fim}`,
+        motivos: [{ chave: "cronograma_fora_do_exercicio:periodo", rotulo: "Fora de 26/02 a 31/12" }],
+        aba: "execucao",
+      });
+    }
   }
 
   const vig = situacaoVigencia(execucao?.vigencia_fim, e.hoje);
@@ -509,6 +531,9 @@ export function pendencias(e: EntradaPendencias): Pendencia[] {
   }
 
   const justificadas = new Map((e.justificadas ?? []).filter((j) => j.emenda_id === emenda.id).map((j) => [j.regra, j]));
+  // Emenda impedida e sem solução: as pendências de documentos, vigência etc. ficam suspensas;
+  // só as ligadas ao impedimento continuam. Resolvido o impedimento, tudo volta a valer.
+  if (emendaSuspensa(emenda)) return out.filter((p) => p.regra.startsWith("impedimento"));
   return out
     .map((p) => {
       const j = justificadas.get(p.regra);

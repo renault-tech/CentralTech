@@ -20,6 +20,24 @@ const entrada = (o: Partial<EntradaPendencias> = {}): EntradaPendencias => ({
 const regras = (o?: Partial<EntradaPendencias>) => pendencias(entrada(o)).map((p) => p.regra);
 
 describe("pendencias", () => {
+  it("impedida e sem solução: só as pendências do impedimento continuam", () => {
+    const imp = { tipo: "recusa", situacao: "nao_regularizado" as const, resolvido_em: null, prazo_regularizacao: null, oficio_numero: null, oficio_prazo_resposta: null };
+    const impedida = { ...emenda, situacao: "impedida", impedimentos_abertos: 1 } as EmendaResumo;
+    const r = regras({ emenda: impedida, impedimentos: [imp] });
+    expect(r).toContain("impedimento");
+    expect(r).toContain("impedimento_oficio");
+    expect(r).not.toContain("nao_iniciada");
+    expect(regras({ emenda: { ...emenda, impedimentos_abertos: 0 } })).toContain("nao_iniciada");
+  });
+
+  it("execução direta: cronograma entre 26/02 e 31/12 do exercício", () => {
+    const direta = { ...emenda, tipo_execucao: "direta", modalidade: "direta" } as unknown as EmendaResumo;
+    const ex = (a: string, b: string) => ({ numero_termo: null, vigencia_fim: null, data_publicacao_extrato: null, conta_bancaria: null, inicio_previsto: a, termino_previsto: b });
+    expect(regras({ emenda: direta, execucao: ex("2026-04-01", "2026-09-30") })).not.toContain("cronograma_fora_do_exercicio");
+    expect(regras({ emenda: direta, execucao: ex("2026-02-10", "2026-09-30") })).toContain("cronograma_fora_do_exercicio");
+    expect(regras({ emenda: direta, execucao: ex("2026-04-01", "2027-04-30") })).toContain("cronograma_fora_do_exercicio");
+  });
+
   it("emenda parada na indicada: alta quando faltam ≤ 60 dias", () => {
     const p = pendencias(entrada({ hoje: "2026-11-10" })).find((x) => x.regra === "nao_iniciada")!;
     expect(p.gravidade).toBe("alta");

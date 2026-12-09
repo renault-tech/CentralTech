@@ -14,6 +14,12 @@ export type Novidade = {
 export const NOVIDADES: Novidade[] = [
   {
     data: "2026-12-09",
+    titulo: "Emendas: impedidas ficam com pendências suspensas",
+    descricao:
+      "Emenda impedida e sem solução deixa de cobrar documentos e outras pendências; continuam só as do próprio impedimento (regularização, ofício ao vereador). A aba Documentos avisa a suspensão e, corrigido o impedimento, a cobrança volta. Na execução direta, o cronograma agora é conferido entre 26/02 e 31/12 do exercício.",
+  },
+  {
+    data: "2026-12-09",
     titulo: "Botão + para adicionar documento a qualquer momento",
     descricao: "Na aba Documentos da emenda, cada grupo (portal da transparência e interno) tem um botão + discreto no canto direito. Ele abre a escolha do documento (os mais comuns já vêm prontos) ou “Outro”, com o nome que você digitar. Se já existe um documento do mesmo tipo, o novo assume a linha e o anterior vai para o histórico. O botão “Adicionar outro documento (correção)”, que aparece quando há irregularidade, continua existindo.",
   },
