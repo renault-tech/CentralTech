@@ -2669,3 +2669,7 @@ Caso real (emenda 81): encerrada em restos a pagar com saldo de R$ 25,75 registr
 ## Administrador da plataforma pelo Emendas (09/12/2026)
 
 Configurações › Usuários e permissões (`matriz-permissoes.tsx`, `BlocoAdminPlataforma`): `definirAdminPlataforma` (`actions-config.ts`) grava `hub.usuarios.admin_hub` com a chave de serviço, depois de conferir no servidor que quem pede é admin ativo. Travas: ninguém retira o próprio privilégio e sempre sobra ao menos um admin ativo. Só aparece para quem é admin (`souAdmin`). Conta precisa estar ativa; para quem ainda não tem módulo nenhum, libere antes pela Central.
+
+## Documentos em linha do tempo (09/12/2026)
+
+`documentos-emenda.tsx` segue o mockup aprovado: cada grupo (público / interno / habilitação) é um cartão com barra de progresso (verde = pronto, âmbar = irregular) e uma `<ol>` de etapas com bolinha de estado; "Para sanear" (`QuadroSanear`) e "Histórico" (`HistoricoLinha`, versões numeradas, antigas riscadas, registro da regularização vindo de `motivo_substituicao`) ficam dentro da etapa. **"Adicionar outro documento (correção)" só existe quando há `saneamentos`** (irregularidade em documento já anexado); escolhe área pública/interna (filtra os tipos por `TIPOS_DRIVE_PUBLICOS`) e aceita nome personalizado (`nomePersonalizado` em `iniciarEnvioDocumento`, sanitizado; públicos ganham "(original)"). Não testado no navegador com dados reais.

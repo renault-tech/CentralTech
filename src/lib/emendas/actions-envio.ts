@@ -42,6 +42,8 @@ const esquemaInicio = z.object({
   itemChave: z.string().regex(/^[a-z0-9_]{2,40}$/).optional(),
   mime: z.literal("application/pdf", { error: "Envie o documento em PDF." }),
   tamanho: z.number().int().positive().max(MAX_BYTES, "O arquivo passa de 25 MB. Comprima o PDF antes de enviar."),
+  /** Nome escolhido por quem envia (correção de um documento irregular); sem ele vale o nome padrão. */
+  nomePersonalizado: z.string().trim().min(3, "Nome curto demais.").max(120).optional(),
 });
 
 /** Habilitação: confere o item no checklist do tipo da emenda e que ele ainda não tem documento nem envio em análise. */
@@ -103,6 +105,11 @@ export async function iniciarEnvioDocumento(dados: z.input<typeof esquemaInicio>
     if (!pastaSecretaria) return { sucesso: false, erro: "As pastas do Drive ainda não foram preparadas. Peça ao administrador." };
 
     let nome = nomeDocumento({ tipo: a.data.tipo, numeroEmenda: emenda.numero, ano: emenda.ano, numeroTermo: exec?.numero_termo ?? null, item: a.data.tipo === "habilitacao" ? a.data.itemChave : a.data.tipo === "impedimento" ? (a.data.itemChave?.match(/_p(\d)$/)?.[1] ? `passo ${a.data.itemChave.match(/_p(\d)$/)?.[1]}` : null) : null, sufixo: publico ? "original" : null });
+    if (a.data.nomePersonalizado) {
+      const base = a.data.nomePersonalizado.replace(/\.pdf$/i, "").replace(/[\\/:*?"<>|\u0000-\u001f]/g, " ").replace(/\s+/g, " ").trim();
+      if (base.length < 3) return { sucesso: false, erro: "Nome inválido." };
+      nome = `${base}${publico ? " (original)" : ""}.pdf`;
+    }
     const { count } = await p.emendas.from("documentos_enviados").select("id", { count: "exact", head: true }).eq("emenda_id", emenda.id).eq("nome", nome);
     if ((count ?? 0) > 0) nome = nomeComData(nome, new Date());
 

@@ -5,14 +5,13 @@ import Link from "next/link";
 import { AlertTriangle, Check, ChevronDown, CircleDashed, Clock3, FilePlus2, FileUp, Globe, History, Lock, Trash2, Undo2 } from "lucide-react";
 
 import { JanelaFicha } from "@/components/modulo/janela-ficha";
-import { MarcaEstado } from "@/components/emendas/ui";
 import { useDialogos } from "@/components/ui/dialogos";
 import { enviarParaGoogle } from "@/lib/documentos/enviar-navegador";
 import { confirmarDataDoDocumento } from "@/lib/documentos/pedir-data-documento";
 import { removerDocumentoDrive } from "@/lib/emendas/actions-drive";
 import { listarNotasDaEmenda, marcarAtestoGerado, type EstadoNotas } from "@/lib/emendas/actions-notas";
 import { concluirEnvioDocumento, iniciarEnvioDocumento } from "@/lib/emendas/actions-envio";
-import { ROTULO_DRIVE, TIPOS_DRIVE_MULTIPLOS, TIPOS_DRIVE_PUBLICOS, avisosDoDocumento, montarFicha, urlDocumento, type ContextoFicha, type DocumentoDrive, type TipoDrive } from "@/lib/emendas/documentos-drive";
+import { ROTULO_DRIVE, TIPOS_DRIVE, TIPOS_DRIVE_MULTIPLOS, TIPOS_DRIVE_PUBLICOS, avisosDoDocumento, montarFicha, urlDocumento, type ContextoFicha, type DocumentoDrive, type TipoDrive } from "@/lib/emendas/documentos-drive";
 import { brl, dataBr } from "@/lib/emendas/regras";
 import type { Resultado } from "@/lib/emendas/actions";
 import type { Saneamento } from "@/lib/emendas/saneamento";
@@ -78,9 +77,11 @@ export function DocumentosEmenda({
   const [erro, definirErro] = React.useState<{ tipo: TipoDrive; itemChave?: string; mensagem: string } | null>(null);
   const [outroAberto, definirOutroAberto] = React.useState(false);
   const [outroTipo, definirOutroTipo] = React.useState<TipoDrive | "">("");
+  const [outroArea, definirOutroArea] = React.useState<"publico" | "interno">("publico");
+  const [outroNome, definirOutroNome] = React.useState("");
   const podeEnviar = pode && prontoParaEnviar;
 
-  async function enviar(tipo: TipoDrive, arquivo: File, itemChave?: string) {
+  async function enviar(tipo: TipoDrive, arquivo: File, itemChave?: string, nomePersonalizado?: string) {
     definirErro(null);
     definirAviso(null);
     if (arquivo.type !== "application/pdf") {
@@ -110,7 +111,7 @@ export function DocumentosEmenda({
         if (c.mensagem) definirAviso({ tipo, itemChave, mensagem: c.mensagem });
       }
       definirEnviando({ tipo, itemChave, pct: 0 });
-      const ini = await iniciarEnvioDocumento({ emendaId, tipo, itemChave, mime: "application/pdf", tamanho: paraEnviar.size });
+      const ini = await iniciarEnvioDocumento({ emendaId, tipo, itemChave, mime: "application/pdf", tamanho: paraEnviar.size, nomePersonalizado });
       if (!ini.sucesso) throw new Error(ini.erro);
       const driveFileId = await enviarParaGoogle(ini.urlEnvio, paraEnviar, (pct) => definirEnviando({ tipo, itemChave, pct }));
       const r = await executar(() => concluirEnvioDocumento({ emendaId, tipo, itemChave, driveFileId, nome: ini.nome, dataDocumento: dataDocumento ?? undefined }));
@@ -125,8 +126,8 @@ export function DocumentosEmenda({
   }
 
   /** Vários PDFs de uma vez (tipos que aceitam mais de um, como a nota fiscal): um depois do outro, mostrando "2/5". */
-  async function enviarVarios(tipo: TipoDrive, arquivos: File[], itemChave?: string) {
-    if (arquivos.length === 1) return enviar(tipo, arquivos[0], itemChave);
+  async function enviarVarios(tipo: TipoDrive, arquivos: File[], itemChave?: string, nomePersonalizado?: string) {
+    if (arquivos.length === 1) return enviar(tipo, arquivos[0], itemChave, nomePersonalizado);
     const falhas: string[] = [];
     for (let i = 0; i < arquivos.length; i++) {
       const rotuloLote = `${i + 1}/${arquivos.length}`;
@@ -151,7 +152,7 @@ export function DocumentosEmenda({
     else definirAviso({ tipo, itemChave, mensagem: `${arquivos.length} arquivos enviados. Cada um passa pela conferência da gestão em Aprovações.` });
   }
 
-  const botaoEnviar = (tipo: TipoDrive, itemChave?: string, rotulo?: string, texto?: string) => (
+  const botaoEnviar = (tipo: TipoDrive, itemChave?: string, rotulo?: string, texto?: string, nomePersonalizado?: string) => (
     <label className={BOTAO_ENVIAR} title={`Enviar ${(rotulo ?? ROTULO_DRIVE[tipo]).toLowerCase()} (PDF até 25 MB${(TIPOS_DRIVE_MULTIPLOS as readonly string[]).includes(tipo) ? "; pode escolher vários de uma vez" : ""})`}>
       <input
         type="file"
@@ -163,7 +164,7 @@ export function DocumentosEmenda({
         onChange={(e) => {
           const fs = Array.from(e.target.files ?? []);
           e.target.value = "";
-          if (fs.length > 0) void enviarVarios(tipo, fs, itemChave);
+          if (fs.length > 0) void enviarVarios(tipo, fs, itemChave, nomePersonalizado);
         }}
       />
       <FileUp className="h-4 w-4" aria-hidden />
@@ -243,7 +244,10 @@ export function DocumentosEmenda({
     await executar(() => marcarAtestoGerado(emendaId, false));
     definirEstadoAtesto(await listarNotasDaEmenda(emendaId));
   }
-  const outrosDisponiveis = habilitacaoModo ? [] : outrosTipos.filter((t) => !docsDrive.some((d) => d.tipo === t) && !enviados.some((e) => e.tipo === t && e.status === "aguardando"));
+  // "Adicionar outro documento" só existe quando há irregularidade em documento já anexado: é o caminho para anexar a correção sem apagar o errado.
+  const permiteCorrecao = !habilitacaoModo && saneamentos.length > 0;
+  const tiposDaArea = TIPOS_DRIVE.filter((t) => t !== "habilitacao" && t !== "impedimento" && ((TIPOS_DRIVE_PUBLICOS as readonly string[]).includes(t) === (outroArea === "publico")) && !enviados.some((e) => e.tipo === t && e.status === "aguardando"));
+  void outrosTipos;
   const outrosLigados = habilitacaoModo ? [] : docsDrive.filter((d) => !tiposDasLinhas.has(d.tipo) && d.tipo !== "habilitacao" && d.tipo !== "impedimento");
 
   const ehPublico = (t: TipoDrive) => (TIPOS_DRIVE_PUBLICOS as readonly string[]).includes(t);
@@ -258,13 +262,21 @@ export function DocumentosEmenda({
     const antigos = historico.filter((h) => h.tipo === l.tipo && (h.item_chave ?? undefined) === l.itemChave);
     // Um documento por linha: o botão de enviar só volta depois de remover o anterior (ou se o envio foi devolvido).
     const mostrarEnviar = podeEnviar && !l.bloqueio && docs.length === 0 && pendentes.length === 0;
+    const irregular = sanear.length > 0;
     return (
-      <li key={`${l.tipo}:${l.itemChave ?? ""}`} className={`emd-doc flex flex-wrap items-start gap-x-3 gap-y-2 py-3 ${l.sub ? "ml-6 border-l-2 border-sky-200 bg-white/50 pl-3 pr-3" : "px-3"}`}>
-        <span className="grid h-6 w-6 shrink-0 place-items-center">
-          {pronto ? <MarcaEstado estado="completo" /> : pendentes.length > 0 ? <Clock3 className="h-5 w-5 text-amber-600" aria-hidden /> : <CircleDashed className="h-5 w-5 text-slate-400" aria-hidden />}
+      <li key={`${l.tipo}:${l.itemChave ?? ""}`} className={`relative grid grid-cols-[1.375rem_minmax(0,1fr)] gap-x-2.5 pb-3.5 before:absolute before:bottom-0 before:left-[0.6875rem] before:top-6 before:w-0.5 before:bg-slate-200 last:pb-0 last:before:hidden ${l.sub ? "ml-6" : ""}`}>
+        <span
+          className={`z-[1] grid h-[1.375rem] w-[1.375rem] place-items-center rounded-full text-xs font-bold ${irregular ? "bg-amber-600 text-white" : pronto ? "bg-emerald-600 text-white" : pendentes.length > 0 ? "bg-amber-100 text-amber-700" : l.bloqueio ? "border border-dashed border-slate-300 bg-slate-50 text-slate-400" : "bg-slate-200 text-slate-600"}`}
+          title={irregular ? "Irregular: veja “Para sanear”" : pronto ? "Documento pronto" : pendentes.length > 0 ? "Enviado, aguardando análise" : l.bloqueio ? "Bloqueado" : "Falta enviar"}
+        >
+          {irregular ? "!" : pronto ? <Check className="h-3.5 w-3.5" aria-hidden /> : pendentes.length > 0 ? <Clock3 className="h-3.5 w-3.5" aria-hidden /> : l.bloqueio ? <Lock className="h-3 w-3" aria-hidden /> : <CircleDashed className="h-3.5 w-3.5" aria-hidden />}
         </span>
+        <div className="emd-doc flex min-w-0 flex-wrap items-start gap-x-3 gap-y-2">
         <div className="min-w-0 flex-1 basis-40">
-          <p className="text-sm text-cataguases-marinho">{l.sub ? "↳ " : ""}{l.rotulo}{l.opcional && <span className="ml-1.5 rounded-full bg-slate-100 px-1.5 py-0.5 text-[0.6875rem] font-medium text-slate-600">se necessário</span>}</p>
+          <p className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-sm text-cataguases-marinho">{l.sub ? "↳ " : ""}<b className="font-semibold">{l.rotulo}</b>
+            {pronto && antigos.length > 0 && <span className="rounded-full bg-violet-50 px-2 py-0.5 text-[0.6875rem] font-semibold text-[#5B3FA8]">v{antigos.length + 1} · vigente</span>}
+            {irregular && <span className="rounded-full bg-amber-100 px-2 py-0.5 text-[0.6875rem] font-semibold text-amber-900">{sanear[0].titulo}</span>}
+            {l.opcional && <span className="ml-1.5 rounded-full bg-slate-100 px-1.5 py-0.5 text-[0.6875rem] font-medium text-slate-600">se necessário</span>}</p>
           {l.base ? <p className="text-xs text-slate-500">Base legal: {l.base}</p> : l.detalhe ? <p className="text-xs text-slate-500">{l.detalhe}</p> : null}
           {docs.length === 0 && pendentes.length === 0 && ((l.tipo === "extrato" && execucao?.data_publicacao_extrato) || ((l.tipo === "termo" || l.tipo === "convenio") && execucao?.numero_termo)) && (
             <p className="mt-1 rounded-md bg-amber-50 px-2 py-1 text-xs text-amber-900" role="note">
@@ -379,34 +391,51 @@ export function DocumentosEmenda({
             </div>
           )}
         </div>
-        {sanear.map((q) => (
-          <QuadroSanear key={q.id} q={q} emendaId={emendaId} docs={docsDrive} gestor={gestor} podeEnviar={podeEnviar} botaoEnviar={botaoEnviar} enviando={enviando} />
-        ))}
-        <HistoricoLinha vigentes={docs} antigos={antigos} />
+        </div>
+        <div className="col-start-2 flex min-w-0 flex-col gap-1.5">
+          {sanear.map((q) => (
+            <QuadroSanear key={q.id} q={q} emendaId={emendaId} docs={docsDrive} gestor={gestor} podeEnviar={podeEnviar} botaoEnviar={botaoEnviar} enviando={enviando} />
+          ))}
+          <HistoricoLinha vigentes={docs} antigos={antigos} />
+        </div>
       </li>
     );
   };
 
   const grupo = (g: { linhas: LinhaDocumento[]; titulo: string; legenda: string; icone: React.ReactNode; classe: string; divisor: string; cabecalho: string }) => {
     if (g.linhas.length === 0) return null;
-    const prontas = g.linhas.filter((l) => docsDrive.some((d) => d.tipo === l.tipo && (d.item_chave ?? undefined) === l.itemChave)).length;
+    const estado = g.linhas.map((l) => {
+      const tem = docsDrive.some((d) => d.tipo === l.tipo && (d.item_chave ?? undefined) === l.itemChave);
+      const irregular = saneamentos.some((q) => q.tipoLinha === l.tipo);
+      return irregular ? "alerta" : tem ? "ok" : "falta";
+    });
+    const prontas = estado.filter((e) => e !== "falta").length;
+    const alertas = estado.filter((e) => e === "alerta").length;
     return (
-      <details open className={`group overflow-hidden rounded-lg border ${g.classe}`} aria-label={g.titulo}>
-        <summary className={`flex cursor-pointer list-none flex-wrap items-center gap-x-2 gap-y-0.5 px-3 py-2 [&::-webkit-details-marker]:hidden ${g.cabecalho}`}>
-          <ChevronDown className="h-4 w-4 shrink-0 transition-transform group-[:not([open])]:-rotate-90" aria-hidden />
-          {g.icone}
-          <h3 className="text-sm font-semibold">{g.titulo}</h3>
-          <span className="text-xs opacity-80">{g.legenda}</span>
-          <span className="ml-auto rounded-full bg-white/70 px-2 py-0.5 text-xs font-medium tabular-nums">
-            {prontas} de {g.linhas.length}
-          </span>
+      <details open className="group overflow-hidden rounded-2xl border border-slate-200 bg-white" aria-label={g.titulo}>
+        <summary className="cursor-pointer list-none [&::-webkit-details-marker]:hidden">
+          <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 px-3.5 py-3">
+            <ChevronDown className="h-4 w-4 shrink-0 text-slate-500 transition-transform group-[:not([open])]:-rotate-90" aria-hidden />
+            <div className="min-w-0 flex-1 basis-56">
+              <h3 className={`flex items-center gap-1.5 text-sm font-semibold ${g.cabecalho}`}>{g.icone}{g.titulo}</h3>
+              <p className="text-xs text-slate-600">{g.legenda}</p>
+            </div>
+            <span className={`rounded-full px-2 py-0.5 text-xs font-semibold tabular-nums ${alertas > 0 ? "bg-amber-100 text-amber-900" : prontas === g.linhas.length ? "bg-emerald-100 text-emerald-800" : "bg-slate-100 text-slate-700"}`}>
+              {prontas} de {g.linhas.length}{alertas > 0 ? ` · ${alertas} ${alertas === 1 ? "alerta" : "alertas"}` : ""}
+            </span>
+          </div>
+          <div className="flex gap-1 px-3.5 pb-3 pl-10" aria-hidden>
+            {estado.map((e, i) => (
+              <i key={i} className={`h-[5px] flex-1 rounded-[3px] ${e === "ok" ? "bg-emerald-600" : e === "alerta" ? "bg-amber-600" : "bg-slate-200"}`} />
+            ))}
+          </div>
         </summary>
-        <ul className={`divide-y border-t ${g.divisor} ${g.classe.split(" ")[0]}`}>{g.linhas.map(linha)}</ul>
+        <ol className="flex flex-col border-t border-slate-100 px-3.5 py-3.5">{g.linhas.map(linha)}</ol>
       </details>
     );
   };
 
-  if (modo === "processo") return <ul className="divide-y divide-slate-100 overflow-hidden rounded-lg border border-slate-200 bg-white">{linhas.map(linha)}</ul>;
+  if (modo === "processo") return <ol className="flex flex-col rounded-2xl border border-slate-200 bg-white px-3.5 py-3.5">{linhas.map(linha)}</ol>;
 
   return (
     <div className="flex flex-col gap-2">
@@ -449,31 +478,53 @@ export function DocumentosEmenda({
         </div>
       )}
 
-      {podeEnviar && outrosDisponiveis.length > 0 && (
+      {podeEnviar && permiteCorrecao && (
         <div className="text-xs">
           {!outroAberto ? (
-            <button type="button" className="inline-flex min-h-9 items-center gap-1.5 rounded-lg border border-dashed border-slate-300 bg-white px-3 py-1 text-xs font-medium text-[#5B3FA8] hover:bg-slate-50" onClick={() => definirOutroAberto(true)}>
-              <FileUp className="h-4 w-4" aria-hidden /> Adicionar outro documento
+            <button type="button" className="inline-flex min-h-9 items-center gap-1.5 rounded-lg border border-dashed border-amber-500 bg-white px-3 py-1 text-xs font-semibold text-amber-900 hover:bg-amber-50" onClick={() => definirOutroAberto(true)}>
+              <FileUp className="h-4 w-4" aria-hidden /> Adicionar outro documento (correção)
             </button>
           ) : (
-            <div className="flex flex-wrap items-center gap-2 rounded-lg border border-slate-200 p-2">
-              <select value={outroTipo} onChange={(e) => definirOutroTipo(e.target.value as TipoDrive | "")} className="h-8 max-w-full rounded-md border border-slate-300 bg-white px-2 text-xs text-slate-800">
-                <option value="">Escolha o tipo…</option>
-                {outrosDisponiveis.map((t) => (
-                  <option key={t} value={t}>
-                    {ROTULO_DRIVE[t]}
-                  </option>
+            <div className="flex flex-col gap-2.5 rounded-xl border border-amber-300 bg-amber-50 p-3">
+              <p className="text-amber-950"><strong>Adicionar documento de correção.</strong> O documento atual não é apagado: se for do mesmo tipo, o novo assume a linha e o anterior vai para o histórico.</p>
+              <fieldset className="flex flex-wrap gap-x-4 gap-y-1">
+                <legend className="mb-1 font-medium text-slate-800">Onde ele fica</legend>
+                {([["publico", "Área pública (portal da transparência, com tarja)"], ["interno", "Área interna (só a gestão vê)"]] as const).map(([v, rot]) => (
+                  <label key={v} className="inline-flex cursor-pointer items-center gap-1.5">
+                    <input type="radio" name="area-outro" checked={outroArea === v} onChange={() => { definirOutroArea(v); definirOutroTipo(""); }} />
+                    {rot}
+                  </label>
                 ))}
-              </select>
-              {outroTipo && botaoEnviar(outroTipo)}
-              {erro && outrosTipos.includes(erro.tipo) && (
+              </fieldset>
+              <div className="flex flex-wrap items-center gap-2">
+                <select aria-label="Tipo do documento" value={outroTipo} onChange={(e) => definirOutroTipo(e.target.value as TipoDrive | "")} className="h-8 max-w-full rounded-md border border-slate-300 bg-white px-2 text-xs text-slate-800">
+                  <option value="">Escolha o tipo…</option>
+                  {tiposDaArea.map((t) => (
+                    <option key={t} value={t}>
+                      {ROTULO_DRIVE[t]}
+                    </option>
+                  ))}
+                </select>
+                <input
+                  type="text"
+                  value={outroNome}
+                  onChange={(e) => definirOutroNome(e.target.value)}
+                  maxLength={120}
+                  placeholder="Nome do arquivo (opcional; sem ele vale o nome padrão)"
+                  aria-label="Nome do novo documento"
+                  className="h-8 min-w-0 flex-1 basis-60 rounded-md border border-slate-300 bg-white px-2 text-xs text-slate-800"
+                />
+                {outroTipo && botaoEnviar(outroTipo, undefined, undefined, "Anexar", outroNome.trim().length >= 3 ? outroNome.trim() : undefined)}
+                <button type="button" className="text-slate-600 hover:underline" onClick={() => { definirOutroAberto(false); definirOutroTipo(""); definirOutroNome(""); }}>
+                  Cancelar
+                </button>
+              </div>
+              {outroTipo && outroArea === "publico" && <p className="text-slate-700">Documento público: depois de enviado, a gestão faz a tarja e a publicação em Aprovações.</p>}
+              {erro && !linhas.some((l) => l.tipo === erro.tipo) && (
                 <span role="alert" className="text-red-800">
                   {erro.mensagem}
                 </span>
               )}
-              <button type="button" className="text-slate-500 hover:underline" onClick={() => definirOutroAberto(false)}>
-                Cancelar
-              </button>
             </div>
           )}
         </div>
@@ -500,33 +551,46 @@ const gravarGerado = (chave: string) => {
 
 const dataCurta = (iso: string | null | undefined) => (iso ? dataBr(iso.slice(0, 10)) : "");
 
-/** Histórico da linha: versões antigas riscadas (nada é apagado) e os documentos que a regularizaram. Recolhido por padrão. */
+/** Histórico da linha: linha do tempo das versões (a vigente no alto), antigas riscadas e o registro da regularização. Nada é apagado. Recolhido por padrão. */
 function HistoricoLinha({ vigentes, antigos }: { vigentes: DocumentoDrive[]; antigos: DocumentoDrive[] }) {
   const total = antigos.length;
   if (total === 0) return null;
   const ordenados = [...antigos].sort((a, b) => (b.substituido_em ?? "").localeCompare(a.substituido_em ?? ""));
+  const nVersoes = total + vigentes.length;
   return (
-    <details className="group basis-full pl-9 text-xs">
+    <details className="group rounded-lg text-xs open:border open:border-slate-200 open:bg-slate-50 open:px-2.5 open:py-1.5">
       <summary className="inline-flex cursor-pointer list-none items-center gap-1.5 py-0.5 text-slate-600 hover:text-cataguases-marinho [&::-webkit-details-marker]:hidden">
         <ChevronDown className="h-3.5 w-3.5 transition-transform group-[:not([open])]:-rotate-90" aria-hidden />
-        <History className="h-3.5 w-3.5" aria-hidden /> Histórico · {total} {total === 1 ? "registro" : "registros"}
+        <History className="h-3.5 w-3.5" aria-hidden /> Histórico · {total + vigentes.length} {total + vigentes.length === 1 ? "registro" : "registros"}
       </summary>
-      <ol className="mt-1 flex flex-col gap-1.5 border-l-2 border-slate-200 pl-3">
-        {vigentes.map((d) => (
-          <li key={d.id} className="flex flex-wrap items-center gap-x-2 gap-y-0.5">
-            <span className="rounded-full bg-violet-50 px-1.5 py-0.5 font-medium text-[#5B3FA8]">vigente</span>
-            <span className="min-w-0 truncate text-slate-700" title={d.titulo}>{d.titulo}</span>
-            <span className="text-slate-500">{dataCurta(d.criado_em)}</span>
-          </li>
-        ))}
-        {ordenados.map((a) => (
-          <li key={a.id} className="flex flex-col gap-0.5">
-            <span className="flex flex-wrap items-center gap-x-2 gap-y-0.5">
-              <span className="rounded-full bg-slate-100 px-1.5 py-0.5 font-medium text-slate-600">Substituído {dataCurta(a.substituido_em)}</span>
-              <span className="min-w-0 truncate text-slate-400 line-through" title={a.titulo}>{a.titulo}</span>
-              <a href={urlDocumento(a)} target="_blank" rel="noopener noreferrer" className="font-medium text-[#5B3FA8] hover:underline">Ver</a>
-            </span>
-            {a.motivo_substituicao && <span className="border-l-2 border-emerald-500 pl-2 text-slate-600">{a.motivo_substituicao}</span>}
+      <ol className="mt-1.5 flex flex-col pl-1">
+        {vigentes.map((d, i) => {
+          const regularizacao = ordenados[0]?.motivo_substituicao;
+          return (
+            <li key={d.id} className="relative grid grid-cols-[1rem_minmax(0,1fr)] gap-x-2 pb-2.5 before:absolute before:bottom-0 before:left-[0.4375rem] before:top-4 before:w-0.5 before:bg-slate-200 last:pb-0 last:before:hidden">
+              <span className="z-[1] grid h-4 w-4 place-items-center rounded-full bg-emerald-600 text-[0.5625rem] font-bold text-white">{nVersoes - i}</span>
+              <div className="flex min-w-0 flex-col gap-0.5">
+                <span className="flex flex-wrap items-center gap-x-2">
+                  <b className="font-semibold text-slate-800">v{nVersoes - i} · vigente</b>
+                  <span className="text-slate-500">{dataCurta(d.data_documento ?? d.criado_em)}</span>
+                  <span className="min-w-0 truncate text-slate-600" title={d.titulo}>{d.titulo}</span>
+                </span>
+                {regularizacao && <span className="border-l-[3px] border-emerald-500 pl-2 text-slate-600"><b>Regularização:</b> {regularizacao}</span>}
+              </div>
+            </li>
+          );
+        })}
+        {ordenados.map((a, i) => (
+          <li key={a.id} className="relative grid grid-cols-[1rem_minmax(0,1fr)] gap-x-2 pb-2.5 before:absolute before:bottom-0 before:left-[0.4375rem] before:top-4 before:w-0.5 before:bg-slate-200 last:pb-0 last:before:hidden">
+            <span className="z-[1] grid h-4 w-4 place-items-center rounded-full bg-slate-200 text-[0.5625rem] font-bold text-slate-600">{total - i}</span>
+            <div className="flex min-w-0 flex-col gap-0.5">
+              <span className="flex flex-wrap items-center gap-x-2 gap-y-0.5">
+                <span className="min-w-0 truncate text-slate-400 line-through" title={a.titulo}>{a.titulo}</span>
+                <span className="rounded-full bg-slate-100 px-1.5 py-0.5 font-medium text-slate-600">Substituído em {dataCurta(a.substituido_em)}</span>
+                <a href={urlDocumento(a)} target="_blank" rel="noopener noreferrer" className="font-medium text-[#5B3FA8] hover:underline">Ver</a>
+              </span>
+              <span className="text-slate-500">{i === ordenados.length - 1 ? "Original · " : ""}{dataCurta(a.data_documento ?? a.criado_em)}</span>
+            </div>
           </li>
         ))}
       </ol>
@@ -541,7 +605,7 @@ function QuadroSanear({ q, emendaId, docs, gestor, podeEnviar, botaoEnviar, envi
   const gerados = Object.fromEntries(q.passos.map((p, i) => [p.chave, marcas[i] === "1"]));
   const proximo = q.passos.findIndex((p) => !p.feito && !p.bloqueio);
   return (
-    <div className="basis-full pl-9" role="group" aria-label={`Para sanear: ${q.titulo}`}>
+    <div role="group" aria-label={`Para sanear: ${q.titulo}`}>
       <div className="flex flex-col gap-2 rounded-lg border border-amber-300 bg-amber-50 p-2.5">
         <p className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-amber-950">
           <AlertTriangle className="h-4 w-4 flex-none text-amber-700" aria-hidden />
