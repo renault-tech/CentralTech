@@ -14,6 +14,12 @@ export type Novidade = {
 export const NOVIDADES: Novidade[] = [
   {
     data: "2026-12-10",
+    titulo: "Emendas: ritmo das pendências no Painel",
+    descricao:
+      "No fim do Painel (só para gestores) há um cartão recolhido “Ritmo das pendências”: a linha de cima já diz se estão aumentando ou diminuindo e quantas por semana. Aberto, mostra a linha do total (com opção de separar por gravidade) ou as barras de surgiram × sanadas entre um dia e outro. O retrato é gravado uma vez por dia em que um gestor abre o Painel, a partir de hoje: as pendências sempre foram calculadas na hora, então o passado anterior não pode ser recuperado.",
+  },
+  {
+    data: "2026-12-10",
     titulo: "Plataforma mais rápida e menu do celular numa linha",
     descricao:
       "As consultas de Emendas, Frotas e Imóveis ficaram até 10 vezes mais rápidas no banco (a regra de quem pode ver o quê passou a ser calculada uma vez por consulta, com o mesmo resultado). Logo depois de entrar, a tela não mostra mais erro de sessão por diferença de relógio. No celular, o menu do módulo ocupa uma linha só (seção atual + Seções). Relatórios de Emendas sem a coluna Liquidado, que saía sempre zerada, e com porcentagem em vírgula. No Compras, os botões de confirmar recebimento e de recolher devolução só aparecem para quem pode usá-los.",

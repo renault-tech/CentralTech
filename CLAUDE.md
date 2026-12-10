@@ -2753,3 +2753,11 @@ Pedido do dono: auditoria de toda a plataforma (back-end, front-end, segurança,
 - **Menu do módulo no celular** (`NavModulo`, < 640 px): uma linha com a seção atual e o botão "Seções" (soma dos selos), que abre a lista
   em duas colunas e fecha ao trocar de tela.
 - Relatórios de Emendas sem a coluna "Liquidado" (liquidação é controle do IPM); percentuais com vírgula.
+
+## Emendas — ritmo das pendências no Painel (10/12/2026)
+
+Pedido do dono: ver desde o início se as pendências aumentam ou diminuem e em que ritmo. **Limite**: pendência é calculada na hora (`pendencias.ts`), nunca foi gravada, e as regras mudaram ao longo do tempo — não há como reconstituir o passado com fidelidade (a auditoria só começa em 21/10 e não cobre todas as entradas das regras). Por isso o histórico começa no primeiro dia de uso.
+- **Banco** (`20261210020000`, aplicada): `emendas.pendencias_historico` (exercício + data; totais por gravidade, por área e `chaves` = "nº da emenda|regra"). RLS: só gestor lê; só service_role grava.
+- **Gravação preguiçosa**, sem agendador: o Painel (`app/emendas/page.tsx`) grava o retrato do dia quando um gestor/admin o abre na visão sem filtro de tipo (única em que a pessoa vê todas as emendas); refaz se o do dia tem mais de 3 h; falha nunca derruba o Painel (`historico-pendencias-dados.ts`). Dia sem acesso de gestor = sem ponto. Conta só pendências em aberto (justificadas fora) de emendas não canceladas.
+- **Regra pura e testada** `historico-pendencias.ts` (`montarRetrato`, `montarSerie`: surgiram × sanadas pelo diff das chaves entre retratos; `tendencia`: por semana). Cartão `ritmo-pendencias.tsx` recolhido no fim do Painel, com alternância "Quantas há" (linha, opção por gravidade) × "Surgiram × sanadas" (barras). Conferido em Chromium com dados simulados; **não testado com o banco real**.
+- Se um dia quiserem retratos todos os dias: uma rota de Vercel Cron precisaria calcular com chave de serviço (hoje os cálculos rodam sob a sessão da pessoa).

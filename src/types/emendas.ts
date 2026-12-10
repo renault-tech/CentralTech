@@ -520,6 +520,7 @@ export type DatabaseEmendas = {
       encerramentos: Tabela<EncerramentoRow, "id" | "situacao", never>;
       acompanhamentos: Tabela<AcompanhamentoRow, "id", never>;
       config_avisos: Tabela<ConfigAvisosRow, "id", never>;
+      pendencias_historico: Tabela<PendenciasHistoricoRow, "exercicio" | "data" | "total" | "alta" | "media" | "baixa" | "emendas_afetadas" | "emendas_total", "por_area" | "chaves" | "gravado_em">;
       notas_fiscais: Tabela<NotaFiscalRow, "id" | "emenda_id" | "numero" | "emissao" | "valor" | "fornecedor", never>;
       masters: Tabela<{ usuario_id: string; designado_por: string | null; designado_em: string }, "usuario_id", "designado_por" | "designado_em">;
       documentos: Tabela<DocumentoEmenda, "emenda_id" | "tipo" | "nome_arquivo" | "caminho", "id" | "criado_em">;
@@ -650,4 +651,19 @@ export type ConfigAvisosRow = {
   avisar_prestacao: boolean;
   atualizado_em: string;
   atualizado_por: string | null;
+};
+
+/** Retrato diário das pendências do exercício (`emendas.pendencias_historico`). */
+export type PendenciasHistoricoRow = {
+  exercicio: number;
+  data: string;
+  total: number;
+  alta: number;
+  media: number;
+  baixa: number;
+  emendas_afetadas: number;
+  emendas_total: number;
+  por_area: Record<string, number>;
+  chaves: string[];
+  gravado_em: string;
 };

@@ -30,6 +30,8 @@ import { anoParaComparar, curvaPercentual, pagoAte, totaisDoExercicio } from "@/
 import type { MovimentoResumo } from "@/lib/emendas/dados";
 import type { EmendaResumo, Exercicio } from "@/types/emendas";
 import { tipoDaEmenda } from "@/lib/emendas/fases";
+import { RitmoPendencias } from "@/components/emendas/ritmo-pendencias";
+import { gravarRetratoDoDia, lerHistoricoPendencias, montarRetrato } from "@/lib/emendas/historico-pendencias-dados";
 
 type TipoVisao = "todas" | "direta" | "repasse";
 const NOME_VISAO: Record<Exclude<TipoVisao, "todas">, string> = { direta: "Execução direta", repasse: "Repasse (OSC e ente)" };
@@ -121,6 +123,17 @@ export default async function PaginaPainelEmendas({
     gestor: ctx.situacao === "ok" && ehGestor(ctx.perfil),
   });
 
+  // Histórico das pendências: só quem vê TODAS as emendas (gestor/admin) grava e lê; nunca em visão parcial.
+  const veTudo = ctx.situacao === "ok" && (admin || ehGestor(ctx.perfil));
+  let retratos: Awaited<ReturnType<typeof lerHistoricoPendencias>> = [];
+  if (veTudo && tipoSel === "todas") {
+    retratos = await lerHistoricoPendencias(exercicio.ano);
+    if (exercicio.situacao !== "encerrado" || retratos.length === 0) {
+      const novo = montarRetrato(hoje, emendas.map((e) => ({ numero: e.numero, situacao: e.situacao, pendencias: calculos.get(e.id)?.pendencias ?? [] })));
+      if (await gravarRetratoDoDia(exercicio.ano, novo, retratos)) retratos = [...retratos.filter((r) => r.data !== novo.data), { ...novo, exercicio: exercicio.ano, gravado_em: new Date().toISOString() }];
+    }
+  }
+
   const fuso = "America/Sao_Paulo";
   const hora = Number(new Intl.DateTimeFormat("pt-BR", { timeZone: fuso, hour: "numeric", hourCycle: "h23" }).format(new Date()));
   const nome = ctx.situacao === "ok" ? ctx.usuario.nome.trim().split(/\s+/)[0] : "";
@@ -140,6 +153,7 @@ export default async function PaginaPainelEmendas({
           <Suspense>
             <CartaoComparacao exercicio={exercicio} emendas={emendas} movimentos={movimentos} anos={exercicios.map((e) => e.ano)} comparar={comparar} hoje={hoje} />
           </Suspense>
+          {veTudo && tipoSel === "todas" && <RitmoPendencias retratos={retratos} ano={exercicio.ano} />}
         </>
       )}
     </div>
