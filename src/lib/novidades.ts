@@ -13,6 +13,12 @@ export type Novidade = {
 
 export const NOVIDADES: Novidade[] = [
   {
+    data: "2026-12-10",
+    titulo: "Emendas: termo aditivo ou termo novo substitui o termo errado",
+    descricao:
+      "Na aba Documentos, o termo (ou convênio) errado ou desatualizado ganhou o atalho \"Anexar aditivo ou termo novo\". O termo aditivo corretivo faz a vez do termo atual, e o termo novo assume a linha; em ambos o anterior desce para o histórico, sem ser apagado. Plano de trabalho e extrato novos já entravam por \"Nova versão\". Depois de anexar, ajuste vigência, gestores e conta na aba Parceria conforme o documento novo.",
+  },
+  {
     data: "2026-12-09",
     titulo: "Emendas: impedidas ficam com pendências suspensas",
     descricao:

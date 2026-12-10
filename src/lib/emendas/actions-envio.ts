@@ -5,7 +5,7 @@ import { z } from "zod";
 import { revalidarCaminho as revalidatePath } from "@/lib/emendas/invalidar";
 import { obterContextoEmendas } from "@/lib/emendas/dados";
 import { motivoDocumentoDoPasso } from "@/lib/emendas/impedimentos-servidor";
-import { TIPOS_DRIVE, TIPOS_DRIVE_PUBLICOS, ROTULO_DRIVE, type TipoDrive } from "@/lib/emendas/documentos-drive";
+import { TIPOS_DRIVE, TIPOS_DRIVE_PUBLICOS, ROTULO_DRIVE, instrumentoCorrigidoPor, type TipoDrive } from "@/lib/emendas/documentos-drive";
 import { ehGestor } from "@/lib/emendas/regras";
 import { validarNota } from "@/lib/emendas/nota-fiscal";
 import { motivoAtestoBloqueado, motivoPrestacaoBloqueada } from "@/lib/emendas/travas";
@@ -174,7 +174,7 @@ export async function concluirEnvioDocumento(dados: z.input<typeof esquemaFim>):
   const { error } = await p.emendas.from("documentos_enviados").insert({
     emenda_id: a.data.emendaId,
     tipo: a.data.tipo as TipoDrive,
-    item_chave: a.data.tipo === "habilitacao" || a.data.tipo === "impedimento" ? (a.data.itemChave ?? null) : null,
+    item_chave: a.data.tipo === "habilitacao" || a.data.tipo === "impedimento" || (a.data.tipo === "termo_aditivo" && instrumentoCorrigidoPor({ tipo: "termo_aditivo", item_chave: a.data.itemChave })) ? (a.data.itemChave ?? null) : null,
     nome: a.data.nome,
     drive_file_id: a.data.driveFileId,
     pasta: publico ? "originais" : a.data.tipo === "habilitacao" ? "habilitacao" : "internos",

@@ -46,6 +46,8 @@ export async function removerDocumentoDrive(id: string, emendaId: string): Promi
   const emendas = await criarClienteEmendas();
   const { data: doc } = await emendas.from("documentos_drive").select("tipo").eq("id", id).eq("emenda_id", emendaId).maybeSingle();
   if (doc && (TIPOS_DRIVE_PUBLICOS as readonly string[]).includes(doc.tipo) && !(await exigirAdminDocumentos())) return { sucesso: false, erro: MSG_SO_ADMIN_LIGA };
+  // Quem foi para o histórico por causa deste documento (ex.: o termo corrigido por um aditivo) volta a ser o vigente.
+  await emendas.from("documentos_drive").update({ substituido_em: null, substituido_por: null, motivo_substituicao: null }).eq("emenda_id", emendaId).eq("substituido_por", id);
   // Remove só o vínculo; o arquivo continua no Drive.
   const { error } = await emendas.from("documentos_drive").delete().eq("id", id).eq("emenda_id", emendaId);
   if (error) {

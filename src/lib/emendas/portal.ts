@@ -26,7 +26,7 @@ export { TAG_PORTAL };
 export { TIPOS_DOCUMENTO_PUBLICO, ROTULO_DOC } from "@/lib/emendas/portal-tipos";
 export type { DocumentoPortal, DocDrivePortal, MovimentoPortal, LinhaPortal } from "@/lib/emendas/portal-tipos";
 import { ROTULO_DOC, TIPOS_DOCUMENTO_PUBLICO, type DocDrivePortal, type DocumentoPortal, type LinhaPortal, type MovimentoPortal } from "@/lib/emendas/portal-tipos";
-import { TIPOS_DRIVE_PUBLICOS, idDriveValido } from "@/lib/emendas/documentos-drive";
+import { TIPOS_DRIVE_PUBLICOS, comAditivoCorretivo, idDriveValido } from "@/lib/emendas/documentos-drive";
 
 async function carregar(ano: number): Promise<LinhaPortal[]> {
   const db = criarClienteAdminBruto().schema("emendas");
@@ -65,9 +65,9 @@ async function carregar(ano: number): Promise<LinhaPortal[]> {
       db.from("movimentos_financeiros").select("emenda_id,tipo,data,valor,numero").in("emenda_id", lote).in("tipo", ["empenho", "liquidacao", "pagamento", "anulacao"]).order("data"),
       db.from("documentos").select("id,emenda_id,tipo,competencia,nome_arquivo").in("emenda_id", lote).in("tipo", [...TIPOS_DOCUMENTO_PUBLICO]).order("criado_em"),
       // Lista fechada de tipos e só o que a gestão marcou como público; certidão, RG etc. nunca estão nesta tabela como público.
-      db.from("documentos_drive").select("id,emenda_id,tipo,titulo,drive_file_id,drive_versao,no_app").in("emenda_id", lote).is("substituido_em", null).eq("publico", true).in("tipo", [...TIPOS_DRIVE_PUBLICOS]).order("titulo"),
+      db.from("documentos_drive").select("id,emenda_id,tipo,titulo,drive_file_id,drive_versao,no_app,item_chave").in("emenda_id", lote).is("substituido_em", null).eq("publico", true).in("tipo", [...TIPOS_DRIVE_PUBLICOS]).order("titulo"),
     ]);
-    for (const r of drv.data ?? []) {
+    for (const r of comAditivoCorretivo((drv.data ?? []) as { tipo: string; item_chave?: string | null; id: string; emenda_id: string; titulo: string; drive_file_id: string; drive_versao: string | null; no_app: boolean | null }[])) {
       if (!idDriveValido(r.drive_file_id as string)) continue;
       const k = r.emenda_id as string;
       docsDrive.set(k, [...(docsDrive.get(k) ?? []), { id: r.id as string, tipo: r.tipo as DocDrivePortal["tipo"], titulo: r.titulo as string, fileId: r.drive_file_id as string, versao: (r.drive_versao as string | null) ?? null, noApp: Boolean(r.no_app) }]);

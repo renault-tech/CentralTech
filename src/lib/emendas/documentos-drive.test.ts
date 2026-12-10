@@ -143,3 +143,19 @@ describe("urlDocumento", () => {
     expect(urlDocumento({ ...base, no_app: true }, true)).toBe(`/transparencia/emendas/arquivo/${base.id}`);
   });
 });
+
+describe("termo aditivo corretivo (10/12/2026)", () => {
+  it("faz a vez do termo corrigido e só quando não há outro termo vigente", async () => {
+    const { comAditivoCorretivo, instrumentoCorrigidoPor } = await import("@/lib/emendas/documentos-drive");
+    expect(instrumentoCorrigidoPor({ tipo: "termo_aditivo", item_chave: "corrige_termo" })).toBe("termo");
+    expect(instrumentoCorrigidoPor({ tipo: "termo_aditivo", item_chave: "corrige_convenio" })).toBe("convenio");
+    expect(instrumentoCorrigidoPor({ tipo: "termo_aditivo", item_chave: null })).toBeNull();
+    expect(instrumentoCorrigidoPor({ tipo: "termo", item_chave: "corrige_termo" })).toBeNull();
+    const so = comAditivoCorretivo([{ tipo: "termo_aditivo", item_chave: "corrige_termo" }, { tipo: "plano_trabalho" }]);
+    expect(so.map((d) => d.tipo)).toEqual(["termo", "plano_trabalho"]);
+    expect(so[0].aditivo_corretivo).toBe(true);
+    // aditivo comum (prorrogação) não substitui nada; termo novo vigente mantém cada um no seu lugar
+    expect(comAditivoCorretivo([{ tipo: "termo_aditivo", item_chave: null }]).map((d) => d.tipo)).toEqual(["termo_aditivo"]);
+    expect(comAditivoCorretivo([{ tipo: "termo_aditivo", item_chave: "corrige_termo" }, { tipo: "termo" }]).map((d) => d.tipo)).toEqual(["termo_aditivo", "termo"]);
+  });
+});

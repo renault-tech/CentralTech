@@ -67,7 +67,30 @@ export type DocumentoDrive = {
   substituido_em?: string | null;
   substituido_por?: string | null;
   motivo_substituicao?: string | null;
+  /** Cópia de leitura do termo aditivo corretivo, que faz a vez do instrumento corrigido. */
+  aditivo_corretivo?: boolean;
 };
+
+/**
+ * Termo aditivo CORRETIVO: o aditivo que corrige um termo (ou convênio) errado "faz a vez dele". É um `termo_aditivo` com
+ * `item_chave` = `corrige_termo` | `corrige_convenio`; ao ser ligado, o instrumento anterior vai para o histórico (versoes.ts).
+ * Para o resto da plataforma (linha do termo, exigências, travas, portal) o aditivo corretivo vale como o instrumento vigente.
+ */
+export const ITEM_ADITIVO_CORRETIVO = { termo: "corrige_termo", convenio: "corrige_convenio" } as const;
+export function instrumentoCorrigidoPor(d: { tipo: string; item_chave?: string | null }): "termo" | "convenio" | null {
+  if (d.tipo !== "termo_aditivo") return null;
+  if (d.item_chave === ITEM_ADITIVO_CORRETIVO.termo) return "termo";
+  if (d.item_chave === ITEM_ADITIVO_CORRETIVO.convenio) return "convenio";
+  return null;
+}
+/** Troca o aditivo corretivo vigente por uma cópia com o tipo do instrumento que ele corrige (se ainda não há outro vigente desse tipo). */
+export function comAditivoCorretivo<T extends { tipo: string; item_chave?: string | null }>(docs: T[]): (T & { aditivo_corretivo?: boolean })[] {
+  return docs.map((d) => {
+    const alvo = instrumentoCorrigidoPor(d);
+    if (!alvo || docs.some((x) => x.tipo === alvo)) return d;
+    return { ...d, tipo: alvo, item_chave: null, aditivo_corretivo: true };
+  });
+}
 
 /** Endereço do arquivo no Drive. Só o arquivo (nunca a pasta): quem abre não vê os outros. */
 export function urlOriginal(driveFileId: string): string {

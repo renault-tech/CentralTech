@@ -1,6 +1,7 @@
 import "server-only";
 
 import { calcularDaEmenda } from "@/lib/emendas/calculos";
+import { comAditivoCorretivo } from "@/lib/emendas/documentos-drive";
 import { tipoDaEmenda } from "@/lib/emendas/fases";
 import { podeGerarAtesto } from "@/lib/emendas/nota-fiscal";
 import { documentosEmFalta, motivoDatasForaDeOrdem, motivoDocumentacaoIncompleta, motivoPrestacaoAntecipada } from "@/lib/emendas/travas-documentos";
@@ -18,14 +19,14 @@ export async function motivoDocumentacaoFalta(emendaId: string, acao: "concluir"
   const [calculo, { data: em }, { data: docs }] = await Promise.all([
     calcularDaEmenda(emendaId),
     emendas.from("v_emendas").select("tipo_execucao,modalidade,ano").eq("id", emendaId).maybeSingle(),
-    emendas.from("documentos_drive").select("tipo").eq("emenda_id", emendaId).is("substituido_em", null),
+    emendas.from("documentos_drive").select("tipo,item_chave").eq("emenda_id", emendaId).is("substituido_em", null),
   ]);
   if (!calculo || !em) return null;
   if (acao === "concluir") {
     const datas = motivoDatasForaDeOrdem(calculo.pendencias);
     if (datas) return datas;
   }
-  const faltam = documentosEmFalta({ exigidosFaltando: calculo.documentosFaltando, tipo: tipoDaEmenda(em), ligados: (docs ?? []).map((d) => d.tipo as string), ano: Number(em.ano) });
+  const faltam = documentosEmFalta({ exigidosFaltando: calculo.documentosFaltando, tipo: tipoDaEmenda(em), ligados: comAditivoCorretivo(docs ?? []).map((d) => d.tipo as string), ano: Number(em.ano) });
   return motivoDocumentacaoIncompleta(faltam, acao);
 }
 

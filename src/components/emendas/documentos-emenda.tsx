@@ -14,7 +14,7 @@ import { concluirEnvioDocumento, iniciarEnvioDocumento } from "@/lib/emendas/act
 import { ROTULO_DRIVE, TIPOS_DRIVE, TIPOS_DRIVE_MULTIPLOS, TIPOS_DRIVE_PUBLICOS, avisosDoDocumento, montarFicha, urlDocumento, type ContextoFicha, type DocumentoDrive, type TipoDrive } from "@/lib/emendas/documentos-drive";
 import { brl, dataBr } from "@/lib/emendas/regras";
 import type { Resultado } from "@/lib/emendas/actions";
-import type { Saneamento } from "@/lib/emendas/saneamento";
+import { saneamentoManual, type Saneamento } from "@/lib/emendas/saneamento";
 import type { DocumentoEnviadoRow } from "@/types/emendas";
 
 /** Uma linha da lista: o documento que a emenda precisa ter (por lei ou para comprovar o cumprimento). */
@@ -72,6 +72,7 @@ export function DocumentosEmenda({
   executar: Executar;
 }) {
   const { confirmar, pedirTexto, avisar } = useDialogos();
+  const [saneamentoManualAberto, definirSaneamentoManualAberto] = React.useState<string[]>([]);
   const [enviando, definirEnviando] = React.useState<{ tipo: TipoDrive; itemChave?: string; pct: number; texto?: string } | null>(null);
   const [aviso, definirAviso] = React.useState<{ tipo: TipoDrive; itemChave?: string; mensagem: string } | null>(null);
   const [erro, definirErro] = React.useState<{ tipo: TipoDrive; itemChave?: string; mensagem: string } | null>(null);
@@ -272,7 +273,10 @@ export function DocumentosEmenda({
     const devolvido = enviados.filter((e) => e.tipo === l.tipo && (e.item_chave ?? undefined) === l.itemChave && e.status === "devolvido").at(-1);
     const publicoTipo = (TIPOS_DRIVE_PUBLICOS as readonly string[]).includes(l.tipo);
     const pronto = docs.length > 0;
-    const sanear = saneamentos.filter((q) => q.tipoLinha === l.tipo);
+    const saneamentosDaLinha = saneamentos.filter((q) => q.tipoLinha === l.tipo);
+    const eInstrumento = l.tipo === "termo" || l.tipo === "convenio";
+    const manualAberto = eInstrumento && saneamentoManualAberto.includes(l.tipo);
+    const sanear = saneamentosDaLinha.length > 0 || !manualAberto || !eInstrumento ? saneamentosDaLinha : [saneamentoManual(emendaId, l.tipo === "convenio" ? "convenio" : "termo", docsDrive)];
     const antigos = historico.filter((h) => h.tipo === l.tipo && (h.item_chave ?? undefined) === l.itemChave);
     // Um documento por linha: o botão de enviar só volta depois de remover o anterior (ou se o envio foi devolvido).
     const mostrarEnviar = podeEnviar && !l.bloqueio && docs.length === 0 && pendentes.length === 0;
@@ -410,6 +414,11 @@ export function DocumentosEmenda({
           {sanear.map((q) => (
             <QuadroSanear key={q.id} q={q} emendaId={emendaId} docs={docsDrive} gestor={gestor} podeEnviar={podeEnviar} botaoEnviar={botaoEnviar} enviando={enviando} />
           ))}
+          {gestor && eInstrumento && docs.length > 0 && saneamentosDaLinha.length === 0 && !manualAberto && (
+            <button type="button" className="w-fit text-xs font-medium text-[#5B3FA8] hover:underline" onClick={() => definirSaneamentoManualAberto((x) => [...x, l.tipo])}>
+              {l.tipo === "convenio" ? "Convênio errado ou desatualizado? Anexar aditivo ou convênio novo" : "Termo errado ou desatualizado? Anexar aditivo ou termo novo"}
+            </button>
+          )}
           <HistoricoLinha vigentes={docs} antigos={antigos} />
         </div>
       </li>
@@ -728,7 +737,7 @@ function QuadroSanear({ q, emendaId, docs, gestor, podeEnviar, botaoEnviar, envi
         <ol className="flex flex-col gap-1.5">
           {q.passos.map((p, i) => {
             const vez = i === proximo;
-            const doc = p.tipoDoc && !p.novaVersao ? docs.find((d) => d.tipo === p.tipoDoc) : undefined;
+            const doc = p.tipoDoc && !p.novaVersao ? docs.find((d) => d.tipo === p.tipoDoc || (p.tipoDoc === "termo_aditivo" && d.aditivo_corretivo)) : undefined;
             return (
               <li key={p.chave} className={`flex flex-wrap items-center gap-x-2 gap-y-1 rounded-md border bg-white px-2.5 py-1.5 text-xs ${p.bloqueio && !p.feito ? "border-slate-200 text-slate-400" : "border-amber-200 text-slate-800"}`}>
                 <span className={`grid h-5 w-5 flex-none place-items-center rounded-full text-[0.625rem] font-bold ${p.feito ? "bg-emerald-600 text-white" : vez ? "bg-amber-700 text-white" : "bg-slate-200 text-slate-600"}`}>
@@ -756,7 +765,7 @@ function QuadroSanear({ q, emendaId, docs, gestor, podeEnviar, botaoEnviar, envi
                     {(gerados[p.chave] || !p.gerar || p.novaVersao || !gestor) && podeEnviar && (
                       <>
                         {gerados[p.chave] && p.gerar && <a href={p.gerar.href} target="_blank" rel="noopener noreferrer" className="font-medium text-[#5B3FA8] hover:underline">abrir de novo</a>}
-                        {botaoEnviar(p.tipoDoc, undefined, p.rotulo, p.novaVersao ? "Anexar novo" : "Anexar assinado")}
+                        {botaoEnviar(p.tipoDoc, p.itemChave, p.rotulo, p.novaVersao ? "Anexar novo" : "Anexar assinado")}
                       </>
                     )}
                     {enviando?.tipo === p.tipoDoc && <span className="text-slate-500">enviando…</span>}

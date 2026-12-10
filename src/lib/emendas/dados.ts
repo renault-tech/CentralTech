@@ -6,7 +6,7 @@ import { lerComCache } from "@/lib/emendas/cache-dados";
 import { obterUsuarioAtual } from "@/lib/auth/perfil";
 import { criarClienteEmendas } from "@/lib/supabase/emendas-cliente";
 import { temAcessoAoModulo } from "@/lib/sso/gerar-link";
-import type { DocumentoDrive } from "@/lib/emendas/documentos-drive";
+import { comAditivoCorretivo, type DocumentoDrive } from "@/lib/emendas/documentos-drive";
 import { cookies } from "next/headers";
 import type { Conciliacao } from "@/lib/emendas/conciliacao";
 import { COOKIE_EXERCICIO } from "@/lib/emendas/exercicio-cookie";
@@ -318,7 +318,7 @@ export async function listarDocumentosResumo(idsEmendas: string[]): Promise<{ em
       ]);
       if (error) falhou("documentos", error);
       const antigos = (data ?? []).map((x) => ({ emenda_id: x.emenda_id as string, tipo: x.tipo as string, competencia: (x.competencia as number | null) ?? null }));
-      const doDrive = (drive.error ? [] : drive.data ?? []).map((x) => ({ emenda_id: x.emenda_id as string, tipo: x.tipo as string, competencia: null as number | null, item_chave: (x.item_chave as string | null) ?? null }));
+      const doDrive = comAditivoCorretivo(drive.error ? [] : drive.data ?? []).map((x) => ({ emenda_id: x.emenda_id as string, tipo: x.tipo as string, competencia: null as number | null, item_chave: (x.item_chave as string | null) ?? null }));
       return [...antigos, ...doDrive];
     })
   );
@@ -397,7 +397,7 @@ export async function obterDetalheEmenda(id: string): Promise<DetalheEmenda | nu
   }
 
   const docsTodos = ((docsDrive.error ? [] : docsDrive.data) ?? []) as DocumentoDrive[];
-  const docsLista = docsTodos.filter((d) => !d.substituido_em);
+  const docsLista = comAditivoCorretivo(docsTodos.filter((d) => !d.substituido_em));
   const docsHistorico = docsTodos.filter((d) => d.substituido_em);
   // Mesmo arquivo ligado a outras emendas? (só sinaliza; pode ser legítimo, ex.: um extrato com várias emendas)
   if (docsLista.length) {
