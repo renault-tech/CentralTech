@@ -245,7 +245,7 @@ export function GraficoPendencias({ linhas, docs, filtros: f, definir, visaoInic
         </div>
       </header>
 
-      <div className="grid min-h-0 flex-1 grid-cols-[minmax(9.5rem,34%)_minmax(0,1fr)]">
+      <div className="grid min-h-0 flex-1 grid-cols-[minmax(6.5rem,28%)_minmax(0,1fr)] sm:grid-cols-[minmax(9.5rem,34%)_minmax(0,1fr)]">
         <div className="flex min-h-0 items-center justify-center py-1 pl-2 pr-1">
           <Pizza fatias={fatias} destaque={sobreChave} selecionada={selecionada} aoEscolher={escolher} dinheiro={medida === "valor"} className="aspect-square h-full max-h-[14.5rem] min-h-[4.5rem] w-auto max-w-full" rotuloTotal={medida === "valor" ? "em emendas" : unidade} />
         </div>
@@ -287,10 +287,10 @@ export function GraficoPendencias({ linhas, docs, filtros: f, definir, visaoInic
                     onFocus={() => setSobreChave(i.chave)}
                     onBlur={() => setSobreChave(null)}
                     onClick={() => escolher(ativo ? "" : i.chave)}
-                    className={cn("grid h-full min-h-9 w-full grid-cols-[0.625rem_minmax(4.5rem,1fr)_minmax(1.5rem,3.5rem)_auto_2.25rem] items-center gap-x-2 rounded-lg px-2.5 py-0.5 text-left transition-colors", ativo ? "bg-[color-mix(in_srgb,var(--modulo)_12%,transparent)]" : "hover:bg-slate-50")}
+                    className={cn("grid h-full min-h-9 w-full grid-cols-[0.625rem_minmax(4.5rem,1fr)_minmax(1rem,3.5rem)_auto_2.25rem] items-center gap-x-2 rounded-lg px-2.5 py-0.5 text-left transition-colors", ativo ? "bg-[color-mix(in_srgb,var(--modulo)_12%,transparent)]" : "hover:bg-slate-50")}
                   >
                     <span className="h-2.5 w-2.5 rounded-full" style={{ backgroundColor: i.cor }} aria-hidden />
-                    <span className="truncate text-[0.8125rem] leading-tight text-cataguases-marinho">{i.rotulo}</span>
+                    <span className="line-clamp-2 break-words text-[0.8125rem] leading-tight text-cataguases-marinho">{i.rotulo}</span>
                     <span className="flex h-1.5 overflow-hidden rounded-full bg-slate-100" aria-hidden>
                       {param && !ehDoc && medida === "n" ? (
                         (["alta", "media", "baixa"] as const).map((g) => <span key={g} className="emd-preenche" style={{ width: `${(i[g] / maximo) * 100}%`, backgroundColor: COR[g] }} />)

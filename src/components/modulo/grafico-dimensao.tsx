@@ -133,7 +133,7 @@ export function GraficoDimensao<T>({ itens, dims, medidas, ler, definir, busca, 
                   className={cn("grid h-full min-h-9 w-full grid-cols-[0.625rem_minmax(4.5rem,1fr)_minmax(1.5rem,3.5rem)_auto_2.25rem] items-center gap-x-2 rounded-lg px-2.5 py-0.5 text-left transition-colors", ativo ? "bg-[color-mix(in_srgb,var(--modulo)_12%,transparent)]" : "hover:bg-slate-50")}
                 >
                   <span className="h-2.5 w-2.5 rounded-full" style={{ backgroundColor: cor }} aria-hidden />
-                  <span className="truncate text-[0.8125rem] leading-tight text-cataguases-marinho">{g.rotulo}</span>
+                  <span className="line-clamp-2 break-words text-[0.8125rem] leading-tight text-cataguases-marinho">{g.rotulo}</span>
                   <span className="flex h-1.5 overflow-hidden rounded-full bg-slate-100" aria-hidden>
                     <span className="emd-preenche" style={{ width: `${(v / maximo) * 100}%`, backgroundColor: cor }} />
                   </span>
