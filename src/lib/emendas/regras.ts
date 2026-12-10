@@ -477,18 +477,6 @@ export function alertas(
     numeros: lista_(semEmpenho),
   });
 
-  const semDataPagamento = pagas.filter((r) => (pagamentosPorEmenda.get(r.id) ?? []).some((p) => !p.data));
-  out.push({
-    chave: "sem_data_pagamento",
-    nivel: semDataPagamento.length ? "atencao" : "ok",
-    quantidade: semDataPagamento.length,
-    titulo: "Pagas sem data de pagamento",
-    detalhe: semDataPagamento.length
-      ? `${lista(lista_(semDataPagamento))}: informar a data do pagamento.`
-      : "Nada pendente.",
-    numeros: lista_(semDataPagamento),
-  });
-
   const porNumeroEmpenho = new Map<string, Set<string>>();
   for (const m of movimentos) {
     if (m.tipo !== "empenho" || !m.numero || !porId.has(m.emenda_id)) continue;

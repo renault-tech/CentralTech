@@ -107,7 +107,6 @@ const FASE_DA_REGRA: Record<string, { derivacao?: string; chave?: string }> = {
   liquidacao_sem_data: { derivacao: "liquidacao" },
   pago_maior: { derivacao: "pagamento" },
   pago_sem_empenho: { derivacao: "pagamento" },
-  pagamento_sem_data: { derivacao: "pagamento" },
   paga_sem_pagamento: { derivacao: "pagamento" },
   termo_sem_extrato: { derivacao: "extrato" },
   sem_conta: { derivacao: "termo" },

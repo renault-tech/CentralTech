@@ -159,7 +159,7 @@ describe("alertas", () => {
     expect(por.sem_andamento.numeros).toEqual([1]);
     expect(por.sem_andamento.detalhe).toContain("Faltam 72 dias");
     expect(por.empenho_repetido.quantidade).toBe(1);
-    expect(por.sem_data_pagamento.numeros).toEqual([2]);
+    expect(por.sem_data_pagamento).toBeUndefined();
     expect(por.sem_empenho.quantidade).toBe(0);
   });
 

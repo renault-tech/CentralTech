@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { contaDoTexto, gestoresDoTexto, lerCadastro, mesmaConta, vigenciaDoTexto } from "@/lib/emendas/leitor-cadastro";
+import { contaDoTexto, declaraAlteracaoDeVigencia, gestoresDoTexto, lerCadastro, mesmaConta, vigenciaDoTexto } from "@/lib/emendas/leitor-cadastro";
 
 describe("leitor de cadastro", () => {
   it("lê a conta quando é única", () => {
@@ -35,5 +35,17 @@ describe("leitor de cadastro", () => {
   it("compara contas pelos dígitos, ignorando zeros à esquerda e formato", () => {
     expect(mesmaConta("Caixa Econômica Federal, Agência: 0108 e Conta Corrente nº 000563063033-0", "Caixa Econômica Federal, Agência 0108, Conta Corrente nº 563063033-0")).toBe(true);
     expect(mesmaConta("Sicredi ag 0101 conta 123456-7", "Caixa Econômica Federal, Agência 0108, Conta Corrente nº 568634733-2")).toBe(false);
+  });
+});
+
+describe("declaraAlteracaoDeVigencia", () => {
+  it("reconhece prorrogação e alteração expressas", () => {
+    expect(declaraAlteracaoDeVigencia("CLÁUSULA PRIMEIRA – Fica prorrogada a vigência do Termo de Fomento até 31/12/2027.")).toBe(true);
+    expect(declaraAlteracaoDeVigencia("O presente aditivo altera o prazo de vigência para 18 meses.")).toBe(true);
+    expect(declaraAlteracaoDeVigencia("A parceria passa a vigorar até 30/06/2028.")).toBe(true);
+  });
+  it("documento saneador que só repete a vigência não altera", () => {
+    expect(declaraAlteracaoDeVigencia("Vigência: 01/09/2026 a 01/09/2027. Conta corrente no Banco do Brasil, ag. 1234.")).toBe(false);
+    expect(declaraAlteracaoDeVigencia("O presente termo aditivo altera a conta bancária da parceria. Vigência de 12 meses.")).toBe(false);
   });
 });

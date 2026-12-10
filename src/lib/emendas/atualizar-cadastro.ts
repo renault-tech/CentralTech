@@ -1,7 +1,7 @@
 import { tokenDeAcesso } from "@/lib/documentos/config";
 import { baixar } from "@/lib/documentos/google";
 import { tipoDaEmenda } from "@/lib/emendas/fases";
-import { lerCadastro, mesmaConta, TIPOS_QUE_ATUALIZAM_CADASTRO, type TipoLido } from "@/lib/emendas/leitor-cadastro";
+import { declaraAlteracaoDeVigencia, lerCadastro, mesmaConta, TIPOS_QUE_ATUALIZAM_CADASTRO, type TipoLido } from "@/lib/emendas/leitor-cadastro";
 import { criarClienteEmendas } from "@/lib/supabase/emendas-cliente";
 
 type ClienteEmendas = Awaited<ReturnType<typeof criarClienteEmendas>>;
@@ -44,6 +44,7 @@ export async function atualizarCadastroPeloDocumento(
     if (conteudo.replace(/\s/g, "").length < 40) return "Cadastro não atualizado: o PDF não tem texto (digitalizado). Confira a aba Parceria.";
 
     const lido = lerCadastro(conteudo, p.tipo as TipoLido);
+    const declaraAlteracao = declaraAlteracaoDeVigencia(conteudo);
     const [{ data: atual }, { data: em }] = await Promise.all([
       emendas.from("execucao").select("*").eq("id", p.emendaId).maybeSingle(),
       emendas.from("v_emendas").select("tipo_execucao,modalidade").eq("id", p.emendaId).maybeSingle(),
@@ -63,9 +64,9 @@ export async function atualizarCadastroPeloDocumento(
     for (const [campo, novo] of candidatos) {
       if (!novo) continue;
       const antigo = texto(a[campo]);
-      // A vigência é a do termo original: só um TERMO ADITIVO a altera (e o valor anterior aparece na mensagem). Plano, extrato ou termo
-      // novo que sanam um erro só preenchem a vigência quando ela estava vazia.
-      if ((campo === "vigencia_inicio" || campo === "vigencia_fim") && antigo && p.tipo !== "termo_aditivo") continue;
+      // A vigência é a do termo original: documento novo (inclusive aditivo) só a altera quando o PRÓPRIO texto declara
+      // a alteração (prorrogação, nova vigência…). Sem essa declaração, só preenche vigência vazia. Regra do dono (10/12/2026).
+      if ((campo === "vigencia_inicio" || campo === "vigencia_fim") && antigo && !declaraAlteracao) continue;
       const igual = campo === "conta_bancaria" ? mesmaConta(antigo, novo) : antigo.trim().toLowerCase() === novo.trim().toLowerCase();
       if (igual) continue;
       mudancas[campo] = novo;

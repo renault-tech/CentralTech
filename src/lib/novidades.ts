@@ -14,6 +14,12 @@ export type Novidade = {
 export const NOVIDADES: Novidade[] = [
   {
     data: "2026-12-10",
+    titulo: "Emendas: data do pagamento não é mais cobrada; vigência só muda quando o documento declara",
+    descricao:
+      "O pagamento é localizado no IPM pelo próprio empenho, então lançamento de pagamento sem data deixou de ser pendência, alerta do painel e item da verificação do portal. E um documento anexado depois (termo novo, aditivo, plano, extrato) só altera a vigência já cadastrada quando o próprio texto declara a alteração (prorrogação, nova vigência, passa a vigorar…); documento que apenas corrige outro erro mantém a vigência original.",
+  },
+  {
+    data: "2026-12-10",
     titulo: "Histórico de alterações e Configurações reorganizadas",
     descricao:
       "Toda alteração passa a registrar quem fez, quando, de onde (pela tela, pelo sistema em nome da pessoa, rotina automática ou manutenção no banco) e o que mudou, campo a campo. O registro não pode ser alterado nem apagado. Consulte em Configurações › Histórico de alterações (a Central vê todos os módulos; o gestor de Emendas, Frotas e Imóveis vê o do seu módulo). As Configurações de todos os módulos ganharam um menu lateral agrupado por seção (no celular, uma lista) e um índice de cartões compactos, no lugar da faixa de abas que quebrava em várias linhas.",

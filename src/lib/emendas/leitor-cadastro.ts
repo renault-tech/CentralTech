@@ -128,3 +128,23 @@ export function mesmaConta(a: string | null | undefined, b: string | null | unde
   const nb = nums(b);
   return na.length >= 2 && nb.length >= 2 && na.every((x) => nb.includes(x)) && nb.every((x) => na.includes(x));
 }
+
+/**
+ * O documento DECLARA que altera a vigência/prazo? ("prorroga a vigência", "fica alterada a vigência", "nova vigência",
+ * "passa a vigorar até", "acréscimo de prazo"…). Documento que só sana outro erro (conta, gestor, assinatura) repete a
+ * vigência do termo original e não a altera: nesse caso a vigência já cadastrada vale. Regra do dono (10/12/2026).
+ */
+export function declaraAlteracaoDeVigencia(texto: string): boolean {
+  const t = semAcento(texto).toLowerCase().replace(/\s+/g, " ");
+  const verbos =
+    /(prorroga\w*|prorrogac\w*|altera\w*|retifica\w*|nova vigencia|novo prazo|passa(m)? a vigorar|fica(m)? (prorrogad|alterad|estendid)\w*|acrescimo de prazo|extensao d[oa] (prazo|vigencia)|aditamento de prazo)/g;
+  // Mesma frase e perto do verbo: "altera a conta bancária. Vigência de 12 meses." não é alteração de vigência.
+  for (const frase of t.split(/[.;]/)) {
+    for (const m of frase.matchAll(verbos)) {
+      const i = m.index ?? 0;
+      const janela = frase.slice(Math.max(0, i - 60), i + m[0].length + 60);
+      if (/vigencia|prazo|vigorar/.test(janela)) return true;
+    }
+  }
+  return false;
+}

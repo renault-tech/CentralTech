@@ -33,7 +33,7 @@ ponto de partida: onde estamos, como trabalhar e o que falta.
 - Regras de negócio do Emendas firmadas pelo dono (não reabrir):
   - fechar/encerrar emenda é sempre MANUAL (anexar atesto não fecha nada);
   - o termo assinado é o documento de referência; documento que sana erro nunca muda datas de fases nem a vigência
-    (só termo aditivo muda vigência, mostrando a anterior);
+    (a vigência só muda quando o texto do documento declara a alteração, mostrando a anterior);
   - nº do processo licitatório = nº do processo no IPM (só números, "53; 180"); o cadastro tem prioridade sobre o vínculo com o Compras;
   - despacho saneador não é publicado nem exige data; termo aditivo não substitui o termo;
   - nada de ligar documento por link: tudo entra pelo envio da plataforma; originais com CPF/RG nunca vão ao portal sem tarja.

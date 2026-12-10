@@ -49,7 +49,6 @@ export const AREAS_PENDENCIA = ["Financeiro", "Prazos e vigência", "Execução"
 export const ASSUNTO_DA_REGRA: Record<string, { area: (typeof AREAS_PENDENCIA)[number]; nome: string }> = {
   empenho_sem_data: { area: "Financeiro", nome: "Empenho sem data" },
   liquidacao_sem_data: { area: "Financeiro", nome: "Liquidação sem data" },
-  pagamento_sem_data: { area: "Financeiro", nome: "Pagamento sem data" },
   empenho_sem_numero: { area: "Financeiro", nome: "Empenho sem número" },
   pago_sem_empenho: { area: "Financeiro", nome: "Pago sem empenho" },
   paga_sem_pagamento: { area: "Financeiro", nome: "Paga sem pagamento lançado" },
@@ -407,13 +406,13 @@ export function pendencias(e: EntradaPendencias): Pendencia[] {
     });
   }
 
-  // Lançamentos financeiros incompletos: cada tipo vira um assunto próprio para filtrar.
+  // Lançamentos financeiros incompletos: cada tipo vira um assunto próprio para filtrar. A data do PAGAMENTO não é
+  // cobrada (decisão do dono, 10/12/2026): o pagamento se localiza no IPM (ou outro sistema) pelo próprio empenho.
   const movs = (e.movimentos ?? []).filter((m) => m.emenda_id === emenda.id);
   const semData = (tipo: string) => movs.filter((m) => m.tipo === tipo && !m.data).length;
   const nomes: [string, string, string][] = [
     ["empenho", "empenho_sem_data", "Empenho sem data"],
     ["liquidacao", "liquidacao_sem_data", "Liquidação sem data"],
-    ["pagamento", "pagamento_sem_data", "Pagamento sem data"],
   ];
   for (const [tipoMov, regra, titulo] of nomes) {
     const n = semData(tipoMov);

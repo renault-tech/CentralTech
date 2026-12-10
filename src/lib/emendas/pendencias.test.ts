@@ -221,7 +221,8 @@ describe("pendências financeiras novas", () => {
   const mov = (tipo: string, data: string | null, numero: string | null = "1") => ({ emenda_id: "e1", tipo, numero, data });
   it("lançamentos sem data viram um assunto cada", () => {
     const r = regras({ movimentos: [mov("empenho", null), mov("pagamento", null), mov("liquidacao", "2026-05-01")] });
-    expect(r).toEqual(expect.arrayContaining(["empenho_sem_data", "pagamento_sem_data"]));
+    expect(r).toEqual(expect.arrayContaining(["empenho_sem_data"]));
+    expect(r).not.toContain("pagamento_sem_data");
     expect(r).not.toContain("liquidacao_sem_data");
   });
   it("pago sem empenho e paga sem pagamento", () => {
