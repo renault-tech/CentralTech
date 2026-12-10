@@ -1,6 +1,7 @@
 import { cache } from "react";
 import { cookies } from "next/headers";
 import { createServerClient } from "@supabase/ssr";
+import { fetchTolerante } from "@/lib/supabase/fetch-tolerante";
 
 import { envPublico } from "@/lib/env";
 
@@ -20,6 +21,7 @@ export const criarClienteCompras = cache(async () => {
 
   return createServerClient(env.NEXT_PUBLIC_SUPABASE_URL, env.NEXT_PUBLIC_SUPABASE_ANON_KEY, {
     db: { schema: "public" },
+    global: { fetch: fetchTolerante },
     cookies: {
       getAll() {
         return cookieStore.getAll();

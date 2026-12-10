@@ -20,14 +20,8 @@ export const obterUsuarioAtual = cache(async (): Promise<UsuarioHub | null> => {
     return null;
   }
 
-  const ler = () => supabase.from("usuarios").select("*").eq("id", userId).single();
-  let { data: usuario, error } = await ler();
-  // "JWT issued at future" (PGRST303): o token acabou de ser emitido e o relógio do banco está uns milissegundos
-  // atrás do servidor de login. Acontece logo depois de entrar; uma nova tentativa, meio segundo depois, resolve.
-  if (error?.code === "PGRST303") {
-    await new Promise((r) => setTimeout(r, 600));
-    ({ data: usuario, error } = await ler());
-  }
+  // Token "emitido no futuro" logo após o login é tratado no fetch do cliente (fetch-tolerante.ts).
+  const { data: usuario, error } = await supabase.from("usuarios").select("*").eq("id", userId).single();
 
   if (error) {
     if (error.code === "PGRST116") {

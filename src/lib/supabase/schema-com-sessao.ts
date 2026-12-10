@@ -1,4 +1,5 @@
 import { createClient } from "@supabase/supabase-js";
+import { fetchTolerante } from "@/lib/supabase/fetch-tolerante";
 
 import { envPublico } from "@/lib/env";
 
@@ -19,6 +20,6 @@ export function criarClienteSchemaComSessao(schema: "public" | "requerimentos", 
   return createClient(env.NEXT_PUBLIC_SUPABASE_URL, env.NEXT_PUBLIC_SUPABASE_ANON_KEY, {
     db: { schema },
     auth: { autoRefreshToken: false, persistSession: false },
-    global: { headers: { Authorization: `Bearer ${accessToken}` } },
+    global: { fetch: fetchTolerante, headers: { Authorization: `Bearer ${accessToken}` } },
   });
 }

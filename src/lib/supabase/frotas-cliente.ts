@@ -2,6 +2,7 @@ import { cache } from "react";
 import { cookies } from "next/headers";
 import { createServerClient } from "@supabase/ssr";
 import { createClient } from "@supabase/supabase-js";
+import { fetchTolerante } from "@/lib/supabase/fetch-tolerante";
 
 import { clienteFixoModulo } from "@/lib/modulo/cache-dados";
 
@@ -20,6 +21,7 @@ const comCookies = cache(async () => {
 
   return createServerClient<DatabaseFrotas, "frotas">(env.NEXT_PUBLIC_SUPABASE_URL, env.NEXT_PUBLIC_SUPABASE_ANON_KEY, {
     db: { schema: "frotas" },
+    global: { fetch: fetchTolerante },
     cookies: {
       getAll() {
         return cookieStore.getAll();
@@ -45,7 +47,7 @@ export async function criarClienteFrotas() {
   const env = envPublico();
   return createClient<DatabaseFrotas, "frotas">(env.NEXT_PUBLIC_SUPABASE_URL, env.NEXT_PUBLIC_SUPABASE_ANON_KEY, {
     db: { schema: "frotas" },
-    global: { headers: { Authorization: `Bearer ${fixo.token}` } },
+    global: { fetch: fetchTolerante, headers: { Authorization: `Bearer ${fixo.token}` } },
     auth: { persistSession: false, autoRefreshToken: false },
   });
 }

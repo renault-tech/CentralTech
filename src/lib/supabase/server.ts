@@ -1,6 +1,7 @@
 import { cache } from "react";
 import { cookies } from "next/headers";
 import { createServerClient } from "@supabase/ssr";
+import { fetchTolerante } from "@/lib/supabase/fetch-tolerante";
 
 import { envPublico } from "@/lib/env";
 import type { Database } from "@/types/database";
@@ -20,6 +21,7 @@ export const criarClienteServidor = cache(async () => {
       // Mesmo projeto Supabase do App-Compras — este app expõe só o
       // schema `hub` (não `public` nem `requerimentos`).
       db: { schema: "hub" },
+      global: { fetch: fetchTolerante },
       cookies: {
         getAll() {
           return cookieStore.getAll();
