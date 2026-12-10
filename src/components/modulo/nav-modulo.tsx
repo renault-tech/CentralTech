@@ -2,8 +2,8 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { ExternalLink } from "lucide-react";
-import type { ReactNode } from "react";
+import { ChevronDown, ExternalLink } from "lucide-react";
+import { useState, type ReactNode } from "react";
 
 import { MarcaPendente } from "@/components/modulo/marca-pendente";
 import { LARGURA_MODULO } from "@/components/modulo/tema";
@@ -44,11 +44,40 @@ export function NavModulo({
   largura?: string;
 }) {
   const pathname = usePathname();
+  const [aberto, setAberto] = useState(false);
+  const [rotaDoMenu, setRotaDoMenu] = useState(pathname);
+  // Mudou de tela: o menu do celular fecha sozinho.
+  if (rotaDoMenu !== pathname) {
+    setRotaDoMenu(pathname);
+    setAberto(false);
+  }
+  const atual = itens.find((i) => !i.externo && (i.exato ? pathname === i.href : pathname === i.href || pathname.startsWith(`${i.href}/`)));
+  const pendentes = itens.reduce((t, i) => t + (i.selo ?? 0), 0);
 
   return (
     <div className="border-b border-slate-300 bg-white shadow-[0_1px_3px_rgba(15,23,42,0.06)] print:hidden">
-      <div className={cn("mx-auto flex flex-wrap items-center justify-between gap-x-3 px-3 py-1.5 sm:px-5", largura)}>
-        <nav className="flex flex-wrap gap-1" aria-label={rotuloAria} data-tour={tour}>
+      {/* Celular: uma linha só (a seção atual + "Seções"); a faixa inteira quebrava em 4 linhas e empurrava a tela. */}
+      <div className="flex items-center justify-between gap-2 px-3 py-1 sm:hidden">
+        <span className="min-w-0 truncate text-sm font-semibold text-[color:var(--modulo-tinta)]">{atual?.rotulo ?? ""}</span>
+        <button
+          type="button"
+          aria-expanded={aberto}
+          aria-controls="nav-modulo-celular"
+          onClick={() => setAberto((v) => !v)}
+          className="inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-lg px-3 text-sm font-medium text-slate-700 hover:bg-slate-100"
+        >
+          Seções
+          {pendentes > 0 && (
+            <span className="rounded-full bg-[color:var(--modulo-texto)] px-1.5 py-px text-[0.6875rem] font-medium tabular-nums text-white">{pendentes}</span>
+          )}
+          <ChevronDown className={cn("h-4 w-4 transition-transform", aberto && "rotate-180")} aria-hidden />
+        </button>
+      </div>
+      <div
+        id="nav-modulo-celular"
+        className={cn("mx-auto items-center justify-between gap-x-3 px-3 pb-1.5 sm:flex sm:flex-wrap sm:px-5 sm:py-1.5", aberto ? "flex flex-wrap" : "hidden", largura)}
+      >
+        <nav className="grid w-full grid-cols-2 gap-1 sm:flex sm:w-auto sm:flex-wrap" aria-label={rotuloAria} data-tour={tour}>
           {itens.map((item) => {
             if (item.externo) {
               return (
