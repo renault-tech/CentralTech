@@ -203,6 +203,31 @@ export async function concluirEnvioDocumento(dados: z.input<typeof esquemaFim>):
 type ClienteEmendas = Awaited<ReturnType<typeof criarClienteEmendas>>;
 
 /** Liga o arquivo à emenda (mesma tabela de sempre), como documento interno. */
+/**
+ * O atesto da execução direta fecha as contas com a sobra: com tudo o que foi empenhado já pago e valor da emenda maior que o empenhado,
+ * anexá-lo registra o saldo não executado na conciliação (some a pendência e o pedido do Financeiro). Nunca falha a ligação do documento.
+ */
+async function registrarSaldoPeloAtesto(emendas: ClienteEmendas, emendaId: string, usuarioId: string) {
+  try {
+    const { data: e } = await emendas.from("v_emendas").select("tipo_execucao,valor,empenhado,pago,saldo_registrado").eq("id", emendaId).maybeSingle();
+    if (!e || e.tipo_execucao !== "direta") return;
+    const valor = Number(e.valor), emp = Number(e.empenhado), pago = Number(e.pago);
+    const sobra = Math.round((valor - emp) * 100) / 100;
+    if (!(emp > 0 && pago > 0 && pago + 0.005 >= emp && sobra > 0.005)) return;
+    if (Number(e.saldo_registrado ?? 0) > 0) return;
+    await emendas.from("conciliacoes").upsert({
+      id: emendaId,
+      saldo_registrado_em: new Date().toISOString().slice(0, 10),
+      saldo_valor: sobra,
+      saldo_observacao: "Registrado pelo atesto anexado (fecha as contas com a sobra).",
+      atualizado_em: new Date().toISOString(),
+      atualizado_por: usuarioId,
+    });
+  } catch (err) {
+    console.error("[registrarSaldoPeloAtesto]", err);
+  }
+}
+
 async function ligarAoDrive(emendas: ClienteEmendas, emendaId: string, tipo: TipoDrive, driveFileId: string, titulo: string, usuarioId: string, itemChave: string | null, dataDocumento: string | null = null): Promise<Resultado & { documentoId?: string }> {
   const { data: criado, error } = await emendas.from("documentos_drive").insert({
     emenda_id: emendaId,
@@ -226,6 +251,7 @@ async function ligarAoDrive(emendas: ClienteEmendas, emendaId: string, tipo: Tip
   }
   // Documento novo na mesma linha: o vigente anterior vai para o histórico (nunca é apagado).
   if (documentoId) await substituirVigentes(emendas, { emendaId, tipo, itemChave, novoId: documentoId });
+  if (documentoId && tipo === "atesto") await registrarSaldoPeloAtesto(emendas, emendaId, usuarioId);
   return { sucesso: true, documentoId };
 }
 
