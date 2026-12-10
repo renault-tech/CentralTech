@@ -129,7 +129,7 @@ export default async function LayoutEmendas({ children }: { children: React.Reac
     { href: "/emendas/pendencias", rotulo: "Pendências" },
     { href: "/emendas/conformidade", rotulo: "Conformidade" },
     { href: "/emendas/panorama", rotulo: "Panorama" },
-    { href: "/emendas/acompanhamento", rotulo: "Em acompanhamento", selo: acompanhamentoNovas },
+    { href: "/emendas/acompanhamento", rotulo: "Acompanhamento", selo: acompanhamentoNovas },
     // Quem só consulta não propõe nada: o item só aparece para quem edita (propostas e envios) ou decide (gestão).
     ...(ctx.perfil === "consulta" ? [] : [{ href: "/emendas/aprovacoes", rotulo: gestor ? "Aprovações" : "Minhas propostas", selo: propostasPendentes + enviosAguardando }]),
     { href: "/emendas/relatorios", rotulo: "Relatórios" },
@@ -173,7 +173,7 @@ export default async function LayoutEmendas({ children }: { children: React.Reac
           rotuloAria="Seções do módulo Emendas"
           tour="nav-emendas"
           recolhidaInicial={barraRecolhida}
-          atalhoExterno={{ href: "/transparencia/emendas?previa=1", rotulo: "Ver o portal como o público vê", dica: "Ver o portal como o público vê" }}
+          atalhoExterno={{ href: "/transparencia/emendas?previa=1", rotulo: "Ver portal público", dica: "Ver o portal como o público vê" }}
         />
         <main id="conteudo" className="min-w-0 flex-1 print:max-w-none print:p-0">
           <AjusteDeRolagem />

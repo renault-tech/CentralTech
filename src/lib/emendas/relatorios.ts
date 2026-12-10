@@ -11,14 +11,15 @@ const agrupar = (rs: EmendaResumo[], chave: (r: EmendaResumo) => string) => {
   return Array.from(m.entries()).sort((a, b) => a[0].localeCompare(b[0], "pt-BR"));
 };
 
+// Liquidação não é acompanhada aqui (controle contábil do IPM): a coluna saía sempre R$ 0,00 e foi retirada.
 export function relatorioPorVereador(rs: EmendaResumo[]): Tabela {
   return {
     titulo: "Execução por vereador",
-    colunas: ["Vereador", "Emendas", "Indicado", "Na Saúde", "Empenhado", "Liquidado", "Pago", "% pago"],
-    monetarias: [2, 3, 4, 5, 6],
+    colunas: ["Vereador", "Emendas", "Indicado", "Na Saúde", "Empenhado", "Pago", "% pago"],
+    monetarias: [2, 3, 4, 5],
     linhas: agrupar(rs, (r) => `${String(r.vereador_numero).padStart(2, "0")} · ${r.vereador_nome}`).map(([nome, l]) => {
       const total = soma(l, (r) => r.valor);
-      return [nome, l.length, total, soma(l.filter((r) => r.saude), (r) => r.valor), soma(l, (r) => r.empenhado), soma(l, (r) => r.liquidado), soma(l, (r) => r.pago), total ? `${((soma(l, (r) => r.pago) / total) * 100).toFixed(1)}%` : "—"];
+      return [nome, l.length, total, soma(l.filter((r) => r.saude), (r) => r.valor), soma(l, (r) => r.empenhado), soma(l, (r) => r.pago), total ? `${((soma(l, (r) => r.pago) / total) * 100).toFixed(1).replace(".", ",")}%` : "—"];
     }),
   };
 }
@@ -26,9 +27,9 @@ export function relatorioPorVereador(rs: EmendaResumo[]): Tabela {
 export function relatorioPorSecretaria(rs: EmendaResumo[]): Tabela {
   return {
     titulo: "Execução orçamentária por secretaria",
-    colunas: ["Secretaria", "Emendas", "Indicado", "Empenhado", "Liquidado", "Pago"],
-    monetarias: [2, 3, 4, 5],
-    linhas: agrupar(rs, (r) => r.secretaria_nome).map(([nome, l]) => [nome, l.length, soma(l, (r) => r.valor), soma(l, (r) => r.empenhado), soma(l, (r) => r.liquidado), soma(l, (r) => r.pago)]),
+    colunas: ["Secretaria", "Emendas", "Indicado", "Empenhado", "Pago"],
+    monetarias: [2, 3, 4],
+    linhas: agrupar(rs, (r) => r.secretaria_nome).map(([nome, l]) => [nome, l.length, soma(l, (r) => r.valor), soma(l, (r) => r.empenhado), soma(l, (r) => r.pago)]),
   };
 }
 

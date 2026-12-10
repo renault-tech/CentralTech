@@ -9,7 +9,7 @@ const e = (o: Partial<EmendaResumo>) =>
 describe("relatorios", () => {
   it("por vereador soma valores e calcula % pago", () => {
     const t = relatorioPorVereador([e({}), e({ id: "b", numero: 2, valor: 1000, saude: true, pago: 750 })]);
-    expect(t.linhas).toEqual([["02 · Ana", 2, 2000, 1000, 1000, 0, 1000, "50.0%"]]);
+    expect(t.linhas).toEqual([["02 · Ana", 2, 2000, 1000, 1000, 1000, "50,0%"]]);
   });
   it("impedimentos: só os em aberto de emendas do recorte", () => {
     const imp = (id: string, resolvido: string | null) => ({ emenda_id: id, tipo: "legal", justificativa: "x", resolvido_em: resolvido }) as Impedimento;
