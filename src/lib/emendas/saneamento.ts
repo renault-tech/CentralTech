@@ -88,7 +88,7 @@ export function saneamentoManual(emendaId: string, instrumento: "termo" | "conve
     passos: [
       { chave: "aditivo", rotulo: `Termo aditivo corretivo (faz a vez do ${nome})`, tipoDoc: "termo_aditivo", itemChave: ITEM_ADITIVO_CORRETIVO[instrumento], feito: !!aditivo, gerar: { href: `/emendas/${emendaId}/saneamento?d=aditivo`, rotulo: "Gerar termo aditivo" } },
       { chave: "novo", rotulo: `ou ${nome} novo`, tipoDoc: instrumento, novaVersao: true, feito: false },
-      { chave: "cadastro", rotulo: "Cadastro igual ao documento novo", feito: false, dica: "Na aba Parceria, ajuste vigência, gestores e conta conforme o documento novo; o plano de trabalho novo e o extrato novo entram pelas próprias linhas (nova versão)." },
+      { chave: "cadastro", rotulo: "Cadastro igual ao documento novo", feito: false, dica: "Ao anexar o documento novo, a plataforma lê o PDF e atualiza sozinha conta, vigência, gestores e nº do termo (o que ler sem dúvida) e avisa o que mudou. Confira na aba Parceria; o que não foi lido você ajusta à mão." },
     ],
   };
 }

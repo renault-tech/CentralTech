@@ -1,5 +1,6 @@
 "use server";
 
+import { atualizarCadastroPeloDocumento } from "@/lib/emendas/atualizar-cadastro";
 import { substituirVigentes } from "@/lib/emendas/versoes";
 import { revalidateTag } from "next/cache";
 import { z } from "zod";
@@ -141,10 +142,12 @@ async function registrarPublicacao(
   const aviso = d.original ? "Documento publicado. Sem tarja, o próprio arquivo enviado é o documento público (não foi gravada outra cópia)." : "Documento publicado. O original continua guardado em Originais.";
   // O novo documento assume a linha; o que estava vigente vai para o histórico (nunca é apagado nem trocado).
   if (novo?.id) await substituirVigentes(p.emendas, { emendaId: env.emenda_id, tipo: env.tipo, itemChave: env.item_chave ?? null, novoId: novo.id });
+  // O cadastro lê o ORIGINAL enviado (a cópia tarjada perde o texto).
+  const cadastro = await atualizarCadastroPeloDocumento(p.emendas, { emendaId: env.emenda_id, tipo: env.tipo, driveFileId: env.drive_file_id, usuarioId: p.ctx.usuario.id });
   revalidateTag(TAG_PORTAL, "max");
   revalidatePath(`/emendas/${env.emenda_id}`, "page");
   revalidatePath("/emendas/aprovacoes", "page");
-  return { sucesso: true, aviso };
+  return { sucesso: true, aviso: [aviso, cadastro].filter(Boolean).join(" ") };
 }
 
 const esquemaOriginal = z.object({ envioId: z.uuid(), semTarjaConfirmado: z.literal(true, { error: "Confirme que o documento não tem dado pessoal." }), substituirIds: z.array(z.uuid()).max(20).default([]) });

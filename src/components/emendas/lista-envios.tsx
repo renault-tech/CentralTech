@@ -32,7 +32,10 @@ export function ListaEnvios({ envios, gestor }: { envios: EnvioListado[]; gestor
     iniciar(async () => {
       const r = await decidirDocumentoEnviado({ id, decisao, motivo, nota });
       if (!r.sucesso) await avisar({ titulo: "Não foi possível decidir", mensagem: r.erro });
-      else setConferindo(null);
+      else {
+        setConferindo(null);
+        if (r.aviso) await avisar({ titulo: "Documento aprovado", mensagem: r.aviso });
+      }
     });
 
   return (

@@ -18,6 +18,7 @@ import { nomeComData, nomeDocumento } from "@/lib/documentos/nomes";
 import { permissoesDocumentos } from "@/lib/documentos/permissoes";
 import { origemDaRequisicao } from "@/lib/origem";
 import { criarClienteEmendas } from "@/lib/supabase/emendas-cliente";
+import { atualizarCadastroPeloDocumento } from "@/lib/emendas/atualizar-cadastro";
 import { substituirVigentes } from "@/lib/emendas/versoes";
 
 import type { Resultado } from "@/lib/emendas/actions";
@@ -188,13 +189,15 @@ export async function concluirEnvioDocumento(dados: z.input<typeof esquemaFim>):
     console.error("[concluirEnvioDocumento] insert", error);
     return { sucesso: false, erro: error.code === "23505" ? "Este arquivo já foi registrado." : "O arquivo foi para o Drive, mas não foi possível registrar o envio. Avise o administrador." };
   }
+  let cadastro: string | null = null;
   if (direto) {
     const r = await ligarAoDrive(p.emendas, a.data.emendaId, a.data.tipo as TipoDrive, a.data.driveFileId, a.data.nome, p.ctx.usuario.id, a.data.tipo === "impedimento" ? (a.data.itemChave ?? null) : null, a.data.dataDocumento ?? null);
     if (!r.sucesso) return r;
+    cadastro = await atualizarCadastroPeloDocumento(p.emendas, { emendaId: a.data.emendaId, tipo: a.data.tipo, driveFileId: a.data.driveFileId, usuarioId: p.ctx.usuario.id });
   }
   revalidatePath(`/emendas/${a.data.emendaId}`, "page");
   revalidatePath("/emendas/aprovacoes", "page");
-  return { sucesso: true, aviso: direto ? "Documento enviado e ligado à emenda." : publico ? "Documento enviado. Aguarda a análise do gestor." : COM_CONFERENCIA.includes(a.data.tipo) ? "Documento enviado. Só fica anexado depois da conferência na tela de Aprovações." : "Documento enviado. Aguarda a aprovação do gestor." };
+  return { sucesso: true, aviso: direto ? ["Documento enviado e ligado à emenda.", cadastro].filter(Boolean).join(" ") : publico ? "Documento enviado. Aguarda a análise do gestor." : COM_CONFERENCIA.includes(a.data.tipo) ? "Documento enviado. Só fica anexado depois da conferência na tela de Aprovações." : "Documento enviado. Aguarda a aprovação do gestor." };
 }
 
 type ClienteEmendas = Awaited<ReturnType<typeof criarClienteEmendas>>;
@@ -281,6 +284,7 @@ export async function decidirDocumentoEnviado(dados: z.input<typeof esquemaDecis
     console.error("[decidirDocumentoEnviado]", error);
     return { sucesso: false, erro: "Não foi possível registrar a decisão." };
   }
+  let cadastro: string | null = null;
   if (a.data.decisao === "aprovar") {
     const r = await ligarAoDrive(emendas, env.emenda_id, env.tipo, env.drive_file_id, env.nome, ctx.usuario.id, env.item_chave ?? null, env.data_documento ?? null);
     if (!r.sucesso) return r;
@@ -302,8 +306,9 @@ export async function decidirDocumentoEnviado(dados: z.input<typeof esquemaDecis
         return { sucesso: false, erro: "A nota foi anexada, mas não foi possível gravar os dados conferidos. Confira-os em Documentação." };
       }
     }
+    cadastro = await atualizarCadastroPeloDocumento(emendas, { emendaId: env.emenda_id, tipo: env.tipo, driveFileId: env.drive_file_id, usuarioId: ctx.usuario.id });
   }
   revalidatePath(`/emendas/${env.emenda_id}`, "page");
   revalidatePath("/emendas/aprovacoes", "page");
-  return { sucesso: true };
+  return { sucesso: true, aviso: cadastro ?? undefined };
 }

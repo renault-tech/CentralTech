@@ -14,6 +14,12 @@ export type Novidade = {
 export const NOVIDADES: Novidade[] = [
   {
     data: "2026-12-10",
+    titulo: "Emendas: o cadastro se atualiza sozinho pelo documento mais recente",
+    descricao:
+      "Ao anexar um termo, termo aditivo, convênio, plano de trabalho ou extrato, a plataforma lê o texto do PDF e atualiza o cadastro da parceria (conta bancária, vigência, gestores, nº do termo e data do extrato) com o que o documento diz, sem você redigitar. Só entra o dado lido sem ambiguidade; a mensagem informa o que mudou (e o valor anterior) ou avisa quando o PDF é digitalizado ou não deu para ler. A vigência do repasse também acerta o cronograma previsto. Tudo fica no histórico da emenda.",
+  },
+  {
+    data: "2026-12-10",
     titulo: "Emendas: termo aditivo ou termo novo substitui o termo errado",
     descricao:
       "Na aba Documentos, o termo (ou convênio) errado ou desatualizado ganhou o atalho \"Anexar aditivo ou termo novo\". O termo aditivo corretivo faz a vez do termo atual, e o termo novo assume a linha; em ambos o anterior desce para o histórico, sem ser apagado. Plano de trabalho e extrato novos já entravam por \"Nova versão\". Depois de anexar, ajuste vigência, gestores e conta na aba Parceria conforme o documento novo.",
