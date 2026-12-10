@@ -5,6 +5,7 @@ import Link from "next/link";
 import { ArrowRight, ChevronRight } from "lucide-react";
 
 import { CaixaInfo, CaixaLinhas, CaixaNota, CaixaTitulo } from "@/components/modulo/caixa-info";
+import { BotaoExportarPrevia } from "@/components/modulo/previa-exportacao";
 import { brlCurto, brlCompleto } from "@/lib/moeda";
 import { cn } from "@/lib/utils";
 
@@ -25,11 +26,18 @@ export function Titulo({ children, ver }: { children: React.ReactNode; ver?: { h
   return (
     <h2 className={cn(ROTULO, "flex items-center justify-between gap-3")}>
       <span>{children}</span>
-      {ver && (
-        <Link href={ver.href} className={LINK_TITULO}>
-          {ver.rotulo}
-        </Link>
-      )}
+      {ver &&
+        (ver.href.includes("/exportar") ? (
+          // Exportação passa pela prévia e nunca vira <Link>: o Next pré-carregaria a rota do arquivo (erro 400 e a
+          // página fica ocupada até a geração terminar).
+          <BotaoExportarPrevia url={ver.href} titulo={String(children)} className={LINK_TITULO}>
+            {ver.rotulo}
+          </BotaoExportarPrevia>
+        ) : (
+          <Link href={ver.href} className={LINK_TITULO}>
+            {ver.rotulo}
+          </Link>
+        ))}
     </h2>
   );
 }
