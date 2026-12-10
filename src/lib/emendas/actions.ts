@@ -10,6 +10,7 @@ import { criarClienteEmendas } from "@/lib/supabase/emendas-cliente";
 import { listarFasesCatalogo, obterCatalogoEtapas, obterContextoEmendas, podeEditarSecretaria } from "@/lib/emendas/dados";
 import { avancarEtapaPorLancamentos, avancarEtapaPorProcesso } from "@/lib/emendas/etapa-financeira";
 import { proporAlteracoes } from "@/lib/emendas/actions-propostas";
+import { normalizarProcessos } from "@/lib/emendas/processo-licitatorio";
 import { buscarProcessoPorNumero, sugerirProcessos, type SugestaoProcesso } from "@/lib/emendas/compras";
 import { excedeuLimite, ipDoCliente } from "@/lib/seguranca/limite-requisicoes";
 import { calcularFasesDaEmenda } from "@/lib/emendas/calculos";
@@ -465,31 +466,18 @@ async function gravarCamposExecucao(emendaId: string, campos: CamposExecucao, ro
 export async function salvarExecucao(dados: z.input<typeof esquemaExecucao>): Promise<Resultado> {
   const a = esquemaExecucao.safeParse(dados);
   if (!a.success) return { sucesso: false, erro: a.error.issues[0]?.message ?? "Dados inválidos" };
-  const r = await salvarExecucaoCampos(a.data);
-  if (r.sucesso && !r.aviso && a.data.processoLicitatorio) await ligarProcessoPeloTexto(a.data.emendaId, a.data.processoLicitatorio);
-  return r;
-}
-
-/** O número do processo escrito na execução já basta para ligar ao Compras: só gestor, só se achar um único processo e nunca troca um vínculo já feito. */
-async function ligarProcessoPeloTexto(emendaId: string, texto: string) {
-  try {
-    const ctx = await exigirAcesso();
-    if (!ctx || !ehGestor(ctx.perfil)) return;
+  // O formato do processo (nº do IPM) vale quando o valor muda; o que já estava gravado (ex.: o nº do termo nas parcerias) não é rejeitado.
+  if (a.data.processoLicitatorio) {
     const emendas = await criarClienteEmendas();
-    const { data: x } = await emendas.from("execucao").select("processo_id").eq("id", emendaId).maybeSingle();
-    if (x?.processo_id) return;
-    const achados = new Map<string, string>();
-    for (const t of new Set(texto.match(/\d{1,4}\/\d{4}/g) ?? [])) {
-      const p = await buscarProcessoPorNumero(t);
-      if (p) achados.set(p.id, p.id);
+    const { data: atual } = await emendas.from("execucao").select("processo_licitatorio").eq("id", a.data.emendaId).maybeSingle();
+    if ((atual?.processo_licitatorio ?? null) !== a.data.processoLicitatorio) {
+      const n = normalizarProcessos(a.data.processoLicitatorio);
+      if (!n.ok) return { sucesso: false, erro: n.erro };
+      a.data.processoLicitatorio = n.valor;
     }
-    if (achados.size !== 1) return;
-    await emendas.from("execucao").update({ processo_id: [...achados.keys()][0], atualizado_em: new Date().toISOString(), atualizado_por: ctx.usuario.id }).eq("id", emendaId);
-    await avancarEtapaPorProcesso(emendas, emendaId);
-    revalidar(emendaId);
-  } catch (e) {
-    console.error("[ligarProcessoPeloTexto]", e);
   }
+  const r = await salvarExecucaoCampos(a.data);
+  return r;
 }
 
 async function salvarExecucaoCampos(a: z.output<typeof esquemaExecucao>): Promise<Resultado> {
@@ -586,7 +574,9 @@ export async function vincularProcesso(emendaId: string, numero: string): Promis
   if (texto && !processo) return { sucesso: false, erro: "Processo não encontrado no Compras. Use 2026/0062 (processo) ou 136/2026 (licitação)." };
 
   const { data: atual } = await emendas.from("execucao").select("processo_id,processo_licitatorio").eq("id", emendaId).maybeSingle();
-  const novoTexto = processo ? (processo.numero_licitacao ?? processo.numero) : null;
+  // O cadastro tem prioridade: o número do processo já digitado nunca é trocado pelo vínculo; só se preenche quando está vazio.
+  const numeroDoProcesso = processo ? ((processo.numero_licitacao ?? "").split("/")[0].replace(/^0+(?=\d)/, "") || null) : null;
+  const novoTexto = atual?.processo_licitatorio?.trim() ? atual.processo_licitatorio : numeroDoProcesso;
   const mudou = (atual?.processo_id ?? null) !== (processo?.id ?? null) || (atual?.processo_licitatorio ?? null) !== novoTexto;
   // Quem não é gestor NUNCA liga direto: o vínculo mostra dados do Compras (lidos com chave de serviço), então
   // passa pela aprovação — assim ninguém sonda processos alheios só digitando números.
@@ -601,7 +591,7 @@ export async function vincularProcesso(emendaId: string, numero: string): Promis
   const { error } = await emendas.from("execucao").upsert({
     id: emendaId,
     processo_id: processo?.id ?? null,
-    processo_licitatorio: processo ? (processo.numero_licitacao ?? processo.numero) : null,
+    processo_licitatorio: processo ? novoTexto : (atual?.processo_licitatorio ?? null),
     atualizado_em: new Date().toISOString(),
     atualizado_por: ctx.usuario.id,
   });

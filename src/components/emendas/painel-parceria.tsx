@@ -8,6 +8,7 @@ import { BOTAO_PRIMARIO, BOTAO_SECUNDARIO, CAMPO } from "@/components/emendas/de
 import { salvarExecucao } from "@/lib/emendas/actions";
 import { BaseLegalDica } from "@/components/emendas/base-legal";
 import { PainelPrestacao } from "@/components/emendas/painel-prestacao";
+import { mascararProcessos } from "@/lib/emendas/processo-licitatorio";
 import { dataBr, quitadaDentroDaVigencia, situacaoVigencia } from "@/lib/emendas/regras";
 import type { ExecucaoEmenda, Modalidade } from "@/types/emendas";
 
@@ -254,8 +255,16 @@ function DialogoParceria({
               </>
             ) : (
               <label className={`${rotulo} sm:col-span-2`}>
-                Processo licitatório
-                <input className={CAMPO} maxLength={200} {...campo("processoLicitatorio")} />
+                Processo licitatório (nº do processo no IPM)
+                <input
+                  className={CAMPO}
+                  maxLength={80}
+                  inputMode="numeric"
+                  placeholder="Ex.: 53  ou  53; 180"
+                  {...campo("processoLicitatorio")}
+                  onChange={(e) => setC((v) => ({ ...v, processoLicitatorio: mascararProcessos(e.target.value) }))}
+                />
+                <span className="text-[0.6875rem] font-normal text-slate-500">Só o número do processo (não o da licitação). Vários: separe com “;”.</span>
               </label>
             )}
             <label className={rotulo}>

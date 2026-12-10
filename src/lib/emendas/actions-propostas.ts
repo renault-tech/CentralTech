@@ -81,6 +81,7 @@ const CAMPOS_DATA = new Set(["data_envio_pagamento", "vigencia_inicio", "vigenci
 const SITUACOES_FASE = new Set(["pendente", "em_andamento", "concluida", "nao_se_aplica"]);
 const ESTADOS_CHECK = new Set(["conferido", "presumido", "pendente", "nao_se_aplica"]);
 const CHAVE_OK = /^[a-z][a-z0-9_]{1,40}$/;
+import { normalizarProcessos } from "@/lib/emendas/processo-licitatorio";
 const UUID_OK = /^[0-9a-f-]{36}$/i;
 
 function validarProposta(p: Linha): string | null {
@@ -89,6 +90,7 @@ function validarProposta(p: Linha): string | null {
     const v = p.valor_proposto;
     if (v !== null && typeof v !== "string") return "Valor inválido.";
     if (p.campo === "processo_id" && v !== null && !UUID_OK.test(v as string)) return "Valor inválido.";
+    if (p.campo === "processo_licitatorio" && v !== null && normalizarProcessos(v as string).ok !== true) return "Processo licitatório inválido.";
     if (typeof v === "string" && v.length > 4000) return "Valor longo demais.";
     if (v !== null && CAMPOS_DATA.has(p.campo) && !/^\d{4}-\d{2}-\d{2}$/.test(v as string)) return "Data inválida.";
     if (v !== null && p.campo === "plano_outras_fontes" && !/^\d{1,12}(\.\d{1,2})?$/.test(v as string)) return "Valor inválido.";
