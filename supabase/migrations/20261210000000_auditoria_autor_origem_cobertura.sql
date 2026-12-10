@@ -202,3 +202,6 @@ create or replace trigger auditoria after insert or update or delete on requerim
 create or replace trigger auditoria after insert or update or delete on requerimentos.secretarias for each row execute function hub.registrar_auditoria();
 create or replace trigger auditoria after insert or update or delete on requerimentos.vereadores for each row execute function hub.registrar_auditoria();
 create or replace trigger auditoria after insert or update or delete on requerimentos.config_prazo for each row execute function hub.registrar_auditoria();
+
+-- Advisor: search_path fixo também no gatilho que bloqueia alteração.
+alter function hub.bloquear_alteracao_auditoria() set search_path = '';
