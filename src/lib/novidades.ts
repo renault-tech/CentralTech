@@ -14,6 +14,12 @@ export type Novidade = {
 export const NOVIDADES: Novidade[] = [
   {
     data: "2026-12-10",
+    titulo: "Emendas: a pendência abre a emenda na aba certa",
+    descricao:
+      "Em Pendências, ao clicar numa pendência a emenda abre direto na aba onde ela se resolve: documento (relatório de gestão, extrato, impedimento) em Documentos, valores e lançamentos em Financeiro, datas fora de ordem em Fases, conta, vigência e publicidade em Parceria. Clicar em outra pendência da mesma emenda troca de aba.",
+  },
+  {
+    data: "2026-12-10",
     titulo: "Emendas: ritmo das pendências no Painel",
     descricao:
       "No fim do Painel (só para gestores) há um cartão recolhido “Ritmo das pendências”: a linha de cima já diz se estão aumentando ou diminuindo e quantas por semana. Aberto, mostra a linha do total (com opção de separar por gravidade) ou as barras de surgiram × sanadas entre um dia e outro. O retrato é gravado uma vez por dia em que um gestor abre o Painel, a partir de hoje: as pendências sempre foram calculadas na hora, então o passado anterior não pode ser recuperado.",

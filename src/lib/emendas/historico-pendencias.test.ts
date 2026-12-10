@@ -24,3 +24,15 @@ describe("histórico de pendências", () => {
     expect(tendencia([]).sentido).toBe("sem_dados");
   });
 });
+
+import { abaDaRegra } from "@/lib/emendas/painel-pendencias";
+
+describe("aba da pendência", () => {
+  it("leva cada pendência à aba onde ela se resolve", () => {
+    expect(abaDaRegra("relatorio_gestao:2026")).toBe("documentacao");
+    expect(abaDaRegra("pago_maior")).toBe("financeiro");
+    expect(abaDaRegra("data_fora_de_ordem:extrato>paga")).toBe("fases");
+    expect(abaDaRegra("sem_conta")).toBe("parceria");
+    expect(abaDaRegra("regra_nova")).toBe("pendencias");
+  });
+});

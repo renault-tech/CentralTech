@@ -46,6 +46,43 @@ export type EmendaPainel = { id: string; numero: number; objeto: string; valor: 
 export type FiltrosPainel = { t: string; g: string; s: string; r: string; a: string; m: string; j: string; q: string; /** Documento faltando escolhido (tipo do documento). Troca a lista para as emendas que ainda não o têm. */ d: string };
 export type ChaveFiltro = keyof Pick<FiltrosPainel, "t" | "g" | "s" | "r" | "a" | "m" | "d">;
 
+/**
+ * Aba do painel da emenda onde a pendência se resolve. Uma regra só, usada ao abrir a emenda a partir da lista de pendências
+ * (o campo `aba` de `Pendencia` é grosseiro e não acompanha as abas do painel). Regra nova = uma linha aqui; sem ela abre "pendencias".
+ */
+export type AbaDaPendencia = "financeiro" | "fases" | "documentacao" | "parceria" | "pendencias";
+const ABA_DA_REGRA: Record<string, AbaDaPendencia> = {
+  empenho_sem_data: "financeiro",
+  liquidacao_sem_data: "financeiro",
+  empenho_sem_numero: "financeiro",
+  empenho_maior: "financeiro",
+  excesso_sem_fonte: "financeiro",
+  pago_maior: "financeiro",
+  pago_sem_empenho: "financeiro",
+  pago_antes_empenho: "financeiro",
+  pagamento_antes_termo: "financeiro",
+  paga_sem_pagamento: "financeiro",
+  saldo_nao_executado: "financeiro",
+  anular_saldo_empenho: "financeiro",
+  data_fora_de_ordem: "fases",
+  nao_iniciada: "fases",
+  exequibilidade_vencida: "fases",
+  impedimento: "documentacao",
+  impedimento_regularizacao: "documentacao",
+  impedimento_oficio: "documentacao",
+  impedimento_vereador: "documentacao",
+  relatorio_gestao: "documentacao",
+  termo_sem_extrato: "documentacao",
+  conta_banco_nao_oficial: "documentacao",
+  conta_repetida: "parceria",
+  sem_conta: "parceria",
+  vigencia: "parceria",
+  cronograma_fora_do_exercicio: "parceria",
+  publicidade_incompleta: "parceria",
+  instrumento_incompativel: "parceria",
+};
+export const abaDaRegra = (regra: string): AbaDaPendencia => ABA_DA_REGRA[regra.split(":")[0]] ?? "pendencias";
+
 export const chaveRegra = (l: { regra: string }) => l.regra.split(":")[0];
 export const areaDaLinha = (l: { regra: string }) => ASSUNTO_DA_REGRA[chaveRegra(l)]?.area ?? "Cadastro";
 export const nomeDaRegra = (l: { regra: string; titulo: string }) => ASSUNTO_DA_REGRA[chaveRegra(l)]?.nome ?? l.titulo;

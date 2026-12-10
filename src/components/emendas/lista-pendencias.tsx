@@ -14,7 +14,7 @@ import { VoltarAoTopo } from "@/components/modulo/voltar-ao-topo";
 import { TipoSelo } from "@/components/emendas/tipo-selo";
 import { useFiltrosUrl } from "@/components/modulo/use-filtros-url";
 import { normalizarTexto, pontuarBusca } from "@/lib/emendas/painel-lista";
-import { docsDoFiltro, filtrarPendencias, lerFiltros, textoDaLinha, type EmendaPainel, type LinhaDocFaltando, type LinhaPendencia } from "@/lib/emendas/painel-pendencias";
+import { abaDaRegra, docsDoFiltro, filtrarPendencias, lerFiltros, textoDaLinha, type EmendaPainel, type LinhaDocFaltando, type LinhaPendencia } from "@/lib/emendas/painel-pendencias";
 import { NOME_GRAVIDADE, type Gravidade } from "@/lib/emendas/pendencias";
 import { brl, dataBr } from "@/lib/emendas/regras";
 import { cn } from "@/lib/utils";
@@ -40,6 +40,8 @@ export function ListaPendencias({ linhas, docs, emendas, secretarias, ano }: { l
   const fTexto = JSON.stringify(lerFiltros((k) => params.get(k)));
   const f = JSON.parse(fTexto) as ReturnType<typeof lerFiltros>;
   const escolhidaId = params.get("e") ?? "";
+  // Pendência clicada: define a aba que a emenda abre (documento → Documentos, financeira → Financeiro…).
+  const [regraEscolhida, setRegraEscolhida] = React.useState("");
   const aberto = !!escolhidaId;
   const expandido = aberto && expandidaId === escolhidaId;
   const definir = (m: Record<string, string>) => {
@@ -70,6 +72,7 @@ export function ListaPendencias({ linhas, docs, emendas, secretarias, ano }: { l
   const limparTudo = () => definir({ t: "", g: "", s: "", r: "", a: "", m: "", j: "", q: "", d: "" });
   // Com um documento faltando escolhido, a lista passa a ser das emendas que ainda não o têm (uma linha por emenda).
   const modoDoc = !!f.d;
+  const abaInicial = modoDoc ? "documentacao" : regraEscolhida ? abaDaRegra(regraEscolhida) : "pendencias";
   const semDoc = docsDoFiltro(docs, { ...f, q: busca });
   const rotuloDoc = docs.find((x) => x.doc === f.d)?.rotulo ?? f.d;
   const total = modoDoc ? semDoc.length : filtradas.length;
@@ -186,13 +189,16 @@ export function ListaPendencias({ linhas, docs, emendas, secretarias, ano }: { l
               </li>
             )}
             {!modoDoc && filtradas.slice(0, limite).map((l) => {
-              const sel = l.emendaId === escolhidaId;
+              const sel = l.emendaId === escolhidaId && (!regraEscolhida || l.regra === regraEscolhida);
               return (
                 <li key={`${l.emendaId}:${l.regra}`} className="border-b border-slate-100">
                   <button
                     type="button"
                     aria-pressed={sel}
-                    onClick={() => definirUrl({ e: sel ? "" : l.emendaId })}
+                    onClick={() => {
+                      setRegraEscolhida(sel ? "" : l.regra);
+                      definirUrl({ e: sel ? "" : l.emendaId });
+                    }}
                     className={cn("emd-item relative block w-full py-3 pl-5 pr-4 text-left outline-none", sel && "emd-item-sel")}
                     style={{ ["--tipo" as string]: COR[l.gravidade] }}
                   >
@@ -242,8 +248,9 @@ export function ListaPendencias({ linhas, docs, emendas, secretarias, ano }: { l
       detalhe={
         aberto && (
           <PainelDetalheEmenda
+            key={`${escolhidaId}:${abaInicial}`}
             emendaId={escolhidaId}
-            abaInicial={modoDoc ? "documentacao" : "pendencias"}
+            abaInicial={abaInicial}
             aoFechar={() => definirUrl({ e: "" })}
             expandido={expandido}
             aoExpandir={() => setExpandidaId(expandido ? "" : escolhidaId)}
