@@ -94,7 +94,7 @@ export function planoEstaCompleto(i: EntradaConformidade): { ok: boolean; falta:
   // Convênio (contrato de rateio): o próprio instrumento cumpre o papel do plano (objeto, valor, prazo); metas ainda se descrevem.
   const temDoc = i.documentos.some((d) => d.tipo === "plano_trabalho" || (convenio && d.tipo === "convenio"));
   const temProcesso = !!(i.execucao?.processo_id || preenchido(i.execucao?.processo_licitatorio));
-  if (!temDoc && !(tipo === "direta" && temProcesso)) falta.push(tipo === "direta" ? "anexar o plano de trabalho (ou vincular o processo com o termo de referência)" : convenio ? "anexar o convênio / contrato de rateio" : "anexar o plano de trabalho");
+  if (!temDoc && !(tipo === "direta" && temProcesso)) falta.push(tipo === "direta" ? "vincular o processo de compra ou licitação (termo de referência) — ou anexar o plano de trabalho" : convenio ? "anexar o convênio / contrato de rateio" : "anexar o plano de trabalho");
   if (!preenchido(i.execucao?.plano_metas)) falta.push("descrever finalidade e metas");
   return { ok: falta.length === 0, falta };
 }
@@ -137,7 +137,7 @@ export function avaliarArt7(i: EntradaConformidade): ItemConformidade[] {
       // Repasse: o número do processo administrativo É o do termo (confirmado pelo dono em 24/11/2026), então o termo basta.
       tipo === "direta" ? !!(x?.processo_id || preenchido(x?.processo_licitatorio)) : preenchido(x?.numero_termo),
       tipo === "direta" ? "vincular o processo do Compras" : "informar o número do termo (é também o do processo administrativo)", iniciou),
-    item("IX", "Plano de Trabalho", "Plano de trabalho com objeto, metas, recursos, classificação e prazo (art. 7º, IX)", plano.ok, plano.falta.join("; ")),
+    item("IX", tipoDaEmenda(i.emenda) === "direta" ? "Plano de Trabalho (termo de referência)" : "Plano de Trabalho", "Plano de trabalho com objeto, metas, recursos, classificação e prazo (art. 7º, IX)", plano.ok, plano.falta.join("; ")),
     item("XI", "Recebedor e CNPJ", "Recebedor dos recursos e CNPJ (art. 7º, XI)", tipo === "direta" ? preenchido(ex?.municipio_cnpj) : preenchido(e.beneficiario_cnpj), tipo === "direta" ? "informar o CNPJ do Município" : "informar o CNPJ do beneficiário"),
     item("XII", "Município e CNPJ", "Município e CNPJ do recebedor (art. 7º, XII)", preenchido(ex?.municipio_cnpj) && preenchido(ex?.municipio_nome), "informar nome e CNPJ do Município no exercício"),
     item("XIII", "Datas de disponibilização", "Data(s) de disponibilização do recurso (art. 7º, XIII)", comDataTodas, "informar a data de cada empenho e pagamento", iniciou),
