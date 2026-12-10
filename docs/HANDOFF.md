@@ -57,14 +57,33 @@ ponto de partida: onde estamos, como trabalhar e o que falta.
    gestores, sem extração para disco.
 6. Antes, no mesmo dia: cadastro não muda vigência por documento saneador; histórico de versões na aba Fases; processo licitatório pelo IPM;
    desfeito o fechamento automático pelo atesto (emendas 21 e 97).
+7. **Decisões do dono (10/12)**: data do pagamento não é mais cobrada (localiza-se no IPM pelo empenho); a vigência só muda quando o texto
+   do documento declara a alteração (`declaraAlteracaoDeVigencia`, vale para qualquer tipo); emendas 32 e 34 ficam como estão.
+8. **Varredura geral da plataforma (10/12, back-end e front-end em produção)**:
+   - *Banco (desempenho)*: as regras de acesso de Emendas/Frotas/Imóveis/Central chamavam as funções de permissão uma vez POR LINHA
+     (a consulta mais pesada, o histórico da emenda, levava 1,8 s em média). Migration `20261210010000_rls_initplan_…`: funções viram
+     `(select …)` e `pode_ver_emenda(x)` virou `x = any(emendas_visiveis())`. Testado em transação com 4 perfis (gestor, consulta,
+     secretaria com 1 permissão, sem acesso): **contagens idênticas** em 20 tabelas e bateria de leituras de ~7 s → ~0,5–0,7 s.
+     Índice novo em `documentos_drive.substituido_por`. Os 45 índices "nunca usados" ficam (cobrem chaves estrangeiras).
+   - *Erros de produção (Vercel, 7 dias)*: "token emitido no futuro" logo após o login (o mais comum) agora tem nova tentativa em todos os
+     clientes do banco (`src/lib/supabase/fetch-tolerante.ts`, testado). Erro de tipo de documento e "Usuário não encontrado na Central" já
+     estavam resolvidos. **Compras**: botões "Confirmar recebimento/retorno do parecer" e "Recolher devolução" apareciam para quem o banco
+     recusa (16 erros) — agora só para quem pode; distribuir fases não manda mais fase já distribuída; teste de grades corrigido.
+     **Requerimentos**: número repetido agora diz "Já existe um requerimento com o número X" (14 tentativas sem mensagem clara).
+   - *Segurança (Numera)*: 4 funções (reservar, editar, anular reserva e ajustar numeração) aceitavam chamada SEM login em nome de
+     qualquer pessoa (modo de compatibilidade do login antigo; último uso em 14/10). Fechado (`revoke` de anon; migration no repo do Numera).
+   - *Telas (conta de teste, 26 rotas da Central + 6 do Compras, 1440 e 390 px)*: nenhuma rolagem lateral; nenhum erro de console, exceto
+     o Painel de Imóveis, que pré-carregava o link "Exportar" (erro 400 e página ocupada por ~20 s) — corrigido (passa pela prévia).
+     Tempo até a página pronta: 0,5–1,7 s na maioria, Painel e lista de Emendas ~3–6 s na primeira carga (cache de 60 s depois).
+     Cliques: abrir emenda 0,17 s; abas do detalhe 0,06–0,3 s; filtro pelo gráfico 0,18 s; busca 0,45 s; troca de tela pelo menu ~0,9 s;
+     abrir item em Frotas/Imóveis/Compras 0,19–0,26 s.
+   - *Ajustes de tela*: Relatórios sem a coluna "Liquidado" (sempre zero) e % com vírgula; menu sem quebra de linha ("Acompanhamento",
+     "Ver portal público"); no celular o menu do módulo virou uma linha só (seção atual + "Seções") em vez de quatro.
 
 ## 4. Pendências e decisões em aberto (perguntar ao dono)
 
 **Emendas**
 - Emenda 151: cronograma previsto (09/11/2026 a 09/11/2027) diferente da vigência do termo 148/2026 (29/09/2026 a 28/09/2027). Qual vale?
-- Emendas 32 e 34: vigência mudou em 09/12 às 23:44 sem autor registrado (antes da auditoria nova). Restaurar 01/09/2026–01/09/2027 ou
-  manter 31/08 e 28/08 (datas atuais)? Conferir no termo assinado.
-- Pagamentos sem data (o IPM não informa): emendas 22 (R$ 1.188,00, 4955/2026), 161 (R$ 19.925,35) e 173 (três lançamentos).
 - Divergências termo × IPM: emendas 16 (155 × 147), 214 (154 × 146), 118 (033 × 034).
 - Vínculos ao Compras a decidir: 12, 14, 122, 141 (ligadas ao 095/2026, planilha diz processo 203) e 39 (ligada ao 122/2026, planilha diz 203).
 - Emendas 21 e 97: falta o gestor encerrar manualmente (Financeiro › encerrar) para a pendência de saldo sumir.
@@ -75,6 +94,8 @@ ponto de partida: onde estamos, como trabalhar e o que falta.
 - LOM fixa 1,55% da RCL; o cadastro de 2026 usa 2% — decisão da Procuradoria/CGM.
 
 **Outros módulos**
+- Requerimentos: o número é único SEM o ano (`requerimentos_numero_key`). Se a numeração recomeçar em 2027, o banco recusará números
+  repetidos de anos diferentes — decidir antes de janeiro (trocar para único por ano exige migration).
 - Imóveis: os 245 imóveis importados das planilhas continuam com "Cadastro para revisar" (vínculo, contrato, aluguel, duplicidades água × luz).
 - Compras: 14 rascunhos de contrato nascidos da homologação aguardando preenchimento; 219 contratos com vencimento original passado
   (a vigência real depende dos aditivos — a tela de Contratos já calcula; não é erro de dado).
@@ -83,8 +104,11 @@ ponto de partida: onde estamos, como trabalhar e o que falta.
 
 ## 5. Próximos passos sugeridos
 
-1. **UI/UX**: varrer as telas reais com a conta de teste (1440 e 390 px, claro/escuro) atrás de quebras de linha, botões grandes e espaços
-   vazios; Compras e Requerimentos ainda não têm o menu de Configurações novo (são outros repositórios, com cópia do kit).
+1. **UI/UX**: Compras e Requerimentos ainda não têm o menu de Configurações novo (outros repositórios, cópia do kit). No celular o
+   cabeçalho dos módulos ocupa 3 linhas (marca, exercício, ícones) — dá para juntar exercício e ícones; nos gráficos de Pendências em 390 px
+   os nomes do ranking ficam cortados ao lado da pizza (empilhar pizza e lista em tela estreita). Telas de gestor/admin não foram vistas
+   em produção (a conta de teste é só consulta). Scripts da varredura: `varredura.js`, `cliques.js`, `compras.js` no scratchpad da sessão
+   (não versionados; recriar se preciso).
 2. **Auditoria em Compras/Requerimentos**: o histórico já é gravado em `hub.auditoria`; falta uma tela dentro desses apps (hoje só a Central
    mostra). Processos e requerimentos continuam nos `logs` próprios.
 3. **Painel de saúde dos dados**: transformar as consultas de coerência do §3.4 numa tela em Configurações › Auditoria (rodar sob demanda).

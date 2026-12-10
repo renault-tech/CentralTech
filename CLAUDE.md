@@ -2737,3 +2737,19 @@ Regra do dono: o termo original é sempre anterior ao documento que sana um erro
 
 - **Data do pagamento não é cobrada**: o pagamento se localiza no IPM (ou outro sistema) pelo empenho. Saíram a pendência `pagamento_sem_data` (`pendencias.ts`), o alerta "Pagas sem data de pagamento" (`regras.ts`) e o item da verificação do portal. Empenho sem data continua pendência.
 - **Vigência só muda quando o documento declara**: `declaraAlteracaoDeVigencia(texto)` (`leitor-cadastro.ts`, testada) procura, na mesma frase e perto do verbo, prorrogação/alteração/nova vigência/"passa a vigorar"/acréscimo de prazo junto de vigência/prazo. Sem declaração, `atualizarCadastroPeloDocumento` só preenche vigência vazia — vale para qualquer tipo, inclusive termo aditivo (substitui a regra anterior "só aditivo muda"). Conta, gestores, nº do termo e data do extrato seguem atualizando como antes. Emendas 32/34: readequação de ordem dos documentos, não restaurar.
+
+## Varredura geral da plataforma (10/12/2026)
+
+Pedido do dono: auditoria de toda a plataforma (back-end, front-end, segurança, velocidade, cliques). Resultados e números em
+`docs/HANDOFF.md` §3.8. Regras novas que valem daqui pra frente:
+- **RLS de Emendas/Frotas/Imóveis/Central**: função de permissão sem parâmetro em política sempre como `(select schema.f())`; acesso por
+  emenda como `emenda_id = any((select emendas.emendas_visiveis())::uuid[])` (calcula a lista uma vez por consulta, mesma regra de
+  `pode_ver_secretaria`). O `::uuid[]` é obrigatório (sem ele o Postgres lê como subconsulta e dá "uuid = uuid[]"). Migration
+  `20261210010000`. **Política nova segue esse padrão.**
+- **Cliente do banco com sessão = `global.fetch: fetchTolerante`** (`src/lib/supabase/fetch-tolerante.ts`): repete só o erro "JWT issued at
+  future" (até 3 vezes, 0,7/1,4/2,1 s). Cliente novo deve usar.
+- **Link de exportação nunca é `<Link>`** (o Next pré-carrega a rota do arquivo): `Titulo ver={{ href: ".../exportar…" }}` vira
+  `BotaoExportarPrevia` sozinho.
+- **Menu do módulo no celular** (`NavModulo`, < 640 px): uma linha com a seção atual e o botão "Seções" (soma dos selos), que abre a lista
+  em duas colunas e fecha ao trocar de tela.
+- Relatórios de Emendas sem a coluna "Liquidado" (liquidação é controle do IPM); percentuais com vírgula.

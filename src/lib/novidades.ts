@@ -14,6 +14,12 @@ export type Novidade = {
 export const NOVIDADES: Novidade[] = [
   {
     data: "2026-12-10",
+    titulo: "Plataforma mais rápida e menu do celular numa linha",
+    descricao:
+      "As consultas de Emendas, Frotas e Imóveis ficaram até 10 vezes mais rápidas no banco (a regra de quem pode ver o quê passou a ser calculada uma vez por consulta, com o mesmo resultado). Logo depois de entrar, a tela não mostra mais erro de sessão por diferença de relógio. No celular, o menu do módulo ocupa uma linha só (seção atual + Seções). Relatórios de Emendas sem a coluna Liquidado, que saía sempre zerada, e com porcentagem em vírgula. No Compras, os botões de confirmar recebimento e de recolher devolução só aparecem para quem pode usá-los.",
+  },
+  {
+    data: "2026-12-10",
     titulo: "Emendas: data do pagamento não é mais cobrada; vigência só muda quando o documento declara",
     descricao:
       "O pagamento é localizado no IPM pelo próprio empenho, então lançamento de pagamento sem data deixou de ser pendência, alerta do painel e item da verificação do portal. E um documento anexado depois (termo novo, aditivo, plano, extrato) só altera a vigência já cadastrada quando o próprio texto declara a alteração (prorrogação, nova vigência, passa a vigorar…); documento que apenas corrige outro erro mantém a vigência original.",
