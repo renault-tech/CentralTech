@@ -14,6 +14,12 @@ export type Novidade = {
 export const NOVIDADES: Novidade[] = [
   {
     data: "2026-12-10",
+    titulo: "Histórico de alterações e Configurações reorganizadas",
+    descricao:
+      "Toda alteração passa a registrar quem fez, quando, de onde (pela tela, pelo sistema em nome da pessoa, rotina automática ou manutenção no banco) e o que mudou, campo a campo. O registro não pode ser alterado nem apagado. Consulte em Configurações › Histórico de alterações (a Central vê todos os módulos; o gestor de Emendas, Frotas e Imóveis vê o do seu módulo). As Configurações de todos os módulos ganharam um menu lateral agrupado por seção (no celular, uma lista) e um índice de cartões compactos, no lugar da faixa de abas que quebrava em várias linhas.",
+  },
+  {
+    data: "2026-12-10",
     titulo: "Emendas: o cadastro se atualiza sozinho pelo documento mais recente",
     descricao:
       "Ao anexar um termo, termo aditivo, convênio, plano de trabalho ou extrato, a plataforma lê o texto do PDF e atualiza o cadastro da parceria (conta bancária, vigência, gestores, nº do termo e data do extrato) com o que o documento diz, sem você redigitar. Só entra o dado lido sem ambiguidade; a mensagem informa o que mudou (e o valor anterior) ou avisa quando o PDF é digitalizado ou não deu para ler. A vigência do repasse também acerta o cronograma previsto. Tudo fica no histórico da emenda.",

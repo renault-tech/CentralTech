@@ -3,19 +3,12 @@ import { redirect } from "next/navigation";
 import { obterUsuarioAtual } from "@/lib/auth/perfil";
 import { CabecalhoHub } from "@/components/layout/cabecalho-hub";
 import { CabecalhoPagina } from "@/components/layout/cabecalho-pagina";
-import { AbasNavegacao } from "@/components/layout/abas-navegacao";
+import { GradeConfiguracoes, MenuConfiguracoes } from "@/components/layout/menu-configuracoes";
+import { contarSolicitacoesPendentes } from "@/lib/dados/solicitacoes";
 
 export const dynamic = "force-dynamic";
 
-/**
- * Antes /configuracoes era uma única página empilhando as 4 seções
- * (Solicitações, Usuários, Login direto) — em
- * qualquer tela normal era preciso rolar bastante para chegar na última.
- * Virou um hub de cards (mesmo padrão já usado no App-Compras:
- * `configuracoes/layout.tsx` + `AbasNavegacao`) com uma sub-rota por área;
- * a faixa de abas deixa trocar de área direto, sem precisar voltar ao
- * índice de cards.
- */
+/** Configurações da Central (só admin): menu lateral agrupado + página da área. Mapa em `lib/configuracoes/mapa.ts`. */
 export default async function LayoutConfiguracoes({
   children,
 }: {
@@ -24,30 +17,21 @@ export default async function LayoutConfiguracoes({
   const usuario = await obterUsuarioAtual();
   if (!usuario) redirect("/login");
   if (!usuario.admin_hub) redirect("/");
+  const pendentes = await contarSolicitacoesPendentes();
 
   return (
     <div className="min-h-dvh bg-slate-50">
       <CabecalhoHub usuario={usuario} />
 
-      <main id="conteudo" className="mx-auto max-w-6xl px-4 py-6 sm:px-6">
+      <main id="conteudo" className="mx-auto max-w-7xl px-4 py-6 sm:px-6">
         <CabecalhoPagina
           titulo="Configurações"
-          subtitulo="Quem tem acesso ao hub e quais cards de módulo cada pessoa vê."
+          subtitulo="Acesso, integrações e auditoria da plataforma."
         />
 
-        <div className="mt-6">
-          <AbasNavegacao
-            label="Configurações"
-            abas={[
-              { href: "/configuracoes/solicitacoes", rotulo: "Solicitações" },
-              { href: "/configuracoes/usuarios", rotulo: "Usuários e acessos" },
-              { href: "/configuracoes/login-direto", rotulo: "Login direto" },
-              { href: "/configuracoes/documentos", rotulo: "Documentos" },
-            ]}
-          />
+        <div className="mt-5">
+          <GradeConfiguracoes menu={<MenuConfiguracoes area="central" contagens={{ "/configuracoes/solicitacoes": pendentes }} />}>{children}</GradeConfiguracoes>
         </div>
-
-        <div className="mt-5">{children}</div>
       </main>
     </div>
   );

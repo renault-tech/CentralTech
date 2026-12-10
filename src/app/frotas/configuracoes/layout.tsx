@@ -1,6 +1,6 @@
 import { redirect } from "next/navigation";
 
-import { AbasNavegacao } from "@/components/layout/abas-navegacao";
+import { GradeConfiguracoes, MenuConfiguracoes } from "@/components/layout/menu-configuracoes";
 import { CabecalhoPagina } from "@/components/layout/cabecalho-pagina";
 import { obterContextoFrotas } from "@/lib/frotas/dados";
 
@@ -11,18 +11,11 @@ export default async function LayoutConfiguracoesFrotas({ children }: { children
   const ctx = await obterContextoFrotas();
   if (ctx.situacao !== "ok" || !ctx.gestor) redirect("/frotas");
 
-  const abas = [
-    { href: "/frotas/configuracoes/limites", rotulo: "Limites dos alertas" },
-    { href: "/frotas/configuracoes/secretarias", rotulo: "Secretarias" },
-    { href: "/frotas/configuracoes/fornecedores", rotulo: "Postos, oficinas e locadoras" },
-    { href: "/frotas/configuracoes/avisos", rotulo: "Avisos e acesso" },
-  ];
 
   return (
     <div className="flex flex-col gap-5">
       <CabecalhoPagina titulo="Configurações de Frotas" />
-      <AbasNavegacao label="Configurações de Frotas" abas={abas} />
-      <div>{children}</div>
+      <GradeConfiguracoes menu={<MenuConfiguracoes area="frotas" />}>{children}</GradeConfiguracoes>
     </div>
   );
 }

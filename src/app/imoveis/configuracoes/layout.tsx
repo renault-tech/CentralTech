@@ -1,6 +1,6 @@
 import { redirect } from "next/navigation";
 
-import { AbasNavegacao } from "@/components/layout/abas-navegacao";
+import { GradeConfiguracoes, MenuConfiguracoes } from "@/components/layout/menu-configuracoes";
 import { CabecalhoPagina } from "@/components/layout/cabecalho-pagina";
 import { obterContextoImoveis } from "@/lib/imoveis/dados";
 
@@ -10,16 +10,10 @@ export const dynamic = "force-dynamic";
 export default async function LayoutConfiguracoesImoveis({ children }: { children: React.ReactNode }) {
   const ctx = await obterContextoImoveis();
   if (ctx.situacao !== "ok" || !ctx.gestor) redirect("/imoveis");
-  const abas = [
-    { href: "/imoveis/configuracoes/limites", rotulo: "Limites dos alertas" },
-    { href: "/imoveis/configuracoes/secretarias", rotulo: "Secretarias" },
-    { href: "/imoveis/configuracoes/imobiliarias", rotulo: "Imobiliárias" },
-  ];
   return (
     <div className="flex flex-col gap-5">
       <CabecalhoPagina titulo="Configurações de Imóveis e Consumo" />
-      <AbasNavegacao label="Configurações de Imóveis e Consumo" abas={abas} />
-      <div>{children}</div>
+      <GradeConfiguracoes menu={<MenuConfiguracoes area="imoveis" />}>{children}</GradeConfiguracoes>
     </div>
   );
 }

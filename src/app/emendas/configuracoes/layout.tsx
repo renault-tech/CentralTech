@@ -1,6 +1,6 @@
 import { redirect } from "next/navigation";
 
-import { AbasNavegacao } from "@/components/layout/abas-navegacao";
+import { GradeConfiguracoes, MenuConfiguracoes } from "@/components/layout/menu-configuracoes";
 import { TituloTela } from "@/components/modulo/titulo-tela";
 import { obterContextoEmendas } from "@/lib/emendas/dados";
 import { ehGestor } from "@/lib/emendas/regras";
@@ -14,25 +14,11 @@ export default async function LayoutConfiguracoesEmendas({ children }: { childre
   if (ctx.situacao !== "ok") redirect("/emendas");
   if (!ehGestor(ctx.perfil)) redirect("/emendas");
 
-  const abas = [
-    { href: "/emendas/configuracoes/exercicio", rotulo: "Exercício" },
-    { href: "/emendas/configuracoes/exequibilidade", rotulo: "Exequibilidade" },
-    { href: "/emendas/configuracoes/fases", rotulo: "Fases do fluxo" },
-    { href: "/emendas/configuracoes/catalogo", rotulo: "Fases e documentos por tipo" },
-    { href: "/emendas/configuracoes/vereadores", rotulo: "Vereadores" },
-    { href: "/emendas/configuracoes/secretarias", rotulo: "Secretarias e unidades" },
-    { href: "/emendas/configuracoes/beneficiarios", rotulo: "Beneficiários" },
-    { href: "/emendas/configuracoes/usuarios", rotulo: "Usuários e permissões" },
-    { href: "/emendas/configuracoes/avisos", rotulo: "Avisos de prazos" },
-    { href: "/emendas/configuracoes/impedimentos", rotulo: "Impedimentos e ofício" },
-    { href: "/emendas/configuracoes/importar", rotulo: "Importar planilha" },
-  ];
 
   return (
     <div className="flex flex-col gap-5">
       <TituloTela titulo="Configurações de Emendas" />
-      <AbasNavegacao label="Configurações de Emendas" abas={abas} />
-      <div>{children}</div>
+      <GradeConfiguracoes menu={<MenuConfiguracoes area="emendas" />}>{children}</GradeConfiguracoes>
     </div>
   );
 }
