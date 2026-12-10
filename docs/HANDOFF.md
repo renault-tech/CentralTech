@@ -94,8 +94,7 @@ ponto de partida: onde estamos, como trabalhar e o que falta.
 - LOM fixa 1,55% da RCL; o cadastro de 2026 usa 2% — decisão da Procuradoria/CGM.
 
 **Outros módulos**
-- Requerimentos: o número é único SEM o ano (`requerimentos_numero_key`). Se a numeração recomeçar em 2027, o banco recusará números
-  repetidos de anos diferentes — decidir antes de janeiro (trocar para único por ano exige migration).
+- Requerimentos: **resolvido em 10/12/2026** — número agora é `NNN-AAAA` (001-2026, 001-2027…), recomeça todo ano; os 36 antigos viraram `NNN-2026` e o banco exige o formato nos novos (ver CLAUDE.md do repo `app-requerimentos-camara`).
 - Imóveis: os 245 imóveis importados das planilhas continuam com "Cadastro para revisar" (vínculo, contrato, aluguel, duplicidades água × luz).
 - Compras: 14 rascunhos de contrato nascidos da homologação aguardando preenchimento; 219 contratos com vencimento original passado
   (a vigência real depende dos aditivos — a tela de Contratos já calcula; não é erro de dado).
