@@ -665,7 +665,7 @@ const gravarGerado = (chave: string) => {
 const dataCurta = (iso: string | null | undefined) => (iso ? dataBr(iso.slice(0, 10)) : "");
 
 /** Histórico da linha: linha do tempo das versões (a vigente no alto), antigas riscadas e o registro da regularização. Nada é apagado. Recolhido por padrão. */
-function HistoricoLinha({ vigentes, antigos }: { vigentes: DocumentoDrive[]; antigos: DocumentoDrive[] }) {
+export function HistoricoLinha({ vigentes, antigos }: { vigentes: DocumentoDrive[]; antigos: DocumentoDrive[] }) {
   const total = antigos.length;
   if (total === 0) return null;
   const ordenados = [...antigos].sort((a, b) => (b.substituido_em ?? "").localeCompare(a.substituido_em ?? ""));

@@ -2719,3 +2719,7 @@ Planilha "Processos Licitatórios dos Empenhos" (IPM, 10/12/2026): coluna R = n�
 ## Atesto anexado NÃO fecha a emenda sozinho (10/12/2026)
 
 Tentei registrar o saldo não executado automaticamente ao anexar o atesto (emenda 21); o dono recusou: **fechar a emenda é sempre manual** (Financeiro › encerrar, que já registra o saldo junto), nunca efeito colateral de anexar um documento. O código (`registrarSaldoPeloAtesto`) e os registros feitos nas emendas 21 e 97 foram desfeitos. A pendência de saldo some quando o gestor encerra a emenda.
+
+## Documento saneador não muda datas nem vigência (10/12/2026)
+
+Regra do dono: o termo original é sempre anterior ao documento que sana um erro. (1) `atualizarCadastroPeloDocumento` só altera uma vigência JÁ preenchida quando o documento é **termo aditivo** (a mensagem mostra o valor anterior); plano, extrato ou termo novo só preenchem vigência vazia. (2) `datasForaDeOrdem` ignora documentação/plano/pareceres com data posterior ao termo (são refeitos ao sanear; `FASES_REFEITAS_NO_SANEAMENTO`). Plano de trabalho anexado já tem `data: null` na fase. (3) A aba Fases mostra, nas fases de termo, extrato e plano, o histórico de versões (`HistoricoLinha`: vigente = principal, substituídos recolhidos). Emendas 32/34: a vigência mudou em 09/12 23:44 (usuario_id nulo nos registros de auditoria, origem não confirmada); não restaurada sem confirmação do dono.

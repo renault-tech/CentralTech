@@ -17,7 +17,7 @@ import { ROTULO_DRIVE, TIPOS_DRIVE, type ContextoFicha, type DocumentoDrive, typ
 import type { DiligenciaImpedimento, Impedimento, SituacaoFase } from "@/types/emendas";
 import { ProcessoImpedimento } from "@/components/emendas/processo-impedimento";
 import { useDialogos } from "@/components/ui/dialogos";
-import { DocumentosEmenda, type LinhaDocumento } from "@/components/emendas/documentos-emenda";
+import { DocumentosEmenda, HistoricoLinha, type LinhaDocumento } from "@/components/emendas/documentos-emenda";
 import { progressoHabilitacao, type ItemHabilitacao } from "@/lib/emendas/habilitacao";
 import type { DocumentoEnviadoRow } from "@/types/emendas";
 
@@ -117,6 +117,14 @@ const DICAS_FASE: Record<string, { texto: string; sugere: ("processo" | "licitac
   },
 };
 
+/** Documentos que comprovam cada fase (só as que têm documento próprio). */
+function tiposDaFase(f: FaseCalculada): string[] {
+  if (f.fase.derivacao === "termo") return ["termo", "convenio", "termo_aditivo"];
+  if (f.fase.derivacao === "extrato") return ["extrato", "extrato_saneador"];
+  if (f.fase.chave === "plano") return ["plano_trabalho"];
+  return [];
+}
+
 export function AbaFases({
   emendaId,
   fases,
@@ -125,7 +133,12 @@ export function AbaFases({
   cor,
   atalhos,
   executar,
+  docsVigentes = [],
+  docsHistorico = [],
 }: {
+  /** Documentos vigentes e versões substituídas: o mais recente (que sanou o anterior) é o principal; o resto vira histórico. */
+  docsVigentes?: DocumentoDrive[];
+  docsHistorico?: DocumentoDrive[];
   emendaId: string;
   fases: FaseCalculada[];
   gestor: boolean;
@@ -165,6 +178,11 @@ export function AbaFases({
                   </button>
                 )}
               </div>
+              {(() => {
+                const tipos = tiposDaFase(f);
+                if (!tipos.length) return null;
+                return <div className="mt-1"><HistoricoLinha vigentes={docsVigentes.filter((d) => tipos.includes(d.tipo as string))} antigos={docsHistorico.filter((d) => tipos.includes(d.tipo as string))} /></div>;
+              })()}
               {f.fase.referencia && <p className="text-xs text-slate-500">Base legal: {f.fase.referencia}</p>}
               {f.observacao && <p className="mt-0.5 text-[0.8125rem] text-slate-600">{f.observacao}</p>}
               {!manual && f.fase.derivacao && (

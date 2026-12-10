@@ -371,7 +371,7 @@ export function DetalheEmendaCliente({
 
         <div className={modoPainel ? "pt-1" : "p-5"}>
           {aba === "fases" && vinculo && <div className="mb-4">{vinculo}</div>}
-          {aba === "fases" && <AbaFases emendaId={emenda.id} fases={fases} podeEditar={podeEditar} gestor={gestor} cor={corTipo} atalhos={atalhos} executar={executar} />}
+          {aba === "fases" && <AbaFases docsVigentes={detalhe.docsDrive} docsHistorico={detalhe.docsHistorico} emendaId={emenda.id} fases={fases} podeEditar={podeEditar} gestor={gestor} cor={corTipo} atalhos={atalhos} executar={executar} />}
 
           {aba === "documentacao" && (
             <AbaDocumentacao

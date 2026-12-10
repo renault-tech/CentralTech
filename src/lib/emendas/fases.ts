@@ -322,6 +322,8 @@ export function faseAtual(fases: FaseCalculada[]): FaseCalculada | null {
  * proíbe é o REPASSE antes do extrato (Lei 13.019/2014, art. 38: o termo só produz efeitos depois de publicado),
  * então o extrato sai da sequência e é comparado só com o repasse.
  */
+const FASES_REFEITAS_NO_SANEAMENTO = ["documentacao", "plano", "pareceres"];
+
 export function datasForaDeOrdem(fases: FaseCalculada[], extratoSaneadorEm?: string | null): [FaseCalculada, FaseCalculada][] {
   const comData = fases.filter((f) => f.situacao === "concluida" && f.data && f.origem !== "presumida");
   const out: [FaseCalculada, FaseCalculada][] = [];
@@ -329,7 +331,12 @@ export function datasForaDeOrdem(fases: FaseCalculada[], extratoSaneadorEm?: str
   const sequencia = comData.filter((f) => f.fase.derivacao !== "extrato" && !f.aproveitado);
   for (let i = 1; i < sequencia.length; i++) {
     const anterior = sequencia[i - 1];
-    if ((sequencia[i].data as string) < (anterior.data as string)) out.push([anterior, sequencia[i]]);
+    if ((sequencia[i].data as string) < (anterior.data as string)) {
+      // Documentação, plano e pareceres da entidade são refeitos quando o termo é saneado: a data do documento NOVO nunca vale como
+      // data nova da fase se o trâmite já havia começado (o termo original é anterior). Não é pendência.
+      if (FASES_REFEITAS_NO_SANEAMENTO.includes(anterior.fase.chave) && sequencia[i].fase.derivacao === "termo") continue;
+      out.push([anterior, sequencia[i]]);
+    }
   }
   const extrato = comData.find((f) => f.fase.derivacao === "extrato");
   // Vale também o repasse PARCIAL: pagou antes do extrato, o termo precisa ser saneado, mesmo que ainda falte pagar.

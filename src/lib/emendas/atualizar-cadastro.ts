@@ -63,6 +63,9 @@ export async function atualizarCadastroPeloDocumento(
     for (const [campo, novo] of candidatos) {
       if (!novo) continue;
       const antigo = texto(a[campo]);
+      // A vigência é a do termo original: só um TERMO ADITIVO a altera (e o valor anterior aparece na mensagem). Plano, extrato ou termo
+      // novo que sanam um erro só preenchem a vigência quando ela estava vazia.
+      if ((campo === "vigencia_inicio" || campo === "vigencia_fim") && antigo && p.tipo !== "termo_aditivo") continue;
       const igual = campo === "conta_bancaria" ? mesmaConta(antigo, novo) : antigo.trim().toLowerCase() === novo.trim().toLowerCase();
       if (igual) continue;
       mudancas[campo] = novo;
