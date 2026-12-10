@@ -243,13 +243,6 @@ function DialogoParceria({
                   <span className="flex items-center gap-1.5">{convenio ? "Publicação do convênio" : "Publicação do extrato"} <BaseLegalDica chave={convenio ? "convenio_publicacao" : "termo_extrato"} /></span>
                   <input type="date" className={CAMPO} {...campo("dataPublicacaoExtrato")} />
                 </label>
-                <label className={`${rotulo} sm:col-span-2`}>
-                  Publicação do despacho saneador
-                  <input type="date" className={CAMPO} {...campo("dataExtratoSaneador")} />
-                  <span className="text-xs font-normal text-slate-600">
-                    Só quando o extrato do termo saiu depois do repasse: a publicação do despacho saneador (decisão do Controle Interno) regulariza a situação e baixa a pendência “Datas fora de ordem”. Anexe o PDF em Documentação.
-                  </span>
-                </label>
                 <label className={rotulo}>
                   Início da vigência
                   <input type="date" className={CAMPO} {...campo("vigenciaInicio")} />

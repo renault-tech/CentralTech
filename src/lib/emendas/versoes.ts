@@ -2,7 +2,7 @@ import "server-only";
 
 import { calcularDaEmenda } from "@/lib/emendas/calculos";
 import { abertas } from "@/lib/emendas/pendencias";
-import { TIPOS_DRIVE_MULTIPLOS, instrumentoCorrigidoPor, type TipoDrive } from "@/lib/emendas/documentos-drive";
+import { TIPOS_DRIVE_MULTIPLOS, type TipoDrive } from "@/lib/emendas/documentos-drive";
 import type { criarClienteEmendas } from "@/lib/supabase/emendas-cliente";
 
 type ClienteEmendas = Awaited<ReturnType<typeof criarClienteEmendas>>;
@@ -28,17 +28,6 @@ export async function substituirVigentes(
   q = d.itemChave ? q.eq("item_chave", d.itemChave) : q.is("item_chave", null);
   const { error } = await q;
   if (error) console.error("[substituirVigentes]", error);
-  // Termo aditivo corretivo: o instrumento errado (termo ou convênio) vai para o histórico e o aditivo faz a vez dele.
-  const alvo = instrumentoCorrigidoPor({ tipo: d.tipo, item_chave: d.itemChave });
-  if (alvo) {
-    const { error: e2 } = await emendas
-      .from("documentos_drive")
-      .update({ substituido_em: new Date().toISOString(), substituido_por: d.novoId, motivo_substituicao: "Corrigido por termo aditivo" })
-      .eq("emenda_id", d.emendaId)
-      .eq("tipo", alvo)
-      .is("substituido_em", null);
-    if (e2) console.error("[substituirVigentes] aditivo corretivo", e2);
-  }
 }
 
 /** Se havia uma irregularidade aberta que este tipo de documento corrige, a substituição fica registrada como regularização. */

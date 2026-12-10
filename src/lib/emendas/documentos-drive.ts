@@ -16,13 +16,13 @@ export type TipoDrive = (typeof TIPOS_DRIVE)[number];
 export const TIPOS_DRIVE_MULTIPLOS: readonly TipoDrive[] = ["nota_fiscal", "outro_publico", "outro_interno"];
 
 /** Só estes tipos podem aparecer no portal sem login. Certidões, RG, orçamentos e demais anexos nunca entram. */
-export const TIPOS_DRIVE_PUBLICOS: readonly TipoDrive[] = ["termo", "plano_trabalho", "extrato", "extrato_saneador", "anuencia_sus", "relatorio_gestao", "convenio", "termo_aditivo", "outro_publico"];
+export const TIPOS_DRIVE_PUBLICOS: readonly TipoDrive[] = ["termo", "plano_trabalho", "extrato", "anuencia_sus", "relatorio_gestao", "convenio", "termo_aditivo", "outro_publico"];
 
 export const ROTULO_DRIVE: Record<TipoDrive, string> = {
   termo: "Termo de fomento",
   plano_trabalho: "Plano de trabalho",
   extrato: "Extrato publicado",
-  extrato_saneador: "Despacho saneador (publicação de regularização)",
+  extrato_saneador: "Despacho saneador (regularização, não é publicado)",
   anuencia_sus: "Anuência do SUS",
   relatorio_gestao: "Relatório de gestão",
   jornal_edicao: "Edição do Jornal Oficial",
@@ -67,30 +67,7 @@ export type DocumentoDrive = {
   substituido_em?: string | null;
   substituido_por?: string | null;
   motivo_substituicao?: string | null;
-  /** Cópia de leitura do termo aditivo corretivo, que faz a vez do instrumento corrigido. */
-  aditivo_corretivo?: boolean;
 };
-
-/**
- * Termo aditivo CORRETIVO: o aditivo que corrige um termo (ou convênio) errado "faz a vez dele". É um `termo_aditivo` com
- * `item_chave` = `corrige_termo` | `corrige_convenio`; ao ser ligado, o instrumento anterior vai para o histórico (versoes.ts).
- * Para o resto da plataforma (linha do termo, exigências, travas, portal) o aditivo corretivo vale como o instrumento vigente.
- */
-export const ITEM_ADITIVO_CORRETIVO = { termo: "corrige_termo", convenio: "corrige_convenio" } as const;
-export function instrumentoCorrigidoPor(d: { tipo: string; item_chave?: string | null }): "termo" | "convenio" | null {
-  if (d.tipo !== "termo_aditivo") return null;
-  if (d.item_chave === ITEM_ADITIVO_CORRETIVO.termo) return "termo";
-  if (d.item_chave === ITEM_ADITIVO_CORRETIVO.convenio) return "convenio";
-  return null;
-}
-/** Troca o aditivo corretivo vigente por uma cópia com o tipo do instrumento que ele corrige (se ainda não há outro vigente desse tipo). */
-export function comAditivoCorretivo<T extends { tipo: string; item_chave?: string | null }>(docs: T[]): (T & { aditivo_corretivo?: boolean })[] {
-  return docs.map((d) => {
-    const alvo = instrumentoCorrigidoPor(d);
-    if (!alvo || docs.some((x) => x.tipo === alvo)) return d;
-    return { ...d, tipo: alvo, item_chave: null, aditivo_corretivo: true };
-  });
-}
 
 /** Endereço do arquivo no Drive. Só o arquivo (nunca a pasta): quem abre não vê os outros. */
 export function urlOriginal(driveFileId: string): string {
@@ -271,7 +248,6 @@ export function montarFicha(doc: Pick<DocumentoDrive, "tipo" | "titulo">, c: Con
           { rotulo: "Valor do repasse", valor: brl(c.valor) },
           { rotulo: "Organização da sociedade civil", valor: c.beneficiario },
           { rotulo: "Extrato original publicado em", valor: c.extratoPublicadoEm ? dataBr(c.extratoPublicadoEm) : null },
-          { rotulo: "Despacho saneador publicado em", valor: c.extratoSaneadorEm ? dataBr(c.extratoSaneadorEm) : null },
         ],
       };
     case "anuencia_sus": {
@@ -358,6 +334,5 @@ export function avisosDoDocumento(
   if (doc.tambem_em?.length) a.push(`O mesmo arquivo também está ligado à(s) emenda(s) nº ${doc.tambem_em.join(", ")}.`);
   if ((doc.tipo === "termo" || doc.tipo === "convenio") && !execucao?.numero_termo) a.push("Documento ligado, mas o nº do termo não está no cadastro.");
   if (doc.tipo === "extrato" && !execucao?.data_publicacao_extrato) a.push("Extrato ligado, mas a data de publicação não está no cadastro.");
-  if (doc.tipo === "extrato_saneador" && !execucao?.data_extrato_saneador) a.push("Despacho saneador ligado, mas a data de publicação não está no cadastro (Parceria › Publicação do despacho saneador).");
   return a;
 }

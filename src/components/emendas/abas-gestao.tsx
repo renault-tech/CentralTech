@@ -382,7 +382,7 @@ export function AbaDocumentacao({
   ];
   // Termo aditivo e despacho saneador: sem pendência, aparecem como documentos normais (assim que existem); com pendência, os passos ficam no quadro "Para sanear" da própria etapa.
   for (const t of ["termo_aditivo", "extrato_saneador"] as const) {
-    if (docsDrive.some((d) => d.tipo === t)) linhas.push({ tipo: t, rotulo: ROTULO_DRIVE[t], base: t === "termo_aditivo" ? "Altera o termo de fomento (ex.: troca da conta bancária)" : "Regulariza a publicação do extrato (Lei 13.019/2014, art. 38)" });
+    if (docsDrive.some((d) => d.tipo === t)) linhas.push({ tipo: t, rotulo: ROTULO_DRIVE[t], base: t === "termo_aditivo" ? "Altera o termo de fomento (ex.: troca da conta bancária)" : "Regulariza o extrato publicado depois do repasse (Lei 13.019/2014, art. 38); não é publicado" });
   }
   const [sub, definirSub] = React.useState<"documentos" | "habilitacao">("documentos");
   const habilitacao = envio?.habilitacao ?? [];
@@ -456,7 +456,7 @@ export function AbaDocumentacao({
         contaAtual={envio?.contaAtual ?? null}
         outrosTipos={TIPOS_ENVIO.filter((t) => !nasLinhas.has(t))}
         historico={historico}
-        saneamentos={saneamentosDaEmenda({ emendaId, pendencias: abertas(pendencias), docs: docsDrive, linhas: linhas.map((l) => l.tipo), execucao })}
+        saneamentos={saneamentosDaEmenda({ emendaId, pendencias: abertas(pendencias), docs: docsDrive, linhas: linhas.map((l) => l.tipo) })}
         executar={executar}
       />
       {impedimentos.map((i, idx) => (

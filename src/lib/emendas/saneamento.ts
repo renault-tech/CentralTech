@@ -1,7 +1,7 @@
 import { brl, dataBr } from "@/lib/emendas/regras";
 import { dataPorExtenso } from "@/lib/emendas/atesto";
 import type { ConteudoOficio } from "@/lib/emendas/oficio-impedimento";
-import { ITEM_ADITIVO_CORRETIVO, type DocumentoDrive, type TipoDrive } from "@/lib/emendas/documentos-drive";
+import { type DocumentoDrive, type TipoDrive } from "@/lib/emendas/documentos-drive";
 
 /**
  * Saneamento DENTRO da etapa do documento: quando há uma irregularidade que se corrige com documento, a própria linha do
@@ -19,8 +19,6 @@ export type PassoSaneamento = {
   novaVersao?: boolean;
   /** Documento gerado pela plataforma antes de anexar o assinado. */
   gerar?: { href: string; rotulo: string };
-  /** Item do documento anexado neste passo (aditivo corretivo: `corrige_termo`/`corrige_convenio`). */
-  itemChave?: string;
   /** Passo cumprido fora daqui (ex.: data no cadastro). */
   dica?: string;
   bloqueio?: string;
@@ -33,13 +31,12 @@ type Pend = { regra: string; justificada?: boolean; resolvida?: boolean; motivos
 export function saneamentosDaEmenda(d: {
   emendaId: string;
   pendencias: Pend[];
-  docs: Pick<DocumentoDrive, "tipo" | "criado_em" | "aditivo_corretivo">[];
+  docs: Pick<DocumentoDrive, "tipo" | "criado_em">[];
   linhas: TipoDrive[];
-  execucao: { data_extrato_saneador?: string | null } | null;
 }): Saneamento[] {
   const abertas = d.pendencias.filter((p) => !p.justificada && !p.resolvida);
   const out: Saneamento[] = [];
-  const aditivo = d.docs.find((x) => x.tipo === "termo_aditivo" || x.aditivo_corretivo);
+  const aditivo = d.docs.find((x) => x.tipo === "termo_aditivo");
   const instrumento: TipoDrive = d.linhas.includes("convenio") ? "convenio" : "termo";
   if (abertas.some((p) => p.regra === "conta_banco_nao_oficial") && d.linhas.includes(instrumento)) {
     const termoNovo = d.docs.find((x) => x.tipo === instrumento);
@@ -48,11 +45,11 @@ export function saneamentosDaEmenda(d: {
       id: "conta_banco_nao_oficial",
       tipoLinha: instrumento,
       titulo: "Irregular · conta fora de banco público",
-      detalhe: "pendência “conta em banco não oficial”: troque a conta, assine o termo aditivo e anexe o termo (e o plano) já com a conta nova",
+      detalhe: "pendência “conta em banco não oficial”: o termo aditivo diz o que muda; depois anexe o termo (e o plano, se também citar a conta) já corrigido",
       passos: [
-        { chave: "aditivo", rotulo: "Termo aditivo da conta (faz a vez do termo atual)", tipoDoc: "termo_aditivo", itemChave: ITEM_ADITIVO_CORRETIVO[instrumento === "convenio" ? "convenio" : "termo"], feito: !!aditivo, gerar: { href: `/emendas/${d.emendaId}/saneamento?d=aditivo`, rotulo: "Gerar termo aditivo" } },
+        { chave: "aditivo", rotulo: "Termo aditivo (diz o que deve ser alterado)", tipoDoc: "termo_aditivo", feito: !!aditivo, gerar: { href: `/emendas/${d.emendaId}/saneamento?d=aditivo`, rotulo: "Gerar termo aditivo" } },
         { chave: "novo", rotulo: instrumento === "convenio" ? "Novo convênio (conta corrigida)" : "Novo termo de fomento (conta corrigida)", tipoDoc: instrumento, novaVersao: true, feito: novoDepois, bloqueio: aditivo ? undefined : "libera depois do termo aditivo" },
-        { chave: "cadastro", rotulo: "Conta corrigida no cadastro", feito: false, dica: "Atualize a conta na aba Parceria; a pendência baixa sozinha." },
+        { chave: "cadastro", rotulo: "Conta corrigida no cadastro", feito: false, dica: "Ao anexar o termo novo, a plataforma atualiza a conta; confira na aba Parceria. A pendência baixa sozinha." },
       ],
     });
   }
@@ -62,35 +59,13 @@ export function saneamentosDaEmenda(d: {
       id: "extrato_depois_do_repasse",
       tipoLinha: "extrato",
       titulo: "Irregular · datas fora de ordem",
-      detalhe: "o repasse é anterior ao extrato (Lei 13.019/2014, art. 38): o despacho saneador corrige; não precisa publicar novo extrato",
+      detalhe: "o repasse é anterior ao extrato (Lei 13.019/2014, art. 38): o despacho saneador assinado regulariza; não é publicado nem exige data",
       passos: [
-        { chave: "despacho", rotulo: "Despacho saneador", tipoDoc: "extrato_saneador", feito: desp, gerar: { href: `/emendas/${d.emendaId}/saneamento?d=despacho`, rotulo: "Gerar despacho" } },
-        { chave: "publicacao", rotulo: "Publicação do despacho", feito: !!d.execucao?.data_extrato_saneador, bloqueio: desp ? undefined : "libera depois do despacho", dica: "Informe a data da publicação na aba Parceria (campo “Publicação do despacho saneador”)." },
+        { chave: "despacho", rotulo: "Despacho saneador (assinado)", tipoDoc: "extrato_saneador", feito: desp, gerar: { href: `/emendas/${d.emendaId}/saneamento?d=despacho`, rotulo: "Gerar despacho" } },
       ],
     });
   }
   return out;
-}
-
-/**
- * Quadro "Termo errado ou desatualizado" aberto à mão pelo gestor, quando o erro NÃO aparece como pendência (ex.: o cadastro já
- * está certo e o termo assinado ainda cita outro banco, outra vigência ou outro gestor). O termo aditivo ou o termo novo faz a
- * vez do atual, que desce para o histórico; vigência, gestores e conta do cadastro passam a seguir o documento novo.
- */
-export function saneamentoManual(emendaId: string, instrumento: "termo" | "convenio", docs: Pick<DocumentoDrive, "tipo" | "criado_em" | "aditivo_corretivo">[]): Saneamento {
-  const aditivo = docs.find((x) => x.tipo === "termo_aditivo" || x.aditivo_corretivo);
-  const nome = instrumento === "convenio" ? "convênio" : "termo de fomento";
-  return {
-    id: `manual_${instrumento}`,
-    tipoLinha: instrumento,
-    titulo: `Irregular · ${nome} errado ou desatualizado`,
-    detalhe: `anexe o termo aditivo (que faz a vez do ${nome} atual) ou o ${nome} novo; o anterior vai para o histórico. Use o documento novo para a vigência, o gestor e a conta`,
-    passos: [
-      { chave: "aditivo", rotulo: `Termo aditivo corretivo (faz a vez do ${nome})`, tipoDoc: "termo_aditivo", itemChave: ITEM_ADITIVO_CORRETIVO[instrumento], feito: !!aditivo, gerar: { href: `/emendas/${emendaId}/saneamento?d=aditivo`, rotulo: "Gerar termo aditivo" } },
-      { chave: "novo", rotulo: `ou ${nome} novo`, tipoDoc: instrumento, novaVersao: true, feito: false },
-      { chave: "cadastro", rotulo: "Cadastro igual ao documento novo", feito: false, dica: "Ao anexar o documento novo, a plataforma lê o PDF e atualiza sozinha conta, vigência, gestores e nº do termo (o que ler sem dúvida) e avisa o que mudou. Confira na aba Parceria; o que não foi lido você ajusta à mão." },
-    ],
-  };
 }
 
 export type DadosSaneamento = {
@@ -138,7 +113,7 @@ export function montarDespachoSaneador(d: DadosSaneamento): ConteudoOficio {
   return {
     titulo: "DESPACHO SANEADOR",
     data: `Cataguases, ${dataPorExtenso(d.data)}.`,
-    destinatario: ["Publicação oficial do Município de Cataguases"],
+    destinatario: ["Processo administrativo da parceria"],
     assunto: `Assunto: regularização da publicação do extrato do termo ${d.termo ? `nº ${d.termo}` : "de fomento"} — Emenda Impositiva nº ${e.numero}/${e.ano}.`,
     abertura: "Considerando que o extrato do termo foi publicado em data posterior ao repasse dos recursos (Lei 13.019/2014, art. 38), e a fim de sanear a irregularidade formal, este despacho ratifica os atos praticados e fixa as informações corretas do instrumento.",
     dados: [
@@ -148,7 +123,7 @@ export function montarDespachoSaneador(d: DadosSaneamento): ConteudoOficio {
       ["Vigência", `${d.vigencia.inicio ? dataBr(d.vigencia.inicio) : BRANCO} a ${d.vigencia.fim ? dataBr(d.vigencia.fim) : BRANCO}`],
       ["Extrato publicado em", d.extratoEm ? dataBr(d.extratoEm) : BRANCO],
     ],
-    paragrafos: ["Determina-se a publicação deste despacho no mesmo veículo oficial do extrato, para que produza os efeitos regularizadores."],
+    paragrafos: ["Junte-se este despacho ao processo da parceria. Ele não será publicado: fica vinculado ao extrato que regulariza."],
     fechamento: "Atenciosamente,",
     cargo: d.cargo,
     setor: d.setor,

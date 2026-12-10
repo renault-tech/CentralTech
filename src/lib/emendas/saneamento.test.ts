@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import { montarDespachoSaneador, montarTermoAditivoConta, saneamentosDaEmenda } from "@/lib/emendas/saneamento";
 
-const base = { emendaId: "e1", docs: [], linhas: ["termo", "plano_trabalho", "extrato"] as const, execucao: null };
+const base = { emendaId: "e1", docs: [], linhas: ["termo", "plano_trabalho", "extrato"] as const };
 
 describe("saneamento dentro da etapa", () => {
   it("sem irregularidade não aparece nada", () => {
@@ -30,7 +30,7 @@ describe("saneamento dentro da etapa", () => {
   it("repasse antes do extrato: despacho saneador na linha do extrato", () => {
     const [q] = saneamentosDaEmenda({ ...base, linhas: [...base.linhas], pendencias: [{ regra: "data_fora_de_ordem:paga", motivos: [{ chave: "data_fora_de_ordem:extrato>paga" }] }] });
     expect(q.tipoLinha).toBe("extrato");
-    expect(q.passos.map((p) => p.tipoDoc)).toEqual(["extrato_saneador", undefined]);
+    expect(q.passos.map((p) => p.tipoDoc)).toEqual(["extrato_saneador"]);
   });
 
   it("pendência justificada não abre o quadro", () => {
