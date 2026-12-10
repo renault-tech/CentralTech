@@ -4,7 +4,6 @@ import { Suspense } from "react";
 
 import { ListaPendencias } from "@/components/emendas/lista-pendencias";
 import { Vazio } from "@/components/emendas/ui";
-import { CLASSE_BOTAO } from "@/components/modulo/ui";
 import { obterContextoEmendas } from "@/lib/emendas/dados";
 import { ehGestor } from "@/lib/emendas/regras";
 import { carregarPendencias } from "@/lib/emendas/pendencias-dados";
@@ -25,8 +24,8 @@ export default async function PaginaPendencias({ searchParams }: { searchParams:
           <h1 className="text-2xl font-semibold tracking-tight text-cataguases-marinho">Pendências de {exercicio.ano}</h1>
         </div>
         {gestor && (
-          <Link href="/emendas/nova" className={`${CLASSE_BOTAO} print:hidden`}>
-            <Plus className="h-4 w-4" aria-hidden />
+          <Link href="/emendas/nova" className="inline-flex h-7 items-center gap-1 rounded-lg bg-[color:var(--modulo-texto)] px-2 text-[0.6875rem] font-semibold text-white no-underline transition-colors hover:opacity-90 print:hidden">
+            <Plus className="h-3.5 w-3.5" aria-hidden />
             Nova emenda
           </Link>
         )}

@@ -23,7 +23,7 @@ export type LinhaDocumento = { tipo: TipoDrive; /** Habilitação: item do check
 type Executar = (acao: () => Promise<Resultado>) => Promise<Resultado>;
 
 const BOTAO_ENVIAR = "inline-flex min-h-7 min-w-7 cursor-pointer items-center justify-center gap-1 rounded-md border border-slate-300 bg-white px-1.5 py-0.5 text-xs font-medium text-[#5B3FA8] hover:bg-slate-50 focus-within:ring-2 focus-within:ring-[#6B4FBB]";
-const BOTAO_GERAR = "inline-flex min-h-8 cursor-pointer items-center justify-center gap-1.5 rounded-md bg-[color:var(--modulo-texto)] px-2.5 py-0.5 text-xs font-semibold text-white transition-colors hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-45";
+const BOTAO_GERAR = "inline-flex min-h-6 cursor-pointer items-center justify-center gap-1 rounded-md bg-[color:var(--modulo-texto)] px-2 py-0 text-[0.6875rem] font-semibold text-white transition-colors hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-45";
 const NOME = "emd-doc-nome min-w-0 max-w-[9rem] truncate text-[0.6875rem] text-slate-400";
 const LINHA_ACOES = "flex max-w-full flex-wrap items-center justify-end gap-x-1.5 gap-y-0.5";
 
@@ -751,10 +751,10 @@ function QuadroSanear({ q, emendaId, docs, gestor, podeEnviar, botaoEnviar, envi
                           gravarGerado(chaveLocal(p.chave));
                         }}
                       >
-                        <FilePlus2 className="h-4 w-4" aria-hidden /> {p.gerar.rotulo}
+                        <FilePlus2 className="h-3.5 w-3.5" aria-hidden /> {p.gerar.rotulo}
                       </a>
                     )}
-                    {(gerados[p.chave] || !p.gerar || p.novaVersao || !gestor) && podeEnviar && (
+                    {podeEnviar && (
                       <>
                         {gerados[p.chave] && p.gerar && <a href={p.gerar.href} target="_blank" rel="noopener noreferrer" className="font-medium text-[#5B3FA8] hover:underline">abrir de novo</a>}
                         {botaoEnviar(p.tipoDoc, undefined, p.rotulo, p.novaVersao ? "Anexar novo" : "Anexar assinado")}
