@@ -508,6 +508,27 @@ export async function aprovarEmendas(
 }
 
 /**
+ * Frotas e Imóveis só aceitam definir acesso de quem já existe em `hub.usuarios` (a RPC confere), mas esse registro nasce no
+ * bookkeeping (`hub.definir_acesso`), que roda DEPOIS dos módulos. Para uma pessoa nova isso dava "Usuário não encontrado na
+ * Central". Aqui o registro é garantido antes, sem mexer no de quem já existe (não sobrescreve nome nem perfil de administrador).
+ */
+async function garantirUsuarioNaCentral(authId: string): Promise<string | null> {
+  const admin = criarClienteAdminBruto();
+  const { data: existe } = await admin.schema("hub").from("usuarios").select("id").eq("id", authId).maybeSingle();
+  if (existe) return null;
+  const { data: conta } = await admin.auth.admin.getUserById(authId);
+  const email = conta.user?.email;
+  if (!email) return "Conta não encontrada para registrar na Central.";
+  const nome = (conta.user?.user_metadata?.nome as string | undefined) || (conta.user?.user_metadata?.name as string | undefined) || email;
+  const { error } = await admin.schema("hub").from("usuarios").upsert({ id: authId, nome, email, admin_hub: false, ativo: true }, { onConflict: "id", ignoreDuplicates: true });
+  if (error) {
+    console.error("[garantirUsuarioNaCentral]", error);
+    return error.message;
+  }
+  return null;
+}
+
+/**
  * Frotas não guarda "ativo" próprio: o acesso é `frotas.usuarios` (perfil) +
  * o módulo marcado em `hub.acessos_modulo` (gravado pelo bookkeeping). Tirar
  * o módulo na Central já corta o acesso e marcar de novo devolve, sem cascata.
@@ -517,6 +538,8 @@ export async function aprovarFrotas(
   decisao: DecisaoFrotas,
   linkPrimeiroAcesso: string | undefined
 ): Promise<ResultadoModulo> {
+  const falhaCentral = await garantirUsuarioNaCentral(authId);
+  if (falhaCentral) return { sucesso: false, mensagem: falhaCentral };
   const frotas = await criarClienteFrotas();
   const { error } = await frotas.rpc("definir_acesso", { p_usuario: authId, p_perfil: decisao.perfil });
   if (error) {
@@ -538,6 +561,8 @@ export async function aprovarImoveis(
   if (decisao.perfil === "secretaria" && !decisao.secretariaId) {
     return { sucesso: false, mensagem: "Escolha a secretaria para o perfil de secretaria." };
   }
+  const falhaCentral = await garantirUsuarioNaCentral(authId);
+  if (falhaCentral) return { sucesso: false, mensagem: falhaCentral };
   const imoveis = await criarClienteImoveis();
   const { error } = await imoveis.rpc("definir_acesso", {
     p_usuario: authId,
