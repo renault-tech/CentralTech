@@ -2685,3 +2685,11 @@ Planilha "cadastro para IPM — Complemento" (aba "Complemento IPM"; cores: verd
 - **Impedida e sem solução** (`situacao = 'impedida'`, `emendaSuspensa` em `pendencias.ts`): `pendencias()` devolve só as regras que começam por `impedimento` (regularização, ofício, vereador); documentos faltando (`resumo.ts`) também ficam vazios. A aba Documentos mostra o aviso "Pendências suspensas". Impedimento regularizado/remanejado → a situação volta e tudo volta a ser cobrado.
 - **Cronograma da direta**: início ≥ 26/02 e término ≤ 31/12 do exercício (qualquer período entre os dois vale); fora disso, pendência `cronograma_fora_do_exercicio`. Repasse: vigência = a do termo de fomento/plano.
 - Dados 09/12: emenda 102 sem termo (remanejada para direta; termo/vigência/extrato/conta/gestor da entidade apagados), 1 com vigência 26/03/2026–26/03/2027 (assinatura), 137 vigência 24 meses (até 06/08/2028).
+
+## Emendas — regras de prazo revistas pelo dono (10/12/2026)
+
+- **Execução direta**: o término do cronograma pode passar de 31/12 (o empenho é que precisa ocorrer no exercício, dentro do limite de restos a pagar; a execução final pode ficar para o ano seguinte). `cronograma_fora_do_exercicio` só acusa início antes de 26/02 ou início depois do término.
+- **Vigência**: parceria encerrada como `cumprida`/`cumprida_economia` não gera mais aviso de vigência (`concluiuTudo` em `pendencias.ts`).
+- **Empenho antes do início do termo deixou de ser pendência** (a regra `empenho_antes_termo` virou `pagamento_antes_termo`: o termo veda pagar despesa anterior à vigência, cl. 7.1, III).
+- **Termo é o documento de referência**: divergência entre o termo assinado e o cadastro (banco/conta/gestor/datas) é pendência a corrigir no cadastro ou por aditivo. A plataforma ainda NÃO compara automaticamente termo × cadastro (depende de leitura do PDF); a conferência de 10/12 foi manual.
+- Dados: vigência pelo termo em 36, 80, 103, 108, 169 (2 meses), 201 (assinatura 17/04/2026) e 205 (08/10/2026); gestor da entidade pelo termo em 144 e 206.

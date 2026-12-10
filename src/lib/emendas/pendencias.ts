@@ -61,7 +61,7 @@ export const ASSUNTO_DA_REGRA: Record<string, { area: (typeof AREAS_PENDENCIA)[n
   relatorio_gestao: { area: "Prazos e vigência", nome: "Relatório de gestão" },
   nao_iniciada: { area: "Execução", nome: "Sem andamento" },
   pago_antes_empenho: { area: "Financeiro", nome: "Pagamento antes do empenho" },
-  empenho_antes_termo: { area: "Prazos e vigência", nome: "Empenho antes do início do termo" },
+  pagamento_antes_termo: { area: "Prazos e vigência", nome: "Pagamento antes do início do termo" },
   instrumento_incompativel: { area: "Cadastro", nome: "Instrumento incompatível com o beneficiário" },
   impedimento: { area: "Execução", nome: "Impedimento em aberto" },
   impedimento_regularizacao: { area: "Prazos e vigência", nome: "Regularização do impedimento com prazo vencido" },
@@ -241,7 +241,8 @@ export function pendencias(e: EntradaPendencias): Pendencia[] {
     });
   }
 
-  const concluiuTudo = emenda.etapa === "concluida";
+  // Parceria cumprida (encerrada como cumprida/cumprida com economia) não gera mais aviso de vigência.
+  const concluiuTudo = emenda.etapa === "concluida" || emenda.situacao_encerramento === "cumprida" || emenda.situacao_encerramento === "cumprida_economia";
   // "Iniciada" vem do que de fato existe (lançamentos, fases com andamento, termo, processo), não só da etapa
   // guardada: um empenho parcial já é andamento, e a pendência some sozinha quando algo é lançado.
   const movsDaEmenda = (e.movimentos ?? []).filter((m) => m.emenda_id === emenda.id);
@@ -306,32 +307,33 @@ export function pendencias(e: EntradaPendencias): Pendencia[] {
       aba: "financeiro",
     });
   }
-  // Empenho antes do início do termo: não é vedado por si, mas indica despesa comprometida sem o instrumento formalizado (parecer da CGM, A10).
-  if (tipo !== "direta" && execucao?.vigencia_inicio && primeiroEmpenho && primeiroEmpenho < execucao.vigencia_inicio.slice(0, 10)) {
+  // Empenho antes do início do termo NÃO é pendência (o empenho só reserva a despesa). O que o termo veda (cl. 7.1, III) é
+  // PAGAR despesa anterior à vigência: pagamento antes do início da vigência é pendência.
+  if (tipo !== "direta" && execucao?.vigencia_inicio && primeiroPagamento && primeiroPagamento < execucao.vigencia_inicio.slice(0, 10)) {
     add({
-      regra: "empenho_antes_termo",
+      regra: "pagamento_antes_termo",
       gravidade: "media",
-      titulo: "Empenho anterior ao início do termo",
-      detalhe: `O primeiro empenho (${dataBr(primeiroEmpenho)}) é anterior ao início da vigência do termo (${dataBr(execucao.vigencia_inicio)}). Confira as datas de empenho, assinatura e vigência e justifique no processo; se houve pagamento antes da vigência, trate como pagamento antes do extrato.`,
-      assinatura: `empenho_antes_termo|${primeiroEmpenho}|${execucao.vigencia_inicio.slice(0, 10)}`,
+      titulo: "Pagamento anterior ao início da vigência do termo",
+      detalhe: `O primeiro pagamento (${dataBr(primeiroPagamento)}) é anterior ao início da vigência do termo (${dataBr(execucao.vigencia_inicio)}). Confira as datas de pagamento, assinatura e vigência e justifique no processo.`,
+      assinatura: `pagamento_antes_termo|${primeiroPagamento}|${execucao.vigencia_inicio.slice(0, 10)}`,
       aba: "execucao",
     });
   }
 
-  // Execução direta: o cronograma fica entre 26/02 (LOA + 60 dias) e 31/12 do exercício; dentro disso pode ser qualquer período.
+  // Execução direta: o início não pode ser anterior a 26/02 (LOA + 60 dias). O término pode passar de 31/12:
+  // o empenho é que precisa ocorrer no exercício; a execução final pode ficar para o ano seguinte.
   if (tipo === "direta" && execucao?.inicio_previsto && execucao?.termino_previsto) {
     const minimo = `${emenda.ano}-02-26`;
-    const maximo = `${emenda.ano}-12-31`;
     const ini = execucao.inicio_previsto.slice(0, 10);
     const fim = execucao.termino_previsto.slice(0, 10);
-    if (ini < minimo || fim > maximo || ini > fim) {
+    if (ini < minimo || ini > fim) {
       add({
         regra: "cronograma_fora_do_exercicio",
         gravidade: "media",
         titulo: "Cronograma fora do período permitido",
-        detalhe: `Cronograma ${dataBr(ini)} a ${dataBr(fim)}. Na execução direta o início não pode ser anterior a ${dataBr(minimo)} nem o término posterior a ${dataBr(maximo)}; corrija na aba Parceria e execução.`,
+        detalhe: `Cronograma ${dataBr(ini)} a ${dataBr(fim)}. Na execução direta o início não pode ser anterior a ${dataBr(minimo)} nem posterior ao término; corrija na aba Parceria e execução.`,
         assinatura: `cronograma|${ini}|${fim}`,
-        motivos: [{ chave: "cronograma_fora_do_exercicio:periodo", rotulo: "Fora de 26/02 a 31/12" }],
+        motivos: [{ chave: "cronograma_fora_do_exercicio:periodo", rotulo: "Início antes de 26/02 ou após o término" }],
         aba: "execucao",
       });
     }

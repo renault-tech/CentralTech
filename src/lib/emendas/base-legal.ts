@@ -126,7 +126,7 @@ export const BASE_DA_PENDENCIA: Record<string, keyof typeof BASES> = {
   impedimento_vereador: "impedimento",
   empenho_maior: "empenho",
   pago_antes_empenho: "ordem_da_despesa",
-  empenho_antes_termo: "termo_extrato",
+  pagamento_antes_termo: "termo_extrato",
   pago_maior: "pagamento",
   tipo_incoerente: "natureza_despesa",
   instrumento_incompativel: "instrumento_parceria",
