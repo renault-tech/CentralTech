@@ -24,7 +24,7 @@ export async function abrirPdf(bytes: ArrayBuffer | Uint8Array): Promise<PdfAber
   const m = await pdfjs();
   // O leitor consome o buffer: passa uma cópia para o arquivo original continuar inteiro.
   const copia = bytes instanceof Uint8Array ? bytes.slice() : new Uint8Array(bytes.slice(0));
-  const doc = await m.getDocument({ data: copia }).promise;
+  const doc = await m.getDocument({ data: copia, wasmUrl: "/pdfjs-wasm/" }).promise;
   return { doc, paginas: doc.numPages };
 }
 

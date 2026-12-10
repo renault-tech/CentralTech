@@ -41,3 +41,4 @@ next-env.d.ts
 
 # OCR do navegador (copiado por scripts/copiar-ocr.mjs)
 /public/ocr
+/public/pdfjs-wasm
