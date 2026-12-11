@@ -2781,3 +2781,5 @@ Pedido do dono: ver desde o início se as pendências aumentam ou diminuem e em 
 - **Parecer único não gera “datas fora de ordem” (11/12/2026).** Emenda 6 (OSC): Documentação da OSC concluída em 28/10 e parecer único de 14/05 → a regra de datas acusava Pareceres antes de Documentação. O parecer único é ato geral do exercício: a fase `pareceres` derivada dele sai da sequência (`aproveitado` em `situacaoFases`). Datas manuais de Documentação/Plano continuam comparadas com as demais fases.
 
 - **Parecer de cada secretaria só gera pendência a partir de 2027 (11/12/2026).** `exequibilidade_vencida` (`pendencias.ts`) exige `emenda.ano >= ANO_EXIGE_PARECER_SECRETARIA` (2027); 2026 usa o parecer único do exercício. Pareceres e dados existentes não foram tocados.
+
+- **Análise de exequibilidade nunca entra em "datas fora de ordem" (11/12/2026).** Parecer da secretaria e parecer único do exercício (fases `analise`/`pareceres`) são ato de exequibilidade feito no prazo legal, à parte da documentação da entidade; `datasForaDeOrdem` (`fases.ts`) os tira da sequência. Emenda 6 passa a não acusar o parecer (14/05) antes da documentação (28/10).

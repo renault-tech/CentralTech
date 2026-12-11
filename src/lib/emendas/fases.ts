@@ -335,7 +335,9 @@ export function datasForaDeOrdem(fases: FaseCalculada[], extratoSaneadorEm?: str
   const comData = fases.filter((f) => f.situacao === "concluida" && f.data && f.origem !== "presumida");
   const out: [FaseCalculada, FaseCalculada][] = [];
   // Fase aproveitada de processo anterior (ex.: licitação já existente) tem data legitimamente anterior às demais.
-  const sequencia = comData.filter((f) => f.fase.derivacao !== "extrato" && !f.aproveitado);
+  // A análise de exequibilidade (parecer da secretaria e parecer único do exercício) é feita dentro do prazo legal, antes e
+  // à parte da documentação da entidade: nunca entra na comparação de datas.
+  const sequencia = comData.filter((f) => f.fase.derivacao !== "extrato" && f.fase.derivacao !== "parecer" && f.fase.chave !== "pareceres" && f.fase.chave !== "analise" && !f.aproveitado);
   for (let i = 1; i < sequencia.length; i++) {
     const anterior = sequencia[i - 1];
     if ((sequencia[i].data as string) < (anterior.data as string)) {
