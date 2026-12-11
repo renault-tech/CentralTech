@@ -74,7 +74,7 @@ export type EntradaResumos = {
   impedimentos?: (ImpedimentoBase & { emenda_id: string; tipo?: string })[];
   /** Situação de encerramento de cada emenda (só há linha onde foi definida). */
   encerramentos?: { id: string; situacao: string; definida_em: string; observacao: string | null }[];
-  exercicio: Pick<Exercicio, "data_aprovacao_loa" | "prazo_exequibilidade" | "numero_lei_loa" | "municipio_nome" | "municipio_cnpj" | "unidade_parlamentar"> | null;
+  exercicio: Pick<Exercicio, "data_aprovacao_loa" | "parecer_juridico_data" | "prazo_exequibilidade" | "numero_lei_loa" | "municipio_nome" | "municipio_cnpj" | "unidade_parlamentar"> | null;
   /** Partido por vereador (id → partido). */
   partidos?: Map<string, string | null>;
   /** Vereadores fora do exercício (id → saída), para sinalizar emendas que seguem em execução. */

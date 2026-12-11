@@ -32,6 +32,7 @@ export type PropsProcessoImpedimento = {
   gestor: boolean;
   podeEditar: boolean;
   pode: boolean;
+  podeExcluir?: boolean;
   prontoParaEnviar: boolean;
   contaAtual: string | null;
   hoje: string;
@@ -64,7 +65,7 @@ export function ProcessoImpedimento(p: PropsProcessoImpedimento) {
     const gerar = n === 2 ? { gerar: { href: `/emendas/${p.emendaId}/parecer?i=${i.id}`, rotulo: "Gerar pedido (PDF)", dica: "Gera o pedido de parecer à Procuradoria, com os dados do impedimento, no papel timbrado, para assinatura. Depois de assinado, anexe aqui." } } : {};
     return { tipo: "impedimento", itemChave: chaveDoPasso(i.id, n), rotulo: `${n} · ${def.titulo}`, detalhe: `Passo ${n} · ${def.quem}`, ...gerar, ...(st?.situacao === "bloqueado" ? { bloqueio: st.motivo ?? undefined } : {}) };
   };
-  const comuns = { docsDrive: p.docsDrive, historico: p.historico ?? [], enviados: p.enviados, contexto: p.contexto, execucao: p.execucao, emendaId: p.emendaId, gestor, pode: p.pode, prontoParaEnviar: p.prontoParaEnviar, contaAtual: p.contaAtual, outrosTipos: [], modo: "processo" as const, executar };
+  const comuns = { docsDrive: p.docsDrive, historico: p.historico ?? [], enviados: p.enviados, contexto: p.contexto, execucao: p.execucao, emendaId: p.emendaId, gestor, pode: p.pode, podeExcluir: p.podeExcluir, prontoParaEnviar: p.prontoParaEnviar, contaAtual: p.contaAtual, outrosTipos: [], modo: "processo" as const, executar };
 
   const abrirOficio = () => window.open(`/emendas/${p.emendaId}/oficio?i=${i.id}`, "_blank", "noopener");
   const st4 = prontoBloqueio(4)!;

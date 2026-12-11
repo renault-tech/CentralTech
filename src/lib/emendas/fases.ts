@@ -111,7 +111,7 @@ export type EntradaFases = {
   /** Processo do Compras ligado à emenda (execução direta). */
   compras?: ResumoCompras | null;
   execucao: (Pick<ExecucaoEmenda, "numero_termo" | "vigencia_inicio" | "data_publicacao_extrato"> & { instrumento?: ExecucaoEmenda["instrumento"] }) | null;
-  exercicio: Pick<Exercicio, "data_aprovacao_loa"> | null;
+  exercicio: Pick<Exercicio, "data_aprovacao_loa"> & Partial<Pick<Exercicio, "parecer_juridico_data">> | null;
   parecer: { data: string } | null;
   /** Emenda marcada como cumprida (Financeiro › encerramento): na execução direta isso É o encerramento da emenda. No repasse a prestação de contas segue em acompanhamento e a fase só fecha por ela. */
   cumprida?: { em: string } | null;
@@ -159,6 +159,10 @@ const NOME_FIN: Record<string, string> = { empenho: "empenhado", liquidacao: "li
 /** Dado real que fecha a fase derivada; `null` = não há dado. */
 function dadoDerivado(f: FaseFluxo, e: EntradaFases): Dado {
   if (!f.derivacao && e.compras) return dadoCompras(f, e.compras);
+  // Parecer jurídico ÚNICO do exercício (Configurações › Exequibilidade): vale para todas as emendas e dá a data da fase.
+  if (!f.derivacao && f.chave === "pareceres" && e.exercicio?.parecer_juridico_data) {
+    return { data: e.exercicio.parecer_juridico_data, resumo: "Parecer jurídico único do exercício, anexado em Configurações › Exequibilidade." };
+  }
   if (!f.derivacao && e.habilitacao && (f.chave === "documentacao" || f.chave === "pareceres")) {
     const g = e.habilitacao[f.chave];
     if (g.total > 0 && g.feitos >= g.total) return { data: null, resumo: `Todos os ${g.total} documentos ligados e conferidos pela gestão.` };

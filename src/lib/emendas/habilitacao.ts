@@ -8,7 +8,7 @@ import type { ItemChecklist } from "@/types/emendas";
  * Ficam fora os itens que já têm linha própria na lista de documentos ou que se derivam de outro dado
  * (plano, termo, extrato, instrumento, divulgação no portal).
  */
-export const CHAVES_FORA_DA_HABILITACAO: ReadonlySet<string> = new Set(["plano", "termo", "extrato", "instrumento", "transparencia"]);
+export const CHAVES_FORA_DA_HABILITACAO: ReadonlySet<string> = new Set(["plano", "termo", "extrato", "instrumento", "transparencia", "par_tec", "par_jur"]);
 /** Itens que compõem a fase "Pareceres"; os demais compõem a fase "Documentação". */
 export const CHAVES_PARECERES: ReadonlySet<string> = new Set(["par_tec", "par_jur"]);
 

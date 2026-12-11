@@ -5,7 +5,8 @@ import { Vazio } from "@/components/emendas/ui";
 import { listarSecretarias, obterContextoEmendas } from "@/lib/emendas/dados";
 import { listarMasters } from "@/lib/emendas/master";
 import { ehGestor } from "@/lib/emendas/regras";
-import { criarClienteAdmin } from "@/lib/supabase/admin";
+import { resolverPermissoes, type AjusteDocumentos } from "@/lib/documentos/permissoes-regra";
+import { criarClienteAdmin, criarClienteAdminBruto } from "@/lib/supabase/admin";
 import { criarClienteEmendas } from "@/lib/supabase/emendas-cliente";
 
 export const dynamic = "force-dynamic";
@@ -46,6 +47,8 @@ export default async function PaginaUsuariosEmendas() {
   const ids = Array.from(new Set([...(usuarios ?? []).map((u) => u.id), ...pendentes, ...admins]));
   const { data: pessoas } = ids.length ? await admin.from("usuarios").select("id,nome,email,ativo,admin_hub").in("id", ids) : { data: [] };
   const porId = new Map((pessoas ?? []).map((p) => [p.id, p]));
+  const { data: ajustes } = gestor ? await criarClienteAdminBruto().schema("hub").from("permissoes_documentos").select("usuario_id,pode_enviar,pode_analisar,pode_excluir") : { data: [] };
+  const ajusteDe = new Map((ajustes ?? []).map((a) => [a.usuario_id as string, a as AjusteDocumentos]));
 
   const linhas: UsuarioMatriz[] = ids
     .map((id) => {
@@ -59,6 +62,7 @@ export default async function PaginaUsuariosEmendas() {
         adminHub: p.admin_hub,
         perfil: u?.perfil ?? null,
         secretariaId: u?.secretaria_id ?? null,
+        podeExcluirDocumentos: resolverPermissoes(p.admin_hub ? "admin" : (u?.perfil ?? null), ajusteDe.get(id) ?? null).excluir,
         permissoes: Object.fromEntries((permissoes ?? []).filter((x) => x.usuario_id === id).map((x) => [x.secretaria_id, { ver: x.pode_ver, editar: x.pode_editar }])),
       };
     })

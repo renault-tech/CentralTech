@@ -1,6 +1,8 @@
+import { EditorParecerJuridico } from "@/components/emendas/config/parecer-juridico";
 import { EditorPareceres } from "@/components/emendas/config/exequibilidade";
 import { Vazio } from "@/components/emendas/ui";
-import { listarEmendas, listarPareceres, listarSecretarias, resolverExercicio } from "@/lib/emendas/dados";
+import { permissoesDocumentos } from "@/lib/documentos/permissoes";
+import { listarEmendas, listarPareceres, listarSecretarias, obterContextoEmendas, resolverExercicio } from "@/lib/emendas/dados";
 
 export const dynamic = "force-dynamic";
 
@@ -15,7 +17,11 @@ export default async function PaginaExequibilidade({ searchParams }: { searchPar
   for (const e of emendas) {
     (emendasDaSecretaria[e.secretaria_id] ??= []).push({ id: e.id, numero: e.numero, objeto: e.objeto, valor: e.valor, impedida: e.impedimentos_abertos > 0 });
   }
+  const ctx = await obterContextoEmendas();
+  const podeExcluir = ctx.situacao === "ok" ? (await permissoesDocumentos(ctx.usuario.id, ctx.perfil)).excluir : false;
   return (
+    <div className="flex flex-col gap-5">
+    <EditorParecerJuridico exercicio={exercicio} podeExcluir={podeExcluir} />
     <EditorPareceres
       ano={exercicio.ano}
       anos={exercicios.map((e) => e.ano)}
@@ -25,5 +31,6 @@ export default async function PaginaExequibilidade({ searchParams }: { searchPar
       emendasPorSecretaria={emendasPorSecretaria}
       emendasDaSecretaria={emendasDaSecretaria}
     />
+    </div>
   );
 }

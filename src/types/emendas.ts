@@ -42,6 +42,14 @@ export type Exercicio = {
   /** RCL realizada no exercício anterior ao da execução (base dos restos a pagar, LOM art. 98, § 15). */
   rcl_restos: number | null;
   percentual_rcl: number | null;
+  /** Parecer jurídico ÚNICO do exercício (vale para todas as emendas): data, protocolo e documento no Drive. */
+  parecer_juridico_data: string | null;
+  parecer_juridico_protocolo: string | null;
+  parecer_juridico_drive_id: string | null;
+  parecer_juridico_nome: string | null;
+  parecer_juridico_conta_email: string | null;
+  parecer_juridico_em: string | null;
+  parecer_juridico_por: string | null;
   /** Máximo (R$) que pode ficar em restos a pagar em 31/12; null = não informado. */
   restos_teto_valor: number | null;
   /** % da RCL que pode ficar em restos a pagar (ex.: 0,5). */

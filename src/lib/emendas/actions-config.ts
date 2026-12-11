@@ -8,7 +8,7 @@ import { cnpjValido } from "@/lib/emendas/portal-verificacao";
 
 import { TAG_PORTAL } from "@/lib/emendas/portal-tag";
 
-import { criarClienteAdmin } from "@/lib/supabase/admin";
+import { criarClienteAdmin, criarClienteAdminBruto } from "@/lib/supabase/admin";
 import { criarClienteEmendas } from "@/lib/supabase/emendas-cliente";
 import { obterContextoEmendas } from "@/lib/emendas/dados";
 import { exigirDecisor } from "@/lib/emendas/master";
@@ -1035,6 +1035,24 @@ export async function definirAdminPlataforma(dados: { usuarioId: string; admin: 
   const { error } = await admin.from("usuarios").update({ admin_hub: dados.admin }).eq("id", dados.usuarioId);
   if (error) return { sucesso: false, erro: traduzir(error) };
   console.info(`[admin-plataforma] ${ctx.usuario.id} ${dados.admin ? "concedeu" : "retirou"} administrador de ${dados.usuarioId}`);
+  revalidar();
+  return { sucesso: true };
+}
+
+/**
+ * Caixinha "pode excluir documentos" na gestão de permissões da pessoa. `null` volta ao padrão do perfil (gestor exclui).
+ * Só o administrador da Central ajusta; o administrador nunca perde a permissão. A RLS só deixa o gestor apagar de qualquer forma.
+ */
+export async function definirPodeExcluirDocumentos(dados: { usuarioId: string; valor: boolean | null }): Promise<Resultado> {
+  if (!z.uuid().safeParse(dados.usuarioId).success) return { sucesso: false, erro: "Usuário inválido." };
+  const ctx = await obterContextoEmendas();
+  if (ctx.situacao !== "ok" || !ctx.usuario.admin_hub) return { sucesso: false, erro: "Só o administrador da Central altera esta permissão." };
+  const hub = criarClienteAdminBruto().schema("hub");
+  const { error } = await hub.from("permissoes_documentos").upsert({ usuario_id: dados.usuarioId, pode_excluir: dados.valor, atualizado_em: new Date().toISOString(), atualizado_por: ctx.usuario.id });
+  if (error) {
+    console.error("[definirPodeExcluirDocumentos]", error);
+    return { sucesso: false, erro: "Não foi possível gravar a permissão." };
+  }
   revalidar();
   return { sucesso: true };
 }

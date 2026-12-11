@@ -179,16 +179,17 @@ export function PainelDocumentos({
       </section>
 
       <section className={CARTAO}>
-        <h2 className="text-sm font-semibold text-cataguases-marinho">3. Quem pode enviar e quem pode analisar</h2>
-        <p className="mt-0.5 text-xs text-slate-500">“Padrão” segue o perfil. Quem não edita a emenda não envia, mesmo com “Sim”.</p>
+        <h2 className="text-sm font-semibold text-cataguases-marinho">3. Quem pode enviar, analisar e excluir</h2>
+        <p className="mt-0.5 text-xs text-slate-500">“Padrão” segue o perfil. Quem não edita a emenda não envia, mesmo com “Sim”. Excluir só vale para quem é gestor do módulo.</p>
         <div className="mt-3 overflow-x-auto rounded-lg border border-slate-200">
-          <table className="w-full min-w-[34rem] text-sm">
+          <table className="w-full min-w-[40rem] text-sm">
             <thead className="bg-slate-50 text-left text-xs uppercase tracking-wide text-slate-500">
               <tr>
                 <th className="px-3 py-2 font-medium">Pessoa</th>
                 <th className="px-3 py-2 font-medium">Perfil</th>
                 <th className="px-3 py-2 font-medium">Enviar</th>
                 <th className="px-3 py-2 font-medium">Analisar e aprovar</th>
+                <th className="px-3 py-2 font-medium">Excluir documento</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100">
@@ -201,10 +202,11 @@ export function PainelDocumentos({
                   <td className="px-3 py-2 text-slate-600">{ROTULO_PERFIL[l.perfil] ?? l.perfil}</td>
                   <td className="px-3 py-2"><SeletorPermissao linha={l} campo="pode_enviar" valor={l.ajusteEnviar} efetivo={l.enviar} desabilitado={l.perfil === "admin"} rodar={rodar} /></td>
                   <td className="px-3 py-2"><SeletorPermissao linha={l} campo="pode_analisar" valor={l.ajusteAnalisar} efetivo={l.analisar} desabilitado={l.perfil === "admin"} rodar={rodar} /></td>
+                  <td className="px-3 py-2"><SeletorPermissao linha={l} campo="pode_excluir" valor={l.ajusteExcluir} efetivo={l.excluir} desabilitado={l.perfil === "admin"} rodar={rodar} /></td>
                 </tr>
               ))}
               {linhas.length === 0 && (
-                <tr><td colSpan={4} className="px-3 py-4 text-center text-slate-500">Nenhuma pessoa com acesso ao Emendas.</td></tr>
+                <tr><td colSpan={5} className="px-3 py-4 text-center text-slate-500">Nenhuma pessoa com acesso ao Emendas.</td></tr>
               )}
             </tbody>
           </table>
@@ -223,7 +225,7 @@ function SeletorPermissao({
   rodar,
 }: {
   linha: LinhaPermissaoDocumentos;
-  campo: "pode_enviar" | "pode_analisar";
+  campo: "pode_enviar" | "pode_analisar" | "pode_excluir";
   valor: boolean | null;
   efetivo: boolean;
   desabilitado: boolean;
@@ -232,7 +234,7 @@ function SeletorPermissao({
   const atual = valor === null ? "padrao" : valor ? "sim" : "nao";
   return (
     <select
-      aria-label={`${campo === "pode_enviar" ? "Enviar" : "Analisar"} — ${linha.nome}`}
+      aria-label={`${campo === "pode_enviar" ? "Enviar" : campo === "pode_excluir" ? "Excluir" : "Analisar"} — ${linha.nome}`}
       value={atual}
       disabled={desabilitado}
       onChange={(e) => {

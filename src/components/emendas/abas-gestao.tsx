@@ -366,7 +366,7 @@ export function AbaDocumentacao({
   podeEditar?: boolean;
   hoje?: string;
   aoResolver?: (id: string, resolucao: string) => Promise<Resultado>;
-  envio?: { pronto: boolean; pode: boolean; enviados: DocumentoEnviadoRow[]; contaAtual: string | null; habilitacao?: ItemHabilitacao[] } | null;
+  envio?: { pronto: boolean; pode: boolean; excluir?: boolean; enviados: DocumentoEnviadoRow[]; contaAtual: string | null; habilitacao?: ItemHabilitacao[] } | null;
   nomes?: Record<string, string>;
   execucao?: { numero_termo?: string | null; data_publicacao_extrato?: string | null; data_extrato_saneador?: string | null } | null;
   exigidos: DocumentoExigido[];
@@ -419,6 +419,7 @@ export function AbaDocumentacao({
     emendaId,
     gestor,
     pode: envio?.pode ?? false,
+    podeExcluir: envio?.excluir ?? false,
     prontoParaEnviar: envio?.pronto ?? false,
     contaAtual: envio?.contaAtual ?? null,
     executar,
@@ -470,6 +471,7 @@ export function AbaDocumentacao({
         emendaId={emendaId}
         gestor={gestor}
         pode={envio?.pode ?? false}
+        podeExcluir={envio?.excluir ?? false}
         prontoParaEnviar={envio?.pronto ?? false}
         contaAtual={envio?.contaAtual ?? null}
         outrosTipos={TIPOS_ENVIO.filter((t) => !nasLinhas.has(t))}
@@ -492,6 +494,7 @@ export function AbaDocumentacao({
           gestor={gestor}
           podeEditar={podeEditar}
           pode={envio?.pode ?? false}
+          podeExcluir={envio?.excluir ?? false}
           prontoParaEnviar={envio?.pronto ?? false}
           contaAtual={envio?.contaAtual ?? null}
           hoje={hoje}

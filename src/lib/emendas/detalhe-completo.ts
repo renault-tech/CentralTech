@@ -44,7 +44,7 @@ export type DetalheCompleto = {
   gestor: boolean;
   tipo: TipoExecucao;
   /** Envio de documentos pela plataforma: `pronto` = Drive conectado e pastas criadas; `pode` = esta pessoa envia nesta emenda. */
-  envio: { pronto: boolean; pode: boolean; enviados: DocumentoEnviadoRow[]; contaAtual: string | null; habilitacao: ItemHabilitacao[] };
+  envio: { pronto: boolean; pode: boolean; excluir: boolean; enviados: DocumentoEnviadoRow[]; contaAtual: string | null; habilitacao: ItemHabilitacao[] };
 };
 
 export type ResultadoDetalheCompleto = { situacao: "sem_acesso" } | { situacao: "nao_encontrada" } | ({ situacao: "ok" } & DetalheCompleto);
@@ -155,6 +155,6 @@ export async function carregarDetalheCompleto(id: string): Promise<ResultadoDeta
     podeEditar: podeEditarSecretaria(ctx, emenda.secretaria_id),
     gestor,
     tipo,
-    envio: { pronto: estadoDrive.pronto, contaAtual: estadoDrive.conta, pode: estadoDrive.pronto && perms.enviar && podeEditarSecretaria(ctx, emenda.secretaria_id), enviados: (enviadosRes.data ?? []) as DocumentoEnviadoRow[], habilitacao: itensHabilitacao(tipo, itensChecklist, { saude: emenda.saude, consorcio: emenda.beneficiario_categoria === "consorcio" }) },
+    envio: { pronto: estadoDrive.pronto, contaAtual: estadoDrive.conta, excluir: perms.excluir, pode: estadoDrive.pronto && perms.enviar && podeEditarSecretaria(ctx, emenda.secretaria_id), enviados: (enviadosRes.data ?? []) as DocumentoEnviadoRow[], habilitacao: itensHabilitacao(tipo, itensChecklist, { saude: emenda.saude, consorcio: emenda.beneficiario_categoria === "consorcio" }) },
   };
 }

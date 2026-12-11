@@ -7,6 +7,7 @@ import { z } from "zod";
 import { TAG_PORTAL } from "@/lib/emendas/portal-tag";
 import { obterContextoEmendas } from "@/lib/emendas/dados";
 import { TIPOS_DRIVE_PUBLICOS } from "@/lib/emendas/documentos-drive";
+import { permissoesDocumentos } from "@/lib/documentos/permissoes";
 import { ehGestor } from "@/lib/emendas/regras";
 import { criarClienteEmendas } from "@/lib/supabase/emendas-cliente";
 
@@ -42,7 +43,9 @@ function atualizar(emendaId: string) {
 
 export async function removerDocumentoDrive(id: string, emendaId: string): Promise<Resultado> {
   if (!z.uuid().safeParse(id).success || !z.uuid().safeParse(emendaId).success) return { sucesso: false, erro: "Documento inválido" };
-  if (!(await exigirGestor())) return { sucesso: false, erro: "Só o gestor do módulo remove documentos." };
+  const ctx = await exigirGestor();
+  if (!ctx) return { sucesso: false, erro: "Só o gestor do módulo remove documentos." };
+  if (!(await permissoesDocumentos(ctx.usuario.id, ctx.perfil)).excluir) return { sucesso: false, erro: "Você não tem permissão para excluir documentos. Peça ao administrador da Central." };
   const emendas = await criarClienteEmendas();
   const { data: doc } = await emendas.from("documentos_drive").select("tipo").eq("id", id).eq("emenda_id", emendaId).maybeSingle();
   if (doc && (TIPOS_DRIVE_PUBLICOS as readonly string[]).includes(doc.tipo) && !(await exigirAdminDocumentos())) return { sucesso: false, erro: MSG_SO_ADMIN_LIGA };

@@ -12,6 +12,8 @@ export type LinhaPermissaoDocumentos = {
   secretaria: string | null;
   ajusteEnviar: boolean | null;
   ajusteAnalisar: boolean | null;
+  ajusteExcluir: boolean | null;
+  excluir: boolean;
   enviar: boolean;
   analisar: boolean;
 };
@@ -24,7 +26,7 @@ export async function listarPermissoesDocumentos(): Promise<LinhaPermissaoDocume
     bruto.schema("hub").from("usuarios").select("id,nome,email,ativo,admin_hub").eq("ativo", true),
     bruto.schema("emendas").from("usuarios").select("id,perfil,ativo,secretaria_id"),
     bruto.schema("emendas").from("secretarias").select("id,nome"),
-    bruto.schema("hub").from("permissoes_documentos").select("usuario_id,pode_enviar,pode_analisar"),
+    bruto.schema("hub").from("permissoes_documentos").select("usuario_id,pode_enviar,pode_analisar,pode_excluir"),
   ]);
   const perfis = new Map((emendas ?? []).filter((e) => e.ativo).map((e) => [e.id as string, e]));
   const nomeSec = new Map((secretarias ?? []).map((s) => [s.id as string, s.nome as string]));
@@ -44,6 +46,8 @@ export async function listarPermissoesDocumentos(): Promise<LinhaPermissaoDocume
       secretaria: e?.secretaria_id ? (nomeSec.get(e.secretaria_id as string) ?? null) : null,
       ajusteEnviar: aj?.pode_enviar ?? null,
       ajusteAnalisar: aj?.pode_analisar ?? null,
+      ajusteExcluir: aj?.pode_excluir ?? null,
+      excluir: ef.excluir,
       enviar: ef.enviar,
       analisar: ef.analisar,
     });

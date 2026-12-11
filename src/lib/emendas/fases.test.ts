@@ -296,3 +296,14 @@ describe("pagamento mede-se contra o empenhado", () => {
     expect(t.empenhado + 0.005 >= 86916.33).toBe(false); // o empenho segue parcial
   });
 });
+
+describe("parecer jurídico único do exercício", () => {
+  it("fecha a fase Pareceres de qualquer emenda com a data do parecer do ano", () => {
+    const fases = [...FASES, f("pareceres", "analise", 25)];
+    const sem = situacaoFases(base({ fases }));
+    expect(por(sem, "pareceres").situacao).toBe("pendente");
+    const com = situacaoFases(base({ fases, exercicio: { data_aprovacao_loa: "2025-12-20", parecer_juridico_data: "2026-04-10" } }));
+    expect(por(com, "pareceres")).toMatchObject({ situacao: "concluida", data: "2026-04-10" });
+  });
+});
+

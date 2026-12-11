@@ -41,6 +41,7 @@ export function DocumentosEmenda({
   emendaId,
   gestor,
   pode,
+  podeExcluir = true,
   prontoParaEnviar,
   contaAtual,
   outrosTipos,
@@ -58,6 +59,8 @@ export function DocumentosEmenda({
   gestor: boolean;
   /** A pessoa pode enviar documentos desta emenda. */
   pode: boolean;
+  /** A pessoa pode excluir documentos (permissão da gestão de usuários). */
+  podeExcluir?: boolean;
   /** O Drive está conectado e com as pastas prontas. */
   prontoParaEnviar: boolean;
   contaAtual: string | null;
@@ -182,7 +185,7 @@ export function DocumentosEmenda({
   );
 
   const remover = (d: DocumentoDrive) =>
-    gestor && (
+    gestor && podeExcluir && (
       <button
         type="button"
         className="inline-flex min-h-7 min-w-7 cursor-pointer items-center justify-center gap-1 rounded-md text-xs text-slate-500 hover:bg-red-50 hover:text-red-700"

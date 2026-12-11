@@ -185,7 +185,7 @@ export async function dadosDoSeletor(): Promise<{ sucesso: true; token: string; 
 
 const esquemaPermissao = z.object({
   usuarioId: z.uuid(),
-  campo: z.enum(["pode_enviar", "pode_analisar"]),
+  campo: z.enum(["pode_enviar", "pode_analisar", "pode_excluir"]),
   /** `null` volta ao padrão do perfil. */
   valor: z.boolean().nullable(),
 });

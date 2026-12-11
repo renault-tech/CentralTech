@@ -4,7 +4,7 @@ import * as React from "react";
 import { useRouter } from "next/navigation";
 
 import { useDialogos } from "@/components/ui/dialogos";
-import { definirAdminPlataforma, definirMaster, definirPermissoes } from "@/lib/emendas/actions-config";
+import { definirAdminPlataforma, definirMaster, definirPermissoes, definirPodeExcluirDocumentos } from "@/lib/emendas/actions-config";
 import { DESCRICAO_PERFIL, NOME_PERFIL } from "@/lib/emendas/regras";
 import { cn } from "@/lib/utils";
 import type { PerfilEfetivo, PerfilEmendas, Secretaria } from "@/types/emendas";
@@ -19,6 +19,8 @@ export type UsuarioMatriz = {
   perfil: PerfilEmendas | null;
   secretariaId: string | null;
   permissoes: Record<string, { ver: boolean; editar: boolean }>;
+  /** Pode excluir documentos (padrão do perfil + ajuste da Central). */
+  podeExcluirDocumentos: boolean;
 };
 
 const CAMPO =
@@ -200,6 +202,7 @@ function Editor({ usuario, secretarias, aoSalvar, master, haMasters, souAdmin, m
             Gestor: vê e edita todas as secretarias. Para restringir, troque o perfil para Admin de secretaria ou Operador.
           </p>
           {souAdmin && <BlocoAdminPlataforma usuarioId={usuario.id} admin={false} souMesmo={false} aoSalvar={aoSalvar} />}
+          {usuario.perfil === "gestor" && <BlocoExcluirDocumentos usuarioId={usuario.id} pode={usuario.podeExcluirDocumentos} souAdmin={souAdmin} aoSalvar={aoSalvar} />}
           {usuario.perfil === "gestor" && <BlocoMaster usuarioId={usuario.id} master={master} haMasters={haMasters} souAdmin={souAdmin} aoSalvar={aoSalvar} />}
         </>
       ) : (
@@ -330,6 +333,33 @@ function BlocoAdminPlataforma({ usuarioId, admin, souMesmo, aoSalvar }: { usuari
           {salvando ? "Salvando…" : admin ? "Retirar administrador" : "Tornar administrador da plataforma"}
         </button>
       )}
+      {erro && <p className="mt-2 text-sm text-red-700" role="alert">{erro}</p>}
+    </div>
+  );
+}
+
+/** Caixinha: esta pessoa pode excluir documentos das emendas? Só o administrador da Central altera. */
+function BlocoExcluirDocumentos({ usuarioId, pode, souAdmin, aoSalvar }: { usuarioId: string; pode: boolean; souAdmin: boolean; aoSalvar: () => void }) {
+  const [salvando, setSalvando] = React.useState(false);
+  const [erro, setErro] = React.useState<string | null>(null);
+  async function alternar(valor: boolean) {
+    setSalvando(true);
+    setErro(null);
+    const r = await definirPodeExcluirDocumentos({ usuarioId, valor });
+    setSalvando(false);
+    if (!r.sucesso) return setErro(r.erro);
+    aoSalvar();
+  }
+  return (
+    <div className="mt-4 rounded-lg border border-slate-200 p-4">
+      <label className="flex items-start gap-2 text-sm font-medium text-cataguases-marinho">
+        <input type="checkbox" className="mt-0.5 h-4 w-4 cursor-pointer" checked={pode} disabled={!souAdmin || salvando} onChange={(e) => void alternar(e.target.checked)} />
+        <span>
+          Pode excluir documentos
+          <span className="mt-0.5 block text-xs font-normal text-slate-600">Remover o vínculo de documentos anexados às emendas. Sem a marca, a pessoa continua enviando e analisando, mas não exclui.</span>
+        </span>
+      </label>
+      {!souAdmin && <p className="mt-2 text-xs text-slate-500">Só o administrador da Central altera esta permissão.</p>}
       {erro && <p className="mt-2 text-sm text-red-700" role="alert">{erro}</p>}
     </div>
   );
