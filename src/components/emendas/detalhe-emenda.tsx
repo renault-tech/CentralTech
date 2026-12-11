@@ -1213,7 +1213,9 @@ function LinhaMovimento({
   const [erro, setErro] = React.useState<string | null>(null);
   // Pagamento não exige número (o IPM nem sempre o informa); os demais tipos continuam pedindo.
   const exigeNumero = movimento.tipo !== "pagamento";
-  const faltando = (exigeNumero && !movimento.numero) || !movimento.data;
+  // A data só é cobrada no empenho e na liquidação; anulação e pagamento se rastreiam pelo empenho.
+  const exigeData = movimento.tipo === "empenho" || movimento.tipo === "liquidacao";
+  const faltando = (exigeNumero && !movimento.numero) || (exigeData && !movimento.data);
 
   function abrir() {
     // Sempre parte do que está gravado agora (a linha pode ter sido atualizada depois da última edição).
@@ -1264,7 +1266,7 @@ function LinhaMovimento({
         <span className={cn("inline-flex rounded-full px-2 py-0.5 text-xs font-medium", COR_TIPO_MOV[movimento.tipo] ?? "bg-slate-100 text-slate-700")}>{nome}</span>
       </td>
       <td className="px-3 py-2.5 font-mono">{movimento.numero ?? (exigeNumero ? <span className="font-sans text-amber-800">sem nº</span> : <span className="font-sans text-slate-400">—</span>)}</td>
-      <td className="px-3 py-2.5">{movimento.data ? dataBr(movimento.data) : <span className="text-amber-800">sem data</span>}</td>
+      <td className="px-3 py-2.5">{movimento.data ? dataBr(movimento.data) : exigeData ? <span className="text-amber-800">sem data</span> : <span className="text-slate-400">—</span>}</td>
       <td className="px-3 py-2.5 text-right tabular-nums">{brl(movimento.valor)}</td>
       {podeCorrigir && (
         <td className="whitespace-nowrap px-3 py-2.5 text-right">

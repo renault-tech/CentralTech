@@ -3,10 +3,12 @@
 import * as React from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { createPortal } from "react-dom";
 
 import { useDialogos } from "@/components/ui/dialogos";
 import { enviarParaGoogle } from "@/lib/documentos/enviar-navegador";
 import { ProgressoTopo } from "@/components/ui/progresso-topo";
+import { aplicarAprendizado, chaveDeAprendizado, gravarMemoria, lerMemoria, registrarDecisao, type Memoria } from "@/lib/documentos/aprendizado-tarja";
 import { criarOcr, type LeituraPagina } from "@/lib/documentos/ocr-cliente";
 import { PreviaPdf } from "@/components/emendas/previa-pdf";
 import { abrirPdf, gerarPdfTratado, renderizarPagina, type PdfAberto } from "@/lib/documentos/pdf-cliente";
@@ -16,6 +18,7 @@ import { concluirPublicacao, iniciarPublicacao, publicarOriginal } from "@/lib/e
 
 const BOTAO = "inline-flex min-h-10 items-center justify-center rounded-lg bg-[#6B4FBB] px-4 py-1 text-sm font-medium text-white hover:bg-[#5B3FA8] disabled:opacity-50";
 const BOTAO_2 = "inline-flex min-h-10 items-center justify-center rounded-lg border border-slate-300 bg-white px-4 py-1 text-sm text-cataguases-marinho hover:bg-slate-50 disabled:opacity-50";
+const BOTAO_NAV = "inline-flex min-h-8 items-center justify-center rounded-md border border-slate-300 bg-white px-2.5 py-0.5 text-xs text-cataguases-marinho hover:bg-slate-50 disabled:opacity-50";
 const DPI_TELA = 110;
 const DPI_OCR = 250;
 
@@ -63,8 +66,22 @@ export function AnaliseDocumento({ envioId, rotuloTipo, emendaNumero, extrato, n
   const [publicado, definirPublicado] = React.useState<string | null>(null);
   const [previaAberta, definirPrevia] = React.useState(false);
   const [rascunho, definirRascunho] = React.useState<{ ax: number; ay: number; bx: number; by: number } | null>(null);
+  const [aguarde, definirAguarde] = React.useState(false);
+  const secao = React.useRef<HTMLElement>(null);
+  const memoria = React.useRef<Memoria | null>(null);
+  const primeiraPagina = React.useRef(false);
   const quadro = React.useRef<HTMLDivElement>(null);
   const sobreposicao = React.useRef<HTMLDivElement>(null);
+
+  // Ao entrar, o topo do documento aparece (e não o rodapé, onde o navegador às vezes restaura a rolagem).
+  React.useEffect(() => {
+    const anterior = "scrollRestoration" in history ? history.scrollRestoration : null;
+    if (anterior) history.scrollRestoration = "manual";
+    irAoTopo();
+    return () => {
+      if (anterior) history.scrollRestoration = anterior;
+    };
+  }, []);
 
   // 1) Baixa o original (por rota do app, com a permissão do gestor) e abre no leitor de PDF.
   React.useEffect(() => {
@@ -99,6 +116,10 @@ export function AnaliseDocumento({ envioId, rotuloTipo, emendaNumero, extrato, n
       canvas.style.height = "auto";
       canvas.style.display = "block";
       alvo.replaceChildren(canvas);
+      if (!primeiraPagina.current) {
+        primeiraPagina.current = true;
+        irAoTopo();
+      }
       definirVistas((v) => (v.has(pagina) ? v : new Set(v).add(pagina)));
     })().catch(() => !cancelado && definirErro("Não foi possível desenhar a página."));
     return () => {
@@ -136,8 +157,10 @@ export function AnaliseDocumento({ envioId, rotuloTipo, emendaNumero, extrato, n
         const canvas = await renderizarPagina(pdf.doc, n, DPI_OCR);
         // Duas leituras: a normal e a de texto solto (formulários em grade e tabelas, onde a normal perde campos).
         const normal = await ocr.lerPagina(canvas, "auto");
+        definirOcrPct(((n - 0.5) / pdf.paginas) * 100);
         const esparsa = await ocr.lerPagina(canvas, "esparso");
         lidas.set(n, [normal, esparsa]);
+        definirOcrPct((n / pdf.paginas) * 100);
         canvas.width = 0;
         canvas.height = 0;
       }
@@ -159,6 +182,7 @@ export function AnaliseDocumento({ envioId, rotuloTipo, emendaNumero, extrato, n
     } finally {
       definirOcrAndamento(null);
       definirOcrPct(undefined);
+      definirAguarde(false);
       await ocr.encerrar();
     }
   }
@@ -166,12 +190,27 @@ export function AnaliseDocumento({ envioId, rotuloTipo, emendaNumero, extrato, n
   // As sugestões entram TRANSPARENTES (sem decisão): o gestor confere cada uma com ✓ (tarjar) ou ✗ (ignorar).
   const comoSugestao = (t: Tarja): Tarja => ({ ...t, ativa: false, revisar: true });
 
+  // A plataforma aprende com o que o gestor decide: o mesmo texto decidido mais de uma vez no mesmo sentido entra já decidido.
+  const memoriaAtual = () => (memoria.current ??= lerMemoria());
+  const aprender = (itens: Tarja[], tarjou: (t: Tarja) => boolean) => {
+    const vistas = new Set<string>();
+    let m = memoriaAtual();
+    for (const t of itens) {
+      const k = chaveDeAprendizado(t);
+      if (!k || vistas.has(k)) continue;
+      vistas.add(k);
+      m = registrarDecisao(m, k, tarjou(t));
+    }
+    memoria.current = m;
+    gravarMemoria(m);
+  };
+
   async function procurarDados() {
     const lidas = await lerPaginas();
     if (!lidas) return;
     const base = acrescentarSugestoes([], [...lidas.entries()].flatMap(([n, ls]) => ls.flatMap((l) => sugerirTarjas(n, l.linhas, l.largura, l.altura))));
     // Quem acha um acha todos: as ocorrências idênticas (outras linhas e páginas) entram juntas.
-    const achadas = acrescentarSugestoes(base, sugerirIdenticos(base, lidas)).map(comoSugestao);
+    const achadas = aplicarAprendizado(memoriaAtual(), acrescentarSugestoes(base, sugerirIdenticos(base, lidas)).map(comoSugestao));
     // Não desfaz o que já foi decidido: só troca as sugestões ainda sem decisão.
     alterarTarjas((atuais) => mesclarSugestoes(atuais, achadas));
     definirOcrFeito(true);
@@ -194,6 +233,7 @@ export function AnaliseDocumento({ envioId, rotuloTipo, emendaNumero, extrato, n
   const decidir = (id: string, tarjar: boolean) => {
     const alvo = tarjas.find((t) => t.id === id);
     const chave = chaveDoTexto(alvo?.texto);
+    if (alvo) aprender([alvo], () => tarjar);
     alterarTarjas((l) => {
       // O que é idêntico vale da mesma forma: a mesma decisão vai para as outras sugestões iguais ainda pendentes.
       const igual = (t: Tarja) => t.id === id || (t.revisar && chave !== "" && chaveDoTexto(t.texto) === chave);
@@ -203,8 +243,10 @@ export function AnaliseDocumento({ envioId, rotuloTipo, emendaNumero, extrato, n
       return r;
     });
   };
-  const decidirTodas = (modo: "recomendadas" | "ignorar") =>
+  const decidirTodas = (modo: "recomendadas" | "ignorar") => {
+    aprender(tarjas.filter((t) => t.revisar), (t) => modo === "recomendadas" && t.recomendada !== false);
     alterarTarjas((l) => l.map((t) => (t.revisar ? { ...t, ativa: modo === "recomendadas" ? t.recomendada !== false : false, revisar: false } : t)));
+  };
 
   // Ao abrir o documento a busca já roda em todas as páginas (uma vez); o botão serve para repetir.
   const buscaAutomatica = React.useRef(false);
@@ -238,7 +280,14 @@ export function AnaliseDocumento({ envioId, rotuloTipo, emendaNumero, extrato, n
     if (caixaUtil(caixa)) alterarTarjas((t) => [...t, { id: `m-${Date.now()}-${t.length}`, pagina, caixa, tipo: null, ativa: true }]);
   };
 
+  /** Pelos botões de baixo: troca a página e volta ao topo dela, para quem acabou de ler o rodapé. */
+  const irParaPagina = (n: number) => {
+    definirPagina(n);
+    secao.current?.scrollIntoView({ block: "start" });
+  };
+
   const ativas = tarjas.filter((t) => t.ativa);
+  const aprendidas = tarjas.filter((t) => t.aprendida).length;
   const semDecisao = tarjas.filter((t) => t.revisar).length;
   const naPagina = tarjas.filter((t) => t.pagina === pagina);
   const faltam = pdf ? faltaConferir(pdf.paginas, vistas) : [];
@@ -359,15 +408,17 @@ export function AnaliseDocumento({ envioId, rotuloTipo, emendaNumero, extrato, n
   return (
     <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_21rem]">
       {trabalhando && !ocrAndamento && <ProgressoTopo rotulo={trabalhando} />}
-      <section aria-label="Páginas do documento" className="min-w-0">
+      <section ref={secao} aria-label="Páginas do documento" className="relative min-w-0 scroll-mt-24">
+        {/* Enquanto o texto das páginas está sendo lido, o documento fica travado: qualquer toque avisa para aguardar. */}
+        {ocrAndamento && <div className="absolute inset-0 z-20 cursor-wait" aria-hidden onPointerDown={() => definirAguarde(true)} />}
         <div className="mb-2 flex flex-wrap items-center gap-2">
-          <button type="button" className={BOTAO_2} disabled={pagina <= 1} onClick={() => definirPagina((p) => p - 1)}>
+          <button type="button" className={BOTAO_NAV} disabled={pagina <= 1 || Boolean(ocrAndamento)} onClick={() => definirPagina((p) => p - 1)}>
             ← Anterior
           </button>
-          <span className="text-sm tabular-nums text-slate-700">
+          <span className="text-xs tabular-nums text-slate-700">
             Página {pagina} de {pdf.paginas}
           </span>
-          <button type="button" className={BOTAO_2} disabled={pagina >= pdf.paginas} onClick={() => definirPagina((p) => p + 1)}>
+          <button type="button" className={BOTAO_NAV} disabled={pagina >= pdf.paginas || Boolean(ocrAndamento)} onClick={() => definirPagina((p) => p + 1)}>
             Próxima →
           </button>
           <span className={`ml-auto text-xs ${faltam.length === 0 ? "text-emerald-700" : "text-amber-700"}`}>{faltam.length === 0 ? "Todas as páginas conferidas" : `Falta ver: ${faltam.join(", ")}`}</span>
@@ -396,26 +447,29 @@ export function AnaliseDocumento({ envioId, rotuloTipo, emendaNumero, extrato, n
             {caixaRascunho && <div className="absolute border-2 border-[#6B4FBB] bg-[#6B4FBB]/20" style={{ left: `${caixaRascunho.x * 100}%`, top: `${caixaRascunho.y * 100}%`, width: `${caixaRascunho.w * 100}%`, height: `${caixaRascunho.h * 100}%` }} />}
           </div>
         </div>
+        <div className="mt-2 flex items-center justify-center gap-2">
+          <button type="button" className={BOTAO_NAV} disabled={pagina <= 1 || Boolean(ocrAndamento)} onClick={() => irParaPagina(pagina - 1)} aria-label="Página anterior">
+            ‹ Anterior
+          </button>
+          <span className="text-xs tabular-nums text-slate-600">
+            {pagina} / {pdf.paginas}
+          </span>
+          <button type="button" className={BOTAO_NAV} disabled={pagina >= pdf.paginas || Boolean(ocrAndamento)} onClick={() => irParaPagina(pagina + 1)} aria-label="Próxima página">
+            Próxima ›
+          </button>
+        </div>
         <p className="mt-2 text-center text-xs text-slate-500">Arraste sobre a página para desenhar uma tarja. Caixa amarela com ✓ ✕ = sugestão para você decidir; preta = será aplicada; cinza tracejada = ignorada.</p>
       </section>
 
       <aside className="flex flex-col gap-3" aria-label="Tarjas e publicação">
         <div className="rounded-xl border border-slate-200 bg-white p-3">
-          <button type="button" className={`${BOTAO} relative w-full overflow-hidden ${ocrAndamento ? "disabled:opacity-100" : ""}`} disabled={Boolean(ocrAndamento) || Boolean(trabalhando)} onClick={procurarDados}>
-            {ocrAndamento ? (
-              <>
-                <span className="absolute inset-y-0 left-0 bg-white/30 transition-[width] duration-300 ease-out" style={{ width: `${Math.max(0, Math.min(100, Math.round(ocrPct ?? 0)))}%` }} role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(ocrPct ?? 0)} aria-label={ocrAndamento} />
-                <span className="relative flex items-center justify-center gap-2">
-                  <span className="truncate">{ocrAndamento}</span>
-                  {ocrPct != null && <span className="tabular-nums">{Math.round(ocrPct)}%</span>}
-                </span>
-              </>
-            ) : ocrFeito ? (
-              "Procurar de novo"
-            ) : (
-              "Procurar dados pessoais"
-            )}
-          </button>
+          {ocrAndamento ? (
+            <BarraDeLeitura rotulo={ocrAndamento} pct={ocrPct ?? 0} />
+          ) : (
+            <button type="button" className={`${BOTAO} w-full`} disabled={Boolean(trabalhando)} onClick={procurarDados}>
+              {ocrFeito ? "Procurar de novo" : "Procurar dados pessoais"}
+            </button>
+          )}
           <form
             className="mt-2 flex gap-1.5"
             onSubmit={(e) => {
@@ -428,13 +482,14 @@ export function AnaliseDocumento({ envioId, rotuloTipo, emendaNumero, extrato, n
               Procurar
             </button>
           </form>
-          <p className="mt-1.5 text-xs text-slate-500">{extrato ? "Extrato do jornal oficial normalmente não leva tarja. " : ""}Ao abrir, já procura em todas as páginas: CPF (inclusive parcial), RG, telefone, e-mail e nomes de pessoas. A leitura roda neste computador; o documento não sai dele até a publicação.</p>
+          <p className="mt-1.5 text-xs text-slate-500">{extrato ? "Extrato do jornal oficial normalmente não leva tarja. " : ""}Ao abrir, já procura em todas as páginas: CPF (inclusive parcial), RG, telefone e e-mail. Nomes não precisam de tarja. O que você decide repetidamente a plataforma aprende. A leitura roda neste computador; o documento não sai dele até a publicação.</p>
         </div>
 
         <div className="rounded-xl border border-slate-200 bg-white p-3">
           <p className="text-sm font-medium text-cataguases-marinho">
             Tarjas desta página ({naPagina.length}) · aplicadas no total: {ativas.length}
           </p>
+          {aprendidas > 0 && <p className="mt-1.5 rounded-md bg-sky-50 px-2 py-1 text-xs text-sky-900">{aprendidas} achado(s) já decidido(s) pelo que você decidiu em outros documentos (marcados como “aprendido”). Confira e corrija se precisar.</p>}
           {semDecisao > 0 && (
             <div className="mt-1.5 flex flex-wrap items-center gap-1.5 rounded-md bg-amber-50 px-2 py-1.5 text-xs text-amber-900" role="status">
               <span className="font-medium">{semDecisao} sugestão(ões) sem decisão.</span>
@@ -460,11 +515,12 @@ export function AnaliseDocumento({ envioId, rotuloTipo, emendaNumero, extrato, n
                     </>
                   ) : (
                     <label className="flex min-w-0 flex-1 items-center gap-1.5">
-                      <input type="checkbox" checked={t.ativa} onChange={(e) => alterarTarjas((l) => l.map((x) => (x.id === t.id ? { ...x, ativa: e.target.checked } : x)))} />
+                      <input type="checkbox" checked={t.ativa} onChange={(e) => { aprender([t], () => e.target.checked); alterarTarjas((l) => l.map((x) => (x.id === t.id ? { ...x, ativa: e.target.checked, aprendida: undefined } : x))); }} />
                       <span className="truncate" title={t.texto}>{t.tipo ? `${ROTULO_DADO[t.tipo]}${t.texto ? `: ${t.texto}` : ""}` : "Tarja manual"}</span>
+                      {t.aprendida && <span className="shrink-0 rounded bg-sky-50 px-1 text-[0.6875rem] text-sky-800" title="A plataforma decidiu pelo que você já decidiu antes. Desmarque ou marque para corrigir.">aprendido</span>}
                     </label>
                   )}
-                  <button type="button" className="text-slate-500 hover:text-red-700 hover:underline" onClick={() => alterarTarjas((l) => l.filter((x) => x.id !== t.id))}>
+                  <button type="button" className="text-slate-500 hover:text-red-700 hover:underline" onClick={() => { if (t.ativa) aprender([t], () => false); alterarTarjas((l) => l.filter((x) => x.id !== t.id)); }}>
                     Remover
                   </button>
                 </li>
@@ -524,7 +580,52 @@ export function AnaliseDocumento({ envioId, rotuloTipo, emendaNumero, extrato, n
           </button>
         </div>
       </aside>
+      {aguarde && ocrAndamento && <ModalAguarde rotulo={ocrAndamento} pct={ocrPct ?? 0} aoFechar={() => definirAguarde(false)} />}
       {previaAberta && final && <PreviaPdf bytes={final.bytes} titulo={`Prévia do que será publicado · ${rotuloTipo} · emenda nº ${emendaNumero}`} urlOutraAba={final.url} ocupado={Boolean(trabalhando)} aoFechar={() => definirPrevia(false)} aoPublicar={() => void publicar()} />}
     </div>
+  );
+}
+
+function irAoTopo() {
+  window.scrollTo({ top: 0, left: 0 });
+  document.querySelector("main")?.scrollTo?.({ top: 0, left: 0 });
+}
+
+/** Barra de andamento da leitura do documento (substitui o botão enquanto as páginas são lidas). */
+function BarraDeLeitura({ rotulo, pct }: { rotulo: string; pct: number }) {
+  const valor = Math.max(0, Math.min(100, Math.round(pct)));
+  return (
+    <div role="status" aria-live="polite">
+      <div className="flex items-baseline justify-between gap-2 text-sm font-medium text-cataguases-marinho">
+        <span className="min-w-0 truncate">{rotulo}</span>
+        <span className="tabular-nums text-slate-600">{valor}%</span>
+      </div>
+      <div className="mt-1.5 h-2.5 overflow-hidden rounded-full bg-slate-200" role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={valor} aria-label={rotulo}>
+        <div className="h-full rounded-full bg-[#6B4FBB] transition-[width] duration-300 ease-out motion-reduce:transition-none" style={{ width: `${valor}%` }} />
+      </div>
+    </div>
+  );
+}
+
+/** Aviso quando a pessoa mexe no documento enquanto ele ainda está sendo lido. Some sozinho quando a leitura termina. */
+function ModalAguarde({ rotulo, pct, aoFechar }: { rotulo: string; pct: number; aoFechar: () => void }) {
+  return createPortal(
+    <div className="fixed inset-0 z-[130] grid place-items-center bg-slate-900/40 p-4" role="alertdialog" aria-modal="true" aria-labelledby="aguarde-titulo">
+      <div className="w-full max-w-sm rounded-[1rem] border border-slate-200 bg-white p-5 shadow-xl">
+        <h2 id="aguarde-titulo" className="text-base font-semibold text-cataguases-marinho">
+          Aguarde, estou lendo o documento
+        </h2>
+        <p className="mt-1 text-sm text-slate-600">O documento fica bloqueado até a leitura terminar, para que nenhuma sugestão de tarja se perca. Isso leva só alguns instantes.</p>
+        <div className="mt-3">
+          <BarraDeLeitura rotulo={rotulo} pct={pct} />
+        </div>
+        <div className="mt-4 flex justify-end">
+          <button type="button" className={BOTAO_2} onClick={aoFechar}>
+            Entendi
+          </button>
+        </div>
+      </div>
+    </div>,
+    document.body
   );
 }

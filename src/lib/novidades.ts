@@ -14,6 +14,11 @@ export type Novidade = {
 export const NOVIDADES: Novidade[] = [
   {
     data: "2026-12-11",
+    titulo: "Tratamento de documentos mais ágil: leitura com barra, travas e memória de tarjas",
+    descricao: "Na tela de tratar e publicar: barra de progresso com porcentagem enquanto as páginas são lidas, bloqueio do documento com aviso para aguardar durante a leitura, botões de página também abaixo do documento, abertura sempre no topo, e a plataforma aprende com o que você decide (o mesmo texto decidido mais de uma vez passa a entrar já decidido). Nomes de pessoas não são mais sugeridos para tarja. Anulação e pagamento sem data deixam de aparecer como “sem data” no Financeiro.",
+  },
+  {
+    data: "2026-12-11",
     titulo: "Parecer de cada secretaria só é cobrado a partir de 2027",
     descricao: "A pendência “Prazo de exequibilidade vencido sem parecer” deixou de aparecer nas emendas de 2026. Em 2026 vale o parecer jurídico único do exercício; a exigência do parecer de cada secretaria começa no próximo exercício.",
   },

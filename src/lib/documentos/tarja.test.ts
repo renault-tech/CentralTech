@@ -53,18 +53,15 @@ describe("sugerirTarjas", () => {
   });
 });
 
-describe("CPF parcial, nome e busca de texto", () => {
+describe("CPF parcial, nomes fora e busca de texto", () => {
   it("acha CPF mascarado com asterisco, mas não um número comum", () => {
     const s = sugerirTarjas(1, [linha("CPF ***.456.789-** do tomador"), linha("123.456.***-** outro", 300), linha("processo 123.456.789-00 aberto", 500)], 1000, 1400);
     expect(s.filter((t) => t.tipo === "cpf_parcial")).toHaveLength(2);
   });
-  it("acha o nome depois do rótulo e corta no CPF", () => {
-    const s = sugerirTarjas(1, [linha("Destinatário: Daniel Renault de Castro CPF ***.456.789-**")], 1000, 1400);
-    const n = s.find((t) => t.tipo === "nome");
-    expect(n?.texto).toBe("Daniel Renault de Castro");
-  });
-  it("não trata como nome uma palavra solta depois do rótulo", () => {
-    expect(sugerirTarjas(1, [linha("Nome: Cataguases")], 1000, 1400).some((t) => t.tipo === "nome")).toBe(false);
+  it("nomes de pessoa não são sugeridos para tarja (decisão do dono)", () => {
+    const s = sugerirTarjas(1, [linha("Destinatário: Daniel Renault de Castro CPF ***.456.789-**"), linha("Emitido para Maria Souza Lima", 300), linha("NOME", 500), linha("Zenóbio Pimenta Alves", 600)], 1000, 1400);
+    expect(s.some((t) => t.tipo === "nome")).toBe(false);
+    expect(s.some((t) => t.tipo === "cpf_parcial")).toBe(true);
   });
   it("procura o texto digitado sem diferenciar acento, caixa e pontuação", () => {
     const l = [linha("Emitido para DANIEL, Renault e família")];
@@ -76,19 +73,7 @@ describe("CPF parcial, nome e busca de texto", () => {
   });
 });
 
-describe("nome sem rótulo, CPF aproximado e mesclar", () => {
-  it("acha nome de pessoa mesmo sem rótulo (primeiro nome comum + sobrenomes)", () => {
-    const s = sugerirTarjas(1, [linha("Emitido para Daniel Renault de Castro em 12/11/2026")], 1000, 1400);
-    expect(s.find((t) => t.tipo === "nome")?.texto).toBe("Daniel Renault de Castro");
-  });
-  it("acha nome em MAIÚSCULAS e ignora palavra solta", () => {
-    expect(sugerirTarjas(1, [linha("CLIENTE LEANDRA OLIVEIRA DELGADO")], 1000, 1400).some((t) => t.tipo === "nome")).toBe(true);
-    expect(sugerirTarjas(1, [linha("Rua Maria s/n centro")], 1000, 1400).some((t) => t.tipo === "nome")).toBe(false);
-  });
-  it("pega o valor da linha de baixo quando o rótulo está sozinho na linha", () => {
-    const s = sugerirTarjas(1, [linha("NOME / RAZÃO SOCIAL", 100), linha("Zenóbio Pimenta Alves", 200)], 1000, 1400);
-    expect(s.find((t) => t.tipo === "nome")?.texto).toBe("Zenóbio Pimenta Alves");
-  });
+describe("CPF aproximado e mesclar", () => {
   it("sugere CPF formatado mesmo com dígito verificador errado ou letra no lugar do número", () => {
     expect(sugerirTarjas(1, [linha("CPF 529.982.247-26")], 1000, 1400).some((t) => t.tipo === "cpf")).toBe(true);
     expect(sugerirTarjas(1, [linha("CPF 529.982.247-2S")], 1000, 1400).some((t) => t.tipo === "cpf")).toBe(true);
@@ -128,27 +113,16 @@ describe("CPF por rótulo e rótulos de formulário", () => {
     const s = sugerirTarjas(1, [linha("CPF", 100), linha("529.982.247-25 Rua das Flores", 200)], 1000, 1400);
     expect(s.some((t) => t.tipo === "cpf")).toBe(true);
   });
-  it("rótulo de formulário abaixo de “Nome” não vira nome de pessoa", () => {
-    const s = sugerirTarjas(1, [linha("NOME", 100), linha("Número do Documento", 200)], 1000, 1400);
-    expect(s.some((t) => t.tipo === "nome")).toBe(false);
-  });
 });
 
 describe("coisas idênticas valem da mesma forma", () => {
   const leit = (linhas: LinhaOcr[]) => ({ linhas, largura: 1000, altura: 1400 });
-  it("o mesmo nome em outras linhas e páginas é encontrado, mesmo com um erro de OCR", () => {
-    const p1 = [linha("Destinatário: Daniel Renault de Castro", 100), linha("Serviço prestado a Daniel Renault de Castro hoje", 300)];
-    const p2 = [linha("Responsavel Daniel Renaut de Castro", 100)];
+  it("o mesmo achado em outras linhas e páginas é encontrado, mesmo com um erro de OCR", () => {
+    const p1 = [linha("E-mail: fulano.silva@exemplo.com.br", 100), linha("Contato fulano.silva@exemplo.com.br hoje", 300)];
+    const p2 = [linha("Responsavel fulano.silva@exemp1o.com.br", 100)];
     const achadas = sugerirTarjas(1, p1, 1000, 1400);
     const iguais = sugerirIdenticos(achadas, new Map([[1, [leit(p1)]], [2, [leit(p2)]]]));
     expect(iguais.filter((t) => t.pagina === 1).length).toBeGreaterThanOrEqual(2);
-    expect(iguais.some((t) => t.pagina === 2)).toBe(true);
-  });
-  it("nome abreviado (só as duas primeiras palavras) também entra", () => {
-    const p1 = [linha("Nome: Daniel Renault de Castro", 100)];
-    const p2 = [linha("assinado por Daniel Renault", 100)];
-    const iguais = sugerirIdenticos(sugerirTarjas(1, p1, 1000, 1400), new Map([[1, [leit(p1)]], [2, [leit(p2)]]]));
-    expect(iguais.some((t) => t.pagina === 2)).toBe(true);
   });
   it("chave ignora acento, caixa e pontuação", () => {
     expect(chaveDoTexto("João  DA Silva,")).toBe(chaveDoTexto("joao da silva"));

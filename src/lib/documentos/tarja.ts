@@ -12,7 +12,7 @@ export type Caixa = { x: number; y: number; w: number; h: number };
  * do gestor (aparece transparente, com ✓ para tarjar e ✗ para ignorar). `recomendada` = o leitor recomenda tarjar (telefone e
  * e-mail do rodapé, que costumam ser da Secretaria, vêm sem recomendação).
  */
-export type Tarja = { id: string; pagina: number; caixa: Caixa; tipo: TipoDado | null; texto?: string; ativa: boolean; revisar?: boolean; recomendada?: boolean };
+export type Tarja = { id: string; pagina: number; caixa: Caixa; tipo: TipoDado | null; texto?: string; ativa: boolean; revisar?: boolean; recomendada?: boolean; aprendida?: "tarjar" | "ignorar" };
 
 export type PalavraOcr = { texto: string; x0: number; y0: number; x1: number; y1: number };
 export type LinhaOcr = { palavras: PalavraOcr[] };
@@ -62,17 +62,6 @@ const PADROES: Padrao[] = [
   { tipo: "email", re: /[\w.+-]+@[\w-]+(?:\.[\w-]+)+/g },
   // CPF mascarado (ex.: ***.456.789-** ou 123.456.***-**): a parte que sobra ainda identifica a pessoa; o gestor decide.
   { tipo: "cpf_parcial", re: /(?<![\d*•])[\d*•]{3}\s?[.,]?\s?[\d*•]{3}\s?[.,]?\s?[\d*•]{3}\s?[-–]?\s?[\d*•]{2}(?![\d*•])/g, valida: (m) => /[*•]/.test(m[0]) && (m[0].match(/\d/g) ?? []).length >= 3 },
-  // Nome depois de um rótulo de pessoa (não pega presidente/prefeito: o nome de dirigente fica público).
-  {
-    tipo: "nome",
-    re: /\b(?:nome(?:\s+completo)?|destinat[áa]rio|tomador|cliente|favorecido|consumidor|contribuinte|raz[ãa]o\s+social)\b\s*(?:\/\s*raz[ãa]o\s+social)?\s*[:\-–]?\s*([A-Za-zÀ-ÿ][A-Za-zÀ-ÿ'.\s]{2,70})/gi,
-    grupo: 1,
-    corta: (a) => a.replace(/\s+(?:CPF|CNPJ|RG|Telefone|Fone|E-?mail|Endere[çc]o|Data|Inscri[çc][ãa]o)\b.*$/i, "").trim(),
-    valida: (m) => {
-      const ws = (m[1] ?? "").trim().split(/\s+/);
-      return ws.filter((w) => w.replace(/\W/g, "").length >= 2).length >= 2 && /^\p{Lu}/u.test(ws[0] ?? "");
-    },
-  },
 ];
 
 const FOLGA = 0.004; // margem em volta da palavra, em fração da página
@@ -108,8 +97,6 @@ export function sugerirTarjas(pagina: number, linhas: LinhaOcr[], largura: numbe
     }
     const aceitas: { tipo: TipoDado; idx: number[] }[] = [];
     const registrar = (tipo: TipoDado, idx: number[], alvo: string) => {
-      // Rótulo de formulário ("Número do documento", "Data de emissão"…) não é nome de pessoa.
-      if (tipo === "nome" && alvo.split(/\s+/).some((w) => ROTULOS_DE_FORMULARIO.has(normalizar(soLetras(w))))) return;
       aceitas.push({ tipo, idx });
       const caixa = uniao(idx.map((i) => linha.palavras[i]), largura, altura);
       const chave = `${tipo}:${caixa.x.toFixed(3)}:${caixa.y.toFixed(3)}`;
@@ -128,7 +115,6 @@ export function sugerirTarjas(pagina: number, linhas: LinhaOcr[], largura: numbe
         const bruto = padrao.grupo ? m[padrao.grupo] : m[0];
         const alvo = bruto && padrao.corta ? padrao.corta(bruto) : bruto;
         if (!alvo) continue;
-        if (padrao.tipo === "nome" && alvo.split(/\s+/).length < 2) continue;
         const ini = padrao.grupo ? m.index + m[0].indexOf(alvo) : m.index;
         const fim = ini + alvo.length;
         const idx = linha.palavras.map((_, i) => i).filter((i) => trechos[i].fim > ini && trechos[i].ini < fim);
@@ -146,82 +132,14 @@ export function sugerirTarjas(pagina: number, linhas: LinhaOcr[], largura: numbe
         if (idx.length > 0 && !aceitas.some((a) => a.tipo === "cpf" && idx.every((i) => a.idx.includes(i)))) registrar("cpf", idx, m[0]);
       }
     }
-    // Nome de pessoa mesmo sem rótulo: primeiro nome comum seguido de sobrenomes, ou o valor logo abaixo de um rótulo "Nome" sozinho na linha.
-    const candidatos = nomesNaLinha(linha.palavras);
-    if (k > 0 && rotuloSozinho(linhas[k - 1])) {
-      const abaixo = corridaDeNome(linha.palavras, 0);
-      if (abaixo) candidatos.push(abaixo);
-    }
-    for (const idx of candidatos) {
-      if (aceitas.some((a) => a.tipo === "nome" && idx.some((i) => a.idx.includes(i)))) continue;
-      registrar("nome", idx, idx.map((i) => linha.palavras[i].texto).join(" "));
-    }
   }
   return saida;
 }
 
-const CONECTORES = new Set(["de", "da", "do", "dos", "das", "e"]);
-const ehMaiuscula = (t: string) => /^[^\p{L}]*\p{Lu}/u.test(t);
-const soLetras = (t: string) => t.replace(/[^\p{L}'-]/gu, "");
-
-/** Palavras seguidas que parecem um nome (maiúscula inicial, com "de/da/do…" no meio), a partir de `desde`. Pelo menos duas. */
-function corridaDeNome(palavras: PalavraOcr[], desde: number): number[] | null {
-  const idx: number[] = [];
-  for (let j = desde; j < palavras.length && idx.length < 6; j++) {
-    const w = palavras[j].texto;
-    const l = soLetras(w);
-    if (idx.length > 0 && CONECTORES.has(l.toLowerCase())) idx.push(j);
-    else if (ehMaiuscula(w) && l.length >= 2) idx.push(j);
-    else break;
-    if (/[,:;]$/.test(w)) break;
-  }
-  while (idx.length > 0 && CONECTORES.has(soLetras(palavras[idx[idx.length - 1]].texto).toLowerCase())) idx.pop();
-  return idx.length >= 2 ? idx : null;
-}
-
-function nomesNaLinha(palavras: PalavraOcr[]): number[][] {
-  const achados: number[][] = [];
-  let i = 0;
-  while (i < palavras.length) {
-    const w = palavras[i].texto;
-    if (ehMaiuscula(w) && PRIMEIROS_NOMES.has(normalizar(soLetras(w)))) {
-      const corrida = corridaDeNome(palavras, i);
-      if (corrida) {
-        achados.push(corrida);
-        i = corrida[corrida.length - 1] + 1;
-        continue;
-      }
-    }
-    i++;
-  }
-  return achados;
-}
-
-const ROTULOS_DE_FORMULARIO = new Set(
-  "numero documento data valor total nota fiscal servico servicos endereco municipio estado bairro cep telefone email cpf cnpj inscricao razao social prefeitura municipal secretaria descricao discriminacao item itens quantidade unitario codigo natureza operacao emissao vencimento competencia nome identificacao obrigatorio campo informacoes assinatura aliquota imposto retencao".split(" ")
-);
 function rotuloCpfSozinho(linha: LinhaOcr): boolean {
   const t = linha.palavras.map((p) => p.texto).join(" ").replace(/[:\-–.]+/g, " ").replace(/\s+/g, " ").trim();
   return /^(?:cpf|cpf\s*\/\s*cnpj|cnpj\s*\/\s*cpf)$/i.test(t);
 }
-
-const ROTULOS_DE_NOME = /^(?:nome(?:\s+completo)?|raz[ãa]o\s+social|nome\s*\/\s*raz[ãa]o\s+social|destinat[áa]rio|tomador|cliente|favorecido|consumidor|contribuinte)$/i;
-function rotuloSozinho(linha: LinhaOcr): boolean {
-  const t = linha.palavras.map((p) => p.texto).join(" ").replace(/[:\-–.]+/g, " ").replace(/\s+/g, " ").trim();
-  return ROTULOS_DE_NOME.test(t);
-}
-
-/** Primeiros nomes brasileiros comuns (sem acento, minúsculos). Serve só para PROPOR candidatos; o gestor decide cada um. */
-const PRIMEIROS_NOMES = new Set(
-  (
-    "joao jose antonio francisco carlos paulo pedro lucas luiz luis marcos gabriel rafael daniel marcelo bruno eduardo felipe raimundo rodrigo manoel manuel nelson roberto fernando fabio leonardo gustavo guilherme anderson ricardo marcio jorge sergio alexandre andre adriano diego thiago tiago vinicius mateus matheus renato rogerio sebastiao geraldo wellington wilson edson ederson evandro claudio julio cesar henrique igor jonas luciano mauro mauricio miguel otavio ronaldo samuel sandro saulo valdir vitor victor washington willian william "
-    + "alan alberto alessandro alex alexsandro altair amilton ari arlindo armando arthur artur augusto aurelio benedito bernardo caio celso cicero cleber cristiano damiao danilo davi david denis dirceu domingos edgar edilson edmilson elias emerson enzo erick fabricio fausto flavio frederico gilberto gilmar gilson giovani giovanni helio heitor hugo ivan jair jefferson jeferson joaquim jonathan josue juliano junior kleber leandro leonel lourival lucio luan magno marcus marlon mario martins moises murilo natanael neto nilson nilton odair odomar orlando oscar osvaldo patrick paulino pablo reinaldo renan ronan rubens rui salvador sidney silvio tadeu tarcisio telmo thales tulio valter vagner vanderlei vicente wagner wallace wander weverton yuri "
-    + "maria ana francisca antonia adriana juliana marcia fernanda patricia aline sandra camila amanda bruna jessica leticia julia luciana vanessa mariana beatriz gabriela rita rosa rosangela simone tatiane daniela debora elaine eliane claudia cristina carla carolina celia denise edna elisabete fatima flavia helena ivone jaqueline joana josiane katia larissa laura lucia luzia marlene monica natalia neusa paula raquel regina renata silvia sonia solange suzana tereza teresa valeria vera viviane yara "
-    + "aparecida alessandra angela angelica anita barbara bianca brenda carmen catarina cecilia cintia clara clarice cleide dalila dayane diana eduarda elisa eloisa emilia erica estela eunice evelyn fabiana fabiola francine geovana giovana gisele glaucia graca graziela heloisa ines irene isabel isabela isabella iracema ivana janaina jussara karina karen lais leandra leila lidia ligia liliane lorena luana lucimara ludmila luiza magda maiara marilda marina marisa marta michele milena miriam nadia nair nayara nilza nubia olga patricia pamela priscila rafaela rebeca roberta rosana rosemeire rosimeire samara sara selma sheila silmara sueli tais talita thais tania vilma vitoria wanda zilda zuleica rosalia "
-  )
-    .trim()
-    .split(/\s+/)
-);
 
 /** Duas caixas cobrem praticamente a mesma área (a interseção é grande em relação à menor). */
 export function sobrepoe(a: Caixa, b: Caixa): boolean {
@@ -314,19 +232,13 @@ type LeituraLinhas = { linhas: LinhaOcr[]; largura: number; altura: number };
 
 /**
  * Para cada coisa achada (nome, CPF, RG, telefone, e-mail…), procura as MESMAS ocorrências em todas as páginas e leituras
- * (tolerando um erro do OCR). Quem acha um acha todos: o que é idêntico recebe o mesmo tratamento. Nome com 3+ palavras também é
- * procurado só pelas duas primeiras ("Daniel Renault"), porque costuma aparecer abreviado.
+ * (tolerando um erro do OCR). Quem acha um acha todos: o que é idêntico recebe o mesmo tratamento.
  */
 export function sugerirIdenticos(achadas: Tarja[], leituras: ReadonlyMap<number, LeituraLinhas[]>): Tarja[] {
   const termos = new Map<string, { texto: string; tipo: TipoDado }>();
   for (const t of achadas) {
     if (!t.texto || !t.tipo) continue;
     if (!termos.has(chaveDoTexto(t.texto))) termos.set(chaveDoTexto(t.texto), { texto: t.texto, tipo: t.tipo });
-    const palavras = t.texto.trim().split(/\s+/);
-    if (t.tipo === "nome" && palavras.length >= 3) {
-      const curto = palavras.slice(0, 2).join(" ");
-      if (!termos.has(chaveDoTexto(curto))) termos.set(chaveDoTexto(curto), { texto: curto, tipo: "nome" });
-    }
   }
   const saida: Tarja[] = [];
   for (const { texto, tipo } of termos.values()) {
