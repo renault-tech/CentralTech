@@ -119,6 +119,8 @@ export function emendaSuspensa(emenda: { situacao: string }): boolean {
   return emenda.situacao === "impedida";
 }
 
+export const ANO_EXIGE_PARECER_SECRETARIA = 2027;
+
 export function pendencias(e: EntradaPendencias): Pendencia[] {
   const { emenda, execucao } = e;
   const tipo = tipoDaEmenda(emenda);
@@ -376,7 +378,9 @@ export function pendencias(e: EntradaPendencias): Pendencia[] {
     });
   }
 
+  // O parecer de cada secretaria só é cobrado a partir do exercício de 2027 (em 2026 vale o parecer único do exercício).
   if (
+    emenda.ano >= ANO_EXIGE_PARECER_SECRETARIA &&
     e.exercicio?.prazo_exequibilidade &&
     e.exercicio.prazo_exequibilidade < e.hoje &&
     !e.temParecer &&

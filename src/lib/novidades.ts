@@ -14,6 +14,11 @@ export type Novidade = {
 export const NOVIDADES: Novidade[] = [
   {
     data: "2026-12-11",
+    titulo: "Parecer de cada secretaria só é cobrado a partir de 2027",
+    descricao: "A pendência “Prazo de exequibilidade vencido sem parecer” deixou de aparecer nas emendas de 2026. Em 2026 vale o parecer jurídico único do exercício; a exigência do parecer de cada secretaria começa no próximo exercício.",
+  },
+  {
+    data: "2026-12-11",
     titulo: "Excluir documentos agora é uma permissão a conceder",
     descricao:
       "Por padrão, só o administrador da Central pode excluir documentos. Os gestores deixaram de ter essa permissão: ela é concedida pessoa a pessoa, na caixinha “Pode excluir documentos”.",

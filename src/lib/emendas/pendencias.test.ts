@@ -111,10 +111,12 @@ describe("pendencias", () => {
     expect(r).not.toContain("empenho_maior");
   });
 
-  it("prazo de exequibilidade vencido sem parecer", () => {
-    expect(regras({ exercicio: { prazo_exequibilidade: "2026-03-31" } })).toContain("exequibilidade_vencida");
-    expect(regras({ exercicio: { prazo_exequibilidade: "2026-03-31" }, temParecer: true })).not.toContain("exequibilidade_vencida");
-    expect(regras({ exercicio: { prazo_exequibilidade: "2026-12-31" } })).not.toContain("exequibilidade_vencida");
+  it("prazo de exequibilidade vencido sem parecer (só a partir de 2027)", () => {
+    const e27 = { ...emenda, ano: 2027 };
+    expect(regras({ exercicio: { prazo_exequibilidade: "2026-03-31" } })).not.toContain("exequibilidade_vencida");
+    expect(regras({ emenda: e27, exercicio: { prazo_exequibilidade: "2026-03-31" } })).toContain("exequibilidade_vencida");
+    expect(regras({ emenda: e27, exercicio: { prazo_exequibilidade: "2026-03-31" }, temParecer: true })).not.toContain("exequibilidade_vencida");
+    expect(regras({ emenda: e27, exercicio: { prazo_exequibilidade: "2026-12-31" } })).not.toContain("exequibilidade_vencida");
   });
 
   it("convênio sem publicação: mesmo alerta, sem citar a Lei 13.019; vigência encerrada não cobra prestação em 90 dias", () => {

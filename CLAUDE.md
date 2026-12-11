@@ -2779,3 +2779,5 @@ Pedido do dono: ver desde o início se as pendências aumentam ou diminuem e em 
 - **Excluir documentos: padrão só do admin (11/12/2026, decisão do dono).** `PERFIS_QUE_EXCLUEM = ["admin"]`: gestor não exclui mais por padrão; o dono marca a caixinha “Pode excluir documentos” pessoa a pessoa (`pode_excluir`). Nenhuma linha foi gravada no banco: gestores sem ajuste passam a *não* poder excluir.
 
 - **Parecer único não gera “datas fora de ordem” (11/12/2026).** Emenda 6 (OSC): Documentação da OSC concluída em 28/10 e parecer único de 14/05 → a regra de datas acusava Pareceres antes de Documentação. O parecer único é ato geral do exercício: a fase `pareceres` derivada dele sai da sequência (`aproveitado` em `situacaoFases`). Datas manuais de Documentação/Plano continuam comparadas com as demais fases.
+
+- **Parecer de cada secretaria só gera pendência a partir de 2027 (11/12/2026).** `exequibilidade_vencida` (`pendencias.ts`) exige `emenda.ano >= ANO_EXIGE_PARECER_SECRETARIA` (2027); 2026 usa o parecer único do exercício. Pareceres e dados existentes não foram tocados.
