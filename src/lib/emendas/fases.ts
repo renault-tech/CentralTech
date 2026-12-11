@@ -261,6 +261,9 @@ export function situacaoFases(entrada: EntradaFases): FaseCalculada[] {
           alertas: docFalta ? [fase.derivacao === "extrato" ? "PDF do extrato publicado não anexado: envie na aba Documentos." : `PDF do ${convenio ? "convênio" : "termo"} não anexado: envie na aba Documentos.`] : [],
           situacao: "concluida",
           origem: "derivada",
+          // Parecer jurídico ÚNICO do exercício é um ato geral, anterior às documentações de cada entidade: a data dele
+          // nunca entra na regra de datas fora de ordem desta emenda.
+          aproveitado: fase.chave === "pareceres" && !fase.derivacao && !!entrada.exercicio?.parecer_juridico_data,
           data: real.data,
           documento,
           observacao: manual?.observacao ?? null,

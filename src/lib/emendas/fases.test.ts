@@ -305,5 +305,17 @@ describe("parecer jurídico único do exercício", () => {
     const com = situacaoFases(base({ fases, exercicio: { data_aprovacao_loa: "2025-12-20", parecer_juridico_data: "2026-04-10" } }));
     expect(por(com, "pareceres")).toMatchObject({ situacao: "concluida", data: "2026-04-10" });
   });
+
+  it("a data do parecer único não vira pendência de datas fora de ordem (emenda 6)", () => {
+    const fases = [...FASES, f("documentacao", "analise", 15), f("pareceres", "analise", 25)];
+    const r = situacaoFases(
+      base({
+        fases,
+        exercicio: { data_aprovacao_loa: "2025-12-20", parecer_juridico_data: "2026-05-14" },
+        manuais: new Map([["documentacao", manual("documentacao", "concluida", "2026-10-28")]]),
+      })
+    );
+    expect(datasForaDeOrdem(r).filter(([, d]) => d.fase.chave === "pareceres")).toHaveLength(0);
+  });
 });
 
