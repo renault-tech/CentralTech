@@ -14,6 +14,12 @@ export type Novidade = {
 export const NOVIDADES: Novidade[] = [
   {
     data: "2026-12-11",
+    titulo: "Excluir documentos agora é uma permissão a conceder",
+    descricao:
+      "Por padrão, só o administrador da Central pode excluir documentos. Os gestores deixaram de ter essa permissão: ela é concedida pessoa a pessoa, na caixinha “Pode excluir documentos”.",
+  },
+  {
+    data: "2026-12-11",
     titulo: "Data do parecer lida do documento e aviso quando o PDF é difícil de ler",
     descricao:
       "Ao escolher o PDF do parecer jurídico do exercício, a plataforma lê a data sozinha (no texto ou por OCR) e a deixa no campo para você conferir e corrigir se precisar. Sempre que uma leitura automática de PDF tiver dificuldade (documento digitalizado, imagem fraca, dado não encontrado), uma janela avisa na tela e orienta a preencher ou conferir à mão.",

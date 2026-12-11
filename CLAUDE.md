@@ -2775,3 +2775,5 @@ Pedido do dono: ver desde o início se as pendências aumentam ou diminuem e em 
 
 - `EditorParecerJuridico`: escolher o PDF lê a data (`lerDataDoArquivo`: texto, senão OCR da 1ª/última página), preenche o campo (editável) e só envia no botão "Enviar com a data …"; o servidor continua exigindo data posterior ao prazo de exequibilidade.
 - **Regra**: toda leitura de PDF/OCR que falha ou volta fraca avisa por modal (`avisarDificuldadeLeitura`, `lib/documentos/dificuldade-leitura.ts`, motivos `sem_texto|ocr_falhou|nao_achou|erro`). Aplicado em data do documento, nota fiscal (lista de envios e painel do atesto), beneficiário, documentos e faturas de Imóveis, orçamentos de Frotas e na tela "Tratar e publicar" (páginas quase sem texto lido). **Leitura nova de PDF = usar esse aviso.** Não testado com PDF real no navegador.
+
+- **Excluir documentos: padrão só do admin (11/12/2026, decisão do dono).** `PERFIS_QUE_EXCLUEM = ["admin"]`: gestor não exclui mais por padrão; o dono marca a caixinha “Pode excluir documentos” pessoa a pessoa (`pode_excluir`). Nenhuma linha foi gravada no banco: gestores sem ajuste passam a *não* poder excluir.

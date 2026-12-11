@@ -9,7 +9,7 @@ export type AjusteDocumentos = { pode_enviar: boolean | null; pode_analisar: boo
 export const PERFIS_QUE_ENVIAM = ["admin", "gestor", "admin_secretaria", "operador"] as const;
 export const PERFIS_QUE_ANALISAM = ["admin", "gestor"] as const;
 /** Quem exclui documento por padrão. A RLS só deixa o gestor apagar, então "Sim" para outro perfil não tem efeito. */
-export const PERFIS_QUE_EXCLUEM = ["admin", "gestor"] as const;
+export const PERFIS_QUE_EXCLUEM = ["admin"] as const;
 
 export function padraoDoPerfil(perfil: string | null): PermissoesDocumentos {
   return {
