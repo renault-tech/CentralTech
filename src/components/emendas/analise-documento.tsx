@@ -125,7 +125,7 @@ export function AnaliseDocumento({ envioId, rotuloTipo, emendaNumero, extrato, n
     if (leituras.size === pdf.paginas) return leituras;
     const ocr = await criarOcr().catch(() => null);
     if (!ocr) {
-      await avisar({ titulo: "Leitura automática indisponível", mensagem: "Não foi possível carregar o leitor de texto. Desenhe as tarjas à mão.", tom: "erro" });
+      await avisar({ titulo: "Dificuldade para ler o PDF", mensagem: "Não foi possível carregar o leitor de texto. Desenhe as tarjas à mão, conferindo página por página.", tom: "erro" });
       return null;
     }
     try {
@@ -142,6 +142,15 @@ export function AnaliseDocumento({ envioId, rotuloTipo, emendaNumero, extrato, n
         canvas.height = 0;
       }
       definirLeituras(lidas);
+      // Página com quase nenhuma palavra lida = imagem ruim, torta ou escura: a conferência manual é obrigatória nelas.
+      const fracas = [...lidas.entries()].filter(([, ls]) => ls.every((l) => l.linhas.reduce((s, x) => s + x.palavras.length, 0) < 5)).map(([n]) => n);
+      if (fracas.length > 0) {
+        await avisar({
+          titulo: "Dificuldade para ler o PDF",
+          mensagem: `Quase não consegui ler o texto ${fracas.length === 1 ? `da página ${fracas[0]}` : `das páginas ${fracas.join(", ")}`} (imagem fraca, torta ou escura). Os dados pessoais dessas páginas podem não ter sido sugeridos: confira-as com atenção e desenhe as tarjas à mão.`,
+          tom: "erro",
+        });
+      }
       return lidas;
     } catch (e) {
       console.error("[analise:ocr]", e);

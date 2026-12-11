@@ -6,6 +6,7 @@ import { CampoDocumento } from "@/components/modulo/campo-documento";
 import Link from "next/link";
 
 import { useDialogos } from "@/components/ui/dialogos";
+import { avisarDificuldadeLeitura } from "@/lib/documentos/dificuldade-leitura";
 import { CAMPO } from "@/components/emendas/detalhe-emenda";
 import { decidirDocumentoEnviado } from "@/lib/emendas/actions-envio";
 import { contextoNotasDoEnvio, lerNotaFiscalDoEnvio } from "@/lib/emendas/actions-notas";
@@ -132,6 +133,7 @@ type DadosNota = { numero: string; emissao: string; valor: number; fornecedor: s
 
 /** A nota só fica anexada depois que a gestão confere os dados lidos do PDF (mesma ideia do termo: passa pela aprovação). */
 function ConferirNota({ envioId, pendente, aoCancelar, aoAprovar }: { envioId: string; pendente: boolean; aoCancelar: () => void; aoAprovar: (n: DadosNota) => void }) {
+  const { avisar } = useDialogos();
   const [numero, setNumero] = React.useState("");
   const [emissao, setEmissao] = React.useState("");
   const [valor, setValor] = React.useState("");
@@ -153,7 +155,11 @@ function ConferirNota({ envioId, pendente, aoCancelar, aoAprovar }: { envioId: s
           .then((m) => m.lerNotaPorOcr(`/api/documentos/arquivo/${envioId}`))
           .then((n) => {
             if (!vivo) return;
-            if (!n || (!n.numero && !n.valor && !n.emissao)) return setAviso("Não consegui ler a imagem da nota. Preencha os dados à mão.");
+            if (!n || (!n.numero && !n.valor && !n.emissao)) {
+              setAviso("Não consegui ler a imagem da nota. Preencha os dados à mão.");
+              void avisarDificuldadeLeitura(avisar, "ocr_falhou", "os dados da nota fiscal");
+              return;
+            }
             setNumero(n.numero ?? "");
             setEmissao(n.emissao ?? "");
             setValor(n.valor ? String(n.valor).replace(".", ",") : "");
@@ -161,7 +167,11 @@ function ConferirNota({ envioId, pendente, aoCancelar, aoAprovar }: { envioId: s
             setCnpj(n.cnpj ? formatarCnpj(n.cnpj) : "");
             setAviso("Dados lidos da IMAGEM da nota (reconhecimento automático, pode errar dígitos). Confira cada campo com o PDF.");
           })
-          .catch(() => vivo && setAviso("Não consegui ler a imagem da nota. Preencha os dados à mão."));
+          .catch(() => {
+            if (!vivo) return;
+            setAviso("Não consegui ler a imagem da nota. Preencha os dados à mão.");
+            void avisarDificuldadeLeitura(avisar, "ocr_falhou", "os dados da nota fiscal");
+          });
         return;
       }
       setNumero(r.nota.numero ?? "");
@@ -174,6 +184,7 @@ function ConferirNota({ envioId, pendente, aoCancelar, aoAprovar }: { envioId: s
     return () => {
       vivo = false;
     };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [envioId]);
 
   const valorDigitado = Number(valor.replace(/\./g, "").replace(",", ".")) || 0;

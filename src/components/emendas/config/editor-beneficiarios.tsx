@@ -7,6 +7,8 @@ import { FileUp, Pencil, Plus } from "lucide-react";
 
 import { CategoriaSelo } from "@/components/emendas/categoria-selo";
 import { BOTAO, CAMPO, Erro, Secao, useSalvar } from "@/components/emendas/config/editores";
+import { useDialogos } from "@/components/ui/dialogos";
+import { avisarDificuldadeLeitura } from "@/lib/documentos/dificuldade-leitura";
 import { salvarBeneficiario } from "@/lib/emendas/actions-config";
 import { lerDocumentoBeneficiario } from "@/lib/emendas/actions-beneficiario";
 import { consultarCnpj } from "@/lib/emendas/actions-cnpj";
@@ -88,6 +90,7 @@ function FormBeneficiario({ beneficiario, aoFechar }: { beneficiario: Beneficiar
   const [representante, setRepresentante] = React.useState(beneficiario?.representante ?? "");
   const [avisos, setAvisos] = React.useState<string[]>([]);
   const [lendo, setLendo] = React.useState(false);
+  const { avisar } = useDialogos();
   const [consultando, setConsultando] = React.useState(false);
   const [avisoCnpj, setAvisoCnpj] = React.useState<string | null>(null);
   const [erroLeitura, setErroLeitura] = React.useState<string | null>(null);
@@ -109,7 +112,11 @@ function FormBeneficiario({ beneficiario, aoFechar }: { beneficiario: Beneficiar
     const r = await lerDocumentoBeneficiario(form);
     setLendo(false);
     if (!r.sucesso) return setErroLeitura(r.erro);
-    if (r.semTexto) return setErroLeitura("PDF sem texto (provavelmente digitalizado): preencha os dados à mão. A leitura por OCR ainda não está disponível.");
+    if (r.semTexto) {
+      setErroLeitura("PDF sem texto (provavelmente digitalizado): preencha os dados à mão.");
+      void avisarDificuldadeLeitura(avisar, "sem_texto", "os dados do beneficiário", arquivo.name);
+      return;
+    }
     // Preenche só o que foi achado, sem apagar o que a pessoa já digitou em campo que o documento não trouxe.
     const d = r.dados;
     const novos: string[] = [];

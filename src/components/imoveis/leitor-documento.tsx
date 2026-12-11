@@ -3,6 +3,8 @@
 import * as React from "react";
 
 import { Campo, CLASSE_BOTAO, CLASSE_BOTAO_SECUNDARIO, Mensagem } from "@/components/imoveis/ui";
+import { useDialogos } from "@/components/ui/dialogos";
+import { avisarDificuldadeLeitura } from "@/lib/documentos/dificuldade-leitura";
 import { aplicarDocumento, lerDocumentoPdf, type OpcaoUnidadeDoc } from "@/lib/imoveis/actions-documento-pdf";
 import type { DocumentoLido, TipoDocumentoLido } from "@/lib/imoveis/pdf-documento";
 import { lerValor, valorParaCampo } from "@/lib/frotas/entrada";
@@ -42,6 +44,7 @@ function camposDe(d: DocumentoLido): Campo[] {
 
 /** Lê um PDF do imóvel (contrato, titularidade, vistoria), propõe os dados e aplica o que for confirmado. O PDF nunca é guardado. */
 export function LeitorDocumento({ imovelId, tipoInicial = "contrato" }: { imovelId: string; tipoInicial?: TipoDocumentoLido }) {
+  const { avisar } = useDialogos();
   const [tipo, setTipo] = React.useState<TipoDocumentoLido>(tipoInicial);
   const [campos, setCampos] = React.useState<Campo[] | null>(null);
   const [documento, setDocumento] = React.useState<DocumentoLido | null>(null);
@@ -63,7 +66,11 @@ export function LeitorDocumento({ imovelId, tipoInicial = "contrato" }: { imovel
       const r = await lerDocumentoPdf(form);
       if (!r.sucesso) return setErro(r.erro);
       setUnidades(r.unidades);
-      if (r.semTexto) return setErro("PDF sem texto (provavelmente digitalizado): preencha os dados à mão. A leitura por OCR ainda não está disponível.");
+      if (r.semTexto) {
+        setErro("PDF sem texto (provavelmente digitalizado): preencha os dados à mão.");
+        void avisarDificuldadeLeitura(avisar, "sem_texto", "os dados do documento");
+        return;
+      }
       setDocumento(r.documento);
       setAvisos(r.documento.avisos);
       setCampos(camposDe(r.documento));

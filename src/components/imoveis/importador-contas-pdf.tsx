@@ -3,6 +3,8 @@
 import * as React from "react";
 
 import { Cartao, CLASSE_BOTAO, CLASSE_BOTAO_SECUNDARIO, Mensagem, Selo } from "@/components/imoveis/ui";
+import { useDialogos } from "@/components/ui/dialogos";
+import { avisarDificuldadeLeitura } from "@/lib/documentos/dificuldade-leitura";
 import { confirmarContasPdf, lerContasPdf, type LinhaPrevia, type OpcaoUnidadePdf, type ResultadoLinha } from "@/lib/imoveis/actions-contas-pdf";
 import { lerValor, valorParaCampo } from "@/lib/frotas/entrada";
 import { ESTILO_CAMPO_PADRAO } from "@/lib/utils";
@@ -16,6 +18,7 @@ export function ImportadorContasPdf() {
   const [resultados, setResultados] = React.useState<ResultadoLinha[] | null>(null);
   const [erro, setErro] = React.useState<string | null>(null);
   const [pendente, iniciar] = React.useTransition();
+  const { avisar } = useDialogos();
 
   function ler(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -26,6 +29,8 @@ export function ImportadorContasPdf() {
       const r = await lerContasPdf(form);
       if (!r.sucesso) return setErro(r.erro);
       setUnidades(r.unidades);
+      const sem = r.linhas.filter((l: LinhaPrevia) => l.semTexto).map((l: LinhaPrevia) => l.arquivo);
+      if (sem.length > 0) void avisarDificuldadeLeitura(avisar, "sem_texto", "as faturas", sem.join(", "));
       setLinhas(
         r.linhas.map((l: LinhaPrevia) => ({
           arquivo: l.arquivo,

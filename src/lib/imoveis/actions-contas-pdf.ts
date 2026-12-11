@@ -54,7 +54,7 @@ export async function lerContasPdf(form: FormData): Promise<ResultadoLeitura> {
       const { text } = await extractText(pdf, { mergePages: true });
       const texto = Array.isArray(text) ? text.join("\n") : text;
       if (texto.replace(/\s/g, "").length < 20) {
-        linhas.push({ ...VAZIA, arquivo: arq.name, semTexto: true, avisos: ["PDF sem texto (provavelmente digitalizado): lance a conta à mão. A leitura por OCR ainda não está disponível."] });
+        linhas.push({ ...VAZIA, arquivo: arq.name, semTexto: true, avisos: ["PDF sem texto (provavelmente digitalizado): lance a conta à mão."] });
         continue;
       }
       linhas.push({ ...lerContaDoTexto(texto, unidades ?? []), arquivo: arq.name, semTexto: false });

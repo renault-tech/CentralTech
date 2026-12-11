@@ -99,7 +99,7 @@ export function DocumentosEmenda({
     let dataDocumento: string | null;
     try {
       // A data que vale é a do documento (quando foi feito), lida do próprio arquivo e confirmada por quem envia.
-      dataDocumento = await confirmarDataDoDocumento(arquivo, pedirTexto);
+      dataDocumento = await confirmarDataDoDocumento(arquivo, pedirTexto, avisar);
     } catch {
       dataDocumento = null;
     }

@@ -3,6 +3,8 @@
 import * as React from "react";
 import Link from "next/link";
 
+import { useDialogos } from "@/components/ui/dialogos";
+import { avisarDificuldadeLeitura } from "@/lib/documentos/dificuldade-leitura";
 import { confirmarOrcamentosPdf, lerOrcamentosPdf, type LinhaPrevia } from "@/lib/frotas/actions-orcamentos-pdf";
 import { lerValor, valorParaCampo } from "@/lib/frotas/entrada";
 import { ESTILO_CAMPO_PADRAO } from "@/lib/utils";
@@ -39,6 +41,7 @@ export function ImportadorOrcamentos({ veiculos, oficinas, dataHoje }: { veiculo
   const [erro, setErro] = React.useState<string | null>(null);
   const [resultado, setResultado] = React.useState<string | null>(null);
   const [pendente, iniciar] = React.useTransition();
+  const { avisar } = useDialogos();
 
   function ler(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -49,6 +52,8 @@ export function ImportadorOrcamentos({ veiculos, oficinas, dataHoje }: { veiculo
       const r = await lerOrcamentosPdf(form);
       if (!r.sucesso) return setErro(r.erro);
       setLinhas(r.linhas.map((l) => daPrevia(l, dataHoje)));
+      const sem = r.linhas.filter((l) => l.semTexto).map((l) => l.arquivo);
+      if (sem.length > 0) void avisarDificuldadeLeitura(avisar, "sem_texto", "os orçamentos", sem.join(", "));
     });
   }
 

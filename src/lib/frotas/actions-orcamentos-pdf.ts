@@ -50,7 +50,7 @@ export async function lerOrcamentosPdf(form: FormData): Promise<ResultadoLeitura
       const { text } = await extractText(pdf, { mergePages: true });
       const texto = Array.isArray(text) ? text.join("\n") : text;
       if (texto.replace(/\s/g, "").length < 20) {
-        linhas.push({ ...vazio, arquivo: arq.name, semTexto: true, avisos: ["PDF sem texto (provavelmente digitalizado): preencha à mão. A leitura por OCR ainda não está disponível."] });
+        linhas.push({ ...vazio, arquivo: arq.name, semTexto: true, avisos: ["PDF sem texto (provavelmente digitalizado): preencha à mão."] });
         continue;
       }
       linhas.push({ ...lerOrcamentoDoTexto(texto, veiculos ?? [], oficinas ?? [], hoje), arquivo: arq.name, semTexto: false });

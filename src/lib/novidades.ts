@@ -14,6 +14,12 @@ export type Novidade = {
 export const NOVIDADES: Novidade[] = [
   {
     data: "2026-12-11",
+    titulo: "Data do parecer lida do documento e aviso quando o PDF é difícil de ler",
+    descricao:
+      "Ao escolher o PDF do parecer jurídico do exercício, a plataforma lê a data sozinha (no texto ou por OCR) e a deixa no campo para você conferir e corrigir se precisar. Sempre que uma leitura automática de PDF tiver dificuldade (documento digitalizado, imagem fraca, dado não encontrado), uma janela avisa na tela e orienta a preencher ou conferir à mão.",
+  },
+  {
+    data: "2026-12-11",
     titulo: "Emendas: parecer jurídico único do exercício e permissão de excluir documentos",
     descricao:
       "Em Configurações › Exequibilidade agora se anexa, a cada exercício, o parecer jurídico único (emitido depois do prazo de análise técnica e da volta da Câmara) e se informa a data dele: essa data fecha a fase Pareceres de todas as emendas de repasse do ano, sem exigir parecer por emenda. Na gestão de permissões do usuário há também a caixinha “Pode excluir documentos”.",

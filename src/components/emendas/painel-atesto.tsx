@@ -6,6 +6,8 @@ import { CampoDocumento } from "@/components/modulo/campo-documento";
 import { CheckCircle2 } from "lucide-react";
 
 import { BOTAO_PRIMARIO, BOTAO_SECUNDARIO, CAMPO } from "@/components/emendas/detalhe-emenda";
+import { useDialogos } from "@/components/ui/dialogos";
+import { avisarDificuldadeLeitura } from "@/lib/documentos/dificuldade-leitura";
 import { DicaAjuda } from "@/components/emendas/dica-ajuda";
 import { confirmarNotaFiscal, lerNotaFiscal, listarNotasDaEmenda, type EstadoNotas, type NotaDaEmenda } from "@/lib/emendas/actions-notas";
 import { compararNotasComEmenda, formatarCnpj } from "@/lib/emendas/nota-fiscal";
@@ -91,6 +93,7 @@ function FormularioNota({ nota, aoFechar, aoSalvar }: { nota: NotaDaEmenda; aoFe
   const [aviso, setAviso] = React.useState<string | null>(c ? null : "Lendo a nota…");
   const [erro, setErro] = React.useState<string | null>(null);
   const [salvando, setSalvando] = React.useState(false);
+  const { avisar } = useDialogos();
 
   React.useEffect(() => {
     if (c) return;
@@ -98,7 +101,11 @@ function FormularioNota({ nota, aoFechar, aoSalvar }: { nota: NotaDaEmenda; aoFe
     lerNotaFiscal(nota.documentoId).then((r) => {
       if (!vivo) return;
       if (!r.sucesso) return setAviso(r.erro);
-      if (r.semTexto) return setAviso("Este PDF não tem texto (digitalizado). Preencha os dados à mão.");
+      if (r.semTexto) {
+        setAviso("Este PDF não tem texto (digitalizado). Preencha os dados à mão.");
+        void avisarDificuldadeLeitura(avisar, "sem_texto", "os dados da nota fiscal");
+        return;
+      }
       setNumero(r.nota.numero ?? "");
       setEmissao(r.nota.emissao ?? "");
       setValor(r.nota.valor ? String(r.nota.valor).replace(".", ",") : "");
@@ -109,6 +116,7 @@ function FormularioNota({ nota, aoFechar, aoSalvar }: { nota: NotaDaEmenda; aoFe
     return () => {
       vivo = false;
     };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [c, nota.documentoId]);
 
   async function gravar(e: React.FormEvent) {

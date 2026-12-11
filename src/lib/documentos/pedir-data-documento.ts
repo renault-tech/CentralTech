@@ -1,5 +1,7 @@
+import { avisarDificuldadeLeitura } from "@/lib/documentos/dificuldade-leitura";
 import { lerDataDoArquivo } from "@/lib/documentos/data-documento-cliente";
 
+type Avisar = Parameters<typeof avisarDificuldadeLeitura>[0];
 type PedirTexto = (o: { titulo: string; mensagem?: string; rotulo?: string; placeholder?: string; valorInicial?: string }) => Promise<string | null>;
 
 const iso = (br: string) => {
@@ -19,8 +21,9 @@ const br = (i: string) => `${i.slice(8, 10)}/${i.slice(5, 7)}/${i.slice(0, 4)}`;
  * Lê a data em que o documento foi feito (texto do PDF ou OCR) e pede para quem envia CONFIRMAR ou corrigir.
  * Devolve AAAA-MM-DD, ou null se a pessoa cancelou. A data do documento é a que vale para a plataforma, não a do envio.
  */
-export async function confirmarDataDoDocumento(arquivo: File, pedirTexto: PedirTexto): Promise<string | null> {
+export async function confirmarDataDoDocumento(arquivo: File, pedirTexto: PedirTexto, avisar?: Avisar): Promise<string | null> {
   const lida = await lerDataDoArquivo(arquivo);
+  if (!lida.data && avisar) await avisarDificuldadeLeitura(avisar, lida.dificuldade ?? "nao_achou", "a data do documento", arquivo.name);
   let sugestao = lida.data ? br(lida.data) : "";
   const dica = lida.data
     ? lida.confianca === "alta"
