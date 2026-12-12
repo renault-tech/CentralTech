@@ -280,10 +280,9 @@ export function AnaliseDocumento({ envioId, rotuloTipo, emendaNumero, extrato, n
     if (caixaUtil(caixa)) alterarTarjas((t) => [...t, { id: `m-${Date.now()}-${t.length}`, pagina, caixa, tipo: null, ativa: true }]);
   };
 
-  /** Pelos botões de baixo: troca a página e volta ao topo dela, para quem acabou de ler o rodapé. */
+  /** Pelos botões de baixo: só troca a página (a tela não rola; o botão fica onde está). */
   const irParaPagina = (n: number) => {
     definirPagina(n);
-    secao.current?.scrollIntoView({ block: "start" });
   };
 
   const ativas = tarjas.filter((t) => t.ativa);
