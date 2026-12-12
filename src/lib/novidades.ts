@@ -13,6 +13,12 @@ export type Novidade = {
 
 export const NOVIDADES: Novidade[] = [
   {
+    data: "2026-12-12",
+    titulo: "Histórico de alterações: relatório por módulo",
+    descricao:
+      "Em Configurações › Histórico de alterações (administradores) dá para filtrar por módulo, ação, pessoa, origem, tabela e período e baixar o resultado em Excel, PDF ou CSV (até 5.000 alterações, com data e hora de Brasília). Na emenda, a aba Histórico segue mostrando quem alterou, quando e o quê. Também: o botão de página abaixo do documento, na tela de tratamento, só troca a página, sem rolar a tela.",
+  },
+  {
     data: "2026-12-11",
     titulo: "Tratamento de documentos mais ágil: leitura com barra, travas e memória de tarjas",
     descricao: "Na tela de tratar e publicar: barra de progresso com porcentagem enquanto as páginas são lidas, bloqueio do documento com aviso para aguardar durante a leitura, botões de página também abaixo do documento, abertura sempre no topo, e a plataforma aprende com o que você decide (o mesmo texto decidido mais de uma vez passa a entrar já decidido). Nomes de pessoas não são mais sugeridos para tarja. Anulação e pagamento sem data deixam de aparecer como “sem data” no Financeiro.",

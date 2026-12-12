@@ -1,5 +1,6 @@
 import { identificacao, mudancas, nomeDaTabela, nomeDoCampo, ROTULO_ACAO, ROTULO_ORIGEM, textoDoValor } from "@/lib/auditoria/diff";
 import { FormularioFiltros } from "@/components/modulo/formulario-filtros";
+import { MenuExportar } from "@/components/modulo/menu-exportar";
 import { NOME_MODULO_AUDITORIA, type FiltrosAuditoria, type ModuloAuditoria, type RegistroAuditoria } from "@/lib/dados/auditoria";
 import { ESTILO_CAMPO_PADRAO as CAMPO } from "@/lib/utils";
 
@@ -33,6 +34,7 @@ export function PainelAuditoria({
   pessoas,
   base,
   comModulo,
+  exportar,
 }: {
   f: FiltrosAuditoria;
   registros: RegistroAuditoria[];
@@ -41,8 +43,15 @@ export function PainelAuditoria({
   pessoas: { id: string; nome: string }[];
   base: string;
   comModulo: boolean;
+  /** Endereço do relatório (só na Central): leva os mesmos filtros da tela, sem o limite de 300. */
+  exportar?: string;
 }) {
   const algumFiltro = Object.values(f).some(Boolean);
+  const hrefRelatorio = (formato: string) => {
+    const p = new URLSearchParams({ formato });
+    for (const [k, v] of Object.entries(f)) if (v) p.set(k, v);
+    return `${exportar}?${p.toString()}`;
+  };
 
   const selects: { name: keyof FiltrosAuditoria; rotulo: string; opcoes: [string, string][] }[] = [
     ...(comModulo ? [{ name: "modulo" as const, rotulo: "Módulo", opcoes: Object.entries(NOME_MODULO_AUDITORIA) }] : []),
@@ -80,10 +89,22 @@ export function PainelAuditoria({
         {f.registro && <input type="hidden" name="registro" value={f.registro} />}
       </FormularioFiltros>
 
-      <p className="mt-3 text-xs text-slate-500">
-        {registros.length} {registros.length === 1 ? "alteração" : "alterações"}
-        {registros.length >= limite && ` (as ${limite} mais recentes; use os filtros para ver as anteriores)`}
-      </p>
+      <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
+        <p className="text-xs text-slate-500">
+          {registros.length} {registros.length === 1 ? "alteração" : "alterações"}
+          {registros.length >= limite && ` (as ${limite} mais recentes; use os filtros para ver as anteriores)`}
+        </p>
+        {exportar && (
+          <MenuExportar
+            rotulo="Relatório"
+            opcoes={[
+              { rotulo: "Excel (.xlsx)", detalhe: "Com os filtros acima, até 5.000 alterações", href: hrefRelatorio("xlsx") },
+              { rotulo: "PDF", detalhe: "Com os filtros acima", href: hrefRelatorio("pdf") },
+              { rotulo: "CSV", detalhe: "Para abrir em outras planilhas", href: hrefRelatorio("csv") },
+            ]}
+          />
+        )}
+      </div>
 
       <ol className="mt-2 divide-y divide-slate-100 overflow-hidden rounded-xl border border-slate-200 bg-white">
         {registros.length === 0 && <li className="px-4 py-10 text-center text-sm text-slate-400">Nenhuma alteração para os filtros escolhidos.</li>}

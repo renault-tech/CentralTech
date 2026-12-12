@@ -3,51 +3,13 @@ import "server-only";
 import { exigirAdminHub } from "@/lib/auth/exigir-admin";
 import { criarClienteAdminBruto } from "@/lib/supabase/admin";
 
-/** Uma linha de auditoria, de qualquer módulo. */
-export type RegistroAuditoria = {
-  chave: string;
-  modulo: ModuloAuditoria;
-  tabela: string;
-  registroId: string | null;
-  acao: string;
-  usuarioId: string | null;
-  usuarioNome: string | null;
-  origem: string | null;
-  motivo: string | null;
-  em: string;
-  antes: Record<string, unknown> | null;
-  depois: Record<string, unknown> | null;
-};
-
-export type ModuloAuditoria =
-  | "central"
-  | "compras"
-  | "requerimentos"
-  | "emendas"
-  | "frotas"
-  | "imoveis";
-
-export const NOME_MODULO_AUDITORIA: Record<ModuloAuditoria, string> = {
-  central: "Central",
-  compras: "Compras",
-  requerimentos: "Requerimentos",
-  emendas: "Emendas",
-  frotas: "Frotas",
-  imoveis: "Imóveis",
-};
-
-export type FiltrosAuditoria = {
-  modulo?: ModuloAuditoria;
-  acao?: string;
-  usuario?: string;
-  origem?: string;
-  de?: string;
-  ate?: string;
-  tabela?: string;
-  registro?: string;
-};
+export { NOME_MODULO_AUDITORIA } from "@/lib/auditoria/tipos";
+export type { FiltrosAuditoria, ModuloAuditoria, RegistroAuditoria } from "@/lib/auditoria/tipos";
+import type { FiltrosAuditoria, ModuloAuditoria, RegistroAuditoria } from "@/lib/auditoria/tipos";
 
 const LIMITE = 300;
+/** Teto do relatório exportado (a tela mostra só as 300 mais recentes). */
+export const LIMITE_EXPORTACAO = 5000;
 const ESQUEMA_HUB: Record<string, ModuloAuditoria> = {
   hub: "central",
   public: "compras",
@@ -79,6 +41,7 @@ type Linha = {
  */
 export async function listarAuditoria(
   f: FiltrosAuditoria,
+  limite = LIMITE,
 ): Promise<{
   registros: RegistroAuditoria[];
   limite: number;
@@ -99,9 +62,9 @@ export async function listarAuditoria(
   );
 
   const respostas = await Promise.all(
-    fontes.map((fonte) => lerFonte(db.schema(fonte.esquema), fonte, f)),
+    fontes.map((fonte) => lerFonte(db.schema(fonte.esquema), fonte, f, limite)),
   );
-  return montar(respostas.flat());
+  return montar(respostas.flat(), limite);
 }
 
 type ClienteLeitura = { from: (t: string) => any }; // eslint-disable-line @typescript-eslint/no-explicit-any
@@ -110,12 +73,13 @@ async function lerFonte(
   cliente: ClienteLeitura,
   fonte: { esquema: string; modulo?: ModuloAuditoria },
   f: FiltrosAuditoria,
+  limite = LIMITE,
 ): Promise<RegistroAuditoria[]> {
   let q = cliente
     .from("auditoria")
     .select("*")
     .order("em", { ascending: false })
-    .limit(LIMITE);
+    .limit(limite);
   if (fonte.esquema === "hub" && f.modulo)
     q = q.eq("esquema", MODULO_ESQUEMA[f.modulo] as string);
   if (f.acao) q = q.eq("acao", f.acao);
@@ -149,10 +113,10 @@ async function lerFonte(
   );
 }
 
-async function montar(todos: RegistroAuditoria[]) {
+async function montar(todos: RegistroAuditoria[], limite = LIMITE) {
   const registros = todos
     .sort((a, b) => b.em.localeCompare(a.em))
-    .slice(0, LIMITE);
+    .slice(0, limite);
   const ids = [
     ...new Set(registros.map((r) => r.usuarioId).filter(Boolean)),
   ] as string[];
@@ -169,7 +133,7 @@ async function montar(todos: RegistroAuditoria[]) {
       r.usuarioNome = r.usuarioId ? (nomes.get(r.usuarioId) ?? null) : null;
   }
   const tabelas = [...new Set(registros.map((r) => r.tabela))].sort();
-  return { registros, limite: LIMITE, tabelas };
+  return { registros, limite, tabelas };
 }
 
 /**

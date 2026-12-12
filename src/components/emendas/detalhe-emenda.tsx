@@ -579,7 +579,7 @@ export function DetalheEmendaCliente({
                       return (
                         <li key={a.id} className="border-t border-slate-100 pt-2 first:border-0 first:pt-0">
                           <span className="text-xs text-slate-500">
-                            {new Date(a.em).toLocaleString("pt-BR", { dateStyle: "short", timeStyle: "medium" })} ·{" "}
+                            {new Date(a.em).toLocaleString("pt-BR", { dateStyle: "short", timeStyle: "medium", timeZone: "America/Sao_Paulo" })} ·{" "}
                             <strong className="font-medium text-slate-700">{(a.usuario_id && nomesUsuarios[a.usuario_id]) || "sistema"}</strong>
                           </span>
                           <div>
