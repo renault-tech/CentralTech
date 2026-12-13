@@ -40,6 +40,7 @@
     "fewer-permission-prompts": "user-invocable-only",
     "ghost-writer:ghost-writer": "off",
     "humanizer:humanizer": "off",
+    "impeccable": "user-invocable-only",
     "import-memory": "user-invocable-only",
     "keybindings-help": "off",
     "loop": "user-invocable-only",
