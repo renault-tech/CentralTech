@@ -5,7 +5,7 @@ import { Plus } from "lucide-react";
 
 import { useDialogos } from "@/components/ui/dialogos";
 import { ajustarAnotacao, buscarEmendasParaNota, complementarAnotacao, concluirAnotacao, criarAnotacao, darCienciaAnotacao, reabrirAnotacao, type ResultadoNota, type SugestaoEmenda } from "@/lib/emendas/actions-anotacoes";
-import { CORES_NOTA, NOMES_CORES, ROTULO_VISIBILIDADE, type AnotacaoVista, type CorNota, type VisibilidadeNota } from "@/lib/emendas/anotacoes";
+import { CORES_NOTA, LIMITE_FIXADAS, NOMES_CORES, ROTULO_VISIBILIDADE, type AnotacaoVista, type CorNota, type VisibilidadeNota } from "@/lib/emendas/anotacoes";
 import { avisarNotasMudaram, CampoComplementar, Complementos, dataHoraCurta, EtiquetasNota, fundoDaNota, InfoCiencia, TEXTO_NOTA } from "@/components/emendas/notas/nota-partes";
 import { cn } from "@/lib/utils";
 
@@ -68,6 +68,7 @@ export function PaginaNotas({ abertasIniciais, concluidasIniciais, gestor }: { a
       {formAberto && (
         <FormularioNota
           gestor={gestor}
+          fixadasAtuais={abertas.filter((n) => n.souAutor && n.fixada).length}
           aoCriar={(r) => {
             aplicar(r);
             if (r.sucesso) {
@@ -168,7 +169,7 @@ function CartaoNota({ nota, aplicar }: { nota: AnotacaoVista; aplicar: (r: Resul
   );
 }
 
-function FormularioNota({ gestor, aoCriar, aoCancelar }: { gestor: boolean; aoCriar: (r: ResultadoNota) => void; aoCancelar: () => void }) {
+function FormularioNota({ gestor, fixadasAtuais, aoCriar, aoCancelar }: { gestor: boolean; fixadasAtuais: number; aoCriar: (r: ResultadoNota) => void; aoCancelar: () => void }) {
   const { avisar } = useDialogos();
   const [texto, setTexto] = React.useState("");
   const [cor, setCor] = React.useState<CorNota>("amarelo");
@@ -180,6 +181,7 @@ function FormularioNota({ gestor, aoCriar, aoCancelar }: { gestor: boolean; aoCr
   const [busca, setBusca] = React.useState("");
   const [sugestoes, setSugestoes] = React.useState<SugestaoEmenda[]>([]);
   const [salvando, setSalvando] = React.useState(false);
+  const limiteAtingido = fixadasAtuais >= LIMITE_FIXADAS;
   const seq = React.useRef(0);
 
   // Sugestões do número digitado (sempre poucas: nunca a lista das 215 emendas).
@@ -199,7 +201,7 @@ function FormularioNota({ gestor, aoCriar, aoCancelar }: { gestor: boolean; aoCr
     if (!texto.trim()) return void (await avisar({ titulo: "Falta o texto", mensagem: "Escreva o texto da nota." }));
     setSalvando(true);
     try {
-      const r = await criarAnotacao({ texto, cor, visibilidade: visib, emendaId: emenda?.id ?? null, validade: validade || null, fixada, avisoEntrada: aviso });
+      const r = await criarAnotacao({ texto, cor, visibilidade: visib, emendaId: emenda?.id ?? null, validade: validade || null, fixada: fixada && !limiteAtingido, avisoEntrada: aviso });
       if (!r.sucesso) await avisar({ titulo: "Não foi possível criar a nota", mensagem: r.erro });
       else aoCriar(r);
     } finally {
@@ -283,10 +285,13 @@ function FormularioNota({ gestor, aoCriar, aoCancelar }: { gestor: boolean; aoCr
         </div>
       </div>
 
-      <label className="flex items-start gap-2 text-[0.8125rem]">
-        <input type="checkbox" checked={fixada} onChange={(e) => setFixada(e.target.checked)} className="mt-0.5" />
-        <span><b>Fixar sobre a tela</b> — aparece para você em qualquer tela do módulo até concluir. Máximo de 3 fixadas por pessoa.</span>
-      </label>
+      <div>
+        <label className="flex items-start gap-2 text-[0.8125rem]">
+          <input type="checkbox" checked={fixada && !limiteAtingido} onChange={(e) => setFixada(e.target.checked)} disabled={limiteAtingido} className="mt-0.5" />
+          <span><b>Fixar sobre a tela</b> — aparece para você em qualquer tela do módulo até concluir. Máximo de {LIMITE_FIXADAS} fixadas por pessoa ({Math.min(fixadasAtuais, LIMITE_FIXADAS)} em uso).</span>
+        </label>
+        {limiteAtingido && <p role="alert" className="ml-6 mt-1 text-xs font-medium text-amber-700">Você já tem {LIMITE_FIXADAS} notas fixadas sobre a tela. Para fixar esta, conclua ou solte uma das outras (abra a nota na tela e use “Soltar da tela”).</p>}
+      </div>
       {gestor && (
         <label className="flex items-start gap-2 text-[0.8125rem]">
           <input type="checkbox" checked={aviso} onChange={(e) => setAviso(e.target.checked)} disabled={visib === "eu"} className="mt-0.5" />
