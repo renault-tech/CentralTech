@@ -206,6 +206,27 @@ export async function obterLinkPrimeiroAcesso(
   return { sucesso: true, link };
 }
 
+/**
+ * Gera um link para a pessoa DEFINIR UMA SENHA NOVA, mesmo que ela já tenha acessado (ex.: esqueceu a senha ou é a conta de
+ * teste). Só administrador da Central; quem tem o link entra como a pessoa depois de definir a senha, então o link deve ir
+ * só para ela. Vale até ser usado (um novo link só nasce depois de o anterior ser gasto).
+ */
+export async function gerarLinkDeAcesso(
+  usuarioId: string
+): Promise<{ sucesso: true; link: string } | { sucesso: false; erro: string }> {
+  const usuario = await obterUsuarioAtual();
+  if (!usuario?.admin_hub) return { sucesso: false, erro: "Sem permissão." };
+  if (!/^[0-9a-f-]{36}$/i.test(usuarioId)) return { sucesso: false, erro: "Pessoa inválida." };
+
+  const { data: conta } = await criarClienteAdminBruto().auth.admin.getUserById(usuarioId);
+  if (!conta.user) return { sucesso: false, erro: "Conta não encontrada." };
+
+  const link = await linkPrimeiroAcessoDaConta(usuarioId);
+  if (!link) return { sucesso: false, erro: "Não foi possível gerar o link agora. Tente de novo." };
+  revalidatePath("/configuracoes/usuarios");
+  return { sucesso: true, link };
+}
+
 /** Reenvia (ou envia pela primeira vez) o link de primeiro acesso por e-mail.
  * Mesma regra de `obterLinkPrimeiroAcesso`: só para quem ainda não acessou. */
 export async function enviarLinkPrimeiroAcessoPorEmail(

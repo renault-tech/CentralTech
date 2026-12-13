@@ -5,7 +5,7 @@ import { Check, Copy, Plus, Search, ShieldCheck } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import { ESTILO_CAMPO_PADRAO as ESTILO_CAMPO } from "@/lib/utils";
-import { definirAcesso, definirPermissoesContratos, liberarLeituraContratosDoSetor, enviarLinkPrimeiroAcessoPorEmail, obterLinkPrimeiroAcesso, removerUsuario } from "@/lib/actions/configuracoes";
+import { definirAcesso, definirPermissoesContratos, liberarLeituraContratosDoSetor, enviarLinkPrimeiroAcessoPorEmail, gerarLinkDeAcesso, obterLinkPrimeiroAcesso, removerUsuario } from "@/lib/actions/configuracoes";
 import { PermissoesCompras } from "@/components/hub/permissoes-compras";
 import { FormularioDecisaoModulos } from "@/components/hub/formulario-decisao-modulos";
 import type { CatalogoItem, DocumentoNumera } from "@/lib/catalogos-solicitacao";
@@ -406,6 +406,7 @@ function FormularioAcesso({
       <p className="text-xs font-medium text-slate-600">
         {usuario ? `Editando acesso de ${usuario.nome}` : "Conceder novo acesso"}
       </p>
+      {usuario && <div className="mt-2"><BlocoLinkDeAcesso usuarioId={usuario.id} /></div>}
       <div className="mt-2 grid gap-2 sm:grid-cols-2">
         <div>
           <label className="text-xs text-slate-500">E-mail</label>
@@ -578,6 +579,33 @@ function PrimeiroAcessoPendente({ usuarioId, linkInicial }: { usuarioId: string;
       </button>
       {enviadoPara && <p className="mt-0.5 text-[0.6875rem] text-green-700">Enviado para {enviadoPara}.</p>}
       {erro && <p className="mt-0.5 text-[0.6875rem] text-red-700">{erro}</p>}
+    </div>
+  );
+}
+
+/** Dentro da edição de uma pessoa já cadastrada: gera um link para ela definir uma senha nova (vale para qualquer conta). */
+function BlocoLinkDeAcesso({ usuarioId }: { usuarioId: string }) {
+  const [link, setLink] = React.useState<string | null>(null);
+  const [gerando, setGerando] = React.useState(false);
+  const [erro, setErro] = React.useState<string | null>(null);
+  async function gerar() {
+    setGerando(true);
+    setErro(null);
+    const r = await gerarLinkDeAcesso(usuarioId);
+    setGerando(false);
+    if (r.sucesso) setLink(r.link);
+    else setErro(r.erro);
+  }
+  return (
+    <div className="mb-3 rounded-lg border border-slate-200 bg-white p-2.5">
+      <p className="text-xs font-medium text-slate-700">Link para definir senha</p>
+      <p className="text-[0.6875rem] text-slate-500">Serve para quem esqueceu a senha ou ainda não entrou. Envie só à própria pessoa: quem usa o link define a senha e entra como ela. Vale até ser usado.</p>
+      {link ? <LinkCopiavel link={link} /> : (
+        <Button type="button" size="sm" variant="outline" className="mt-1.5" onClick={gerar} disabled={gerando}>
+          {gerando ? "Gerando…" : "Gerar link de acesso"}
+        </Button>
+      )}
+      {erro && <p className="mt-1 text-[0.6875rem] text-red-700">{erro}</p>}
     </div>
   );
 }
