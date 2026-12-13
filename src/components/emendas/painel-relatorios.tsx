@@ -137,6 +137,10 @@ export function PainelRelatorios({
         <MenuExportar
           opcoes={[
             {
+              rotulo: "Este relatório · Excel",
+              href: `/emendas/relatorios/xlsx?r=${resumo ? "vereador" : atual}&ano=${ano}`,
+            },
+            {
               rotulo: "Este relatório · PDF",
               href: resumo
                 ? `/emendas/relatorios/pdf?r=vereador&ano=${ano}`
@@ -145,6 +149,11 @@ export function PainelRelatorios({
             {
               rotulo: "Este relatório · CSV (planilha)",
               href: `/emendas/relatorios/csv?r=${resumo ? "vereador" : atual}&ano=${ano}`,
+            },
+            {
+              rotulo: "Todos os relatórios · Excel",
+              detalhe: "Uma aba por relatório",
+              href: `/emendas/relatorios/xlsx?ano=${ano}`,
             },
             {
               rotulo: "Todos os relatórios · PDF",
