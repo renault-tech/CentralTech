@@ -20,9 +20,6 @@ const geistMono = localFont({
   weight: "100 900",
 });
 
-/** Funções sempre no Brasil (São Paulo), junto do banco: cada consulta de fora custa ~120 ms a mais. */
-export const preferredRegion = "gru1";
-
 export const metadata: Metadata = {
   title: "Central Cataguases",
   description: "Painel central de acesso aos sistemas da Prefeitura de Cataguases.",
