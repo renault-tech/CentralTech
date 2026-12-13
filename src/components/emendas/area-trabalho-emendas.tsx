@@ -95,9 +95,6 @@ const LinhaEmenda = React.memo(function LinhaEmenda({ notas, r, res, sel, primei
             </Link>
                 )}
             <p className="mt-0.5 line-clamp-2 text-xs text-slate-600">
-              {r.beneficiario_nome ? `${r.beneficiario_nome} · ` : ""}
-              {numeroVereador(r.vereador_numero)} {r.vereador_nome} · {r.secretaria_nome}
-              {" · "}
               <TipoSelo tipo={tipo} texto />
               {r.beneficiario_categoria && !categoriaRedundante(tipo, r.beneficiario_categoria) && (
                 <>
@@ -111,9 +108,12 @@ const LinhaEmenda = React.memo(function LinhaEmenda({ notas, r, res, sel, primei
                   <span className="font-semibold text-green-800">Saúde</span>
                 </>
               )}
+              {" · "}
+              {r.beneficiario_nome ? `${r.beneficiario_nome} · ` : ""}
+              {numeroVereador(r.vereador_numero)} {r.vereador_nome} · {r.secretaria_nome}
             </p>
             {res && res.total > 0 && (
-              <HoverAndamento emenda={r} resumo={res}>
+              <HoverAndamento emenda={r} resumo={res} className="block max-w-full min-w-0">
                 <BarraFases macros={macrosDoResumo(res)} cancelada={r.situacao === "cancelada"} className="mt-1.5" />
               </HoverAndamento>
             )}

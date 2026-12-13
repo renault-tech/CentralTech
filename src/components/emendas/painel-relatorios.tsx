@@ -172,7 +172,7 @@ export function PainelRelatorios({
       <div
         role="tablist"
         aria-label="Relatórios"
-        className="flex flex-wrap gap-1.5"
+        className="-mx-1 flex gap-1.5 overflow-x-auto px-1 pb-1 sm:mx-0 sm:flex-wrap sm:overflow-visible sm:px-0 sm:pb-0 [&>button]:shrink-0 [&>button]:whitespace-nowrap"
       >
         <button
           role="tab"
@@ -298,6 +298,7 @@ export function PainelRelatorios({
                         key={j}
                         className={cn(
                           "px-3 py-2",
+                          j === 0 && "max-sm:whitespace-nowrap",
                           t.monetarias.includes(j) && "text-right tabular-nums",
                         )}
                       >

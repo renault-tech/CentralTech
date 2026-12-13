@@ -25,13 +25,13 @@ export function BarraFases({ macros, cancelada, className }: { macros: MacroEtap
   const feitas = macros.filter((m) => m.estado === "feita").length;
   const texto = cancelada ? "cancelada" : i < 0 ? "etapas concluídas" : `próximo: ${macros[i].nome.toLowerCase()}`;
   return (
-    <span className={cn("inline-flex min-w-0 items-center gap-2", className)} role="img" aria-label={`${feitas} de ${macros.length} etapas concluídas; ${texto}`}>
+    <span className={cn("inline-flex min-w-0 max-w-full flex-wrap items-center gap-x-2 gap-y-0.5", className)} role="img" aria-label={`${feitas} de ${macros.length} etapas concluídas; ${texto}`}>
       <span className="flex flex-none gap-[3px]" aria-hidden>
         {macros.map((m, k) => (
           <span key={m.chave} className="block h-1.5 w-5 rounded-full" style={{ background: cancelada ? COR_FALTA : corDoSegmento(m, k === i) }} />
         ))}
       </span>
-      <span className="truncate text-xs text-slate-600" aria-hidden>{texto}</span>
+      <span className="min-w-0 max-w-full truncate text-xs text-slate-600" aria-hidden>{texto}</span>
     </span>
   );
 }

@@ -143,6 +143,42 @@ export function AreaTrabalhoAcompanhamento({ linhas }: { linhas: LinhaAcompanham
                       );
                     })}
                   </ul>
+                  {(() => {
+                    const porSec = new Map<string, { nome: string; n: number; valor: number }>();
+                    for (const l of linhas.filter((x) => !a || String(x.ano) === a)) {
+                      const x = porSec.get(l.secretaria_id) ?? { nome: l.secretaria_nome, n: 0, valor: 0 };
+                      x.n += 1;
+                      x.valor += l.valor;
+                      porSec.set(l.secretaria_id, x);
+                    }
+                    const ordem = [...porSec.entries()].sort((x, y) => y[1].n - x[1].n);
+                    if (ordem.length < 2) return null;
+                    const maxN = ordem[0][1].n;
+                    return (
+                      <>
+                        <h2 className="mb-2 mt-5 text-[0.75rem] font-semibold uppercase tracking-[0.08em] text-slate-600">Por secretaria</h2>
+                        <ul className="divide-y divide-slate-100 rounded-xl border border-slate-200 bg-slate-50/50">
+                          {ordem.map(([id, x]) => (
+                            <li key={id}>
+                              <button
+                                type="button"
+                                aria-pressed={s === id}
+                                onClick={() => definir({ s: s === id ? "" : id })}
+                                className={cn("flex min-h-11 w-full items-center gap-2.5 px-3 py-1.5 text-left transition-colors hover:bg-[color-mix(in_srgb,var(--modulo)_6%,transparent)]", s === id && "bg-[color-mix(in_srgb,var(--modulo)_10%,transparent)] shadow-[inset_3px_0_0_var(--modulo)]")}
+                              >
+                                <span className="min-w-0 flex-1 text-[0.8125rem] text-slate-800">{x.nome}</span>
+                                <span aria-hidden className="hidden h-1.5 w-14 flex-none overflow-hidden rounded-full bg-slate-200 sm:block">
+                                  <span className="block h-full rounded-full bg-[color:var(--modulo)]" style={{ width: `${(x.n / maxN) * 100}%` }} />
+                                </span>
+                                <span className="w-8 flex-none text-right text-[0.9375rem] font-semibold tabular-nums text-cataguases-marinho">{x.n}</span>
+                                <span className="w-20 flex-none text-right text-[0.75rem] tabular-nums text-slate-600">{brlCurto(x.valor)}</span>
+                              </button>
+                            </li>
+                          ))}
+                        </ul>
+                      </>
+                    );
+                  })()}
                   {zeradas.length > 0 && (
                     <p className="mt-3 text-[0.75rem] leading-relaxed text-slate-600">
                       Sem parcerias agora:{" "}
