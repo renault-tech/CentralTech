@@ -292,7 +292,7 @@ export function ListaConformidade({ ano, resumo, linhas, relatoriosPendentes, co
                 return (
                   <li key={l.id} className="border-b border-slate-100">
                     <button type="button" aria-pressed={sel} onClick={() => definirUrl({ e: sel ? "" : l.id })} className={cn("emd-item relative block w-full py-3 pl-5 pr-4 text-left outline-none", sel && "emd-item-sel")} style={{ ["--tipo" as string]: cor }}>
-                      <span aria-hidden className="emd-item-faixa absolute inset-y-2 left-0 w-1 rounded-r-full" style={{ backgroundColor: cor }} />
+                      <span aria-hidden className="emd-item-faixa absolute inset-y-2 left-0 w-1.5 rounded-r-full" style={{ backgroundColor: cor }} />
                       <span className="flex flex-wrap items-baseline gap-x-3 gap-y-0.5">
                         <span className="font-mono text-xs text-slate-600">nº {l.numero}</span>
                         <strong className="min-w-0 flex-1 text-[0.875rem] text-cataguases-marinho">{l.objeto}</strong>
