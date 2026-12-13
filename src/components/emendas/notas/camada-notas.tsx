@@ -95,6 +95,50 @@ export function CamadaNotas() {
   return <CamadaNotasVisual notas={dados.notas} aplicar={aplicar} />;
 }
 
+const CHAVE_ICONE = "emendas-notas-icone-v1";
+
+/**
+ * Ícone das notas recolhidas. Fica na borda direita, no meio da altura (o canto superior direito é ocupado pelos botões da
+ * própria tela), e pode ser arrastado para qualquer ponto; a posição é lembrada por navegador. Clique sem arrastar reabre as notas.
+ */
+function IconeRecolhido({ total, naoLidas, vw, vh, aoAbrir }: { total: number; naoLidas: number; vw: number; vh: number; aoAbrir: () => void }) {
+  const [pos, setPos] = React.useState<{ x: number; y: number } | null>(() => lerLocal<{ x: number; y: number } | null>(CHAVE_ICONE, null));
+  const arrasto = React.useRef<{ dx: number; dy: number; x0: number; y0: number; moveu: boolean } | null>(null);
+  const atual = pos ?? { x: vw - 44, y: Math.round(vh * 0.42) };
+  const x = Math.max(0, Math.min(atual.x, vw - 40));
+  const y = Math.max(0, Math.min(atual.y, vh - 40));
+  return (
+    <button
+      type="button"
+      title={`Há ${total} nota${total > 1 ? "s" : ""} aqui. Clique para mostrar; arraste para mudar de lugar.`}
+      aria-label={`Mostrar notas (${total})`}
+      onPointerDown={(e) => {
+        arrasto.current = { dx: e.clientX - x, dy: e.clientY - y, x0: e.clientX, y0: e.clientY, moveu: false };
+        e.currentTarget.setPointerCapture(e.pointerId);
+      }}
+      onPointerMove={(e) => {
+        const a = arrasto.current;
+        if (!a) return;
+        if (!a.moveu && Math.hypot(e.clientX - a.x0, e.clientY - a.y0) < 5) return;
+        a.moveu = true;
+        setPos({ x: e.clientX - a.dx, y: e.clientY - a.dy });
+      }}
+      onPointerUp={(e) => {
+        const a = arrasto.current;
+        arrasto.current = null;
+        if (!a) return;
+        if (a.moveu) gravarLocal(CHAVE_ICONE, { x: Math.max(0, Math.min(e.clientX - a.dx, vw - 40)), y: Math.max(0, Math.min(e.clientY - a.dy, vh - 40)) });
+        else aoAbrir();
+      }}
+      className="fixed z-[55] grid h-9 w-9 cursor-grab touch-none place-items-center rounded-full border border-slate-300 bg-white text-slate-600 shadow-md transition-colors hover:text-slate-900 active:cursor-grabbing print:hidden"
+      style={{ left: x, top: y }}
+    >
+      <StickyNote className="h-4 w-4" aria-hidden />
+      <span className={`absolute -right-1.5 -top-1.5 grid min-w-[1.0625rem] place-items-center rounded-full px-1 text-[0.625rem] font-bold leading-[1.0625rem] text-white ${naoLidas > 0 ? "bg-red-600" : "bg-[#6B4FBB]"}`}>{total}</span>
+    </button>
+  );
+}
+
 /** Parte visual: posição, tamanho e recolhimento das notas (sem buscar nada no servidor). */
 export function CamadaNotasVisual({ notas, aplicar }: { notas: AnotacaoVista[]; aplicar: (r: ResultadoNota) => void }) {
   // Só renderiza no navegador (depende de notas já carregadas), então ler o localStorage aqui não descasa com o servidor.
@@ -132,20 +176,7 @@ export function CamadaNotasVisual({ notas, aplicar }: { notas: AnotacaoVista[]; 
   if (notas.length === 0) return null;
   const naoLidas = notas.filter((n) => !n.euLi).length;
 
-  if (recolhidas) {
-    return (
-      <button
-        type="button"
-        onClick={() => definirRecolhidas(false)}
-        title={`Há ${notas.length} nota${notas.length > 1 ? "s" : ""} aqui. Clique para mostrar.`}
-        aria-label={`Mostrar notas (${notas.length})`}
-        className="fixed right-4 top-[5.25rem] z-[55] grid h-8 w-8 place-items-center rounded-full border border-slate-300 bg-white text-slate-600 shadow-md transition hover:text-slate-900 print:hidden"
-      >
-        <StickyNote className="h-4 w-4" aria-hidden />
-        <span className={`absolute -right-1.5 -top-1.5 grid min-w-[1.0625rem] place-items-center rounded-full px-1 text-[0.625rem] font-bold leading-[1.0625rem] text-white ${naoLidas > 0 ? "bg-red-600" : "bg-[#6B4FBB]"}`}>{notas.length}</span>
-      </button>
-    );
-  }
+  if (recolhidas) return <IconeRecolhido total={notas.length} naoLidas={naoLidas} vw={vw} vh={vh} aoAbrir={() => definirRecolhidas(false)} />;
 
   return (
     <div className="pointer-events-none fixed inset-0 z-[55] print:hidden" aria-label="Notas">
