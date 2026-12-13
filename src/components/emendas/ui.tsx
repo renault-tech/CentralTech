@@ -146,7 +146,10 @@ export function SeloEtapa({
   situacao,
   catalogo = CATALOGO_PADRAO,
   financeiro,
+  simples = false,
 }: {
+  /** Na lista: a etapa é só texto (com ponto), sem pílula; ressalvas, impedida e cancelada continuam em destaque. */
+  simples?: boolean;
   etapa: EtapaEmenda;
   situacao: SituacaoEmenda;
   catalogo?: CatalogoEtapas;
@@ -162,6 +165,14 @@ export function SeloEtapa({
   const info = infoEtapa(etapa, catalogo);
   const escuro = info.grupo >= 2;
   const ressalva = ressalvaDaEtapa(info.grupo, financeiro);
+  if (simples && !ressalva) {
+    return (
+      <span className="inline-flex max-w-[11rem] items-center gap-1.5 text-xs font-medium leading-tight text-slate-600">
+        <span className="emd-ponto h-1.5 w-1.5 flex-none rounded-full" style={{ backgroundColor: info.cor === "#CBD5E1" ? "#94A3B8" : info.cor }} aria-hidden />
+        {info.nome}
+      </span>
+    );
+  }
   return (
     <span
       className={cn(

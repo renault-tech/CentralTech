@@ -8,6 +8,7 @@ import { PainelDetalheEmenda } from "@/components/emendas/painel-detalhe-emenda"
 import { VoltarAoTopo } from "@/components/modulo/voltar-ao-topo";
 import { useFiltrosUrl } from "@/components/modulo/use-filtros-url";
 import { ORDEM_FASES, ehNovaNoAcompanhamento, ROTULO_FASE, ROTULO_PRESTACAO, contarPorFase, type FaseAcompanhamento, type LinhaAcompanhamento } from "@/lib/emendas/acompanhamento";
+import { brlCurto } from "@/lib/moeda";
 import { brl, dataBr } from "@/lib/emendas/regras";
 import { cn } from "@/lib/utils";
 
@@ -95,9 +96,11 @@ export function AreaTrabalhoAcompanhamento({ linhas }: { linhas: LinhaAcompanham
           </div>
           <div className="emd-rola min-h-0 flex-1 overflow-y-auto overscroll-contain p-4">
             <h2 className="mb-2 text-[0.75rem] font-semibold uppercase tracking-[0.08em] text-slate-600">Onde cada parceria está</h2>
-            <ul className="grid grid-cols-[repeat(auto-fill,minmax(10.5rem,1fr))] gap-2">
-              {ORDEM_FASES.map((k) => {
-                const ativo = fase === k;
+            {(() => {
+              const maxQtd = Math.max(1, ...ORDEM_FASES.map((k) => totais[k]));
+              const comItens = ORDEM_FASES.filter((k) => totais[k] > 0 || fase === k);
+              const zeradas = ORDEM_FASES.filter((k) => totais[k] === 0 && fase !== k);
+              const caixa = (k: FaseAcompanhamento, filho: React.ReactNode) => {
                 const valor = recorte.filter((l) => l.fase === k).reduce((x, l) => x + l.valor, 0);
                 return (
                   <CaixaInfo
@@ -111,20 +114,50 @@ export function AreaTrabalhoAcompanhamento({ linhas }: { linhas: LinhaAcompanham
                       </>
                     }
                   >
-                    <button
-                      type="button"
-                      aria-pressed={ativo}
-                      onClick={() => definir({ f: ativo ? "" : k })}
-                      className={cn("block h-full w-full rounded-xl border p-2.5 text-left transition-colors duration-200 hover:border-[color:var(--modulo)]/60", ativo ? "border-[color:var(--modulo)] bg-[color-mix(in_srgb,var(--modulo)_8%,transparent)] ring-1 ring-[color:var(--modulo)]" : "border-slate-200 bg-slate-50/60")}
-                    >
-                      <span className="text-[0.8125rem] text-slate-700">{ROTULO_FASE[k]}</span>
-                      <span className="mt-0.5 block text-[1.375rem] font-semibold tabular-nums" style={{ color: COR_FASE[k] }}>{totais[k]}</span>
-                      <span className="mt-0.5 block text-[0.75rem] leading-snug text-slate-600">{brl(valor)}</span>
-                    </button>
+                    {filho}
                   </CaixaInfo>
                 );
-              })}
-            </ul>
+              };
+              return (
+                <>
+                  <ul className="divide-y divide-slate-100 rounded-xl border border-slate-200 bg-slate-50/50">
+                    {comItens.map((k) => {
+                      const ativo = fase === k;
+                      const valor = recorte.filter((l) => l.fase === k).reduce((x, l) => x + l.valor, 0);
+                      return caixa(
+                        k,
+                        <button
+                          type="button"
+                          aria-pressed={ativo}
+                          onClick={() => definir({ f: ativo ? "" : k })}
+                          className={cn("flex min-h-12 w-full items-center gap-2.5 px-3 py-2 text-left transition-colors duration-200 hover:bg-[color-mix(in_srgb,var(--modulo)_6%,transparent)]", ativo && "bg-[color-mix(in_srgb,var(--modulo)_10%,transparent)] shadow-[inset_3px_0_0_var(--modulo)]")}
+                        >
+                          <span aria-hidden className="h-2.5 w-2.5 flex-none rounded-full" style={{ backgroundColor: COR_FASE[k] }} />
+                          <span className="min-w-0 flex-1 text-[0.8125rem] font-medium leading-snug text-slate-800">{ROTULO_FASE[k]}</span>
+                          <span aria-hidden className="hidden h-1.5 w-14 flex-none overflow-hidden rounded-full bg-slate-200 sm:block">
+                            <span className="block h-full rounded-full" style={{ width: `${Math.max(totais[k] > 0 ? 6 : 0, (totais[k] / maxQtd) * 100)}%`, backgroundColor: COR_FASE[k] }} />
+                          </span>
+                          <span className="w-9 flex-none text-right text-[1.0625rem] font-semibold tabular-nums" style={{ color: COR_FASE[k] }}>{totais[k]}</span>
+                          <span className="w-20 flex-none text-right text-[0.75rem] tabular-nums text-slate-600">{brlCurto(valor)}</span>
+                        </button>
+                      );
+                    })}
+                  </ul>
+                  {zeradas.length > 0 && (
+                    <p className="mt-3 text-[0.75rem] leading-relaxed text-slate-600">
+                      Sem parcerias agora:{" "}
+                      {zeradas.map((k, n) => (
+                        <React.Fragment key={k}>
+                          {n > 0 && " · "}
+                          <button type="button" onClick={() => definir({ f: k })} className="underline-offset-2 hover:underline" title={APOIO_FASE[k]}>{ROTULO_FASE[k]}</button>
+                        </React.Fragment>
+                      ))}
+                      .
+                    </p>
+                  )}
+                </>
+              );
+            })()}
           </div>
         </>
       }

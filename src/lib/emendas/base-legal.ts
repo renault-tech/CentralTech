@@ -158,3 +158,11 @@ export function baseDaPendencia(regra: string, instrumento?: "termo_fomento" | "
   const chave = (instrumento === "convenio" ? BASE_DA_PENDENCIA_CONVENIO[k] : undefined) ?? BASE_DA_PENDENCIA[k];
   return chave ? BASES[chave].citacao : undefined;
 }
+
+/** Citação curta para chip: só a 1ª norma, até o artigo ("LOM, art. 98"). O texto completo fica para o hover. */
+export function baseCurta(base: string): string {
+  const primeira = base.split(";")[0].trim();
+  const m = primeira.match(/^(.*?art\.\s*\d+[ºo°]?(?:-[A-Z])?)/i);
+  const curta = (m ? m[1] : primeira).replace(/Lei Orgânica de Cataguases/gi, "LOM").replace(/Lei Orgânica do Município/gi, "LOM").replace(/Recomendação MPC-MG/gi, "Rec. MPC-MG");
+  return curta.length > 34 ? `${curta.slice(0, 33)}…` : curta;
+}

@@ -39,7 +39,7 @@ export function PaginaNotas({ abertasIniciais, concluidasIniciais, gestor }: { a
       aria-pressed={aba === chave}
       className={cn("rounded-full border px-4 py-1.5 text-[0.8125rem] font-semibold", aba === chave ? "border-[color:var(--modulo-texto)] bg-[color:var(--modulo-texto)] text-white" : "border-slate-300 bg-white text-cataguases-marinho hover:bg-slate-50")}
     >
-      {rotulo} <span className="opacity-70">({qtd})</span>
+      {rotulo} <span className="opacity-70">· {qtd}</span>
     </button>
   );
 
@@ -56,12 +56,11 @@ export function PaginaNotas({ abertasIniciais, concluidasIniciais, gestor }: { a
         <button
           type="button"
           onClick={() => setFormAberto((v) => !v)}
-          aria-label="Nova nota"
           aria-expanded={formAberto}
-          title="Nova nota"
-          className="grid h-9 w-9 shrink-0 place-items-center rounded-full border border-slate-300 bg-white text-[color:var(--modulo-tinta)] shadow-sm hover:bg-slate-50"
+          className="inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-full bg-[color:var(--modulo-texto)] px-4 text-sm font-semibold text-white shadow-sm transition-opacity hover:opacity-90 sm:min-h-10"
         >
-          <Plus className="h-5 w-5" aria-hidden />
+          <Plus className="h-4 w-4" aria-hidden />
+          Nova nota
         </button>
       </div>
 
@@ -81,7 +80,33 @@ export function PaginaNotas({ abertasIniciais, concluidasIniciais, gestor }: { a
       )}
 
       {lista.length === 0 ? (
-        <p className="rounded-xl border border-dashed border-slate-300 p-8 text-center text-sm text-slate-500">{aba === "abertas" ? "Nenhuma nota em aberto. Use o + para criar a primeira." : "Nenhuma nota concluída."}</p>
+        aba === "abertas" ? (
+          <div className="rounded-2xl border border-dashed border-slate-300 bg-white/60 p-6 text-center">
+            <p className="text-base font-semibold text-cataguases-marinho">Nenhuma nota em aberto</p>
+            <p className="mx-auto mt-1 max-w-xl text-sm text-slate-600">Notas são lembretes presos a uma emenda (ou gerais) que ficam por cima da tela até serem concluídas.</p>
+            <ul className="mx-auto mt-4 grid max-w-3xl gap-2 text-left sm:grid-cols-3">
+              {[
+                ["Só eu", "lembrete pessoal: ninguém mais vê"],
+                ["Equipe", "gestores ou quem edita a emenda"],
+                ["Aviso na entrada", "aparece ao abrir o módulo (só gestor)"],
+              ].map(([t, d]) => (
+                <li key={t} className="rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-[0.8125rem] text-slate-700">
+                  <b className="block text-cataguases-marinho">{t}</b>
+                  {d}
+                </li>
+              ))}
+            </ul>
+            <button
+              type="button"
+              onClick={() => setFormAberto(true)}
+              className="mt-4 inline-flex min-h-11 items-center rounded-full border border-[color:var(--modulo-texto)] px-4 text-sm font-semibold text-[color:var(--modulo-tinta)] hover:bg-slate-50 sm:min-h-10"
+            >
+              Criar a primeira nota
+            </button>
+          </div>
+        ) : (
+          <p className="rounded-xl border border-dashed border-slate-300 p-8 text-center text-sm text-slate-500">Nenhuma nota concluída.</p>
+        )
       ) : (
         <div className="flex flex-wrap items-start gap-3.5">
           {lista.map((n) => (

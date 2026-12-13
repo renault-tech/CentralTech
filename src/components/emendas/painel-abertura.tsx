@@ -70,14 +70,7 @@ function Frase({ p, diasFim }: { p: Painel; diasFim: number }) {
           </>
         ) : (
           <>
-            <b>Meta legal em risco:</b> faltam <b className="tabular-nums">{brlCurto(m.semEmpenho)}</b> a empenhar até 31/12
-            {m.tetoRestos != null && m.minimoAPagar != null && m.minimoAPagar > 0 && (
-              <>
-                {" "}
-                e, para os restos a pagar caberem no limite, faltam pagar no mínimo <b className="tabular-nums">{brlCurto(m.minimoAPagar)}</b>
-              </>
-            )}
-            .
+            <b>Meta legal em risco.</b> Os valores que faltam estão na régua “Meta legal do exercício”, logo abaixo.
           </>
         )}
         {m.semEmendaCadastrada > 0.005 && <> {brl(m.semEmendaCadastrada)} do valor aprovado ainda não têm emenda cadastrada.</>}
@@ -88,7 +81,7 @@ function Frase({ p, diasFim }: { p: Painel; diasFim: number }) {
 }
 
 /** Degrau 2: o dinheiro do exercício numa régua só, com as quatro situações financeiras. */
-function Hero({ p, ano, diasFim }: { p: Painel; ano: number; diasFim: number }) {
+function Hero({ p, ano }: { p: Painel; ano: number }) {
   const base = Math.max(p.total, p.pago + p.aPagar + p.semEmpenhar) || 1;
   const CORES_SITUACAO = ["#34D399", "#FBBF24", "#60A5FA", "#AEBBD0"];
   const FILTROS = ["paga", "paga_parcial", "empenhada_sem_pagamento", "sem_empenho"];
@@ -96,7 +89,7 @@ function Hero({ p, ano, diasFim }: { p: Painel; ano: number; diasFim: number }) 
   const c = p.curva;
   const insight =
     c.necessarioSemanal !== null && p.pago < p.total
-      ? `Para pagar tudo até 31/12 seria preciso pagar ${brlCurto(c.necessarioSemanal)} por semana; nas últimas 8 semanas a média foi ${brlCurto(c.mediaSemanal)}.`
+      ? `Ritmo necessário: ${brlCurto(c.necessarioSemanal)} por semana (média das últimas 8 semanas: ${brlCurto(c.mediaSemanal)}).`
       : null;
 
   return (
@@ -155,10 +148,7 @@ function Hero({ p, ano, diasFim }: { p: Painel; ano: number; diasFim: number }) 
       {insight && (
         <p className="mt-4 flex items-start gap-2.5 rounded-xl bg-white/[0.07] px-3.5 py-2.5 text-[0.84375rem] leading-snug text-[#D6DEEB]">
           <ArrowRight className="mt-0.5 h-4 w-4 flex-none text-[#E9A63B]" aria-hidden />
-          <span>
-            {diasFim >= 0 && <>Faltam {diasFim} dias. </>}
-            {insight}
-          </span>
+          <span>{insight}</span>
         </p>
       )}
 
@@ -250,9 +240,9 @@ function Atencao({ itens }: { itens: ItemAtencao[] }) {
       {itens.length === 0 ? (
         <p className="flex flex-1 items-center justify-center px-5 py-10 text-center text-sm text-slate-600">Nada pedindo atenção agora. Bom sinal.</p>
       ) : (
-        <ul className="flex flex-1 flex-col px-2 pb-2 pt-1">
+        <ul className="flex flex-1 flex-col divide-y divide-slate-100 px-2 pb-2 pt-1">
           {itens.map((i) => (
-            <li key={i.chave} className="flex min-h-[3.25rem] flex-1">
+            <li key={i.chave} className="flex min-h-[3.25rem] max-h-24 flex-1">
               <Link href={i.href} className="grid w-full grid-cols-[0.5rem_minmax(0,1fr)_auto_0.875rem] items-center gap-x-3 rounded-xl px-3 py-2 transition-colors hover:bg-slate-100">
                 <span className="h-2 w-2 rounded-full" style={{ backgroundColor: COR_GRAVIDADE[i.gravidade] }} aria-hidden />
                 <span className="min-w-0 text-[0.84375rem] font-medium leading-snug text-cataguases-marinho">
@@ -715,12 +705,8 @@ export function PainelAbertura({ painel: p, ano, saudacao, dataExtenso, diasFim,
           <h1 className="text-[1.5rem] font-semibold leading-tight tracking-[-0.025em] text-cataguases-marinho text-balance">{saudacao}</h1>
           <p className="mt-0.5 text-[0.875rem] text-slate-600">
             {dataExtenso}
-            {diasFim >= 0 && (
-              <>
-                {" "}
-                · faltam <b className="font-semibold text-cataguases-marinho">{diasFim} dias</b> para o fim do exercício de {ano}
-              </>
-            )}
+            {" "}
+            · exercício de {ano}
           </p>
         </div>
         <SeletorVisao ano={ano} valor={tipoSel} />
@@ -733,7 +719,7 @@ export function PainelAbertura({ painel: p, ano, saudacao, dataExtenso, diasFim,
 
       <Frase p={p} diasFim={diasFim} />
       <div className="grid gap-3.5 lg:grid-cols-[minmax(0,1fr)_minmax(17rem,22rem)]">
-        <Hero p={p} ano={ano} diasFim={diasFim} />
+        <Hero p={p} ano={ano} />
         <Atencao itens={p.atencao} />
       </div>
       <Tipos p={p} ano={ano} />

@@ -7,6 +7,7 @@ import { Plus, Search, SearchX, X } from "lucide-react";
 import { BarraFases, macrosDoResumo } from "@/components/emendas/barra-fases";
 import { useCatalogo } from "@/components/emendas/catalogo-etapas";
 import { CategoriaSelo } from "@/components/emendas/categoria-selo";
+import { categoriaRedundante } from "@/lib/emendas/categorias";
 import { rotuloContagemNotas } from "@/lib/emendas/anotacoes";
 import { SeloCumprida } from "@/components/emendas/selo-cumprida";
 import { HoverAndamento } from "@/components/emendas/hover-andamento";
@@ -93,9 +94,23 @@ const LinhaEmenda = React.memo(function LinhaEmenda({ notas, r, res, sel, primei
               {r.objeto}
             </Link>
                 )}
-            <p className="mt-0.5 truncate text-xs text-slate-600">
+            <p className="mt-0.5 line-clamp-2 text-xs text-slate-600">
               {r.beneficiario_nome ? `${r.beneficiario_nome} · ` : ""}
               {numeroVereador(r.vereador_numero)} {r.vereador_nome} · {r.secretaria_nome}
+              {" · "}
+              <TipoSelo tipo={tipo} texto />
+              {r.beneficiario_categoria && !categoriaRedundante(tipo, r.beneficiario_categoria) && (
+                <>
+                  {" · "}
+                  <CategoriaSelo categoria={r.beneficiario_categoria} tipo={tipo} texto />
+                </>
+              )}
+              {r.saude && r.beneficiario_categoria !== "saude_sus" && (
+                <>
+                  {" · "}
+                  <span className="font-semibold text-green-800">Saúde</span>
+                </>
+              )}
             </p>
             {res && res.total > 0 && (
               <HoverAndamento emenda={r} resumo={res}>
@@ -103,10 +118,7 @@ const LinhaEmenda = React.memo(function LinhaEmenda({ notas, r, res, sel, primei
               </HoverAndamento>
             )}
             <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
-              <TipoSelo tipo={tipo} />
-              {/* A categoria só aparece quando diz algo além do tipo (OSC a OSC e órgão da Prefeitura na execução direta já estão no tipo). */}
-              <CategoriaSelo categoria={r.beneficiario_categoria} tipo={tipo} />
-              {r.saude && r.beneficiario_categoria !== "saude_sus" && <Chip tom="saude">Saúde</Chip>}
+              {/* Tipo, categoria e Saúde viram texto colorido na linha de apoio; aqui ficam só as pílulas que pedem ação. */}
               {r.remanejada && <Chip tom="amarelo">Remanejada</Chip>}
               <SeloPendencias quantidade={res?.abertas ?? 0} gravidade={res?.gravidade ?? null} itens={res?.pendencias} />
               {notas > 0 && (
@@ -118,7 +130,7 @@ const LinhaEmenda = React.memo(function LinhaEmenda({ notas, r, res, sel, primei
           </div>
           <div className="flex flex-col items-end gap-1.5 self-stretch">
             <span className="whitespace-nowrap text-[0.875rem] font-semibold tabular-nums text-cataguases-marinho">{brl(r.valor)}</span>
-            <SeloEtapa etapa={r.etapa} situacao={r.situacao} catalogo={catalogo} financeiro={{ valor: r.valor, empenhado: r.empenhado, pago: r.pago, regras: res?.regras }} />
+            <SeloEtapa simples etapa={r.etapa} situacao={r.situacao} catalogo={catalogo} financeiro={{ valor: r.valor, empenhado: r.empenhado, pago: r.pago, regras: res?.regras }} />
             {/* No canto direito, na mesma linha dos selos da esquerda (fica no pé da coluna). */}
             <span className="mt-auto flex flex-col items-end gap-1">
               {r.impedimentos_abertos > 0 && (

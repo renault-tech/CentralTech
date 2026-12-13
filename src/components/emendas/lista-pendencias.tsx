@@ -1,5 +1,7 @@
 "use client";
 
+import { baseCurta } from "@/lib/emendas/base-legal";
+import { CaixaInfo, CaixaNota, CaixaTitulo } from "@/components/modulo/caixa-info";
 import * as React from "react";
 import { Search, X } from "lucide-react";
 
@@ -221,12 +223,16 @@ export function ListaPendencias({ linhas, docs, emendas, secretarias, ano }: { l
                         <strong>Justificada{l.justificadaEm ? ` em ${dataBr(l.justificadaEm.slice(0, 10))}` : ""}:</strong> {l.justificativa}
                       </span>
                     )}
-                    {l.base && <span className="block text-xs text-slate-600">Base legal: {l.base}</span>}
-                    <span className="mt-1 flex flex-wrap items-center gap-x-2 text-xs text-slate-600">
+                    <span className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-slate-600">
                       <span className="font-mono">nº {l.numero}</span>
                       <TipoSelo tipo={l.tipo} />
                       <span>{l.secretaria}</span>
-                      <span className="min-w-0 truncate">{l.objeto}</span>
+                      <span className="min-w-0 max-w-full truncate">{l.objeto}</span>
+                      {l.base && (
+                        <CaixaInfo as="span" conteudo={<><CaixaTitulo rotulo="Base legal" /><CaixaNota>{l.base}</CaixaNota></>}>
+                          <span className="inline-flex items-center gap-1 rounded-full border border-slate-300 bg-slate-50 px-2 py-0.5 text-xs text-slate-700">{baseCurta(l.base)} ⓘ</span>
+                        </CaixaInfo>
+                      )}
                     </span>
                   </button>
                 </li>

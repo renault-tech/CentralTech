@@ -14,6 +14,11 @@ export type Novidade = {
 export const NOVIDADES: Novidade[] = [
   {
     data: "2026-12-13",
+    titulo: "Emendas: telas mais limpas (Painel, Lista, Pendências, Panorama, Acompanhamento e Notas)",
+    descricao: "O Painel não repete mais o mesmo aviso em vários lugares. Na lista, tipo e categoria viraram texto colorido e só ficam em destaque “Cumprida” e as pendências. Nas Pendências, a base legal virou um chip curto (o texto completo aparece ao passar o mouse). O Panorama e o Acompanhamento ganharam listas com barras no lugar de muitos cartões iguais. As Notas têm botão “Nova nota” e explicam os três tipos quando ainda não há nenhuma. Os Relatórios também saem em Excel.",
+  },
+  {
+    data: "2026-12-13",
     titulo: "Emendas: Relatórios em abas, letras maiores e celular mais enxuto",
     descricao: "Os Relatórios agora mostram um de cada vez, em abas (vereador, secretaria, beneficiário, parcerias, impedimentos), com busca, ordem por coluna, cabeçalho fixo, linha de total e um único botão Exportar (este relatório ou todos). Textos menores foram aumentados para pelo menos 12 px em toda a plataforma. No celular, o cabeçalho ocupa menos espaço, a lista aparece antes dos gráficos e o botão “Seções” mostra só um ponto quando há pendências.",
   },
