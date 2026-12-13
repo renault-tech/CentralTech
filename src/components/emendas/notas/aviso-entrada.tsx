@@ -89,9 +89,6 @@ export function AvisoEntrada() {
             ))}
           </div>
         )}
-        <div className="mt-2">
-          <EtiquetasNota nota={atual} />
-        </div>
         <div className="mt-3 flex gap-2">
           <button ref={botao} type="button" disabled={ocupado} onClick={li} className="rounded-lg bg-[#1c2431] px-4 py-2 text-[0.875rem] font-semibold text-white disabled:opacity-60">
             ✓ Li
@@ -99,6 +96,9 @@ export function AvisoEntrada() {
           <button type="button" disabled={ocupado} onClick={adiar} className="rounded-lg border border-black/30 bg-white/60 px-4 py-2 text-[0.875rem]">
             Ver depois
           </button>
+        </div>
+        <div className="mt-3">
+          <EtiquetasNota nota={atual} />
         </div>
       </div>
     </div>

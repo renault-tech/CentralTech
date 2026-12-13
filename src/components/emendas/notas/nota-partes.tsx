@@ -116,9 +116,9 @@ export function CampoComplementar({ aoEnviar, ocupado }: { aoEnviar: (texto: str
 }
 
 export function EtiquetasNota({ nota, comLink = false }: { nota: AnotacaoVista; comLink?: boolean }) {
-  const chip = "rounded-full bg-black/10 px-2 py-0.5 text-[0.6875rem]";
+  const chip = "rounded-full bg-black/10 px-1.5 text-[0.625rem] leading-4";
   return (
-    <div className="flex flex-wrap gap-1.5">
+    <div className="flex flex-wrap gap-1">
       <span className={chip}>{ROTULO_VISIBILIDADE[nota.visibilidade]}</span>
       {nota.emendaId ? (
         comLink ? (
@@ -129,11 +129,11 @@ export function EtiquetasNota({ nota, comLink = false }: { nota: AnotacaoVista; 
       ) : (
         <span className={chip}>Geral</span>
       )}
-      {nota.avisoEntrada && <span className="rounded-full bg-[#6B4FBB]/20 px-2 py-0.5 text-[0.6875rem] font-semibold">Aviso na entrada</span>}
+      {nota.avisoEntrada && <span className="rounded-full bg-[#6B4FBB]/20 px-1.5 text-[0.625rem] font-semibold leading-4">Aviso na entrada</span>}
       {nota.fixada && <span className={chip}>Fixada</span>}
       {nota.validade && <span className={chip}>Até {dataCurta(nota.validade)}</span>}
       {nota.concluidaEm && (
-        <span className="rounded-full bg-emerald-200 px-2 py-0.5 text-[0.6875rem] font-semibold text-emerald-900">
+        <span className="rounded-full bg-emerald-200 px-1.5 text-[0.625rem] font-semibold leading-4 text-emerald-900">
           Concluída {dataCurta(nota.concluidaEm.slice(0, 10))}
           {nota.concluidaPorNome && nota.concluidaPorNome !== nota.autorNome ? ` por ${nota.concluidaPorNome}` : ""}
         </span>

@@ -248,9 +248,6 @@ function NotaFlutuante({ nota, lugar, aberta, alternar, mover, primeiroPlano, tr
       <div className={`mt-1 whitespace-pre-line leading-snug ${aberta ? "" : "line-clamp-2"}`}>{nota.texto}</div>
       {aberta && (
         <>
-          <div className="mt-1.5">
-            <EtiquetasNota nota={nota} />
-          </div>
           <Complementos nota={nota} />
           <CampoComplementar ocupado={ocupado} aoEnviar={(t) => executar(() => complementarAnotacao(nota.id, t))} />
           <div className="mt-2 flex flex-wrap gap-1.5">
@@ -264,6 +261,9 @@ function NotaFlutuante({ nota, lugar, aberta, alternar, mover, primeiroPlano, tr
                 Soltar da tela
               </button>
             )}
+          </div>
+          <div className="mt-2">
+            <EtiquetasNota nota={nota} />
           </div>
         </>
       )}

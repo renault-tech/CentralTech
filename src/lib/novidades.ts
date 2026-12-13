@@ -16,7 +16,7 @@ export const NOVIDADES: Novidade[] = [
     data: "2026-12-13",
     titulo: "Documentos escaneados agora atualizam o cadastro",
     descricao:
-      "Ao publicar um termo, plano ou extrato escaneado em “Tratar e publicar”, a plataforma usa o texto que já leu na tela para atualizar conta, gestores e datas da parceria (antes só funcionava com PDF que tem texto). Os botões de página no topo da tela também ficaram centralizados.",
+      "Ao publicar um termo, plano ou extrato escaneado em “Tratar e publicar”, a plataforma usa o texto que já leu na tela para atualizar conta, gestores e datas da parceria (antes só funcionava com PDF que tem texto). Os botões de página no topo da tela também ficaram centralizados. Nas notas, as etiquetas (só eu, geral, fixada…) agora ficam embaixo e ocupam menos espaço.",
   },
   {
     data: "2026-12-13",

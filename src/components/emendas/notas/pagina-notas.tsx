@@ -155,7 +155,6 @@ function CartaoNota({ nota, aplicar }: { nota: AnotacaoVista; aplicar: (r: Resul
         </div>
       )}
       <div className="whitespace-pre-line leading-snug">{nota.texto}</div>
-      <EtiquetasNota nota={nota} comLink />
       <Complementos nota={nota} />
       {!nota.concluidaEm && <CampoComplementar ocupado={ocupado} aoEnviar={(t) => executar(() => complementarAnotacao(nota.id, t))} />}
       {nota.concluidaEm && nota.podeConcluir && (
@@ -165,6 +164,9 @@ function CartaoNota({ nota, aplicar }: { nota: AnotacaoVista; aplicar: (r: Resul
           </button>
         </div>
       )}
+      <div className="mt-auto pt-1.5">
+        <EtiquetasNota nota={nota} comLink />
+      </div>
     </article>
   );
 }
