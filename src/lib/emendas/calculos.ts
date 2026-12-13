@@ -19,6 +19,7 @@ import {
   type MovimentoResumo,
 } from "@/lib/emendas/dados";
 import { resumirProcessos } from "@/lib/emendas/compras";
+import type { ResumoCompras } from "@/lib/emendas/fases";
 import { medir } from "@/lib/emendas/tempo";
 import { lerComCache } from "@/lib/emendas/cache-dados";
 import { calcularEmendas, type CalculoEmenda } from "@/lib/emendas/resumo";
@@ -54,7 +55,11 @@ export async function calcularEmendasDoExercicio(
     medir("calculos:impedimentos", () => lerComCache("impedimentos-abertos", ano, () => listarImpedimentosAbertos(ids))),
   ]);
   // Processo do Compras ligado a cada emenda: alimenta as fases da execução direta.
-  const compras = await medir("calculos:compras", () => resumirProcessos(execucoes.map((x) => x.processo_id).filter((x): x is string => !!x)).catch(() => new Map()));
+  // Única leitura que ainda não estava em cache (e vinha depois das outras): era a etapa mais lenta nos logs. Cache curto, como as demais.
+  const idsProcessos = execucoes.map((x) => x.processo_id).filter((x): x is string => !!x);
+  const compras = await medir("calculos:compras", () =>
+    lerComCache("compras-processos", ano, async () => [...(await resumirProcessos(idsProcessos))]).then((l) => new Map(l)).catch(() => new Map<string, ResumoCompras>())
+  );
   return calcularEmendas({
     compras,
     emendas,
