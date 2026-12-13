@@ -118,7 +118,9 @@ export function avaliarArt7(i: EntradaConformidade): ItemConformidade[] {
   const iniciou = e.empenhado > 0 || e.pago > 0;
   const naoInformado = (t: string) => `informar ${t}`;
   const plano = planoEstaCompleto(i);
-  const comDataTodas = i.movimentos.length > 0 && i.movimentos.every((m) => !!m.data);
+  // Só o EMPENHO (e a liquidação, quando houver) precisa de data: a do pagamento deixou de ser cobrada (decisão do dono, 10/12/2026)
+  // e anulação/arredondamento são ajustes do empenho. Mesma regra das pendências `empenho_sem_data` e `liquidacao_sem_data`.
+  const comDataTodas = i.movimentos.length > 0 && i.movimentos.filter((m) => m.tipo === "empenho" || m.tipo === "liquidacao").every((m) => !!m.data);
 
   const item = (codigo: CodigoItem, nome: string, exigencia: string, ok: boolean, falta: string, aplica = true): ItemConformidade => ({
     codigo, nome, exigencia, aplica, ok: aplica ? ok : true, falta: aplica && !ok ? falta : undefined,
@@ -140,7 +142,7 @@ export function avaliarArt7(i: EntradaConformidade): ItemConformidade[] {
     item("IX", tipoDaEmenda(i.emenda) === "direta" ? "Plano de Trabalho (termo de referência)" : "Plano de Trabalho", "Plano de trabalho com objeto, metas, recursos, classificação e prazo (art. 7º, IX)", plano.ok, plano.falta.join("; ")),
     item("XI", "Recebedor e CNPJ", "Recebedor dos recursos e CNPJ (art. 7º, XI)", tipo === "direta" ? preenchido(ex?.municipio_cnpj) : preenchido(e.beneficiario_cnpj), tipo === "direta" ? "informar o CNPJ do Município" : "informar o CNPJ do beneficiário"),
     item("XII", "Município e CNPJ", "Município e CNPJ do recebedor (art. 7º, XII)", preenchido(ex?.municipio_cnpj) && preenchido(ex?.municipio_nome), "informar nome e CNPJ do Município no exercício"),
-    item("XIII", "Datas de disponibilização", "Data(s) de disponibilização do recurso (art. 7º, XIII)", comDataTodas, "informar a data de cada empenho e pagamento", iniciou),
+    item("XIII", "Datas de disponibilização", "Data(s) de disponibilização do recurso (art. 7º, XIII)", comDataTodas, "informar a data de cada empenho", iniciou),
     item("XIV", "Gestor responsável", "Nome completo do gestor responsável (art. 7º, XIV)", preenchido(x?.gestor_pmc) && (tipo === "direta" || preenchido(x?.gestor_osc)),
       tipo === "direta" ? "informar o gestor na Prefeitura" : "informar o gestor na Prefeitura e na entidade"),
     item("XV", "GND", "Grupo de Natureza de Despesa (art. 7º, XV)", gndDaNatureza(e.natureza_despesa) !== null, "informar a natureza da despesa"),

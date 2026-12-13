@@ -14,6 +14,11 @@ export type Novidade = {
 export const NOVIDADES: Novidade[] = [
   {
     data: "2026-12-13",
+    titulo: "Conformidade: a data do pagamento não é mais cobrada no item “Datas de disponibilização”",
+    descricao: "O item XIII (art. 7º) acusava falta quando um pagamento ou uma anulação estava sem data, mesmo com todos os empenhos datados. Agora só o empenho precisa de data, igual às Pendências. Cerca de 17 emendas (como a 120) deixam de aparecer com publicidade incompleta por esse motivo.",
+  },
+  {
+    data: "2026-12-13",
     titulo: "Emendas: telas mais limpas (Painel, Lista, Pendências, Panorama, Acompanhamento e Notas)",
     descricao: "O Painel não repete mais o mesmo aviso em vários lugares. Na lista, tipo e categoria viraram texto colorido e só ficam em destaque “Cumprida” e as pendências. Nas Pendências, a base legal virou um chip curto (o texto completo aparece ao passar o mouse). O Panorama e o Acompanhamento ganharam listas com barras no lugar de muitos cartões iguais. As Notas têm botão “Nova nota” e explicam os três tipos quando ainda não há nenhuma. Os Relatórios também saem em Excel.",
   },
