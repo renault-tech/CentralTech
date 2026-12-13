@@ -82,6 +82,8 @@ const esquemaFim = z.object({
   semTarjaConfirmado: z.boolean(),
   /** Documentos públicos do mesmo tipo desta emenda cujo vínculo será removido (só o administrador da Central). */
   substituirIds: z.array(z.uuid()).max(20).default([]),
+  /** Texto lido pelo OCR no navegador (para PDF digitalizado): serve só para atualizar o cadastro da parceria. */
+  textoLido: z.string().max(200_000).optional(),
 });
 
 export async function concluirPublicacao(dados: z.input<typeof esquemaFim>): Promise<Resultado> {
@@ -105,7 +107,7 @@ export async function concluirPublicacao(dados: z.input<typeof esquemaFim>): Pro
     return { sucesso: false, erro: mensagemDoErro(e) };
   }
 
-  return registrarPublicacao(p, c.env, { driveFileId: a.data.driveFileId, nome: a.data.nome, tamanho, tarjas: a.data.tarjas, substituirIds: a.data.substituirIds, original: false });
+  return registrarPublicacao(p, c.env, { driveFileId: a.data.driveFileId, nome: a.data.nome, tamanho, tarjas: a.data.tarjas, substituirIds: a.data.substituirIds, original: false, textoLido: a.data.textoLido });
 }
 
 type Contexto = Extract<Awaited<ReturnType<typeof podePublicar>>, { ok: true }>;
@@ -115,7 +117,7 @@ type EnvioPublicavel = NonNullable<Awaited<ReturnType<typeof carregarEnvio>>["en
 async function registrarPublicacao(
   p: Contexto,
   env: EnvioPublicavel,
-  d: { driveFileId: string; nome: string; tamanho: number | null; tarjas: number; substituirIds: string[]; original: boolean }
+  d: { driveFileId: string; nome: string; tamanho: number | null; tarjas: number; substituirIds: string[]; original: boolean; textoLido?: string }
 ): Promise<Resultado> {
   const agora = new Date().toISOString();
   // Primeiro o vínculo público (se falhar, o envio segue "aguardando" e dá para tentar de novo); depois a decisão do envio.
@@ -143,14 +145,14 @@ async function registrarPublicacao(
   // O novo documento assume a linha; o que estava vigente vai para o histórico (nunca é apagado nem trocado).
   if (novo?.id) await substituirVigentes(p.emendas, { emendaId: env.emenda_id, tipo: env.tipo, itemChave: env.item_chave ?? null, novoId: novo.id });
   // O cadastro lê o ORIGINAL enviado (a cópia tarjada perde o texto).
-  const cadastro = await atualizarCadastroPeloDocumento(p.emendas, { emendaId: env.emenda_id, tipo: env.tipo, driveFileId: env.drive_file_id, usuarioId: p.ctx.usuario.id });
+  const cadastro = await atualizarCadastroPeloDocumento(p.emendas, { emendaId: env.emenda_id, tipo: env.tipo, driveFileId: env.drive_file_id, usuarioId: p.ctx.usuario.id, textoLido: d.textoLido });
   revalidateTag(TAG_PORTAL, "max");
   revalidatePath(`/emendas/${env.emenda_id}`, "page");
   revalidatePath("/emendas/aprovacoes", "page");
   return { sucesso: true, aviso: [aviso, cadastro].filter(Boolean).join(" ") };
 }
 
-const esquemaOriginal = z.object({ envioId: z.uuid(), semTarjaConfirmado: z.literal(true, { error: "Confirme que o documento não tem dado pessoal." }), substituirIds: z.array(z.uuid()).max(20).default([]) });
+const esquemaOriginal = z.object({ envioId: z.uuid(), semTarjaConfirmado: z.literal(true, { error: "Confirme que o documento não tem dado pessoal." }), substituirIds: z.array(z.uuid()).max(20).default([]), textoLido: z.string().max(200_000).optional() });
 
 /**
  * Publica o PRÓPRIO arquivo enviado, sem gravar outra cópia (decisão do dono: documento sem tarja, como o extrato, não precisa
@@ -189,5 +191,5 @@ export async function publicarOriginal(dados: z.input<typeof esquemaOriginal>): 
     console.error("[publicarOriginal]", e);
     return { sucesso: false, erro: mensagemDoErro(e) };
   }
-  return registrarPublicacao(p, c.env, { driveFileId: c.env.drive_file_id, nome, tamanho, tarjas: 0, substituirIds: a.data.substituirIds, original: true });
+  return registrarPublicacao(p, c.env, { driveFileId: c.env.drive_file_id, nome, tamanho, tarjas: 0, substituirIds: a.data.substituirIds, original: true, textoLido: a.data.textoLido });
 }

@@ -29,7 +29,7 @@ function texto(valor: unknown): string {
  */
 export async function atualizarCadastroPeloDocumento(
   emendas: ClienteEmendas,
-  p: { emendaId: string; tipo: string; driveFileId: string; usuarioId: string }
+  p: { emendaId: string; tipo: string; driveFileId: string; usuarioId: string; textoLido?: string }
 ): Promise<string | null> {
   if (!(TIPOS_QUE_ATUALIZAM_CADASTRO as string[]).includes(p.tipo)) return null;
   try {
@@ -41,10 +41,13 @@ export async function atualizarCadastroPeloDocumento(
     const pdf = await getDocumentProxy(bytes);
     const { text } = await extractText(pdf, { mergePages: true });
     const conteudo = Array.isArray(text) ? text.join("\n") : text;
-    if (conteudo.replace(/\s/g, "").length < 40) return "Cadastro não atualizado: o PDF não tem texto (digitalizado). Confira a aba Parceria.";
+    // PDF digitalizado: usa o texto que o OCR do navegador leu na tela de tratamento, quando veio.
+    const semTexto = conteudo.replace(/\s/g, "").length < 40;
+    const base = semTexto ? (p.textoLido ?? "") : conteudo;
+    if (base.replace(/\s/g, "").length < 40) return "Cadastro não atualizado: o PDF não tem texto (digitalizado). Confira a aba Parceria.";
 
-    const lido = lerCadastro(conteudo, p.tipo as TipoLido);
-    const declaraAlteracao = declaraAlteracaoDeVigencia(conteudo);
+    const lido = lerCadastro(base, p.tipo as TipoLido);
+    const declaraAlteracao = declaraAlteracaoDeVigencia(base);
     const [{ data: atual }, { data: em }] = await Promise.all([
       emendas.from("execucao").select("*").eq("id", p.emendaId).maybeSingle(),
       emendas.from("v_emendas").select("tipo_execucao,modalidade").eq("id", p.emendaId).maybeSingle(),

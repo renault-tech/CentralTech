@@ -14,6 +14,12 @@ export type Novidade = {
 export const NOVIDADES: Novidade[] = [
   {
     data: "2026-12-13",
+    titulo: "Documentos escaneados agora atualizam o cadastro",
+    descricao:
+      "Ao publicar um termo, plano ou extrato escaneado em “Tratar e publicar”, a plataforma usa o texto que já leu na tela para atualizar conta, gestores e datas da parceria (antes só funcionava com PDF que tem texto). Os botões de página no topo da tela também ficaram centralizados.",
+  },
+  {
+    data: "2026-12-13",
     titulo: "Notas e avisos nas emendas",
     descricao:
       "Nova aba “Notas e avisos” no menu do módulo Emendas: crie notas coloridas, vincule a uma emenda pelo número, escolha quem vê, defina validade e acompanhe as concluídas. As notas da emenda aberta (e as que você fixar) flutuam por cima da tela no canto superior direito, sem empurrar o conteúdo: arraste, redimensione pelo canto, abra a setinha para ver tudo e complementar, ou recolha todas num ícone com contador. “✓ Li” registra a ciência (o “i” mostra quem leu, para o autor e a gestão) e um complemento novo faz a nota voltar a quem já leu. Administradores e gestores também podem criar avisos na entrada. A lista de emendas mostra a etiqueta “1 nota” nas emendas que têm nota.",

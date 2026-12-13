@@ -340,6 +340,18 @@ export function AnaliseDocumento({ envioId, rotuloTipo, emendaNumero, extrato, n
     }
   }
 
+  /** Texto que o OCR leu (todas as páginas), enviado só para atualizar o cadastro quando o PDF é digitalizado. */
+  function textoDaLeitura(): string | undefined {
+    if (leituras.size === 0) return undefined;
+    const partes: string[] = [];
+    for (const [, lidas] of [...leituras.entries()].sort((a, b) => a[0] - b[0])) {
+      // A primeira leitura de cada página é a normal; a de texto solto repete o conteúdo e só atrapalharia a leitura do cadastro.
+      for (const l of lidas.slice(0, 1).flatMap((x) => x.linhas)) partes.push(l.palavras.map((w) => w.texto).join(" "));
+    }
+    const t = partes.join("\n");
+    return t.length > 190_000 ? t.slice(0, 190_000) : t;
+  }
+
   /** Publica com o PDF já conferido (`final`) ou, sem conferir, gera na hora a partir das tarjas atuais. */
   async function publicar() {
     if (!pdf || !original) return;
@@ -360,7 +372,7 @@ export function AnaliseDocumento({ envioId, rotuloTipo, emendaNumero, extrato, n
     try {
       if (!tratado) {
         // Sem tarja: nada é enviado de novo; o arquivo original passa a ser o documento público.
-        const r = await publicarOriginal({ envioId, semTarjaConfirmado: true, substituirIds: [...substituirIds] });
+        const r = await publicarOriginal({ envioId, semTarjaConfirmado: true, substituirIds: [...substituirIds], textoLido: textoDaLeitura() });
         if (!r.sucesso) throw new Error(r.erro);
         definirPublicado(r.aviso ?? "Documento publicado.");
         return;
@@ -370,7 +382,7 @@ export function AnaliseDocumento({ envioId, rotuloTipo, emendaNumero, extrato, n
       const inicio = await iniciarPublicacao({ envioId, tamanho: f.bytes.length });
       if (!inicio.sucesso) throw new Error(inicio.erro);
       const driveFileId = await enviarParaGoogle(inicio.urlEnvio, new Blob([f.bytes as BlobPart], { type: "application/pdf" }), (pct) => definirTrabalhando(`Enviando ao Drive… ${pct}%`));
-      const fim = await concluirPublicacao({ envioId, driveFileId, nome: inicio.nome, tarjas: ativas.length, semTarjaConfirmado: semDadosPessoais, substituirIds: [...substituirIds] });
+      const fim = await concluirPublicacao({ envioId, driveFileId, nome: inicio.nome, tarjas: ativas.length, semTarjaConfirmado: semDadosPessoais, substituirIds: [...substituirIds], textoLido: textoDaLeitura() });
       if (!fim.sucesso) throw new Error(fim.erro);
       definirPublicado(`${fim.aviso ?? "Documento publicado."}${f.aviso ? ` ${f.aviso}` : ""}`);
     } catch (e) {
@@ -410,7 +422,7 @@ export function AnaliseDocumento({ envioId, rotuloTipo, emendaNumero, extrato, n
       <section ref={secao} aria-label="Páginas do documento" className="relative min-w-0 scroll-mt-24">
         {/* Enquanto o texto das páginas está sendo lido, o documento fica travado: qualquer toque avisa para aguardar. */}
         {ocrAndamento && <div className="absolute inset-0 z-20 cursor-wait" aria-hidden onPointerDown={() => definirAguarde(true)} />}
-        <div className="mb-2 flex flex-wrap items-center gap-2">
+        <div className="mb-2 flex flex-wrap items-center justify-center gap-2">
           <button type="button" className={BOTAO_NAV} disabled={pagina <= 1 || Boolean(ocrAndamento)} onClick={() => definirPagina((p) => p - 1)}>
             ← Anterior
           </button>
@@ -420,7 +432,7 @@ export function AnaliseDocumento({ envioId, rotuloTipo, emendaNumero, extrato, n
           <button type="button" className={BOTAO_NAV} disabled={pagina >= pdf.paginas || Boolean(ocrAndamento)} onClick={() => definirPagina((p) => p + 1)}>
             Próxima →
           </button>
-          <span className={`ml-auto text-xs ${faltam.length === 0 ? "text-emerald-700" : "text-amber-700"}`}>{faltam.length === 0 ? "Todas as páginas conferidas" : `Falta ver: ${faltam.join(", ")}`}</span>
+          <span className={`basis-full text-center text-xs ${faltam.length === 0 ? "text-emerald-700" : "text-amber-700"}`}>{faltam.length === 0 ? "Todas as páginas conferidas" : `Falta ver: ${faltam.join(", ")}`}</span>
         </div>
         <div className="relative mx-auto w-full max-w-3xl overflow-hidden rounded-lg border border-slate-300 bg-white shadow-sm">
           <div ref={quadro} />
