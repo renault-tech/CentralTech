@@ -80,7 +80,7 @@ const LinhaEmenda = React.memo(function LinhaEmenda({ notas, r, res, sel, primei
           style={{ ["--tipo" as string]: res?.cumprida ? "#059669" : cor }}
           className={cn(res?.cumprida && "bg-gradient-to-r from-emerald-50/70 to-transparent", "emd-item group relative grid cursor-pointer grid-cols-[2.25rem_minmax(0,1fr)_auto] items-start gap-x-2.5 border-b border-slate-100 py-3 pl-4 pr-4 outline-none", sel && "emd-item-sel")}
         >
-          <span aria-hidden className="emd-item-faixa absolute inset-y-2 left-0 w-1 rounded-r-full" style={{ backgroundColor: res?.cumprida ? "#059669" : cor }} />
+          <span aria-hidden className="emd-item-faixa absolute inset-y-2 left-0 w-1.5 rounded-r-full" style={{ backgroundColor: res?.cumprida ? "#059669" : cor }} />
           <span className="pt-0.5 font-mono text-xs tabular-nums text-slate-500">{r.numero}</span>
           <div className="min-w-0">
             {res && res.total > 0 ? (
