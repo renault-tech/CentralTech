@@ -270,7 +270,7 @@ export function ListaEtapas({ itens, numerada = true }: { itens: LinhaEtapaUi[];
           >
             <Link href={i.href} className="grid min-h-[2.75rem] w-full grid-cols-[1.375rem_minmax(0,8.5rem)_minmax(0,1fr)_2.25rem] items-center gap-2.5 rounded-xl px-1.5 py-1 transition-colors hover:bg-slate-100 max-sm:grid-cols-[1.375rem_minmax(0,1fr)_2.25rem]">
               {numerada ? (
-                <span className={cn("grid h-[1.375rem] w-[1.375rem] place-items-center rounded-full text-[0.6875rem] font-semibold", i.alerta ? "bg-amber-100 text-amber-800" : "bg-[color-mix(in_srgb,var(--modulo)_12%,transparent)] text-[color:var(--modulo-tinta)]")}>{k + 1}</span>
+                <span className={cn("grid h-[1.375rem] w-[1.375rem] place-items-center rounded-full text-[0.75rem] font-semibold", i.alerta ? "bg-amber-100 text-amber-800" : "bg-[color-mix(in_srgb,var(--modulo)_12%,transparent)] text-[color:var(--modulo-tinta)]")}>{k + 1}</span>
               ) : (
                 <span className="grid h-[1.375rem] w-[1.375rem] place-items-center" aria-hidden>
                   <i className="h-2.5 w-2.5 rounded-full" style={{ backgroundColor: i.cor }} />
@@ -278,7 +278,7 @@ export function ListaEtapas({ itens, numerada = true }: { itens: LinhaEtapaUi[];
               )}
               <span className="min-w-0 text-[0.8125rem] leading-tight text-cataguases-marinho">
                 {i.nome}
-                {i.sub && <small className="block truncate text-[0.71875rem] text-slate-600">{i.sub}</small>}
+                {i.sub && <small className="block truncate text-[0.75rem] text-slate-600">{i.sub}</small>}
               </span>
               <span className="h-[1.375rem] overflow-hidden rounded-lg bg-slate-100 max-sm:hidden" aria-hidden>
                 <span className="emd-preenche block h-full rounded-lg" style={{ width: `${i.quantidade ? Math.max(4, (i.quantidade / maior) * 100) : 0}%`, backgroundColor: i.cor }} />
@@ -317,7 +317,7 @@ export function GraficoMeses({ meses, series, atual }: { meses: MesColuna[]; ser
   const marcas = [topo, topo / 2, 0];
   return (
     <div className="mt-2 flex min-h-[13.5rem] flex-1 gap-2" role="img" aria-label={`Gasto mensal: ${meses.map((m, i) => `${m.rotuloCompleto} ${brlCompleto(totais[i])}`).join("; ")}`}>
-      <div className="flex w-12 flex-none flex-col justify-between pb-6 text-right text-[0.6875rem] tabular-nums text-slate-500" aria-hidden>
+      <div className="flex w-12 flex-none flex-col justify-between pb-6 text-right text-[0.75rem] tabular-nums text-slate-500" aria-hidden>
         {marcas.map((v) => (
           <span key={v} className="-my-1.5 leading-none">
             {v === 0 ? "0" : brlCurto(v).replace("R$ ", "")}
@@ -354,7 +354,7 @@ export function GraficoMeses({ meses, series, atual }: { meses: MesColuna[]; ser
         </ul>
         <ul className="absolute inset-x-0 bottom-0 flex h-6 items-end gap-1.5" aria-hidden>
           {meses.map((m) => (
-            <li key={m.chave} className={cn("min-w-0 flex-1 truncate text-center text-[0.6875rem]", atual === m.chave ? "font-semibold text-cataguases-marinho" : "text-slate-500")}>
+            <li key={m.chave} className={cn("min-w-0 flex-1 truncate text-center text-[0.75rem]", atual === m.chave ? "font-semibold text-cataguases-marinho" : "text-slate-500")}>
               <span className="sm:hidden">{m.rotulo.slice(0, 1)}</span>
               <span className="max-sm:hidden">{m.rotulo}</span>
             </li>
@@ -416,7 +416,7 @@ export function ListaBarras({ itens, grade = "minmax(0,1.25fr) minmax(0,1fr) 3.2
             <Link href={l.href} className="grid min-h-[2.75rem] w-full grid-cols-[var(--grade)] items-center gap-x-3 rounded-xl px-2 py-1 transition-colors hover:bg-slate-100 max-sm:grid-cols-[minmax(0,1fr)_4.25rem]">
               <span className="min-w-0 text-[0.8125rem] leading-tight text-cataguases-marinho">
                 <span className="block truncate">{l.titulo}</span>
-                {l.sub && <small className="block truncate text-[0.71875rem] text-slate-600">{l.sub}</small>}
+                {l.sub && <small className="block truncate text-[0.75rem] text-slate-600">{l.sub}</small>}
               </span>
               <span className="relative flex h-2.5 overflow-visible rounded-full bg-slate-100 max-sm:hidden" aria-hidden>
                 {l.partes ? (

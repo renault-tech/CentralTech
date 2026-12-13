@@ -24,7 +24,7 @@ export default async function PaginaPendencias({ searchParams }: { searchParams:
           <h1 className="text-2xl font-semibold tracking-tight text-cataguases-marinho">Pendências de {exercicio.ano}</h1>
         </div>
         {gestor && (
-          <Link href="/emendas/nova" className="inline-flex h-7 items-center gap-1 rounded-lg bg-[color:var(--modulo-texto)] px-2 text-[0.6875rem] font-semibold text-white no-underline transition-colors hover:opacity-90 print:hidden">
+          <Link href="/emendas/nova" className="inline-flex h-7 items-center gap-1 rounded-lg bg-[color:var(--modulo-texto)] px-2 text-[0.75rem] font-semibold text-white no-underline transition-colors hover:opacity-90 print:hidden">
             <Plus className="h-3.5 w-3.5" aria-hidden />
             Nova emenda
           </Link>

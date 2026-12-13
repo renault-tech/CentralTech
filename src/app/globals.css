@@ -595,8 +595,6 @@ html.dark body {
     -webkit-backdrop-filter: none;
     backdrop-filter: none;
   }
-  html.dark .text-\[0\.625rem\] { font-size: 0.6875rem; }
-  html.dark .text-\[0\.6875rem\] { font-size: 0.75rem; }
 }
 
 /* Início do Hub: fundo próprio (claro com manchas; escuro marinho), nunca cor fixa inline. */
@@ -664,7 +662,7 @@ html.dark .emd .bg-white[class*="rounded-2xl"] { box-shadow: 0 1px 0 rgb(255 255
 
 /* Tabelas: cabeçalho que fica ao rolar, linha que acende ao passar o mouse, números alinhados. */
 .emd table { font-variant-numeric: tabular-nums; }
-.emd thead th { font-size: 0.6875rem; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: rgb(var(--slate-500)); }
+.emd thead th { font-size: 0.75rem; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: rgb(var(--slate-500)); }
 .emd tbody tr { transition: background-color 0.2s var(--emd-curva), box-shadow 0.2s var(--emd-curva); }
 
 /* Barra lateral */
@@ -825,6 +823,10 @@ html:has(.emd) { scroll-behavior: smooth; }
 .emd .emd-ws[data-movendo] .emd-lista { pointer-events: none; }
 .emd .emd-ws[data-detalhe="false"] .emd-detalhe { opacity: 0; }
 .emd .emd-alca { display: none; }
+/* Celular: a lista vem primeiro (é o trabalho); gráficos e filtros ficam logo abaixo dela. */
+@media (max-width: 639.98px) {
+  .emd .emd-ws[data-detalhe="false"] > [data-tour="ws-lista"] { order: -1; }
+}
 @media (min-width: 640px) {
   .emd .emd-ws {
     gap: 0;
@@ -1058,9 +1060,9 @@ html.estilo-apple body, html.estilo-apple .fundo-institucional { background: tra
 html.estilo-apple body::before {
   content: ""; position: fixed; inset: 0; z-index: -1; pointer-events: none;
   background: url("/marca-fundo.png") no-repeat center 52% / min(88vmin, 860px) auto;
-  opacity: 0.1; filter: saturate(0.85);
+  opacity: 0.055; filter: saturate(0.85);
 }
-html.estilo-apple.dark body::before { opacity: 0.07; filter: saturate(0.7) brightness(0.9); }
+html.estilo-apple.dark body::before { opacity: 0.04; filter: saturate(0.7) brightness(0.9); }
 @media print { html.estilo-apple body::before { display: none; } }
 
 /* Painéis das áreas de trabalho (lista, gráficos, detalhe): um pouco menos transparentes para a marca do fundo não atrapalhar a leitura,

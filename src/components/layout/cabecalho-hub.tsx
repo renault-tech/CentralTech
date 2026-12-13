@@ -97,8 +97,8 @@ export function CabecalhoVisual({
       <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 px-4 py-1.5 sm:px-6 sm:py-1">
         {modulo ? (
           /* Dentro de um módulo: brasão, "← Central" (volta à Central) e o nome do módulo com a cor dele. */
-          <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 sm:gap-x-3">
-            <Link href="/" aria-label="Central Cataguases, início" className="rounded-lg p-0.5 transition-opacity duration-200 hover:opacity-85" data-tour="marca-hub">
+          <div className="flex w-full min-w-0 flex-nowrap items-center gap-x-2 sm:w-auto sm:flex-wrap sm:gap-x-3 sm:gap-y-1">
+            <Link href="/" aria-label="Central Cataguases, início" className="hidden rounded-lg p-0.5 transition-opacity duration-200 hover:opacity-85 sm:block" data-tour="marca-hub">
               <Brasao tamanho={32} />
             </Link>
             <Link href="/" aria-label="Voltar para a Central" className={`${CLASSE_LINK_CABECALHO} border border-white/20 pl-2.5`}>
@@ -106,7 +106,7 @@ export function CabecalhoVisual({
               Central
             </Link>
             <span aria-hidden className="hidden h-6 w-px bg-white/20 sm:block" />
-            <p className="flex min-w-0 items-center gap-2 text-base font-semibold leading-tight">
+            <p className="flex min-w-0 flex-1 items-center gap-2 text-base font-semibold leading-tight sm:flex-none">
               <span aria-hidden className="h-2.5 w-2.5 flex-none rounded-full" style={{ backgroundColor: modulo.cor }} />
               <span className="truncate">{modulo.nome}</span>
             </p>
@@ -122,7 +122,7 @@ export function CabecalhoVisual({
             <Brasao tamanho={32} />
             <div>
               <p className="text-sm font-semibold leading-tight">Central Cataguases</p>
-              <p className="text-[0.6875rem] leading-tight text-slate-300">Prefeitura de Cataguases</p>
+              <p className="text-[0.75rem] leading-tight text-slate-300">Prefeitura de Cataguases</p>
             </div>
           </Link>
         )}

@@ -18,7 +18,7 @@ type Executar = (acao: () => Promise<Resultado>) => Promise<Resultado>;
 /** Altura de toque de 44 px no celular e compacta no computador (padrão dos módulos). */
 const ALVO = "min-h-9 sm:min-h-7";
 const ROTULO = "flex flex-col gap-1 text-xs font-medium text-slate-700";
-const SELO = "inline-flex w-fit items-center gap-1 rounded-full px-2 py-0.5 text-[0.6875rem] font-medium";
+const SELO = "inline-flex w-fit items-center gap-1 rounded-full px-2 py-0.5 text-[0.75rem] font-medium";
 
 function useEnvio(executar: Executar) {
   const [pendente, iniciar] = React.useTransition();
@@ -78,7 +78,7 @@ function Desfazer({ onClick, pendente }: { onClick: () => void; pendente: boolea
 function Cartao({ rotulo, valor, cor, dica, alinhar, ok }: { rotulo: string; valor: number; cor?: string; dica: React.ReactNode; alinhar?: "inicio" | "centro" | "fim"; ok?: string }) {
   return (
     <div className="min-w-0 rounded-lg border border-slate-200 px-2 py-1.5">
-      <dt className="flex items-center gap-1 text-[0.6875rem] leading-tight text-slate-600">
+      <dt className="flex items-center gap-1 text-[0.75rem] leading-tight text-slate-600">
         {rotulo}
         <DicaAjuda texto={dica} rotulo={`O que é: ${rotulo}`} alinhar={alinhar} />
       </dt>

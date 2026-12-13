@@ -82,7 +82,7 @@ function GraficoConformidade({ linhas, resumo, filtros: f, definir, visaoInicial
               <option key={d.chave} value={d.chave}>{d.rotulo}</option>
             ))}
           </select>
-          <span aria-hidden className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-[0.625rem] text-slate-500">▾</span>
+          <span aria-hidden className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-[0.75rem] text-slate-500">▾</span>
         </label>
         {selecionada && (
           <button type="button" onClick={() => escolher("")} title="Tirar o filtro deste gráfico" className="inline-flex h-7 items-center gap-1 rounded-full bg-[color-mix(in_srgb,var(--modulo)_14%,transparent)] pl-2.5 pr-1.5 text-xs font-semibold text-[color:var(--modulo-tinta)] hover:bg-[color-mix(in_srgb,var(--modulo)_22%,transparent)]">
@@ -191,7 +191,7 @@ export function ListaConformidade({ ano, resumo, linhas, relatoriosPendentes, co
   return (
     <div className="flex flex-col gap-3">
       <div className="flex flex-wrap items-baseline gap-x-4 gap-y-1">
-        <h1 className="text-2xl font-semibold tracking-tight text-cataguases-marinho">Conformidade · IN TCE-MG 05/2025 · {ano}</h1>
+        <h1 className="text-2xl font-semibold tracking-tight text-cataguases-marinho">Conformidade · {ano}</h1>
         <details className="group min-w-0 flex-1 basis-80 text-xs text-slate-600">
           <summary className="flex cursor-pointer list-none flex-wrap items-center gap-x-3 gap-y-0.5">
             <BaseLegalLinha chave="publicidade" />

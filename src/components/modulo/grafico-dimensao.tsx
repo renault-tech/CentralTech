@@ -74,7 +74,7 @@ export function GraficoDimensao<T>({ itens, dims, medidas, ler, definir, busca, 
               </option>
             ))}
           </select>
-          <span aria-hidden className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-[0.625rem] text-slate-500">
+          <span aria-hidden className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-[0.75rem] text-slate-500">
             ▾
           </span>
         </label>

@@ -23,8 +23,8 @@ export type LinhaDocumento = { tipo: TipoDrive; /** Habilitação: item do check
 type Executar = (acao: () => Promise<Resultado>) => Promise<Resultado>;
 
 const BOTAO_ENVIAR = "inline-flex min-h-7 min-w-7 cursor-pointer items-center justify-center gap-1 rounded-md border border-slate-300 bg-white px-1.5 py-0.5 text-xs font-medium text-[#5B3FA8] hover:bg-slate-50 focus-within:ring-2 focus-within:ring-[#6B4FBB]";
-const BOTAO_GERAR = "inline-flex min-h-6 cursor-pointer items-center justify-center gap-1 rounded-md bg-[color:var(--modulo-texto)] px-2 py-0 text-[0.6875rem] font-semibold text-white transition-colors hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-45";
-const NOME = "emd-doc-nome min-w-0 max-w-[9rem] truncate text-[0.6875rem] text-slate-400";
+const BOTAO_GERAR = "inline-flex min-h-6 cursor-pointer items-center justify-center gap-1 rounded-md bg-[color:var(--modulo-texto)] px-2 py-0 text-[0.75rem] font-semibold text-white transition-colors hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-45";
+const NOME = "emd-doc-nome min-w-0 max-w-[9rem] truncate text-[0.75rem] text-slate-400";
 const LINHA_ACOES = "flex max-w-full flex-wrap items-center justify-end gap-x-1.5 gap-y-0.5";
 
 /**
@@ -292,9 +292,9 @@ export function DocumentosEmenda({
         <div className="emd-doc flex min-w-0 flex-wrap items-start gap-x-3 gap-y-2">
         <div className="min-w-0 flex-1 basis-40">
           <p className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-sm text-cataguases-marinho">{l.sub ? "↳ " : ""}<b className="font-semibold">{l.rotulo}</b>
-            {pronto && antigos.length > 0 && <span className="rounded-full bg-violet-50 px-2 py-0.5 text-[0.6875rem] font-semibold text-[#5B3FA8]">v{antigos.length + 1} · vigente</span>}
-            {irregular && <span className="rounded-full bg-amber-100 px-2 py-0.5 text-[0.6875rem] font-semibold text-amber-900">{sanear[0].titulo}</span>}
-            {l.opcional && <span className="ml-1.5 rounded-full bg-slate-100 px-1.5 py-0.5 text-[0.6875rem] font-medium text-slate-600">se necessário</span>}</p>
+            {pronto && antigos.length > 0 && <span className="rounded-full bg-violet-50 px-2 py-0.5 text-[0.75rem] font-semibold text-[#5B3FA8]">v{antigos.length + 1} · vigente</span>}
+            {irregular && <span className="rounded-full bg-amber-100 px-2 py-0.5 text-[0.75rem] font-semibold text-amber-900">{sanear[0].titulo}</span>}
+            {l.opcional && <span className="ml-1.5 rounded-full bg-slate-100 px-1.5 py-0.5 text-[0.75rem] font-medium text-slate-600">se necessário</span>}</p>
           {l.base ? <p className="text-xs text-slate-500">Base legal: {l.base}</p> : l.detalhe ? <p className="text-xs text-slate-500">{l.detalhe}</p> : null}
           {docs.length === 0 && pendentes.length === 0 && ((l.tipo === "extrato" && execucao?.data_publicacao_extrato) || ((l.tipo === "termo" || l.tipo === "convenio") && execucao?.numero_termo)) && (
             <p className="mt-1 rounded-md bg-amber-50 px-2 py-1 text-xs text-amber-900" role="note">
@@ -684,7 +684,7 @@ export function HistoricoLinha({ vigentes, antigos }: { vigentes: DocumentoDrive
           const regularizacao = ordenados[0]?.motivo_substituicao;
           return (
             <li key={d.id} className="relative grid grid-cols-[1rem_minmax(0,1fr)] gap-x-2 pb-2.5 before:absolute before:bottom-0 before:left-[0.4375rem] before:top-4 before:w-0.5 before:bg-slate-200 last:pb-0 last:before:hidden">
-              <span className="z-[1] grid h-4 w-4 place-items-center rounded-full bg-emerald-600 text-[0.5625rem] font-bold text-white">{nVersoes - i}</span>
+              <span className="z-[1] grid h-4 w-4 place-items-center rounded-full bg-emerald-600 text-[0.75rem] font-bold text-white">{nVersoes - i}</span>
               <div className="flex min-w-0 flex-col gap-0.5">
                 <span className="flex flex-wrap items-center gap-x-2">
                   <b className="font-semibold text-slate-800">v{nVersoes - i} · vigente</b>
@@ -698,7 +698,7 @@ export function HistoricoLinha({ vigentes, antigos }: { vigentes: DocumentoDrive
         })}
         {ordenados.map((a, i) => (
           <li key={a.id} className="relative grid grid-cols-[1rem_minmax(0,1fr)] gap-x-2 pb-2.5 before:absolute before:bottom-0 before:left-[0.4375rem] before:top-4 before:w-0.5 before:bg-slate-200 last:pb-0 last:before:hidden">
-            <span className="z-[1] grid h-4 w-4 place-items-center rounded-full bg-slate-200 text-[0.5625rem] font-bold text-slate-600">{total - i}</span>
+            <span className="z-[1] grid h-4 w-4 place-items-center rounded-full bg-slate-200 text-[0.75rem] font-bold text-slate-600">{total - i}</span>
             <div className="flex min-w-0 flex-col gap-0.5">
               <span className="flex flex-wrap items-center gap-x-2 gap-y-0.5">
                 <span className="min-w-0 truncate text-slate-400 line-through" title={a.titulo}>{a.titulo}</span>
@@ -735,7 +735,7 @@ function QuadroSanear({ q, emendaId, docs, gestor, podeEnviar, botaoEnviar, envi
             const doc = p.tipoDoc && !p.novaVersao ? docs.find((d) => d.tipo === p.tipoDoc) : undefined;
             return (
               <li key={p.chave} className={`flex flex-wrap items-center gap-x-2 gap-y-1 rounded-md border bg-white px-2.5 py-1.5 text-xs ${p.bloqueio && !p.feito ? "border-slate-200 text-slate-400" : "border-amber-200 text-slate-800"}`}>
-                <span className={`grid h-5 w-5 flex-none place-items-center rounded-full text-[0.625rem] font-bold ${p.feito ? "bg-emerald-600 text-white" : vez ? "bg-amber-700 text-white" : "bg-slate-200 text-slate-600"}`}>
+                <span className={`grid h-5 w-5 flex-none place-items-center rounded-full text-[0.75rem] font-bold ${p.feito ? "bg-emerald-600 text-white" : vez ? "bg-amber-700 text-white" : "bg-slate-200 text-slate-600"}`}>
                   {p.feito ? <Check className="h-3 w-3" aria-hidden /> : p.bloqueio ? <Lock className="h-3 w-3" aria-hidden /> : <CircleDashed className="h-3.5 w-3.5" aria-hidden />}
                 </span>
                 <strong className="font-medium">{p.rotulo}</strong>

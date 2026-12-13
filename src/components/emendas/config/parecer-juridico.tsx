@@ -101,7 +101,7 @@ export function EditorParecerJuridico({ exercicio, podeExcluir }: { exercicio: E
             <a className="text-sm font-medium text-[#6B4FBB] underline" href={`/api/documentos/parecer-juridico/${exercicio.ano}`} target="_blank" rel="noreferrer">
               Abrir o parecer
             </a>
-            <span className="max-w-[18rem] truncate text-[0.6875rem] text-slate-400" title={exercicio.parecer_juridico_nome ?? undefined}>{exercicio.parecer_juridico_nome}</span>
+            <span className="max-w-[18rem] truncate text-[0.75rem] text-slate-400" title={exercicio.parecer_juridico_nome ?? undefined}>{exercicio.parecer_juridico_nome}</span>
             <button
               type="button"
               className={`${BOTAO} !bg-white !text-cataguases-marinho border border-slate-300 hover:!bg-slate-50`}

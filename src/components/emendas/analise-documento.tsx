@@ -528,7 +528,7 @@ export function AnaliseDocumento({ envioId, rotuloTipo, emendaNumero, extrato, n
                     <label className="flex min-w-0 flex-1 items-center gap-1.5">
                       <input type="checkbox" checked={t.ativa} onChange={(e) => { aprender([t], () => e.target.checked); alterarTarjas((l) => l.map((x) => (x.id === t.id ? { ...x, ativa: e.target.checked, aprendida: undefined } : x))); }} />
                       <span className="truncate" title={t.texto}>{t.tipo ? `${ROTULO_DADO[t.tipo]}${t.texto ? `: ${t.texto}` : ""}` : "Tarja manual"}</span>
-                      {t.aprendida && <span className="shrink-0 rounded bg-sky-50 px-1 text-[0.6875rem] text-sky-800" title="A plataforma decidiu pelo que você já decidiu antes. Desmarque ou marque para corrigir.">aprendido</span>}
+                      {t.aprendida && <span className="shrink-0 rounded bg-sky-50 px-1 text-[0.75rem] text-sky-800" title="A plataforma decidiu pelo que você já decidiu antes. Desmarque ou marque para corrigir.">aprendido</span>}
                     </label>
                   )}
                   <button type="button" className="text-slate-500 hover:text-red-700 hover:underline" onClick={() => { if (t.ativa) aprender([t], () => false); alterarTarjas((l) => l.filter((x) => x.id !== t.id)); }}>

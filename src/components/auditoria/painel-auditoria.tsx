@@ -116,7 +116,7 @@ export function PainelAuditoria({
               <details className="group">
                 <summary className="flex cursor-pointer list-none items-center gap-3 px-4 py-2 text-sm hover:bg-slate-50 [&::-webkit-details-marker]:hidden">
                   <span className="w-[8.5rem] shrink-0 tabular-nums text-xs text-slate-500">{dataHora(r.em)}</span>
-                  <span className={`shrink-0 rounded-full px-2 py-0.5 text-[0.6875rem] font-semibold ${COR_ACAO[r.acao] ?? "bg-slate-100 text-slate-700"}`}>
+                  <span className={`shrink-0 rounded-full px-2 py-0.5 text-[0.75rem] font-semibold ${COR_ACAO[r.acao] ?? "bg-slate-100 text-slate-700"}`}>
                     {ROTULO_ACAO[r.acao] ?? r.acao}
                   </span>
                   <span className="min-w-0 flex-1 truncate">

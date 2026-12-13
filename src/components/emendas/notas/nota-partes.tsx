@@ -51,7 +51,7 @@ export function InfoCiencia({ nota, escuro = false }: { nota: AnotacaoVista; esc
         onMouseLeave={() => setPos(null)}
         onFocus={abrir}
         onBlur={() => setPos(null)}
-        className={`grid h-5 w-5 shrink-0 place-items-center rounded-full border text-[0.6875rem] font-semibold italic leading-none ${escuro ? "border-white/40 text-white" : "border-black/30 bg-white/55 text-slate-800"}`}
+        className={`grid h-5 w-5 shrink-0 place-items-center rounded-full border text-[0.75rem] font-semibold italic leading-none ${escuro ? "border-white/40 text-white" : "border-black/30 bg-white/55 text-slate-800"}`}
       >
         i
       </button>
@@ -73,7 +73,7 @@ export function Complementos({ nota }: { nota: AnotacaoVista }) {
     <div className="mt-2 flex flex-col gap-1.5">
       {nota.complementos.map((c) => (
         <div key={c.id} className="rounded-md px-2 py-1 text-[0.8125rem]" style={{ background: "rgba(255,255,255,.55)", color: TEXTO_NOTA }}>
-          <b>{c.autorNome}</b> <span className="text-[0.6875rem] opacity-70">{dataHoraCurta(c.criadoEm)}</span>
+          <b>{c.autorNome}</b> <span className="text-[0.75rem] opacity-70">{dataHoraCurta(c.criadoEm)}</span>
           <div className="whitespace-pre-line">{c.texto}</div>
         </div>
       ))}
@@ -116,7 +116,7 @@ export function CampoComplementar({ aoEnviar, ocupado }: { aoEnviar: (texto: str
 }
 
 export function EtiquetasNota({ nota, comLink = false }: { nota: AnotacaoVista; comLink?: boolean }) {
-  const chip = "rounded-full bg-black/10 px-1.5 text-[0.625rem] leading-4";
+  const chip = "rounded-full bg-black/10 px-1.5 text-[0.75rem] leading-4";
   return (
     <div className="flex flex-wrap gap-1">
       <span className={chip}>{ROTULO_VISIBILIDADE[nota.visibilidade]}</span>
@@ -129,11 +129,11 @@ export function EtiquetasNota({ nota, comLink = false }: { nota: AnotacaoVista; 
       ) : (
         <span className={chip}>Geral</span>
       )}
-      {nota.avisoEntrada && <span className="rounded-full bg-[#6B4FBB]/20 px-1.5 text-[0.625rem] font-semibold leading-4">Aviso na entrada</span>}
+      {nota.avisoEntrada && <span className="rounded-full bg-[#6B4FBB]/20 px-1.5 text-[0.75rem] font-semibold leading-4">Aviso na entrada</span>}
       {nota.fixada && <span className={chip}>Fixada</span>}
       {nota.validade && <span className={chip}>Até {dataCurta(nota.validade)}</span>}
       {nota.concluidaEm && (
-        <span className="rounded-full bg-emerald-200 px-1.5 text-[0.625rem] font-semibold leading-4 text-emerald-900">
+        <span className="rounded-full bg-emerald-200 px-1.5 text-[0.75rem] font-semibold leading-4 text-emerald-900">
           Concluída {dataCurta(nota.concluidaEm.slice(0, 10))}
           {nota.concluidaPorNome && nota.concluidaPorNome !== nota.autorNome ? ` por ${nota.concluidaPorNome}` : ""}
         </span>

@@ -35,7 +35,7 @@ export function HistoricoEnvios({ envios, gestor }: { envios: EnvioListado[]; ge
                     "emenda"
                   )}
                 </p>
-                <p className="truncate text-[0.6875rem] text-slate-500" title={e.nome}>
+                <p className="truncate text-[0.75rem] text-slate-500" title={e.nome}>
                   {e.nome}
                 </p>
                 {devolvido && <p className="mt-1 rounded-md bg-red-50 px-2 py-1 text-xs text-red-800">Motivo: {e.motivo ?? "não informado"}</p>}

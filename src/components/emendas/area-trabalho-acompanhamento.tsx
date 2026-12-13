@@ -36,7 +36,7 @@ const CAMPO = "h-10 min-w-0 rounded-[0.75rem] border border-slate-300 bg-white p
 function textoPrazo(l: LinhaAcompanhamento): string {
   if (!l.proximo) return "Sem prazo calculado";
   const d = l.proximo.dias;
-  const quando = d === 0 ? "hoje" : d > 0 ? `em ${d} dia(s)` : `há ${-d} dia(s)`;
+  const quando = d === 0 ? "hoje" : d > 0 ? `em ${d} ${d === 1 ? "dia" : "dias"}` : `há ${-d} ${d === -1 ? "dia" : "dias"}`;
   return `${l.proximo.rotulo}: ${dataBr(l.proximo.data)} (${quando})`;
 }
 
@@ -145,7 +145,7 @@ export function AreaTrabalhoAcompanhamento({ linhas }: { linhas: LinhaAcompanham
                 <li key={l.id} className="border-b border-slate-100">
                   <button type="button" aria-pressed={l.id === escolhidaId} onClick={() => definir({ e: l.id === escolhidaId ? "" : l.id })} className={cn("emd-item relative grid w-full grid-cols-[minmax(0,1fr)_auto] items-start gap-x-3 py-2.5 pl-5 pr-4 text-left outline-none", l.id === escolhidaId && "emd-item-sel")}>
                     <span className="min-w-0">
-                      <span className="block truncate text-[0.875rem] font-medium text-cataguases-marinho" title={l.objeto}><span className="font-mono text-xs text-slate-600">{l.ano} · {l.numero}</span> {l.beneficiario_nome || l.objeto}{ehNovaNoAcompanhamento(l.encerradaEm, hojeIso) && <span className="ml-1.5 rounded-full bg-emerald-100 px-1.5 py-px align-middle text-[0.6875rem] font-semibold text-emerald-800" title="Entrou no acompanhamento nos últimos 14 dias">Nova</span>}</span>
+                      <span className="block truncate text-[0.875rem] font-medium text-cataguases-marinho" title={l.objeto}><span className="font-mono text-xs text-slate-600">{l.ano} · {l.numero}</span> {l.beneficiario_nome || l.objeto}{ehNovaNoAcompanhamento(l.encerradaEm, hojeIso) && <span className="ml-1.5 rounded-full bg-emerald-100 px-1.5 py-px align-middle text-[0.75rem] font-semibold text-emerald-800" title="Entrou no acompanhamento nos últimos 14 dias">Nova</span>}</span>
                       <span className="block truncate text-xs text-slate-600">{l.secretaria_nome} · {l.vereador_nome}</span>
                       <span className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs">
                         <span className="inline-block rounded-full px-2 py-0.5 font-medium text-white" style={{ background: COR_FASE[l.fase] }}>{ROTULO_FASE[l.fase]}</span>

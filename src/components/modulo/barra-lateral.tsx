@@ -137,7 +137,7 @@ export function BarraLateral({
   }, [alternar]);
 
   return (
-    <aside className={cn("emd-lateral hidden shrink-0 transition-[width] duration-[450ms] ease-[cubic-bezier(0.22,1,0.36,1)] lg:block print:hidden", recolhida ? "w-[4.25rem]" : "w-56")}>
+    <aside className={cn("emd-lateral hidden shrink-0 transition-[width] duration-[450ms] ease-[cubic-bezier(0.22,1,0.36,1)] lg:block print:hidden", recolhida ? "w-[4.25rem]" : "w-60")}>
       <nav
         aria-label={rotuloAria}
         data-tour={tour}
@@ -160,7 +160,7 @@ export function BarraLateral({
             if (g.itens.length === 0) return null;
             return (
               <div key={g.titulo} className="lg-grupo pt-2">
-                {!recolhida && <p className="px-3 pb-1 text-[0.6875rem] font-semibold uppercase tracking-[0.08em] text-slate-500">{g.titulo}</p>}
+                {!recolhida && <p className="px-3 pb-1 text-[0.75rem] font-semibold uppercase tracking-[0.08em] text-slate-500">{g.titulo}</p>}
                 <ul className="flex flex-col gap-0.5">
                   {g.itens.map((item) => {
                     const Icone = (item.icone && ICONES[item.icone]) || LayoutGrid;
@@ -193,7 +193,7 @@ export function BarraLateral({
                               (recolhida ? (
                                 <span className={cn("absolute right-2 top-2 h-2 w-2 rounded-full ring-2 ring-white/80", item.selos === "alerta" ? "bg-red-600" : "bg-[color:var(--modulo-texto)]")} aria-hidden />
                               ) : (
-                                <span className={cn("rounded-full px-1.5 py-px text-[0.6875rem] font-semibold tabular-nums text-white", item.selos === "alerta" ? "bg-red-600" : "bg-[color:var(--modulo-texto)]")}>
+                                <span className={cn("rounded-full px-1.5 py-px text-[0.75rem] font-semibold tabular-nums text-white", item.selos === "alerta" ? "bg-red-600" : "bg-[color:var(--modulo-texto)]")}>
                                   {item.selo}
                                   <span className="sr-only"> pendente(s)</span>
                                 </span>

@@ -89,7 +89,7 @@ export function MatrizPermissoes({ usuarios, secretarias, masters = [], souAdmin
                 >
                   <span className="flex w-full items-center justify-between gap-2">
                     <strong className="text-sm font-semibold text-cataguases-marinho">{u.nome}</strong>
-                    <span className={cn("rounded-full px-2 py-0.5 text-[0.6875rem]", perfil ? COR_PERFIL[perfil] : "bg-amber-100 text-amber-900")}>
+                    <span className={cn("rounded-full px-2 py-0.5 text-[0.75rem]", perfil ? COR_PERFIL[perfil] : "bg-amber-100 text-amber-900")}>
                       {perfil ? NOME_PERFIL[perfil] : "Pendente"}
                     </span>
                   </span>
@@ -238,7 +238,7 @@ function Editor({ usuario, secretarias, aoSalvar, master, haMasters, souAdmin, m
                     <tr key={s.id} className={cn("border-t border-slate-100", s.id === secretariaId && "bg-indigo-50/40")}>
                       <th scope="row" className="px-3.5 py-2.5 text-left font-medium text-cataguases-marinho">
                         {s.nome}
-                        {s.id === secretariaId && <span className="ml-2 rounded-full bg-indigo-100 px-2 py-0.5 text-[0.6875rem] font-normal text-indigo-900">secretaria da pessoa</span>}
+                        {s.id === secretariaId && <span className="ml-2 rounded-full bg-indigo-100 px-2 py-0.5 text-[0.75rem] font-normal text-indigo-900">secretaria da pessoa</span>}
                       </th>
                       <td className="px-3.5 py-2.5 text-center">
                         <input type="checkbox" className="h-[18px] w-[18px] accent-[#6B4FBB]" aria-label={`Visualizar ${s.nome}`} checked={x.ver} disabled={x.editar} onChange={(e) => alterar(s.id, "ver", e.target.checked)} />
@@ -285,7 +285,7 @@ function BlocoMaster({ usuarioId, master, haMasters, souAdmin, aoSalvar }: { usu
   }
   return (
     <div className="mt-4 rounded-lg border border-slate-200 p-4">
-      <p className="text-sm font-medium text-cataguases-marinho">Gestor master {master && <span className="ml-1 rounded-full bg-violet-100 px-2 py-0.5 text-[0.6875rem] text-violet-900">designado</span>}</p>
+      <p className="text-sm font-medium text-cataguases-marinho">Gestor master {master && <span className="ml-1 rounded-full bg-violet-100 px-2 py-0.5 text-[0.75rem] text-violet-900">designado</span>}</p>
       <p className="mt-1 text-xs text-slate-600">
         Decide o encerramento das emendas, a abertura e o fechamento do exercício e as importações de planilha.{" "}
         {haMasters ? "Como já há gestor master, os demais gestores deixam de decidir essas coisas." : "Enquanto nenhum for designado, todos os gestores seguem decidindo."}
@@ -324,7 +324,7 @@ function BlocoAdminPlataforma({ usuarioId, admin, souMesmo, aoSalvar }: { usuari
   }
   return (
     <div className="mt-4 rounded-lg border border-slate-200 p-4">
-      <p className="text-sm font-medium text-cataguases-marinho">Administrador da plataforma {admin && <span className="ml-1 rounded-full bg-violet-100 px-2 py-0.5 text-[0.6875rem] text-violet-900">concedido</span>}</p>
+      <p className="text-sm font-medium text-cataguases-marinho">Administrador da plataforma {admin && <span className="ml-1 rounded-full bg-violet-100 px-2 py-0.5 text-[0.75rem] text-violet-900">concedido</span>}</p>
       <p className="mt-1 text-xs text-slate-600">Acesso total à Central e a todos os módulos, inclusive para conceder esse privilégio a outras pessoas.</p>
       {admin && souMesmo ? (
         <p className="mt-2 text-xs text-slate-500">Você não pode retirar o seu próprio privilégio.</p>

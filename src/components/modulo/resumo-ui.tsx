@@ -7,7 +7,7 @@ import { cn } from "@/lib/utils";
 export function Bloco({ titulo, children, className }: { titulo?: string; children: React.ReactNode; className?: string }) {
   return (
     <section className={cn("border-t border-slate-200 pt-3.5 first:border-t-0 first:pt-0", className)}>
-      {titulo && <h3 className="mb-2 text-[0.6875rem] font-semibold uppercase tracking-[0.09em] text-slate-600">{titulo}</h3>}
+      {titulo && <h3 className="mb-2 text-[0.75rem] font-semibold uppercase tracking-[0.09em] text-slate-600">{titulo}</h3>}
       {children}
     </section>
   );
@@ -52,7 +52,7 @@ export function Passos({ passos }: { passos: PassoResumo[] }) {
             <span
               aria-hidden
               className={cn(
-                "grid h-[1.375rem] w-[1.375rem] place-items-center rounded-full border-2 text-[0.6875rem] font-bold",
+                "grid h-[1.375rem] w-[1.375rem] place-items-center rounded-full border-2 text-[0.75rem] font-bold",
                 p.estado === "feito" && "border-emerald-600 bg-emerald-600 text-white",
                 p.estado === "atual" && "border-[color:var(--modulo)] bg-white text-[color:var(--modulo-tinta)]",
                 p.estado === "futuro" && "border-slate-200 bg-slate-100 text-slate-400"

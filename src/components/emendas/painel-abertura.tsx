@@ -203,14 +203,14 @@ function MetaLegal({ p, escuro = false }: { p: Painel; escuro?: boolean }) {
         </div>
         {alvoPago != null && alvoPago > 0 && (
           <span className="absolute -top-6 flex flex-col items-center" style={{ left: `${alvoPago}%`, transform: "translateX(-50%)" }}>
-            <span className={`whitespace-nowrap text-[0.71875rem] font-semibold ${escuro ? "text-[#EAF0F9]" : "text-slate-700"}`}>Pago precisa chegar a {brlCurto(m.aprovado - (m.tetoRestos ?? 0))}</span>
+            <span className={`whitespace-nowrap text-[0.75rem] font-semibold ${escuro ? "text-[#EAF0F9]" : "text-slate-700"}`}>Pago precisa chegar a {brlCurto(m.aprovado - (m.tetoRestos ?? 0))}</span>
             <span className={`h-7 w-0.5 ${escuro ? "bg-[#EAF0F9]" : "bg-slate-700"}`} aria-hidden />
           </span>
         )}
         {obrigacao != null && (
           <span className="absolute top-0 flex flex-col items-end" style={{ left: `${obrigacao}%`, transform: "translateX(-100%)" }}>
             <span className={`h-[1.375rem] w-0.5 self-end ${escuro ? "bg-[#C9B8FF]" : "bg-[#6B4FBB]"}`} aria-hidden />
-            <span className={`mt-1 whitespace-nowrap text-[0.71875rem] font-semibold ${escuro ? "text-[#C9B8FF]" : "text-[#6B4FBB]"}`}>Obrigação legal{m.tetoDescricao ? ` (${m.tetoDescricao})` : ""}: {brlCurto(m.tetoValor ?? 0)}</span>
+            <span className={`mt-1 whitespace-nowrap text-[0.75rem] font-semibold ${escuro ? "text-[#C9B8FF]" : "text-[#6B4FBB]"}`}>Obrigação legal{m.tetoDescricao ? ` (${m.tetoDescricao})` : ""}: {brlCurto(m.tetoValor ?? 0)}</span>
           </span>
         )}
       </div>
@@ -225,7 +225,7 @@ function MetaLegal({ p, escuro = false }: { p: Painel; escuro?: boolean }) {
             {l.nome}
           </li>
         ))}
-        <li className={escuro ? "text-[#AEBBD0]/80" : "text-slate-500"}>Aqui as cores são o dinheiro; no cartão de cima, a situação de cada emenda.</li>
+        <li className={escuro ? "text-[#AEBBD0]/80" : "text-slate-500"}>Régua: cores = dinheiro. Cartões de cima: situação de cada emenda.</li>
       </ul>
       <ul className="grid grid-cols-2 gap-x-4 gap-y-3 lg:grid-cols-4">
         {numeros.map((n) => (
@@ -416,9 +416,9 @@ function hojeNoMes(mes: number, diasFim: number): number {
 function Numero({ rotulo, valor, apoio, alerta }: { rotulo: string; valor: string; apoio?: string; alerta?: boolean }) {
   return (
     <div className={cn("min-w-[8.5rem] flex-1 rounded-xl border px-3 py-2", alerta ? "border-amber-200 bg-amber-50" : "border-slate-200 bg-slate-50")}>
-      <span className="block text-[0.71875rem] text-slate-600">{rotulo}</span>
+      <span className="block text-[0.75rem] text-slate-600">{rotulo}</span>
       <b className="text-[1.0625rem] tracking-[-0.02em] tabular-nums text-cataguases-marinho">{valor}</b>
-      {apoio && <span className="block text-[0.71875rem] text-slate-600">{apoio}</span>}
+      {apoio && <span className="block text-[0.75rem] text-slate-600">{apoio}</span>}
     </div>
   );
 }
@@ -434,7 +434,7 @@ function Funil({ p, ano }: { p: Painel; ano: number }) {
           <li key={f.chave} className="flex flex-1">
             <CaixaInfo as="div" className="flex w-full" conteudo={<CaixaTitulo rotulo={f.nome} valor={`${f.quantidade} emendas`} lado={pct(f.quantidade / total, 0)} ladoApoio="do total" />}>
               <Link href={`/emendas/lista?ano=${ano}`} className="grid w-full grid-cols-[1.375rem_minmax(0,7.5rem)_minmax(0,1fr)_2.5rem] items-center gap-2.5 rounded-xl px-1.5 py-1 transition-colors hover:bg-slate-100">
-                <span className={cn("grid h-[1.375rem] w-[1.375rem] place-items-center rounded-full text-[0.6875rem] font-semibold", p.gargalo?.nome === f.nome ? "bg-amber-100 text-amber-800" : "bg-[color-mix(in_srgb,var(--modulo)_12%,transparent)] text-[color:var(--modulo-tinta)]")}>{i + 1}</span>
+                <span className={cn("grid h-[1.375rem] w-[1.375rem] place-items-center rounded-full text-[0.75rem] font-semibold", p.gargalo?.nome === f.nome ? "bg-amber-100 text-amber-800" : "bg-[color-mix(in_srgb,var(--modulo)_12%,transparent)] text-[color:var(--modulo-tinta)]")}>{i + 1}</span>
                 <span className="text-[0.8125rem] leading-tight text-cataguases-marinho">{f.nome}</span>
                 <span className="h-[1.375rem] overflow-hidden rounded-lg bg-slate-100">
                   <span className="emd-preenche block h-full rounded-lg" style={{ width: `${f.quantidade ? Math.max(4, (f.quantidade / maior) * 100) : 0}%`, backgroundColor: COR_FUNIL[i] }} />
@@ -510,7 +510,7 @@ function Vereadores({ p, ano }: { p: Painel; ano: number }) {
                     <i className="emd-preenche block h-full" style={{ width: `${(v.semEmpenhar / base) * 100}%`, backgroundColor: COR_DINHEIRO.semEmpenhar }} />
                   </span>
                   <span className="text-right text-[0.78125rem] font-semibold tabular-nums">{pct(v.pago / base, 0)}</span>
-                  <span className={cn("grid h-4 w-4 place-items-center rounded-full text-[0.625rem] font-bold", v.saudeOk ? "bg-emerald-100 text-emerald-700" : "bg-amber-100 text-amber-800")} title={v.saudeOk ? "Mínimo de Saúde atendido" : "Abaixo do mínimo de Saúde"}>
+                  <span className={cn("grid h-4 w-4 place-items-center rounded-full text-[0.75rem] font-bold", v.saudeOk ? "bg-emerald-100 text-emerald-700" : "bg-amber-100 text-amber-800")} title={v.saudeOk ? "Mínimo de Saúde atendido" : "Abaixo do mínimo de Saúde"}>
                     {v.saudeOk ? "✓" : "!"}
                   </span>
                 </Link>

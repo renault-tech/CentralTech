@@ -83,7 +83,7 @@ export function SinoNotificacoes({ usuarioId }: { usuarioId: string }) {
       >
         <Bell className={cn("h-5 w-5", novo && "animate-pulse motion-reduce:animate-none")} aria-hidden strokeWidth={1.8} />
         {total > 0 && (
-          <span className="absolute right-0.5 top-0.5 inline-flex h-[18px] min-w-[18px] items-center justify-center rounded-full bg-cataguases-vermelho px-1 text-[0.6875rem] font-semibold leading-none text-white">
+          <span className="absolute right-0.5 top-0.5 inline-flex h-[18px] min-w-[18px] items-center justify-center rounded-full bg-cataguases-vermelho px-1 text-[0.75rem] font-semibold leading-none text-white">
             {total > 99 ? "99+" : total}
           </span>
         )}
@@ -139,7 +139,7 @@ export function SinoNotificacoes({ usuarioId }: { usuarioId: string }) {
                     aria-hidden
                   />
                   <span className="min-w-0 flex-1">
-                    <span className="flex items-center gap-2 text-[0.6875rem] text-slate-500">
+                    <span className="flex items-center gap-2 text-[0.75rem] text-slate-500">
                       <span className="font-semibold" style={{ color: COR_APP_AVISO[n.app] }}>
                         {NOME_APP_AVISO[n.app]}
                       </span>
@@ -167,7 +167,7 @@ export function SinoNotificacoes({ usuarioId }: { usuarioId: string }) {
         >
           <span className="mt-1 h-2.5 w-2.5 flex-none rounded-full" style={{ backgroundColor: COR_APP_AVISO[novo.app] }} aria-hidden />
           <button type="button" onClick={() => abrir(novo)} className="min-w-0 flex-1 text-left">
-            <span className="block text-[0.6875rem] font-semibold" style={{ color: COR_APP_AVISO[novo.app] }}>
+            <span className="block text-[0.75rem] font-semibold" style={{ color: COR_APP_AVISO[novo.app] }}>
               Novo aviso · {NOME_APP_AVISO[novo.app]}
             </span>
             <span className="mt-0.5 block text-sm font-semibold text-cataguases-marinho">{novo.titulo}</span>

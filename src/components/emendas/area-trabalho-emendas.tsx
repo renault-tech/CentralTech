@@ -110,7 +110,7 @@ const LinhaEmenda = React.memo(function LinhaEmenda({ notas, r, res, sel, primei
               {r.remanejada && <Chip tom="amarelo">Remanejada</Chip>}
               <SeloPendencias quantidade={res?.abertas ?? 0} gravidade={res?.gravidade ?? null} itens={res?.pendencias} />
               {notas > 0 && (
-                <span className="inline-flex items-center gap-1 whitespace-nowrap rounded-full border border-amber-300 bg-amber-100 px-2 py-0.5 text-[0.6875rem] font-semibold text-amber-900" title="Há nota ou aviso nesta emenda">
+                <span className="inline-flex items-center gap-1 whitespace-nowrap rounded-full border border-amber-300 bg-amber-100 px-2 py-0.5 text-[0.75rem] font-semibold text-amber-900" title="Há nota ou aviso nesta emenda">
                   <span aria-hidden>📝</span> {rotuloContagemNotas(notas)}
                 </span>
               )}
@@ -122,7 +122,7 @@ const LinhaEmenda = React.memo(function LinhaEmenda({ notas, r, res, sel, primei
             {/* No canto direito, na mesma linha dos selos da esquerda (fica no pé da coluna). */}
             <span className="mt-auto flex flex-col items-end gap-1">
               {r.impedimentos_abertos > 0 && (
-                <span className="inline-flex items-center gap-1 whitespace-nowrap rounded-full border border-amber-300 bg-amber-50 px-2 py-0.5 text-[0.6875rem] font-semibold text-amber-900" title="Há impedimento em aberto, com documento justificando (aba Documentos)">
+                <span className="inline-flex items-center gap-1 whitespace-nowrap rounded-full border border-amber-300 bg-amber-50 px-2 py-0.5 text-[0.75rem] font-semibold text-amber-900" title="Há impedimento em aberto, com documento justificando (aba Documentos)">
                   <span aria-hidden>⛔</span> {motivoDoSelo(res?.impedimentoTipos, r.impedimentos_abertos)}
                 </span>
               )}
@@ -316,7 +316,7 @@ export function AreaTrabalhoEmendas({ emendas: emendasServidor, resumos: resumos
                 />
                 {escolhendoColunas && <EscolherColunas inicial={colunas} aoSalvar={(c) => { setColunas(c); setEscolhendoColunas(false); }} aoFechar={() => setEscolhendoColunas(false)} />}
                 {podeCriar && (
-                  <Link href="/emendas/nova" title="Nova emenda" className="inline-flex h-7 items-center gap-1 rounded-lg bg-[color:var(--modulo-texto)] px-2 text-[0.6875rem] font-semibold text-white no-underline transition-colors hover:opacity-90">
+                  <Link href="/emendas/nova" title="Nova emenda" className="inline-flex h-7 items-center gap-1 rounded-lg bg-[color:var(--modulo-texto)] px-2 text-[0.75rem] font-semibold text-white no-underline transition-colors hover:opacity-90">
                     <Plus className="h-3.5 w-3.5" aria-hidden />
                     <span className="max-2xl:sr-only">Nova emenda</span>
                   </Link>

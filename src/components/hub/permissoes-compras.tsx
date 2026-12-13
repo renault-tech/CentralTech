@@ -71,7 +71,7 @@ export function PermissoesCompras({ usuarioId, nome, perfil, inicial, retiradas 
       <div className="divide-y divide-slate-100">
         {GRUPOS_COMPRAS.map((g) => (
           <fieldset key={g.id} className="px-3 py-2">
-            <legend className="px-0 text-[0.6875rem] font-semibold uppercase tracking-wide text-slate-500">{g.titulo}</legend>
+            <legend className="px-0 text-[0.75rem] font-semibold uppercase tracking-wide text-slate-500">{g.titulo}</legend>
             <ul className="mt-1 space-y-1">
               {g.itens.map((i) => {
                 const travada = !!i.exige && !ligadas.has(i.exige);
@@ -87,7 +87,7 @@ export function PermissoesCompras({ usuarioId, nome, perfil, inicial, retiradas 
                       />
                       <span>
                         {i.rotulo}
-                        {i.padraoPerfis?.includes(perfil) && <span className="ml-1.5 rounded bg-slate-100 px-1.5 py-0.5 text-[0.6875rem] text-slate-600">já vem do perfil</span>}
+                        {i.padraoPerfis?.includes(perfil) && <span className="ml-1.5 rounded bg-slate-100 px-1.5 py-0.5 text-[0.75rem] text-slate-600">já vem do perfil</span>}
                         {travada && <Lock className="ml-1 inline h-3 w-3" aria-hidden />}
                         <span className="block text-xs text-slate-500">{i.ajuda}</span>
                       </span>

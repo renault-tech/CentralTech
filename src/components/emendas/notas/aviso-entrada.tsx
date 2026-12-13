@@ -76,14 +76,14 @@ export function AvisoEntrada() {
       <div role="dialog" aria-modal="true" aria-label="Aviso" className="max-h-[85dvh] w-[26rem] max-w-full overflow-y-auto rounded-xl p-4 shadow-2xl" style={{ background: fundoDaNota(atual.cor), color: TEXTO_NOTA }}>
         <div className="mb-2 flex items-center gap-2 text-[0.75rem]">
           <b className="min-w-0 flex-1 truncate">Aviso de {atual.autorNome} · {atual.emendaNumero ? `Emenda ${atual.emendaNumero}` : "Geral"}</b>
-          {fila.length > 1 && <span className="rounded-full bg-black/15 px-2 py-0.5 text-[0.6875rem] font-semibold">1 de {fila.length}</span>}
+          {fila.length > 1 && <span className="rounded-full bg-black/15 px-2 py-0.5 text-[0.75rem] font-semibold">1 de {fila.length}</span>}
         </div>
         <p className="whitespace-pre-line text-[1rem] leading-relaxed">{atual.texto}</p>
         {atual.complementos.length > 0 && (
           <div className="mt-2 flex flex-col gap-1.5">
             {atual.complementos.map((c) => (
               <div key={c.id} className="rounded-md bg-white/55 px-2 py-1 text-[0.8125rem]">
-                <b>{c.autorNome}</b> <span className="text-[0.6875rem] opacity-70">{dataHoraCurta(c.criadoEm)}</span>
+                <b>{c.autorNome}</b> <span className="text-[0.75rem] opacity-70">{dataHoraCurta(c.criadoEm)}</span>
                 <div className="whitespace-pre-line">{c.texto}</div>
               </div>
             ))}

@@ -220,7 +220,7 @@ export function GraficoFiltro({ emendas, resumos, filtros: f, definir, visaoInic
               </option>
             ))}
           </select>
-          <span aria-hidden className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-[0.625rem] text-slate-500">▾</span>
+          <span aria-hidden className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-[0.75rem] text-slate-500">▾</span>
         </label>
         {marcadas.length > 0 && (
           <button type="button" onClick={() => escolher("")} title={marcadas.length > 1 ? "Tirar os filtros deste gráfico" : "Tirar o filtro deste gráfico"} className="inline-flex h-7 items-center gap-1 rounded-full bg-[color-mix(in_srgb,var(--modulo)_14%,transparent)] pl-2.5 pr-1.5 text-xs font-semibold text-[color:var(--modulo-tinta)] hover:bg-[color-mix(in_srgb,var(--modulo)_22%,transparent)]">

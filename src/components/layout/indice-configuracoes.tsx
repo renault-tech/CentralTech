@@ -31,7 +31,7 @@ export function IndiceConfiguracoes({ cartoes, colunas = 3 }: { cartoes: CartaoC
     <div className="flex flex-col gap-5">
       {grupos.map((g) => (
         <section key={g.titulo ?? "_"} aria-label={g.titulo ?? undefined}>
-          {g.titulo && <h2 className="mb-2 text-[0.6875rem] font-semibold uppercase tracking-[0.08em] text-slate-500">{g.titulo}</h2>}
+          {g.titulo && <h2 className="mb-2 text-[0.75rem] font-semibold uppercase tracking-[0.08em] text-slate-500">{g.titulo}</h2>}
           <div className={grade}>
             {g.cartoes.map((card) => (
               <Link
@@ -46,7 +46,7 @@ export function IndiceConfiguracoes({ cartoes, colunas = 3 }: { cartoes: CartaoC
                   <span className="flex items-center gap-2">
                     <span className="text-[0.875rem] font-semibold text-cataguases-marinho">{card.titulo}</span>
                     {!!card.contagem && (
-                      <span className="inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-cataguases-vermelho px-1.5 text-[0.6875rem] font-semibold text-white">
+                      <span className="inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-cataguases-vermelho px-1.5 text-[0.75rem] font-semibold text-white">
                         {card.contagem}
                       </span>
                     )}
