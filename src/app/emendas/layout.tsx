@@ -92,6 +92,15 @@ async function criticosDoPortal(): Promise<number> {
 export default async function LayoutEmendas({ children }: { children: React.ReactNode }) {
   // O catálogo de fases não depende do contexto: as duas buscas andam juntas.
   const promessaCatalogo = medir("layout:catalogo", () => obterCatalogoEtapas());
+  // Leituras do menu e do exercício não dependem do contexto (a RLS decide o que cada pessoa vê): começam junto com ele.
+  const promessasMenu = {
+    propostas: contarPropostasPendentes().catch(() => 0),
+    envios: contarEnviosAguardando().catch(() => 0),
+    portal: criticosDoPortal().catch(() => 0),
+    exercicio: resolverExercicio(null),
+    acompanhamento: carregarAcompanhamento().then((l) => l.filter((x) => ehNovaNoAcompanhamento(x.encerradaEm, new Date().toISOString().slice(0, 10))).length).catch(() => 0),
+    notas: contarNotasAbertas().catch(() => 0),
+  };
   const ctx = await medir("layout:contexto", () => obterContextoEmendas());
   if (ctx.situacao === "sem_login") redirect("/login?proximo=%2Femendas");
   if (ctx.situacao === "inativo") redirect("/login?motivo=desativado");
@@ -101,6 +110,7 @@ export default async function LayoutEmendas({ children }: { children: React.Reac
 
   if (ctx.situacao === "sem_perfil") {
     promessaCatalogo.catch(() => {});
+    Object.values(promessasMenu).forEach((p) => p.catch(() => {}));
     return (
       <div className="min-h-dvh bg-slate-50" style={estiloModulo(MODULOS.emendas)}>
         <CabecalhoHub usuario={ctx.usuario} modulo={modulo} />
@@ -121,12 +131,12 @@ export default async function LayoutEmendas({ children }: { children: React.Reac
   const gestor = ehGestor(ctx.perfil);
   const [catalogo, propostasPendentes, enviosAguardando, alertasPortal, { exercicio: exercicioAtual, exercicios }, acompanhamentoNovas, notasAbertas] = await Promise.all([
     promessaCatalogo,
-    contarPropostasPendentes().catch(() => 0),
-    contarEnviosAguardando().catch(() => 0),
-    criticosDoPortal().catch(() => 0),
-    resolverExercicio(null),
-    carregarAcompanhamento().then((l) => l.filter((x) => ehNovaNoAcompanhamento(x.encerradaEm, new Date().toISOString().slice(0, 10))).length).catch(() => 0),
-    contarNotasAbertas().catch(() => 0),
+    promessasMenu.propostas,
+    promessasMenu.envios,
+    promessasMenu.portal,
+    promessasMenu.exercicio,
+    promessasMenu.acompanhamento,
+    promessasMenu.notas,
   ]);
   const itens = [
     { href: "/emendas", rotulo: "Painel", exato: true },
