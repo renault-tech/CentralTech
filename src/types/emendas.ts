@@ -547,6 +547,9 @@ export type DatabaseEmendas = {
       pendencias_justificadas: Tabela<PendenciaJustificada, "emenda_id" | "regra" | "assinatura" | "justificativa", never>;
       documentos_drive: Tabela<DocumentoDriveRow, "emenda_id" | "tipo" | "titulo" | "drive_file_id", "id" | "criado_em" | "atualizado_em">;
       documentos_enviados: Tabela<DocumentoEnviadoRow, "emenda_id" | "tipo" | "nome" | "drive_file_id" | "pasta", "id" | "enviado_em">;
+      anotacoes: Tabela<AnotacaoRow, "autor_id" | "autor_nome" | "texto" | "visibilidade", "id" | "criada_em" | "concluida_por">;
+      anotacao_complementos: Tabela<AnotacaoComplementoRow, "anotacao_id" | "autor_id" | "autor_nome" | "texto", "id" | "criado_em">;
+      anotacao_ciencias: Tabela<AnotacaoCienciaRow, "anotacao_id" | "usuario_id" | "usuario_nome", "id" | "em">;
     };
     Views: {
       v_emendas: { Row: EmendaResumo; Relationships: [] };
@@ -637,6 +640,26 @@ export type AcompanhamentoRow = {
   definida_por: string | null;
   atualizado_em: string;
 };
+
+/** Notas e avisos (`emendas.anotacoes`): post-its com complementos e ciência. */
+export type AnotacaoRow = {
+  id: string;
+  autor_id: string;
+  autor_nome: string;
+  emenda_id: string | null;
+  texto: string;
+  cor: "amarelo" | "azul" | "rosa" | "verde" | "lilas" | "laranja";
+  visibilidade: "eu" | "gestores" | "todos";
+  fixada: boolean;
+  aviso_entrada: boolean;
+  validade: string | null;
+  criada_em: string;
+  concluida_em: string | null;
+  concluida_por: string | null;
+  concluida_por_nome: string | null;
+};
+export type AnotacaoComplementoRow = { id: string; anotacao_id: string; autor_id: string; autor_nome: string; texto: string; criado_em: string };
+export type AnotacaoCienciaRow = { id: string; anotacao_id: string; usuario_id: string; usuario_nome: string; em: string };
 
 /** Dados conferidos de uma nota fiscal ligada à emenda (`emendas.notas_fiscais`): o atesto lê daqui. */
 export type NotaFiscalRow = {

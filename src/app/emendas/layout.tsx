@@ -20,6 +20,9 @@ import { COR_MODULO, ehGestor } from "@/lib/emendas/regras";
 import { TIPOS_EXECUCAO } from "@/lib/emendas/fases";
 import { anosDoPortal, metaDoPortal, pacoteDoPortal } from "@/lib/emendas/portal";
 import { contarPorGravidade, verificarPortal } from "@/lib/emendas/portal-verificacao";
+import { CamadaNotas } from "@/components/emendas/notas/camada-notas";
+import { AvisoEntrada } from "@/components/emendas/notas/aviso-entrada";
+import { contarNotasAbertas } from "@/lib/emendas/anotacoes-dados";
 import { carregarAcompanhamento } from "@/lib/emendas/acompanhamento-dados";
 import { ehNovaNoAcompanhamento } from "@/lib/emendas/acompanhamento";
 
@@ -33,6 +36,7 @@ const ICONE_EMENDAS: Record<string, NomeIcone> = {
   "/emendas/panorama": "panorama",
   "/emendas/acompanhamento": "acompanhamento",
   "/emendas/aprovacoes": "aprovacoes",
+  "/emendas/notas": "notas",
   "/emendas/relatorios": "relatorios",
   "/emendas/portal": "portal",
   "/emendas/vereadores": "vereadores",
@@ -41,7 +45,7 @@ const ICONE_EMENDAS: Record<string, NomeIcone> = {
 };
 const GRUPOS_EMENDAS: { titulo: string; hrefs: string[] }[] = [
   { titulo: "Acompanhamento", hrefs: ["/emendas", "/emendas/lista", "/emendas/pendencias", "/emendas/conformidade", "/emendas/panorama", "/emendas/acompanhamento"] },
-  { titulo: "Gestão", hrefs: ["/emendas/aprovacoes", "/emendas/relatorios", "/emendas/portal"] },
+  { titulo: "Gestão", hrefs: ["/emendas/notas", "/emendas/aprovacoes", "/emendas/relatorios", "/emendas/portal"] },
   { titulo: "Cadastros", hrefs: ["/emendas/vereadores", "/emendas/secretarias", "/emendas/configuracoes"] },
 ];
 function gruposEmendas(itens: { href: string; rotulo: string; exato?: boolean; selo?: number }[]): GrupoLateral[] {
@@ -115,13 +119,14 @@ export default async function LayoutEmendas({ children }: { children: React.Reac
   }
 
   const gestor = ehGestor(ctx.perfil);
-  const [catalogo, propostasPendentes, enviosAguardando, alertasPortal, { exercicio: exercicioAtual, exercicios }, acompanhamentoNovas] = await Promise.all([
+  const [catalogo, propostasPendentes, enviosAguardando, alertasPortal, { exercicio: exercicioAtual, exercicios }, acompanhamentoNovas, notasAbertas] = await Promise.all([
     promessaCatalogo,
     contarPropostasPendentes().catch(() => 0),
     contarEnviosAguardando().catch(() => 0),
     criticosDoPortal().catch(() => 0),
     resolverExercicio(null),
     carregarAcompanhamento().then((l) => l.filter((x) => ehNovaNoAcompanhamento(x.encerradaEm, new Date().toISOString().slice(0, 10))).length).catch(() => 0),
+    contarNotasAbertas().catch(() => 0),
   ]);
   const itens = [
     { href: "/emendas", rotulo: "Painel", exato: true },
@@ -132,6 +137,7 @@ export default async function LayoutEmendas({ children }: { children: React.Reac
     { href: "/emendas/acompanhamento", rotulo: "Acompanhamento", selo: acompanhamentoNovas },
     // Quem só consulta não propõe nada: o item só aparece para quem edita (propostas e envios) ou decide (gestão).
     ...(ctx.perfil === "consulta" ? [] : [{ href: "/emendas/aprovacoes", rotulo: gestor ? "Aprovações" : "Minhas propostas", selo: propostasPendentes + enviosAguardando }]),
+    { href: "/emendas/notas", rotulo: "Notas e avisos", selo: notasAbertas },
     { href: "/emendas/relatorios", rotulo: "Relatórios" },
     { href: "/emendas/vereadores", rotulo: "Vereadores" },
     { href: "/emendas/secretarias", rotulo: "Secretarias" },
@@ -182,6 +188,11 @@ export default async function LayoutEmendas({ children }: { children: React.Reac
           <ProvedorCatalogo catalogo={catalogo}>{children}</ProvedorCatalogo>
         </main>
       </div>
+      {/* Notas sobre a tela e aviso na entrada: camadas fixas, fora da grade (nunca empurram o conteúdo). */}
+      <React.Suspense fallback={null}>
+        <CamadaNotas />
+      </React.Suspense>
+      <AvisoEntrada />
     </div>
   );
 }

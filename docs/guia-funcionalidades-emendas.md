@@ -137,6 +137,16 @@ Em *Configurações › Beneficiários › Novo beneficiário* há duas ajudas:
 - **Preencher pelo CNPJ:** digitando os 14 números, a plataforma consulta a Receita (BrasilAPI) e preenche nome, endereço, e-mail, telefone, representante (primeiro dirigente do quadro societário, sem CPF) e **categoria** (pela natureza jurídica). Avisa se a situação cadastral não é "ativa" e se o CNPJ já está cadastrado. A pessoa confere e salva.
 - **Importar de um documento (PDF):** lê cartão do CNPJ, estatuto ou plano de trabalho. O arquivo não é guardado.
 
-## 18. Em construção (combinado, ainda não feito)
+## 18. Notas e avisos
+
+- **Onde:** menu lateral › Notas e avisos (subabas Em aberto e Concluídas). O "+" no canto abre o formulário de nova nota: texto, cor, emenda (opcional; digite o número e escolha entre até 5 sugestões), validade (opcional), quem vê (só eu, só gestores, todos que veem a emenda), "fixar sobre a tela" e, só para administradores e gestores, "aviso na entrada".
+- **Quem vê:** o autor sempre; gestores e administradores veem todas (menos as "só eu" dos outros); quem é de secretaria vê só as notas das emendas que pode editar e as notas gerais para todos.
+- **Sobre a tela:** as notas da emenda aberta e as que você fixou aparecem por cima da página, no canto superior direito. Elas não empurram o conteúdo: arraste pelo cabeçalho, redimensione pelo canto, abra a setinha ▾ para ver tudo e complementar, e use "−" para recolher todas num ícone com contador. Posição e tamanho ficam neste navegador.
+- **Ciência:** "✓ Li" registra a leitura; o "i" mostra quem leu (só autor, gestores e administradores). Complemento novo faz a nota voltar a quem já tinha lido. Complementos não se apagam.
+- **Concluir:** só quem criou (ou o administrador) conclui; a nota vai para Concluídas e pode ser reaberta. Nada é apagado.
+- **Aviso na entrada:** aparece sobre a tela ao entrar no módulo até a pessoa dar ciência; "Ver depois" só adia naquela visita. Máximo de 3 notas fixadas por pessoa.
+- **Auditoria:** criação, complemento, ciência, conclusão e reabertura ficam no Histórico de alterações (Configurações), não na aba Histórico da emenda.
+
+## 19. Em construção (combinado, ainda não feito)
 
 - Nada pendente do plano combinado até aqui. Novas ideias entram nesta lista.

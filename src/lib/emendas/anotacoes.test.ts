@@ -1,0 +1,71 @@
+import { describe, expect, it } from "vitest";
+
+import { ativaHoje, avisosPendentes, cienciaVale, contarPorEmenda, notasDaTela, podeConcluirNota, podeVerCiencias, rotuloContagemNotas, ultimaAtividade, type AnotacaoVista } from "./anotacoes";
+
+function nota(p: Partial<AnotacaoVista> = {}): AnotacaoVista {
+  return {
+    id: "n1", autorId: "eu", autorNome: "Eu", emendaId: null, emendaNumero: null, texto: "t", cor: "amarelo", visibilidade: "todos",
+    fixada: false, avisoEntrada: false, validade: null, criadaEm: "2026-12-10T10:00:00Z", concluidaEm: null, concluidaPorNome: null,
+    complementos: [], ciencias: [], euLi: false, souAutor: true, podeConcluir: true, veCiencias: true, ...p,
+  };
+}
+
+describe("ciência", () => {
+  it("vale quando é igual ou posterior à última atividade", () => {
+    const n = { criadaEm: "2026-12-10T10:00:00Z", complementos: [{ criadoEm: "2026-12-11T10:00:00Z" }] };
+    expect(ultimaAtividade(n)).toBe("2026-12-11T10:00:00Z");
+    expect(cienciaVale(n, "2026-12-11T10:00:00Z")).toBe(true);
+    expect(cienciaVale(n, "2026-12-10T12:00:00Z")).toBe(false); // complemento novo: o aviso volta
+    expect(cienciaVale(n, null)).toBe(false);
+  });
+});
+
+describe("validade", () => {
+  it("sem validade vale sempre; com validade, até o fim do dia", () => {
+    expect(ativaHoje(null, "2026-12-13")).toBe(true);
+    expect(ativaHoje("2026-12-13", "2026-12-13")).toBe(true);
+    expect(ativaHoje("2026-12-12", "2026-12-13")).toBe(false);
+  });
+});
+
+describe("permissões da tela", () => {
+  it("só o autor ou o administrador concluem", () => {
+    expect(podeConcluirNota("a", "a", false)).toBe(true);
+    expect(podeConcluirNota("a", "b", false)).toBe(false);
+    expect(podeConcluirNota("a", "b", true)).toBe(true);
+  });
+  it("lista de ciências: autor e gestores", () => {
+    expect(podeVerCiencias("a", "a", false)).toBe(true);
+    expect(podeVerCiencias("a", "b", true)).toBe(true);
+    expect(podeVerCiencias("a", "b", false)).toBe(false);
+  });
+});
+
+describe("o que aparece sobre a tela", () => {
+  const hoje = "2026-12-13";
+  it("fixadas do autor em qualquer tela e as da emenda aberta; concluídas e vencidas ficam de fora", () => {
+    const lista = [
+      nota({ id: "fixa", fixada: true }),
+      nota({ id: "alheia-fixa", fixada: true, autorId: "outro" }),
+      nota({ id: "da-emenda", emendaId: "e1" }),
+      nota({ id: "outra-emenda", emendaId: "e2" }),
+      nota({ id: "concluida", emendaId: "e1", concluidaEm: "2026-12-12T00:00:00Z" }),
+      nota({ id: "vencida", emendaId: "e1", validade: "2026-12-01" }),
+    ];
+    expect(notasDaTela(lista, "eu", "e1", hoje).map((n) => n.id).sort()).toEqual(["da-emenda", "fixa"]);
+    expect(notasDaTela(lista, "eu", null, hoje).map((n) => n.id)).toEqual(["fixa"]);
+  });
+  it("avisos pendentes: só os sem ciência válida, dentro da validade", () => {
+    const lista = [nota({ id: "a", avisoEntrada: true }), nota({ id: "b", avisoEntrada: true, euLi: true }), nota({ id: "c", avisoEntrada: true, validade: "2026-12-01" }), nota({ id: "d" })];
+    expect(avisosPendentes(lista, hoje).map((n) => n.id)).toEqual(["a"]);
+  });
+  it("contagem por emenda ignora concluídas, vencidas e notas gerais", () => {
+    const c = contarPorEmenda([
+      { emendaId: "e1", concluidaEm: null, validade: null }, { emendaId: "e1", concluidaEm: null, validade: "2026-12-20" },
+      { emendaId: "e1", concluidaEm: "x", validade: null }, { emendaId: null, concluidaEm: null, validade: null }, { emendaId: "e2", concluidaEm: null, validade: "2026-01-01" },
+    ], hoje);
+    expect(c).toEqual({ e1: 2 });
+    expect(rotuloContagemNotas(1)).toBe("1 nota");
+    expect(rotuloContagemNotas(2)).toBe("2 notas");
+  });
+});

@@ -7,6 +7,7 @@ import { Plus, Search, SearchX, X } from "lucide-react";
 import { BarraFases, macrosDoResumo } from "@/components/emendas/barra-fases";
 import { useCatalogo } from "@/components/emendas/catalogo-etapas";
 import { CategoriaSelo } from "@/components/emendas/categoria-selo";
+import { rotuloContagemNotas } from "@/lib/emendas/anotacoes";
 import { SeloCumprida } from "@/components/emendas/selo-cumprida";
 import { HoverAndamento } from "@/components/emendas/hover-andamento";
 import { MenuExportar } from "@/components/emendas/menu-exportar";
@@ -40,10 +41,10 @@ const CAMPO =
 
 const SEM_ATUALIZACOES: Record<string, AtualizacaoEmenda> = {};
 
-type PropsLinha = { r: EmendaResumo; res: ResumoLinha | undefined; sel: boolean; primeiraSemSelecao: boolean; catalogo: ReturnType<typeof useCatalogo>; escolher: (id: string) => void };
+type PropsLinha = { notas: number; r: EmendaResumo; res: ResumoLinha | undefined; sel: boolean; primeiraSemSelecao: boolean; catalogo: ReturnType<typeof useCatalogo>; escolher: (id: string) => void };
 
 /** Uma linha da lista. Memoizada: escolher uma emenda só refaz a linha que perdeu e a que ganhou a seleção, não as 200 e tantas. */
-const LinhaEmenda = React.memo(function LinhaEmenda({ r, res, sel, primeiraSemSelecao, catalogo, escolher }: PropsLinha) {
+const LinhaEmenda = React.memo(function LinhaEmenda({ notas, r, res, sel, primeiraSemSelecao, catalogo, escolher }: PropsLinha) {
   const tipo = tipoDaEmenda(r);
   const cor = TIPOS_EXECUCAO[tipo].cor;
   return (
@@ -108,6 +109,11 @@ const LinhaEmenda = React.memo(function LinhaEmenda({ r, res, sel, primeiraSemSe
               {r.saude && r.beneficiario_categoria !== "saude_sus" && <Chip tom="saude">Saúde</Chip>}
               {r.remanejada && <Chip tom="amarelo">Remanejada</Chip>}
               <SeloPendencias quantidade={res?.abertas ?? 0} gravidade={res?.gravidade ?? null} itens={res?.pendencias} />
+              {notas > 0 && (
+                <span className="inline-flex items-center gap-1 whitespace-nowrap rounded-full border border-amber-300 bg-amber-100 px-2 py-0.5 text-[0.6875rem] font-semibold text-amber-900" title="Há nota ou aviso nesta emenda">
+                  <span aria-hidden>📝</span> {rotuloContagemNotas(notas)}
+                </span>
+              )}
             </div>
           </div>
           <div className="flex flex-col items-end gap-1.5 self-stretch">
@@ -136,7 +142,7 @@ const LinhaEmenda = React.memo(function LinhaEmenda({ r, res, sel, primeiraSemSe
  */
 const NOME_CURTO_TIPO: Record<string, string> = { direta: "Direta", osc: "OSC", ente: "Entes" };
 
-export function AreaTrabalhoEmendas({ emendas: emendasServidor, resumos: resumosServidor, ano, podeCriar }: { emendas: EmendaResumo[]; resumos: Record<string, ResumoLinha>; ano: number; podeCriar: boolean }) {
+export function AreaTrabalhoEmendas({ emendas: emendasServidor, resumos: resumosServidor, ano, podeCriar, notasPorEmenda = {} }: { emendas: EmendaResumo[]; resumos: Record<string, ResumoLinha>; ano: number; podeCriar: boolean; /** Notas abertas por emenda (etiqueta âmbar). */ notasPorEmenda?: Record<string, number> }) {
   // Depois de gravar, a emenda recalculada entra aqui na hora; quando o servidor devolve a lista nova (revalidação em segundo
   // plano) as atualizações locais são descartadas, porque a lista já as traz.
   const [locais, setLocais] = React.useState<{ base: EmendaResumo[]; mapa: Record<string, AtualizacaoEmenda> }>({ base: emendasServidor, mapa: {} });
@@ -329,7 +335,7 @@ export function AreaTrabalhoEmendas({ emendas: emendasServidor, resumos: resumos
               </div>
             )}
             {ordenadas.map((r) => (
-              <LinhaEmenda key={r.id} r={r} res={resumos[r.id]} sel={r.id === escolhidaId} primeiraSemSelecao={!escolhidaId && r === ordenadas[0]} catalogo={catalogo} escolher={escolher} />
+              <LinhaEmenda key={r.id} notas={notasPorEmenda[r.id] ?? 0} r={r} res={resumos[r.id]} sel={r.id === escolhidaId} primeiraSemSelecao={!escolhidaId && r === ordenadas[0]} catalogo={catalogo} escolher={escolher} />
             ))}
           </div>
           <VoltarAoTopo alvoRef={listaRef} />

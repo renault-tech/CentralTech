@@ -18,6 +18,7 @@ import {
   Globe,
   House,
   KeyRound,
+  StickyNote,
   Landmark,
   LayoutGrid,
   PackageCheck,
@@ -63,6 +64,7 @@ const ICONES: Record<string, LucideIcon> = {
   entregas: PackageCheck,
   vencimentos: CalendarClock,
   chave: KeyRound,
+  notas: StickyNote,
 };
 export type NomeIcone = keyof typeof ICONES;
 
