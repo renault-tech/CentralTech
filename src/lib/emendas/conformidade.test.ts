@@ -42,6 +42,12 @@ describe("art. 7º da IN 05/2025", () => {
     expect(faltando({ execucao: { numero_termo: "" } as never })).toContain("VIII");
   });
 
+  it("datas de disponibilização (XIII): só o empenho precisa de data; pagamento e anulação sem data não contam", () => {
+    const faltando = (movimentos: { tipo: string; data: string | null }[]) => faltas(avaliarArt7({ ...base, movimentos } as never)).map((i) => i.codigo);
+    expect(faltando([{ tipo: "empenho", data: "2026-05-21" }, { tipo: "pagamento", data: null }, { tipo: "anulacao", data: null }])).not.toContain("XIII");
+    expect(faltando([{ tipo: "empenho", data: null }, { tipo: "pagamento", data: "2026-08-05" }])).toContain("XIII");
+  });
+
   it("lista o que falta quando nada foi preenchido", () => {
     const codigos = faltas(avaliarArt7(base)).map((i) => i.codigo);
     for (const c of ["I", "II", "VI", "VII", "VIII", "IX", "XII", "XIII", "XIV", "XVI", "XVII", "art5"]) expect(codigos).toContain(c);

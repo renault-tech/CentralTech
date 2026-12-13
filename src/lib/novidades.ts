@@ -14,6 +14,11 @@ export type Novidade = {
 export const NOVIDADES: Novidade[] = [
   {
     data: "2026-12-13",
+    titulo: "Conformidade: a data do pagamento não é mais cobrada no item “Datas de disponibilização”",
+    descricao: "O item XIII (art. 7º) acusava falta quando um pagamento ou uma anulação estava sem data, mesmo com todos os empenhos datados. Agora só o empenho precisa de data, igual às Pendências. Cerca de 17 emendas (como a 120) deixam de aparecer com publicidade incompleta por esse motivo.",
+  },
+  {
+    data: "2026-12-13",
     titulo: "Listas: faixa de cor mais grossa em cada linha",
     descricao: "A faixa colorida na lateral de cada emenda (e de cada item das outras listas) ficou mais larga, para identificar o tipo e a situação de relance.",
   },
