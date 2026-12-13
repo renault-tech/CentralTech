@@ -167,7 +167,7 @@ export function ListaPendencias({ linhas, docs, emendas, secretarias, ano }: { l
                       className={cn("emd-item relative block w-full py-3 pl-5 pr-4 text-left outline-none", sel && "emd-item-sel")}
                       style={{ ["--tipo" as string]: COR.media }}
                     >
-                      <span aria-hidden className="emd-item-faixa absolute inset-y-2 left-0 w-1 rounded-r-full" style={{ backgroundColor: COR.media }} />
+                      <span aria-hidden className="emd-item-faixa absolute inset-y-2 left-0 w-1.5 rounded-r-full" style={{ backgroundColor: COR.media }} />
                       <span className="flex flex-wrap items-baseline gap-x-3 gap-y-0.5">
                         <strong className="text-[0.875rem] text-cataguases-marinho">Emenda nº {d.numero}</strong>
                         <span className="text-xs font-medium text-amber-700">Falta: {d.rotulo}</span>
@@ -204,7 +204,7 @@ export function ListaPendencias({ linhas, docs, emendas, secretarias, ano }: { l
                     className={cn("emd-item relative block w-full py-3 pl-5 pr-4 text-left outline-none", sel && "emd-item-sel")}
                     style={{ ["--tipo" as string]: COR[l.gravidade] }}
                   >
-                    <span aria-hidden className="emd-item-faixa absolute inset-y-2 left-0 w-1 rounded-r-full" style={{ backgroundColor: COR[l.gravidade] }} />
+                    <span aria-hidden className="emd-item-faixa absolute inset-y-2 left-0 w-1.5 rounded-r-full" style={{ backgroundColor: COR[l.gravidade] }} />
                     <span className="flex flex-wrap items-baseline gap-x-3 gap-y-0.5">
                       <strong className="text-[0.875rem] text-cataguases-marinho">{l.titulo}</strong>
                       <span className="text-xs font-medium" style={{ color: COR[l.gravidade] }}>{NOME_GRAVIDADE[l.gravidade]}</span>

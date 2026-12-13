@@ -14,6 +14,11 @@ export type Novidade = {
 export const NOVIDADES: Novidade[] = [
   {
     data: "2026-12-13",
+    titulo: "Listas: faixa de cor mais grossa em cada linha",
+    descricao: "A faixa colorida na lateral de cada emenda (e de cada item das outras listas) ficou mais larga, para identificar o tipo e a situação de relance.",
+  },
+  {
+    data: "2026-12-13",
     titulo: "Emendas: telas mais limpas (Painel, Lista, Pendências, Panorama, Acompanhamento e Notas)",
     descricao: "O Painel não repete mais o mesmo aviso em vários lugares. Na lista, tipo e categoria viraram texto colorido e só ficam em destaque “Cumprida” e as pendências. Nas Pendências, a base legal virou um chip curto (o texto completo aparece ao passar o mouse). O Panorama e o Acompanhamento ganharam listas com barras no lugar de muitos cartões iguais. As Notas têm botão “Nova nota” e explicam os três tipos quando ainda não há nenhuma. Os Relatórios também saem em Excel.",
   },
