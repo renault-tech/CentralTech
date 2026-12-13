@@ -95,5 +95,46 @@
     "vercel:workflow": "name-only",
     "webapp-testing": "name-only",
     "writing-dna-discovery:writing-dna-discovery": "off"
+  },
+  "enabledPlugins": {
+    "app-store-opportunity-research@synced": false,
+    "writing-dna-discovery@synced": false,
+    "ghost-writer@synced": false,
+    "ebook-discovery@synced": false,
+    "ebook-concept-development@synced": false,
+    "chapter-architect@synced": false,
+    "book-research-assistant@synced": false,
+    "book-market-research@synced": false,
+    "book-idea-validator@synced": false,
+    "book-ideation@synced": false,
+    "book-architect@synced": false,
+    "analista-escritor-mercado@synced": false,
+    "humanizer@synced": false,
+    "database-architect@synced": false,
+    "cowork-plugin-management@synced": false,
+    "code-review@synced": false
+  },
+  "permissions": {
+    "deny": [
+      "Skill(vercel:build-agents)",
+      "Skill(vercel:chat-sdk)",
+      "Skill(vercel:daemons)",
+      "Skill(vercel:env)",
+      "Skill(vercel:eve)",
+      "Skill(vercel:is-agentic)",
+      "Skill(vercel:marketplace)",
+      "Skill(vercel:microfrontends)",
+      "Skill(vercel:offload-to-sandbox)",
+      "Skill(vercel:queues)",
+      "Skill(vercel:vercel-agent)",
+      "Skill(vercel:vercel-ci)",
+      "Skill(vercel:vercel-sandbox)",
+      "Skill(diagram-design:doctor)",
+      "Skill(diagram-design:import-drawio)",
+      "Skill(diagram-design:import-excalidraw)",
+      "Skill(diagram-design:import-mermaid)",
+      "Skill(diagram-design:import-plantuml)",
+      "Skill(diagram-design:profile)"
+    ]
   }
 }

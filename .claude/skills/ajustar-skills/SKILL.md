@@ -21,7 +21,7 @@ Se nenhum perfil for informado, pergunte qual perfil aplicar e pare. Não adivin
 
 ## Procedimento obrigatório
 
-1. Leia o JSON do perfil escolhido. Ele contém somente `skillOverrides`.
+1. Leia o JSON do perfil escolhido. Ele contém `skillOverrides` e, quando o perfil já foi revisado para plugins, também `enabledPlugins` e `permissions.deny` (lista de `Skill(nome-exato)`). Perfil sem essas duas chaves aplica só `skillOverrides`.
 2. Leia `.claude/settings.json` do repositório, se existir. Preserve todas as outras chaves e configurações.
 3. Compare o estado atual com o perfil e mostre um resumo:
    - perfil oficial aplicado;
@@ -31,16 +31,24 @@ Se nenhum perfil for informado, pergunte qual perfil aplicar e pare. Não adivin
    - quantas ficarão `off`;
    - quais nomes do perfil não foram encontrados entre as skills disponíveis;
    - quais skills disponíveis não estão classificadas no perfil;
-   - quais skills de plugin/conta podem não obedecer ao override ou exigir nome `plugin:skill`.
+   - quais skills de plugin/conta podem não obedecer ao override ou exigir nome `plugin:skill`;
+   - quantos plugins ficarão desligados por `enabledPlugins` e quantas skills serão bloqueadas por `permissions.deny`, conferindo contra `claude plugin list --json` os IDs `nome@origem` e os nomes `plugin:skill`.
 4. Se `$ARGUMENTS` contiver `--dry-run`, pare depois do resumo. Não altere arquivos.
 5. Sem `--dry-run`, peça confirmação explícita de Daniel antes de gravar, mostrando o perfil e o arquivo que será alterado.
-6. Depois da confirmação, substitua somente a chave `skillOverrides` de `.claude/settings.json` pelo objeto do perfil. Não apague nem altere outras chaves. Se o arquivo não existir, crie-o contendo apenas `skillOverrides`.
+6. Depois da confirmação, grave em `.claude/settings.json`: substitua `skillOverrides` pelo objeto do perfil; em `enabledPlugins`, faça merge das entradas do perfil (sobrescreve só as mesmas chaves); em `permissions.deny`, faça merge da lista do perfil sem duplicar e sem apagar regras já existentes (não toque em `permissions.allow`, `ask` nem outras chaves de `permissions`). Não apague nem altere `env` (inclui telemetria desligada da Impeccable) nem outras chaves. Se o arquivo não existir, crie-o só com as chaves do perfil.
 7. Valide o JSON final. Mostre o diff resumido e informe que pode ser necessário iniciar uma nova sessão para conferir o resultado em `/skills`.
+
+## Três mecanismos (não confundir)
+
+- `skillOverrides` **não afeta skills de plugin** (nem as de conta). Serve para skills do próprio repositório/usuário (ex.: `anthropic-skills:*`, `simplify`, `claude-api`, `webapp-testing`). Entradas para skills de plugin ficam no perfil por documentação/intenção, mas não têm efeito garantido.
+- **Plugin inteiro** se controla por `enabledPlugins` (`"nome@origem": false`). Só desligue um plugin se nenhuma skill dele for necessária ao projeto; se houver conflito, mostre antes.
+- **Skill individual de plugin mantido ligado** se bloqueia por `permissions.deny` com `Skill(nome-exato)` (ex.: `Skill(vercel:queues)`).
+- Skill visível de propósito (ex.: `diagram-design:export-diagram`, `ui-ux-pro-max`, `backend-architect`) não entra em `deny`; a hierarquia de uso fica no `CLAUDE.md`.
 
 ## Limites
 
-- Não instale, atualize ou apague skills.
-- Não altere skills da conta Claude nem plugins; apenas informe se alguma skill do perfil parecer pertencer a plugin ou à conta e não responder ao override.
+- Não instale, atualize ou apague skills nem plugins (`enabledPlugins` só liga/desliga no projeto; nada é desinstalado).
+- Não altere skills da conta Claude; apenas informe se alguma skill do perfil parecer pertencer a plugin ou à conta e não responder ao override.
 - Não use `.claude/settings.local.json`, porque Daniel trabalha com projetos na nuvem e o ajuste precisa acompanhar o repositório.
 - Não faça commit, push, PR ou deploy sem pedido explícito separado.
 - Não invente nomes de skills. Nome não encontrado deve ser relatado, não corrigido por semelhança sem confirmação.
