@@ -23,7 +23,7 @@ function Campo({ rotulo, valor, inciso, largo, antes }: { rotulo: string; valor:
     <div className={largo ? "sm:col-span-2" : undefined}>
       <dt className="flex items-baseline gap-1.5 text-[0.75rem] text-[var(--p-tinta-3)]">
         {rotulo}
-        {inciso && <span className="text-[0.65625rem] tracking-wide opacity-70">art. 7º, {inciso}</span>}
+        {inciso && <span className="text-[0.75rem] tracking-wide opacity-70">art. 7º, {inciso}</span>}
       </dt>
       <dd className={`mt-0.5 text-[0.90625rem] leading-snug ${vazio ? "italic text-[var(--p-tinta-3)]" : "font-medium text-[var(--p-tinta)]"}`}>{vazio ? (antes ? "Será divulgado antes da execução" : "Não informado") : valor}</dd>
     </div>
@@ -200,7 +200,7 @@ function ItemDocumento({ rotulo, inciso, docs, vazio }: { rotulo: string; inciso
       </span>
       <div className="min-w-0 flex-1">
         <p className="text-[0.875rem] font-semibold">
-          {rotulo} <span className="text-[0.6875rem] font-normal text-[var(--p-tinta-3)]">art. 7º, {inciso}</span>
+          {rotulo} <span className="text-[0.75rem] font-normal text-[var(--p-tinta-3)]">art. 7º, {inciso}</span>
         </p>
         {docs.length === 0 ? (
           <p className="text-[0.8125rem] text-[var(--p-tinta-3)]">{vazio ?? "Ainda não disponibilizado."}</p>

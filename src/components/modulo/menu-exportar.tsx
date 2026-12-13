@@ -60,7 +60,7 @@ export function MenuExportar({ opcoes, compacto = false, rotulo = "Exportar" }: 
         onClick={() => setAberto((v) => !v)}
         className={cn(
           "inline-flex items-center gap-1.5 rounded-lg border border-slate-300 bg-white text-cataguases-marinho transition-colors duration-200 hover:bg-slate-50",
-          compacto ? "h-7 px-1.5 text-[0.6875rem] font-medium" : "h-11 px-3 text-sm sm:h-9"
+          compacto ? "h-7 px-1.5 text-[0.75rem] font-medium" : "h-11 px-3 text-sm sm:h-9"
         )}
       >
         <Download className={compacto ? "h-3.5 w-3.5" : "h-4 w-4"} aria-hidden />

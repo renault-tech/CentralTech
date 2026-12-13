@@ -262,7 +262,7 @@ function Portal({ linhas, versao, geradoEm, etapas, ano, anos, meta, previa }: P
               <div className="pointer-events-none absolute inset-0 grid place-items-center text-center">
                 <div>
                   <p className="text-[1.75rem] font-semibold tracking-tight text-white tabular-nums">{pct(t.pago / (t.total || 1), 0)}</p>
-                  <p className="text-[0.6875rem] font-medium uppercase tracking-wider text-white/60">pago</p>
+                  <p className="text-[0.75rem] font-medium uppercase tracking-wider text-white/60">pago</p>
                 </div>
               </div>
             </div>
@@ -470,7 +470,7 @@ function Portal({ linhas, versao, geradoEm, etapas, ano, anos, meta, previa }: P
                       <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
                         <span className="font-mono text-[0.75rem] text-[var(--p-tinta-3)]">nº {l.numero}</span>
                         <SeloSituacao s={situacaoPublica(l)} pequeno />
-                        {l.saude && <span className="rounded-full bg-[var(--p-superficie-2)] px-2 py-0.5 text-[0.71875rem] font-medium text-[var(--p-tinta-2)]">Saúde</span>}
+                        {l.saude && <span className="rounded-full bg-[var(--p-superficie-2)] px-2 py-0.5 text-[0.75rem] font-medium text-[var(--p-tinta-2)]">Saúde</span>}
                       </span>
                       <span className="mt-1 block truncate text-[0.96875rem] font-semibold tracking-tight text-[var(--p-tinta)]">{l.objeto}</span>
                       <span className="mt-0.5 block truncate text-[0.8125rem] text-[var(--p-tinta-3)]">

@@ -76,7 +76,7 @@ export function RitmoPendencias({ retratos, ano }: { retratos: Retrato[]; ano: n
               )}
             </div>
             {visao === "quantas" ? <Linhas serie={serie} porGravidade={porGravidade} /> : <Fluxo serie={serie} />}
-            <p className="mt-2 text-[0.6875rem] leading-snug text-slate-500">
+            <p className="mt-2 text-[0.75rem] leading-snug text-slate-500">
               Conta as pendências em aberto de emendas não canceladas; as justificadas não entram. Um retrato por dia, gravado quando um gestor abre o Painel — dias sem acesso ficam sem ponto.
             </p>
           </>

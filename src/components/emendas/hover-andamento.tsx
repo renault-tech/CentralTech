@@ -38,7 +38,7 @@ export function HoverAndamento({ emenda: e, resumo, children, as, className }: {
         <div className="mt-0.5 h-1 overflow-hidden rounded-full bg-slate-100">
           <div className="h-full rounded-full" style={{ width: `${w}%`, background: cor }} />
         </div>
-        <p className="text-[0.6875rem] tabular-nums text-slate-500">{nota}</p>
+        <p className="text-[0.75rem] tabular-nums text-slate-500">{nota}</p>
       </div>
     );
   };
@@ -47,7 +47,7 @@ export function HoverAndamento({ emenda: e, resumo, children, as, className }: {
     <>
       <div className="flex items-center justify-between gap-3">
               <div className="min-w-0">
-                <p className="text-[0.6875rem] font-semibold uppercase tracking-[0.08em] text-slate-500">Emenda nº {e.numero}</p>
+                <p className="text-[0.75rem] font-semibold uppercase tracking-[0.08em] text-slate-500">Emenda nº {e.numero}</p>
                 <p className="text-base font-semibold tabular-nums tracking-tight">{brl(e.valor)}</p>
               </div>
               <div className="text-right text-xs leading-tight text-slate-600">
@@ -60,14 +60,14 @@ export function HoverAndamento({ emenda: e, resumo, children, as, className }: {
               {linha("Empenhado", e.empenhado, e.valor, COR_DINHEIRO.empenhado, `${pct(e.valor ? e.empenhado / e.valor : 0, 0)} do valor da emenda`)}
               {linha("Pago", e.pago, e.empenhado || e.valor, COR_DINHEIRO.pago, e.empenhado ? `${pct(e.pago / e.empenhado, 0)} do empenhado` : "sem empenho ainda")}
               <div className="grid grid-cols-2 gap-2 text-[0.8125rem]">
-                <div className="rounded-lg bg-slate-50 px-2 py-1"><span className="flex items-center gap-1.5 text-[0.6875rem] text-slate-600"><span className="h-2 w-2 rounded-[2px]" style={{ backgroundColor: COR_DINHEIRO.aPagar }} aria-hidden />{fin.emRestos ? "Restos a pagar" : "A pagar"}</span><span className="font-semibold tabular-nums">{brl(aPagar)}</span></div>
-                <div className="rounded-lg bg-slate-50 px-2 py-1"><span className="flex items-center gap-1.5 text-[0.6875rem] text-slate-600"><span className="h-2 w-2 rounded-[2px]" style={{ backgroundColor: COR_DINHEIRO.semEmpenhar }} aria-hidden />{fin.saldoRegistrado > 0 && semEmpenhar <= 0 ? "Economia registrada" : "Sem empenhar"}</span><span className="font-semibold tabular-nums">{brl(fin.saldoRegistrado > 0 && semEmpenhar <= 0 ? fin.saldoRegistrado : semEmpenhar)}</span></div>
+                <div className="rounded-lg bg-slate-50 px-2 py-1"><span className="flex items-center gap-1.5 text-[0.75rem] text-slate-600"><span className="h-2 w-2 rounded-[2px]" style={{ backgroundColor: COR_DINHEIRO.aPagar }} aria-hidden />{fin.emRestos ? "Restos a pagar" : "A pagar"}</span><span className="font-semibold tabular-nums">{brl(aPagar)}</span></div>
+                <div className="rounded-lg bg-slate-50 px-2 py-1"><span className="flex items-center gap-1.5 text-[0.75rem] text-slate-600"><span className="h-2 w-2 rounded-[2px]" style={{ backgroundColor: COR_DINHEIRO.semEmpenhar }} aria-hidden />{fin.saldoRegistrado > 0 && semEmpenhar <= 0 ? "Economia registrada" : "Sem empenhar"}</span><span className="font-semibold tabular-nums">{brl(fin.saldoRegistrado > 0 && semEmpenhar <= 0 ? fin.saldoRegistrado : semEmpenhar)}</span></div>
               </div>
             </div>
 
             {macros.length > 0 && (
               <div className="mt-2.5 border-t border-slate-100 pt-2.5">
-                <p className="mb-1.5 text-[0.6875rem] font-semibold uppercase tracking-[0.08em] text-slate-500">Etapas</p>
+                <p className="mb-1.5 text-[0.75rem] font-semibold uppercase tracking-[0.08em] text-slate-500">Etapas</p>
                 <ol className="space-y-1">
                   {macros.map((m, i) => (
                     <li key={m.chave} className="flex items-center gap-2 text-[0.8125rem]">
@@ -83,7 +83,7 @@ export function HoverAndamento({ emenda: e, resumo, children, as, className }: {
                         {m.estado === "andamento" && <span className="h-1.5 w-1.5 rounded-full bg-[#6B4FBB]" />}
                       </span>
                       <span className={cn("min-w-0 flex-1 truncate", m.estado === "pendente" && i !== proxima ? "text-slate-500" : "font-medium")}>{m.nome}</span>
-                      {i === proxima && <span className="flex-none rounded-full bg-violet-100 px-1.5 py-px text-[0.6875rem] font-semibold text-violet-800">próxima</span>}
+                      {i === proxima && <span className="flex-none rounded-full bg-violet-100 px-1.5 py-px text-[0.75rem] font-semibold text-violet-800">próxima</span>}
                       {m.alerta && <AlertTriangle className="h-3.5 w-3.5 flex-none text-amber-500" aria-label="Com alerta" />}
                     </li>
                   ))}
@@ -100,7 +100,7 @@ export function HoverAndamento({ emenda: e, resumo, children, as, className }: {
                 </ul>
               </div>
             )}
-            <p className="mt-2 text-[0.6875rem] text-slate-400">Clique na emenda para ver as fases e os documentos ao lado.</p>
+            <p className="mt-2 text-[0.75rem] text-slate-400">Clique na emenda para ver as fases e os documentos ao lado.</p>
     </>
   );
   return (

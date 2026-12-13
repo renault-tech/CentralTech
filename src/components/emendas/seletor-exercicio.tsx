@@ -48,7 +48,7 @@ export function SeletorExercicio({ exercicios, atual }: { exercicios: Item[]; at
   if (exercicios.length === 0) return null;
 
   return (
-    <label className="inline-flex items-center gap-1.5 text-sm text-slate-200 print:hidden">
+    <label className="inline-flex flex-none items-center gap-1.5 text-sm text-slate-200 print:hidden">
       <CalendarRange className="h-4 w-4 flex-none" aria-hidden />
       <span className="hidden sm:inline">Exercício</span>
       <select

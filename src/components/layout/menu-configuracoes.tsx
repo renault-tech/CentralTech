@@ -51,7 +51,7 @@ export function MenuConfiguracoes({ area, contagens = {} }: { area: AreaConfigur
         </Link>
         {mapa.grupos.map((g) => (
           <div key={g.titulo} className="mb-3">
-            <p className="px-2.5 pb-1 text-[0.65625rem] font-semibold uppercase tracking-[0.08em] text-slate-400">{g.titulo}</p>
+            <p className="px-2.5 pb-1 text-[0.75rem] font-semibold uppercase tracking-[0.08em] text-slate-400">{g.titulo}</p>
             <ul>
               {g.itens.map((i) => {
                 const atual = ativo?.href === i.href;
@@ -68,7 +68,7 @@ export function MenuConfiguracoes({ area, contagens = {} }: { area: AreaConfigur
                       <i.Icone className="h-4 w-4 shrink-0" strokeWidth={1.9} aria-hidden />
                       <span className="min-w-0 flex-1 leading-tight">{i.titulo}</span>
                       {!!contagens[i.href] && (
-                        <span className="rounded-full bg-cataguases-vermelho px-1.5 text-[0.65625rem] font-semibold text-white">{contagens[i.href]}</span>
+                        <span className="rounded-full bg-cataguases-vermelho px-1.5 text-[0.75rem] font-semibold text-white">{contagens[i.href]}</span>
                       )}
                     </Link>
                   </li>

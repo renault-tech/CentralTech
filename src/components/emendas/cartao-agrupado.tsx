@@ -84,7 +84,7 @@ export function CartaoAgrupado({ d }: { d: DadosCartao }) {
             {d.sobretitulo && <span className="font-mono text-xs text-slate-500">{d.sobretitulo}</span>}
             <h2 className="break-words text-[0.9375rem] font-semibold text-cataguases-marinho group-hover:text-[#4C3494]">{d.titulo}</h2>
           </div>
-          {d.selo && <span className={`flex-none rounded-full px-2 py-0.5 text-[0.6875rem] ${TOM[d.selo.tom]}`}>{d.selo.texto}</span>}
+          {d.selo && <span className={`flex-none rounded-full px-2 py-0.5 text-[0.75rem] ${TOM[d.selo.tom]}`}>{d.selo.texto}</span>}
         </div>
         <div className="flex h-3 overflow-hidden rounded bg-slate-100" role="img" aria-label={SITUACOES_CARTAO.map((s) => `${s.nome}: ${brlCurto(d.classes.find((c) => c.chave === s.chave)?.valor ?? 0)}`).join("; ")}>
           {SITUACOES_CARTAO.map((s) => {

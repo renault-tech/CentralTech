@@ -193,7 +193,7 @@ export function EspacoTrabalho({
                       type="button"
                       onClick={aoLimpar}
                       title="Limpar todos os filtros"
-                      className="inline-flex h-5 items-center gap-1 rounded-full border border-slate-300 bg-white/90 px-2 text-[0.6875rem] font-medium text-slate-700 transition-colors hover:bg-slate-100 hover:text-cataguases-marinho"
+                      className="inline-flex h-5 items-center gap-1 rounded-full border border-slate-300 bg-white/90 px-2 text-[0.75rem] font-medium text-slate-700 transition-colors hover:bg-slate-100 hover:text-cataguases-marinho"
                     >
                       <FilterX className="h-3 w-3" aria-hidden />
                       Limpar

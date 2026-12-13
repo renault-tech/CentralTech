@@ -351,7 +351,7 @@ export function pendencias(e: EntradaPendencias): Pendencia[] {
       gravidade: venceu ? (prestacao && depoisDeVencer > 90 ? "alta" : "media") : "baixa",
       titulo: venceu ? "Vigência encerrada" : "Vigência terminando",
       detalhe: prestacao
-        ? `${vig.texto}. Prestação de contas em até 90 dias do término (Lei 13.019, art. 69): ${depoisDeVencer} dia(s) decorridos.`
+        ? `${vig.texto}. Prestação de contas em até 90 dias do término (Lei 13.019, art. 69): ${depoisDeVencer} ${depoisDeVencer === 1 ? "dia decorrido" : "dias decorridos"}.`
         : vig.texto,
       motivos: [
         !venceu
@@ -372,7 +372,7 @@ export function pendencias(e: EntradaPendencias): Pendencia[] {
       regra: "nao_iniciada",
       gravidade: dias <= 60 ? "alta" : dias <= 120 ? "media" : "baixa",
       titulo: "Sem andamento",
-      detalhe: `Nenhuma fase iniciada. Faltam ${dias} dia(s) para o fim do exercício.`,
+      detalhe: `Nenhuma fase iniciada. ${dias === 1 ? "Falta 1 dia" : `Faltam ${dias} dias`} para o fim do exercício.`,
       assinatura: "nao_iniciada",
       aba: "fases",
     });

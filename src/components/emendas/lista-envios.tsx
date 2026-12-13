@@ -62,7 +62,7 @@ export function ListaEnvios({ envios, gestor }: { envios: EnvioListado[]; gestor
                 <li key={e.id} className="flex flex-wrap items-center gap-x-3 gap-y-2 py-2.5 text-sm">
                   <div className="min-w-0 flex-1 basis-64">
                     <p className="break-words text-slate-800">{e.item_nome ? `${e.item_nome} · habilitação` : ROTULO_DRIVE[e.tipo]}</p>
-                    <p className="break-all text-[0.6875rem] text-slate-400" title={e.nome}>
+                    <p className="break-all text-[0.75rem] text-slate-400" title={e.nome}>
                       {e.nome}
                     </p>
                     <p className="text-xs text-slate-500">

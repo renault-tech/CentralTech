@@ -15,6 +15,7 @@ import { COR_SITUACAO, CARTOES, agrupar, pertenceAoCartao, rotuloSituacao, totai
 import type { RestoAnterior } from "@/lib/emendas/panorama-dados";
 import { COR_DINHEIRO } from "@/lib/emendas/cores-financeiras";
 import { classeFinanceira } from "@/lib/emendas/painel-lista";
+import { brlCurto } from "@/lib/moeda";
 import { brl, dataBr } from "@/lib/emendas/regras";
 import { cn } from "@/lib/utils";
 
@@ -135,37 +136,61 @@ export function AreaTrabalhoPanorama({ linhas, restos, ano }: { linhas: LinhaPan
             {GRUPOS.map((g) => (
               <section key={g.titulo} aria-label={g.titulo}>
                 <h2 className="mb-2 text-[0.75rem] font-semibold uppercase tracking-[0.08em] text-slate-600">{g.titulo}</h2>
-                <ul className="grid grid-cols-2 auto-rows-fr gap-2">
+                {(() => {
+                  const geral = g.titulo === "Visão geral";
+                  const maxValor = Math.max(1, ...g.itens.map((x) => totais[x.c].valor));
+                  return (
+                <ul className={geral ? "grid grid-cols-3 gap-2" : "divide-y divide-slate-100 rounded-xl border border-slate-200 bg-slate-50/50"}>
                   {g.itens.map((i) => {
                     const tot = totais[i.c];
                     const ativo = cartao === i.c;
+                    const cor = COR_TOM[i.tom ?? "neutro"];
                     return (
                       <CaixaInfo
                         key={i.c}
                         as="li"
-                        className="[&:last-child:nth-child(odd)]:col-span-2"
+                        className={geral ? "" : "first:rounded-t-xl last:rounded-b-xl"}
                         conteudo={
                           <>
-                            <CaixaTitulo rotulo={g.titulo} valor={brl(tot.valor)} lado={String(tot.quantidade)} ladoApoio="emenda(s)" corLado={COR_TOM[i.tom ?? "neutro"]} />
+                            <CaixaTitulo rotulo={g.titulo} valor={brl(tot.valor)} lado={String(tot.quantidade)} ladoApoio="emenda(s)" corLado={cor} />
                             <CaixaLinhas linhas={[{ rotulo: i.nome, valor: brl(tot.valor) }, { rotulo: "No recorte atual", valor: `${tot.quantidade} de ${recorte.length}` }]} />
                             <CaixaNota>{i.apoio}. Clique para listar estas emendas.</CaixaNota>
                           </>
                         }
                       >
-                        <button
-                          type="button"
-                          aria-pressed={ativo}
-                          onClick={() => definir({ c: ativo ? "" : i.c, q: visao === "restos" ? "" : q })}
-                          className={cn("block h-full w-full rounded-xl border p-2.5 text-left transition-colors duration-200 hover:border-[color:var(--modulo)]/60", ativo ? "border-[color:var(--modulo)] bg-[color-mix(in_srgb,var(--modulo)_8%,transparent)] ring-1 ring-[color:var(--modulo)]" : "border-slate-200 bg-slate-50/60")}
-                        >
-                          <span className="text-[0.8125rem] text-slate-700">{i.nome}</span>
-                          <span className="mt-0.5 block text-[1.0625rem] font-semibold tabular-nums" style={{ color: COR_TOM[i.tom ?? "neutro"] }}>{brl(tot.valor)}</span>
-                          <span className="mt-0.5 block text-[0.75rem] leading-snug text-slate-600">{tot.quantidade} emenda(s) · {i.apoio}</span>
-                        </button>
+                        {geral ? (
+                          <button
+                            type="button"
+                            aria-pressed={ativo}
+                            onClick={() => definir({ c: ativo ? "" : i.c, q: visao === "restos" ? "" : q })}
+                            className={cn("block h-full w-full rounded-xl border p-2.5 text-left transition-colors duration-200 hover:border-[color:var(--modulo)]/60", ativo ? "border-[color:var(--modulo)] bg-[color-mix(in_srgb,var(--modulo)_8%,transparent)] ring-1 ring-[color:var(--modulo)]" : "border-slate-200 bg-slate-50/60")}
+                          >
+                            <span className="text-[0.8125rem] text-slate-700">{i.c === "todas" ? "Indicado" : i.nome}</span>
+                            <span className="mt-0.5 block text-[1.0625rem] font-semibold tabular-nums text-cataguases-marinho">{brl(tot.valor)}</span>
+                            <span className="mt-0.5 block text-[0.75rem] leading-snug text-slate-600">{tot.quantidade} emenda(s)</span>
+                          </button>
+                        ) : (
+                          <button
+                            type="button"
+                            aria-pressed={ativo}
+                            onClick={() => definir({ c: ativo ? "" : i.c, q: visao === "restos" ? "" : q })}
+                            className={cn("flex min-h-11 w-full items-center gap-2.5 px-3 py-2 text-left transition-colors duration-200 hover:bg-[color-mix(in_srgb,var(--modulo)_6%,transparent)]", ativo && "bg-[color-mix(in_srgb,var(--modulo)_10%,transparent)] shadow-[inset_3px_0_0_var(--modulo)]", tot.quantidade === 0 && !ativo && "opacity-60")}
+                          >
+                            <span aria-hidden className="h-2 w-2 flex-none rounded-full" style={{ backgroundColor: cor }} />
+                            <span className="min-w-0 flex-1 text-[0.8125rem] leading-snug text-slate-800">{i.nome}</span>
+                            <span aria-hidden className="hidden h-1.5 w-14 flex-none overflow-hidden rounded-full bg-slate-200 sm:block">
+                              <span className="block h-full rounded-full" style={{ width: `${Math.max(tot.valor > 0 ? 6 : 0, (tot.valor / maxValor) * 100)}%`, backgroundColor: cor }} />
+                            </span>
+                            <span className="w-8 flex-none text-right text-[0.9375rem] font-semibold tabular-nums" style={{ color: cor }}>{tot.quantidade}</span>
+                            <span className="w-24 flex-none text-right text-[0.75rem] tabular-nums text-slate-600">{brlCurto(tot.valor)}</span>
+                          </button>
+                        )}
                       </CaixaInfo>
                     );
                   })}
                 </ul>
+                  );
+                })()}
               </section>
             ))}
           </div>

@@ -114,7 +114,7 @@ export function TelaErro({ digest, detalhe, aoTentar, voltar = { href: "/", rotu
     >
       Não foi possível carregar. Tente de novo e, se o problema voltar, avise a gente pelo megafone do cabeçalho{digest ? ", informando o código abaixo" : ""}.
       {dica && <span className="mt-2 block text-[0.8125rem] text-slate-500">{dica}</span>}
-      {detalhe && <span className="mt-3 block rounded-lg border border-slate-200 bg-slate-50 p-2 text-left font-mono text-[0.6875rem] text-slate-600 [overflow-wrap:anywhere]">{detalhe}</span>}
+      {detalhe && <span className="mt-3 block rounded-lg border border-slate-200 bg-slate-50 p-2 text-left font-mono text-[0.75rem] text-slate-600 [overflow-wrap:anywhere]">{detalhe}</span>}
     </CartaoEstado>
   );
 }

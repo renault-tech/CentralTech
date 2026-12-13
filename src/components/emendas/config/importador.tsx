@@ -182,7 +182,7 @@ export function Importador({ anos }: { anos: number[] }) {
                     <td className="px-3 py-2">{String(l.vereador_numero).padStart(2, "0")} · {l.vereador_nome}</td>
                     <td className="max-w-[320px] truncate px-3 py-2" title={l.objeto}>
                       {l.objeto}
-                      {l.remanejamento && <span className="ml-1.5 rounded-full bg-amber-100 px-1.5 text-[0.6875rem] text-amber-900">remanejada</span>}
+                      {l.remanejamento && <span className="ml-1.5 rounded-full bg-amber-100 px-1.5 text-[0.75rem] text-amber-900">remanejada</span>}
                     </td>
                     <td className="px-3 py-2">{l.unidade_codigo}</td>
                     <td className="px-3 py-2 text-right tabular-nums">{brl(l.valor)}</td>

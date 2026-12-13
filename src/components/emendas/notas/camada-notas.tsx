@@ -134,7 +134,7 @@ function IconeRecolhido({ total, naoLidas, vw, vh, aoAbrir }: { total: number; n
       style={{ left: x, top: y }}
     >
       <StickyNote className="h-4 w-4" aria-hidden />
-      <span className={`absolute -right-1.5 -top-1.5 grid min-w-[1.0625rem] place-items-center rounded-full px-1 text-[0.625rem] font-bold leading-[1.0625rem] text-white ${naoLidas > 0 ? "bg-red-600" : "bg-[#6B4FBB]"}`}>{total}</span>
+      <span className={`absolute -right-1.5 -top-1.5 grid min-w-[1.0625rem] place-items-center rounded-full px-1 text-[0.75rem] font-bold leading-[1.0625rem] text-white ${naoLidas > 0 ? "bg-red-600" : "bg-[#6B4FBB]"}`}>{total}</span>
     </button>
   );
 }

@@ -8,6 +8,7 @@ import { PainelDetalheEmenda } from "@/components/emendas/painel-detalhe-emenda"
 import { VoltarAoTopo } from "@/components/modulo/voltar-ao-topo";
 import { useFiltrosUrl } from "@/components/modulo/use-filtros-url";
 import { ORDEM_FASES, ehNovaNoAcompanhamento, ROTULO_FASE, ROTULO_PRESTACAO, contarPorFase, type FaseAcompanhamento, type LinhaAcompanhamento } from "@/lib/emendas/acompanhamento";
+import { brlCurto } from "@/lib/moeda";
 import { brl, dataBr } from "@/lib/emendas/regras";
 import { cn } from "@/lib/utils";
 
@@ -36,7 +37,7 @@ const CAMPO = "h-10 min-w-0 rounded-[0.75rem] border border-slate-300 bg-white p
 function textoPrazo(l: LinhaAcompanhamento): string {
   if (!l.proximo) return "Sem prazo calculado";
   const d = l.proximo.dias;
-  const quando = d === 0 ? "hoje" : d > 0 ? `em ${d} dia(s)` : `há ${-d} dia(s)`;
+  const quando = d === 0 ? "hoje" : d > 0 ? `em ${d} ${d === 1 ? "dia" : "dias"}` : `há ${-d} ${d === -1 ? "dia" : "dias"}`;
   return `${l.proximo.rotulo}: ${dataBr(l.proximo.data)} (${quando})`;
 }
 
@@ -95,9 +96,11 @@ export function AreaTrabalhoAcompanhamento({ linhas }: { linhas: LinhaAcompanham
           </div>
           <div className="emd-rola min-h-0 flex-1 overflow-y-auto overscroll-contain p-4">
             <h2 className="mb-2 text-[0.75rem] font-semibold uppercase tracking-[0.08em] text-slate-600">Onde cada parceria está</h2>
-            <ul className="grid grid-cols-[repeat(auto-fill,minmax(10.5rem,1fr))] gap-2">
-              {ORDEM_FASES.map((k) => {
-                const ativo = fase === k;
+            {(() => {
+              const maxQtd = Math.max(1, ...ORDEM_FASES.map((k) => totais[k]));
+              const comItens = ORDEM_FASES.filter((k) => totais[k] > 0 || fase === k);
+              const zeradas = ORDEM_FASES.filter((k) => totais[k] === 0 && fase !== k);
+              const caixa = (k: FaseAcompanhamento, filho: React.ReactNode) => {
                 const valor = recorte.filter((l) => l.fase === k).reduce((x, l) => x + l.valor, 0);
                 return (
                   <CaixaInfo
@@ -111,20 +114,86 @@ export function AreaTrabalhoAcompanhamento({ linhas }: { linhas: LinhaAcompanham
                       </>
                     }
                   >
-                    <button
-                      type="button"
-                      aria-pressed={ativo}
-                      onClick={() => definir({ f: ativo ? "" : k })}
-                      className={cn("block h-full w-full rounded-xl border p-2.5 text-left transition-colors duration-200 hover:border-[color:var(--modulo)]/60", ativo ? "border-[color:var(--modulo)] bg-[color-mix(in_srgb,var(--modulo)_8%,transparent)] ring-1 ring-[color:var(--modulo)]" : "border-slate-200 bg-slate-50/60")}
-                    >
-                      <span className="text-[0.8125rem] text-slate-700">{ROTULO_FASE[k]}</span>
-                      <span className="mt-0.5 block text-[1.375rem] font-semibold tabular-nums" style={{ color: COR_FASE[k] }}>{totais[k]}</span>
-                      <span className="mt-0.5 block text-[0.75rem] leading-snug text-slate-600">{brl(valor)}</span>
-                    </button>
+                    {filho}
                   </CaixaInfo>
                 );
-              })}
-            </ul>
+              };
+              return (
+                <>
+                  <ul className="divide-y divide-slate-100 rounded-xl border border-slate-200 bg-slate-50/50">
+                    {comItens.map((k) => {
+                      const ativo = fase === k;
+                      const valor = recorte.filter((l) => l.fase === k).reduce((x, l) => x + l.valor, 0);
+                      return caixa(
+                        k,
+                        <button
+                          type="button"
+                          aria-pressed={ativo}
+                          onClick={() => definir({ f: ativo ? "" : k })}
+                          className={cn("flex min-h-12 w-full items-center gap-2.5 px-3 py-2 text-left transition-colors duration-200 hover:bg-[color-mix(in_srgb,var(--modulo)_6%,transparent)]", ativo && "bg-[color-mix(in_srgb,var(--modulo)_10%,transparent)] shadow-[inset_3px_0_0_var(--modulo)]")}
+                        >
+                          <span aria-hidden className="h-2.5 w-2.5 flex-none rounded-full" style={{ backgroundColor: COR_FASE[k] }} />
+                          <span className="min-w-0 flex-1 text-[0.8125rem] font-medium leading-snug text-slate-800">{ROTULO_FASE[k]}</span>
+                          <span aria-hidden className="hidden h-1.5 w-14 flex-none overflow-hidden rounded-full bg-slate-200 sm:block">
+                            <span className="block h-full rounded-full" style={{ width: `${Math.max(totais[k] > 0 ? 6 : 0, (totais[k] / maxQtd) * 100)}%`, backgroundColor: COR_FASE[k] }} />
+                          </span>
+                          <span className="w-9 flex-none text-right text-[1.0625rem] font-semibold tabular-nums" style={{ color: COR_FASE[k] }}>{totais[k]}</span>
+                          <span className="w-20 flex-none text-right text-[0.75rem] tabular-nums text-slate-600">{brlCurto(valor)}</span>
+                        </button>
+                      );
+                    })}
+                  </ul>
+                  {(() => {
+                    const porSec = new Map<string, { nome: string; n: number; valor: number }>();
+                    for (const l of linhas.filter((x) => !a || String(x.ano) === a)) {
+                      const x = porSec.get(l.secretaria_id) ?? { nome: l.secretaria_nome, n: 0, valor: 0 };
+                      x.n += 1;
+                      x.valor += l.valor;
+                      porSec.set(l.secretaria_id, x);
+                    }
+                    const ordem = [...porSec.entries()].sort((x, y) => y[1].n - x[1].n);
+                    if (ordem.length < 2) return null;
+                    const maxN = ordem[0][1].n;
+                    return (
+                      <>
+                        <h2 className="mb-2 mt-5 text-[0.75rem] font-semibold uppercase tracking-[0.08em] text-slate-600">Por secretaria</h2>
+                        <ul className="divide-y divide-slate-100 rounded-xl border border-slate-200 bg-slate-50/50">
+                          {ordem.map(([id, x]) => (
+                            <li key={id}>
+                              <button
+                                type="button"
+                                aria-pressed={s === id}
+                                onClick={() => definir({ s: s === id ? "" : id })}
+                                className={cn("flex min-h-11 w-full items-center gap-2.5 px-3 py-1.5 text-left transition-colors hover:bg-[color-mix(in_srgb,var(--modulo)_6%,transparent)]", s === id && "bg-[color-mix(in_srgb,var(--modulo)_10%,transparent)] shadow-[inset_3px_0_0_var(--modulo)]")}
+                              >
+                                <span className="min-w-0 flex-1 text-[0.8125rem] text-slate-800">{x.nome}</span>
+                                <span aria-hidden className="hidden h-1.5 w-14 flex-none overflow-hidden rounded-full bg-slate-200 sm:block">
+                                  <span className="block h-full rounded-full bg-[color:var(--modulo)]" style={{ width: `${(x.n / maxN) * 100}%` }} />
+                                </span>
+                                <span className="w-8 flex-none text-right text-[0.9375rem] font-semibold tabular-nums text-cataguases-marinho">{x.n}</span>
+                                <span className="w-20 flex-none text-right text-[0.75rem] tabular-nums text-slate-600">{brlCurto(x.valor)}</span>
+                              </button>
+                            </li>
+                          ))}
+                        </ul>
+                      </>
+                    );
+                  })()}
+                  {zeradas.length > 0 && (
+                    <p className="mt-3 text-[0.75rem] leading-relaxed text-slate-600">
+                      Sem parcerias agora:{" "}
+                      {zeradas.map((k, n) => (
+                        <React.Fragment key={k}>
+                          {n > 0 && " · "}
+                          <button type="button" onClick={() => definir({ f: k })} className="underline-offset-2 hover:underline" title={APOIO_FASE[k]}>{ROTULO_FASE[k]}</button>
+                        </React.Fragment>
+                      ))}
+                      .
+                    </p>
+                  )}
+                </>
+              );
+            })()}
           </div>
         </>
       }
@@ -145,7 +214,7 @@ export function AreaTrabalhoAcompanhamento({ linhas }: { linhas: LinhaAcompanham
                 <li key={l.id} className="border-b border-slate-100">
                   <button type="button" aria-pressed={l.id === escolhidaId} onClick={() => definir({ e: l.id === escolhidaId ? "" : l.id })} className={cn("emd-item relative grid w-full grid-cols-[minmax(0,1fr)_auto] items-start gap-x-3 py-2.5 pl-5 pr-4 text-left outline-none", l.id === escolhidaId && "emd-item-sel")}>
                     <span className="min-w-0">
-                      <span className="block truncate text-[0.875rem] font-medium text-cataguases-marinho" title={l.objeto}><span className="font-mono text-xs text-slate-600">{l.ano} · {l.numero}</span> {l.beneficiario_nome || l.objeto}{ehNovaNoAcompanhamento(l.encerradaEm, hojeIso) && <span className="ml-1.5 rounded-full bg-emerald-100 px-1.5 py-px align-middle text-[0.6875rem] font-semibold text-emerald-800" title="Entrou no acompanhamento nos últimos 14 dias">Nova</span>}</span>
+                      <span className="block truncate text-[0.875rem] font-medium text-cataguases-marinho" title={l.objeto}><span className="font-mono text-xs text-slate-600">{l.ano} · {l.numero}</span> {l.beneficiario_nome || l.objeto}{ehNovaNoAcompanhamento(l.encerradaEm, hojeIso) && <span className="ml-1.5 rounded-full bg-emerald-100 px-1.5 py-px align-middle text-[0.75rem] font-semibold text-emerald-800" title="Entrou no acompanhamento nos últimos 14 dias">Nova</span>}</span>
                       <span className="block truncate text-xs text-slate-600">{l.secretaria_nome} · {l.vereador_nome}</span>
                       <span className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs">
                         <span className="inline-block rounded-full px-2 py-0.5 font-medium text-white" style={{ background: COR_FASE[l.fase] }}>{ROTULO_FASE[l.fase]}</span>

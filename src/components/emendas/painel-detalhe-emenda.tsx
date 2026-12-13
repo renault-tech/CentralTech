@@ -341,7 +341,7 @@ function PainelCorpo({
                   }
                 >
                   <span className={cn("block h-1.5 rounded-full", atual && "emd-pulso")} style={{ backgroundColor: corDoSegmento(m, atual) }} />
-                  <span className={cn("text-[0.71875rem] leading-snug tracking-tight", m.estado === "pendente" && !atual ? "text-slate-600" : "font-medium text-cataguases-marinho")}>
+                  <span className={cn("text-[0.75rem] leading-snug tracking-tight", m.estado === "pendente" && !atual ? "text-slate-600" : "font-medium text-cataguases-marinho")}>
                     {NOME_CURTO_MACRO[m.chave]}
                     {m.alerta && <AlertTriangle className="ml-1 inline h-3.5 w-3.5 text-amber-500" aria-label={`Com alerta: ${alertasDaMacro(m).join("; ")}`} />}
                   </span>
@@ -518,7 +518,7 @@ function PainelCorpo({
                   .filter(([, v]) => v)
                   .map(([k, v]) => (
                     <div key={k}>
-                      <dt className="text-[0.6875rem] font-semibold uppercase tracking-[0.08em] text-slate-500">{k}</dt>
+                      <dt className="text-[0.75rem] font-semibold uppercase tracking-[0.08em] text-slate-500">{k}</dt>
                       <dd className="font-medium leading-snug text-cataguases-marinho">{v}</dd>
                     </div>
                   ))}

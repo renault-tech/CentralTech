@@ -68,7 +68,9 @@ export function NavModulo({
         >
           Seções
           {pendentes > 0 && (
-            <span className="rounded-full bg-[color:var(--modulo-texto)] px-1.5 py-px text-[0.6875rem] font-medium tabular-nums text-white">{pendentes}</span>
+            <span className="h-2 w-2 rounded-full bg-[color:var(--modulo-texto)]" aria-hidden title="Há itens com pendência">
+              <span className="sr-only">Há itens com pendência</span>
+            </span>
           )}
           <ChevronDown className={cn("h-4 w-4 transition-transform", aberto && "rotate-180")} aria-hidden />
         </button>
@@ -110,7 +112,7 @@ export function NavModulo({
                 {item.rotulo}
                 <MarcaPendente />
                 {!!item.selo && (
-                  <span className="ml-1.5 rounded-full bg-[color:var(--modulo-texto)] px-1.5 py-px text-[0.6875rem] font-medium tabular-nums text-white">
+                  <span className="ml-1.5 rounded-full bg-[color:var(--modulo-texto)] px-1.5 py-px text-[0.75rem] font-medium tabular-nums text-white">
                     {item.selo}
                     <span className="sr-only"> pendente(s)</span>
                   </span>

@@ -5,8 +5,9 @@ import { NOME_GRAVIDADE } from "@/lib/emendas/pendencias";
 import type { TipoExecucao } from "@/types/emendas";
 
 /** Marca discreta do tipo de execução: bolinha na cor do tipo + nome curto. */
-export function TipoSelo({ tipo }: { tipo: TipoExecucao }) {
+export function TipoSelo({ tipo, texto = false }: { tipo: TipoExecucao; texto?: boolean }) {
   const t = TIPOS_EXECUCAO[tipo];
+  if (texto) return <span className="font-semibold" style={{ color: t.cor }} title={t.nome}>{t.curto}</span>;
   return (
     <span
       className="inline-flex items-center gap-1.5 rounded-full px-2 py-0.5 text-xs font-semibold"
@@ -26,7 +27,7 @@ export function SeloPendencias({ quantidade, gravidade, itens }: { quantidade: n
   if (!quantidade || !gravidade) return null;
   const selo = (
     <span
-      className="inline-flex items-center gap-1 rounded-full border px-1.5 py-px text-[0.6875rem] font-medium tabular-nums"
+      className="inline-flex items-center gap-1 rounded-full border px-1.5 py-px text-[0.75rem] font-medium tabular-nums"
       style={{ borderColor: COR_GRAVIDADE[gravidade], color: COR_GRAVIDADE[gravidade] }}
       title={itens?.length ? undefined : `${quantidade} pendência${quantidade === 1 ? "" : "s"} · maior gravidade: ${NOME_GRAVIDADE[gravidade]}`}
     >

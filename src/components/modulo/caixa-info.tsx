@@ -129,7 +129,7 @@ export function CaixaTitulo({ rotulo, valor, lado, ladoApoio, corLado }: { rotul
   return (
     <div className="flex items-center justify-between gap-3">
       <div className="min-w-0">
-        <p className="text-[0.6875rem] font-semibold uppercase tracking-[0.08em] text-slate-500">{rotulo}</p>
+        <p className="text-[0.75rem] font-semibold uppercase tracking-[0.08em] text-slate-500">{rotulo}</p>
         {valor && <p className="text-base font-semibold tabular-nums tracking-tight">{valor}</p>}
       </div>
       {(lado || ladoApoio) && (

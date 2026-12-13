@@ -264,7 +264,7 @@ function DialogoParceria({
                   {...campo("processoLicitatorio")}
                   onChange={(e) => setC((v) => ({ ...v, processoLicitatorio: mascararProcessos(e.target.value) }))}
                 />
-                <span className="text-[0.6875rem] font-normal text-slate-500">Só o número do processo (não o da licitação). Vários: separe com “;”.</span>
+                <span className="text-[0.75rem] font-normal text-slate-500">Só o número do processo (não o da licitação). Vários: separe com “;”.</span>
               </label>
             )}
             <label className={rotulo}>

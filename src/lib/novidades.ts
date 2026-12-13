@@ -14,6 +14,21 @@ export type Novidade = {
 export const NOVIDADES: Novidade[] = [
   {
     data: "2026-12-13",
+    titulo: "Emendas: telas mais limpas (Painel, Lista, Pendências, Panorama, Acompanhamento e Notas)",
+    descricao: "O Painel não repete mais o mesmo aviso em vários lugares. Na lista, tipo e categoria viraram texto colorido e só ficam em destaque “Cumprida” e as pendências. Nas Pendências, a base legal virou um chip curto (o texto completo aparece ao passar o mouse). O Panorama e o Acompanhamento ganharam listas com barras no lugar de muitos cartões iguais. As Notas têm botão “Nova nota” e explicam os três tipos quando ainda não há nenhuma. Os Relatórios também saem em Excel.",
+  },
+  {
+    data: "2026-12-13",
+    titulo: "Emendas: Relatórios em abas, letras maiores e celular mais enxuto",
+    descricao: "Os Relatórios agora mostram um de cada vez, em abas (vereador, secretaria, beneficiário, parcerias, impedimentos), com busca, ordem por coluna, cabeçalho fixo, linha de total e um único botão Exportar (este relatório ou todos). Textos menores foram aumentados para pelo menos 12 px em toda a plataforma. No celular, o cabeçalho ocupa menos espaço, a lista aparece antes dos gráficos e o botão “Seções” mostra só um ponto quando há pendências.",
+  },
+  {
+    data: "2026-12-13",
+    titulo: "Emendas: menu sem palavra cortada e textos mais limpos",
+    descricao: "O item “Acompanhamento” do menu lateral não quebra mais a palavra. A marca da Prefeitura ao fundo ficou mais suave, para não atrapalhar a leitura das tabelas. Prazos agora dizem “1 dia” ou “N dias” (antes “dia(s)”) e o título da Conformidade ficou mais curto.",
+  },
+  {
+    data: "2026-12-13",
     titulo: "Link para definir senha em cada usuário",
     descricao: "Em Configurações → Usuários e acessos → Editar, o administrador pode gerar um link para a pessoa definir uma senha nova, mesmo que ela já tenha acessado antes.",
   },
