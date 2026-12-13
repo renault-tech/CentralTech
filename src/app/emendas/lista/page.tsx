@@ -13,10 +13,13 @@ export const dynamic = "force-dynamic";
 
 export default async function PaginaListaEmendas({ searchParams }: { searchParams: Promise<{ ano?: string }> }) {
   const { ano } = await searchParams;
+  // Contexto e notas não dependem do exercício: começam junto com ele.
+  const promessaCtx = obterContextoEmendas();
+  const promessaNotas = contarNotasPorEmenda().catch(() => ({}));
   const { exercicio } = await medir("lista:exercicio", () => resolverExercicio(ano));
   if (!exercicio) return <Vazio>Nenhum exercício cadastrado ainda.</Vazio>;
 
-  const [emendas, ctx, notasPorEmenda] = await medir("lista:emendas", () => Promise.all([listarEmendasEmCache(exercicio.ano), obterContextoEmendas(), contarNotasPorEmenda().catch(() => ({}))]));
+  const [emendas, ctx, notasPorEmenda] = await medir("lista:emendas", () => Promise.all([listarEmendasEmCache(exercicio.ano), promessaCtx, promessaNotas]));
 
   const calculos = await medir("lista:calculos", () => calcularEmendasDoExercicio(emendas, exercicio));
   const resumos: Record<string, ResumoLinha> = {};

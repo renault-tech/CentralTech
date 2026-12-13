@@ -38,12 +38,19 @@ export async function calcularEmendasDoExercicio(
   // lê a descrição de TODA emenda e a pendência de objeto genérico a usa para achar a finalidade. Busca as que faltam, uma vez, em cache.
   const genericas = emendas.filter((e) => !e.descricao).map((e) => e.id);
   const ano = String(exercicio.ano);
-  const descricoes = genericas.length ? await medir("calculos:descricoes", () => lerComCache("descricoes", ano, async () => [...(await listarDescricoes(genericas))]).then((l) => new Map(l))) : new Map<string, string>();
-  if (descricoes.size) emendas = emendas.map((e) => (descricoes.has(e.id) ? { ...e, descricao: descricoes.get(e.id) as string } : e));
-  const [fasesCatalogo, movimentos, execucoes, { fases: manuais, justificadas }, pareceres, catalogo, documentos, vereadores, conciliacoes, itensChecklist, encerramentos, impedimentos] = await Promise.all([
+  // Descrições e leituras independentes andam juntas; o processo do Compras começa assim que as execuções chegam (não espera as outras).
+  const promessaDescricoes = genericas.length ? medir("calculos:descricoes", () => lerComCache("descricoes", ano, async () => [...(await listarDescricoes(genericas))]).then((l) => new Map(l))) : Promise.resolve(new Map<string, string>());
+  const promessaExecucoes = medir("calculos:execucoes", () => lerComCache("execucoes", ano, () => listarExecucoes(ids)));
+  const promessaCompras = promessaExecucoes.then((execs) => {
+    const idsProcessos = execs.map((x) => x.processo_id).filter((x): x is string => !!x);
+    return medir("calculos:compras", () => lerComCache("compras-processos", ano, async () => [...(await resumirProcessos(idsProcessos))]).then((l) => new Map(l)).catch(() => new Map<string, ResumoCompras>()));
+  });
+  const [descricoes, compras, fasesCatalogo, movimentos, execucoes, { fases: manuais, justificadas }, pareceres, catalogo, documentos, vereadores, conciliacoes, itensChecklist, encerramentos, impedimentos] = await Promise.all([
+    promessaDescricoes,
+    promessaCompras,
     medir("calculos:fases-catalogo", () => lerComCache("fases-catalogo", ano, () => listarFasesCatalogo())),
     movimentosJaCarregados ?? medir("calculos:movimentos", () => lerComCache("movimentos", ano, () => listarMovimentos(ids))),
-    medir("calculos:execucoes", () => lerComCache("execucoes", ano, () => listarExecucoes(ids))),
+    promessaExecucoes,
     medir("calculos:fases-justificativas", () => lerComCache("fases-justificativas", ano, () => listarFasesEJustificativas(ids))),
     medir("calculos:pareceres", () => lerComCache("pareceres", ano, () => listarPareceres(exercicio.ano))),
     medir("calculos:catalogo-etapas", () => lerComCache("catalogo-etapas", ano, () => obterCatalogoEtapas())),
@@ -54,12 +61,7 @@ export async function calcularEmendasDoExercicio(
     medir("calculos:encerramentos", () => lerComCache("encerramentos", ano, () => listarEncerramentos(ids))),
     medir("calculos:impedimentos", () => lerComCache("impedimentos-abertos", ano, () => listarImpedimentosAbertos(ids))),
   ]);
-  // Processo do Compras ligado a cada emenda: alimenta as fases da execução direta.
-  // Única leitura que ainda não estava em cache (e vinha depois das outras): era a etapa mais lenta nos logs. Cache curto, como as demais.
-  const idsProcessos = execucoes.map((x) => x.processo_id).filter((x): x is string => !!x);
-  const compras = await medir("calculos:compras", () =>
-    lerComCache("compras-processos", ano, async () => [...(await resumirProcessos(idsProcessos))]).then((l) => new Map(l)).catch(() => new Map<string, ResumoCompras>())
-  );
+  if (descricoes.size) emendas = emendas.map((e) => (descricoes.has(e.id) ? { ...e, descricao: descricoes.get(e.id) as string } : e));
   return calcularEmendas({
     compras,
     emendas,
