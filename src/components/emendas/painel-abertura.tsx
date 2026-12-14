@@ -86,12 +86,6 @@ function Hero({ p, ano }: { p: Painel; ano: number }) {
   const CORES_SITUACAO = ["#34D399", "#FBBF24", "#60A5FA", "#AEBBD0"];
   const FILTROS = ["paga", "paga_parcial", "empenhada_sem_pagamento", "sem_empenho"];
   const partes = p.situacoes.map((s, i) => ({ nome: s.nome, valor: s.valor, quantidade: s.quantidade, pago: s.pago, aPagar: s.aPagar, faltaEmpenhar: s.faltaEmpenhar, cor: CORES_SITUACAO[i], href: `/emendas/lista?fin=${FILTROS[i]}&ano=${ano}` }));
-  // A faixa mostra o dinheiro de verdade (não o valor cheio de cada emenda): pago, falta pagar e falta empenhar.
-  const faixa = [
-    { nome: "Pago", valor: p.pago, cor: "#34D399", nota: "Dinheiro já pago." },
-    { nome: "Falta pagar", valor: p.aPagar, cor: "#60A5FA", nota: "Empenhado e ainda não pago." },
-    { nome: "Falta empenhar", valor: p.semEmpenhar, cor: "#AEBBD0", nota: "Valor aprovado ainda sem empenho." },
-  ];
   const c = p.curva;
   const insight =
     c.necessarioSemanal !== null && p.pago < p.total
@@ -113,25 +107,6 @@ function Hero({ p, ano }: { p: Painel; ano: number }) {
           <p className="text-[1.875rem] font-semibold leading-none tracking-[-0.03em] tabular-nums">{pct(p.pago / base, 1)}</p>
           <p className="mt-1 text-[0.78125rem] text-[#AEBBD0]">do indicado já pago</p>
         </div>
-      </div>
-
-      <div className="mt-5 flex h-4 gap-0.5 overflow-hidden rounded-lg bg-white/10" role="img" aria-label={faixa.map((x) => `${x.nome}: ${pct(x.valor / base, 1)}`).join("; ")}>
-        {faixa.map((x) => (
-          <CaixaInfo
-            key={x.nome}
-            as="span"
-            style={{ width: `${(x.valor / base) * 100}%` }}
-            className="block h-full"
-            conteudo={
-              <>
-                <CaixaTitulo rotulo={x.nome} valor={brl(x.valor)} lado={pct(x.valor / base, 1)} ladoApoio="do indicado" />
-                <CaixaNota>{x.nota}</CaixaNota>
-              </>
-            }
-          >
-            <span className="emd-preenche block h-full" style={{ backgroundColor: x.cor }} />
-          </CaixaInfo>
-        ))}
       </div>
 
       <ul className="mt-4 grid grid-cols-2 gap-2.5 lg:grid-cols-4">

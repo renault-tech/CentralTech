@@ -14,6 +14,12 @@ export type Novidade = {
 export const NOVIDADES: Novidade[] = [
   {
     data: "2026-12-14",
+    titulo: "Painel das Emendas: uma régua só",
+    descricao:
+      "A régua colorida do alto do cartão \"Execução do exercício\" repetia a régua da Meta legal logo abaixo. Ficou só a da Meta legal, que traz as marcas dos limites, e os quatro cartões de situação.",
+  },
+  {
+    data: "2026-12-14",
     titulo: "Situação financeira por dinheiro de verdade",
     descricao:
       "Na lista de Emendas, o gráfico \"Situação financeira\" continua com as quatro situações (cada emenda numa só), mas cada linha mostra o dinheiro de verdade: pago, falta pagar e falta empenhar. Uma emenda paga em parte só conta como pago o que já saiu. O mesmo vale para a faixa e os cartões do Painel e para as barras de vereadores e secretarias.",
