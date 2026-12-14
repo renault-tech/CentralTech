@@ -79,7 +79,7 @@ export default async function PaginaPainelEmendas({
   const vereadoresAtivos = vereadores.filter((v) => v.ativo || emendas.some((e) => e.vereador_id === v.id));
 
   const ativas = emendas.filter((e) => e.situacao !== "cancelada");
-  const executadasIncompletas = ativas.filter((e) => (e.empenhado > 0 || e.pago > 0) && (calculos.get(e.id)?.conformidade ?? []).some((i) => i.aplica && !i.ok)).length;
+  const executadasIncompletas = ativas.filter((e) => (e.empenhado > 0 || e.pago > 0) && (calculos.get(e.id)?.conformidadeEmFalta.length ?? 0) > 0).length;
   const relatoriosGestao = [...calculos.values()].reduce((t, c) => t + c.pendencias.filter((p) => p.regra.startsWith("relatorio_gestao") && !p.justificativa).length, 0);
   const paradas = calcularAlertas(emendas, movimentos, { hoje: new Date(`${hoje}T12:00:00`), ano: exercicio.ano, diasParado: 30, catalogo }).find((a) => a.chave === "paradas")?.quantidade ?? 0;
   const admin = ctx.situacao === "ok" && ctx.usuario.admin_hub;

@@ -18,6 +18,7 @@ import {
 import { tipoDaEmenda } from "@/lib/emendas/fases";
 import { itensHabilitacao, type ItemHabilitacao } from "@/lib/emendas/habilitacao";
 import { calcularEmendas, type CalculoEmenda } from "@/lib/emendas/resumo";
+import { contasDoExercicio, entradaDeUmaEmenda } from "@/lib/emendas/calculos";
 import { ehGestor, type CatalogoEtapas } from "@/lib/emendas/regras";
 import { estadoDoArmazenamento } from "@/lib/documentos/config";
 import { permissoesDocumentos } from "@/lib/documentos/permissoes";
@@ -99,7 +100,7 @@ export async function carregarDetalheCompleto(id: string): Promise<ResultadoDeta
       })
     : Promise.resolve({ registros: [] as LinhaAuditoria[], exclusoes: [] as ExclusaoJustificada[], nomes: {} as Record<string, string> });
 
-  const [detalhe, [catalogo, beneficiarios, unidades, fasesCatalogo, vereadores], ano, processoCompras, [estadoDrive, enviadosRes], perms, hist, itensChecklist] = await Promise.all([
+  const [detalhe, [catalogo, beneficiarios, unidades, fasesCatalogo, vereadores], ano, processoCompras, [estadoDrive, enviadosRes], perms, hist, itensChecklist, contas] = await Promise.all([
     promessaDetalhe,
     promessaRef,
     promessaAno,
@@ -108,33 +109,24 @@ export async function carregarDetalheCompleto(id: string): Promise<ResultadoDeta
     permissoesDocumentos(ctx.usuario.id, ctx.perfil),
     promessaAuditoria,
     listarItensChecklist(),
+    promessaDetalhe.then((d) => (d ? contasDoExercicio(d.emenda.ano) : [])).catch(() => []),
   ]);
   if (!detalhe || !ano) return { situacao: "nao_encontrada" };
-  const { emenda, movimentos, execucao } = detalhe;
+  const { emenda, execucao } = detalhe;
   const tipo = tipoDaEmenda(emenda);
   const [{ exercicio }, pareceres] = ano;
-  const calculo = calcularEmendas({
-    emendas: [emenda],
-    fasesCatalogo,
-    manuais: detalhe.fasesManuais,
-    movimentos,
-    compras: processoCompras && execucao?.processo_id ? new Map([[execucao.processo_id, resumoDoProcesso(processoCompras)]]) : undefined,
-    execucoes: execucao ? [execucao] : [],
-    conciliacoes: detalhe.conciliacao ? [detalhe.conciliacao] : [],
-    encerramentos: detalhe.encerramento ? [detalhe.encerramento] : [],
-    exercicio,
-    pareceres,
-    justificadas: detalhe.justificadas,
-    catalogo,
-    // Documentos antigos (tabela `documentos`) e os ligados ao Drive: as regras tratam os dois como entregues.
-    documentos: [
-      ...detalhe.documentos.map((d) => ({ emenda_id: d.emenda_id, tipo: d.tipo, competencia: d.competencia ?? null })),
-      ...detalhe.docsDrive.map((d) => ({ emenda_id: emenda.id, tipo: d.tipo, competencia: null, item_chave: d.item_chave ?? null })),
-    ],
-    itensChecklist,
-    partidos: new Map(vereadores.map((v) => [v.id, v.partido])),
-    hoje: new Date().toISOString().slice(0, 10),
-  }).get(emenda.id)!;
+  const calculo = calcularEmendas(
+    entradaDeUmaEmenda(detalhe, {
+      fasesCatalogo,
+      catalogo,
+      exercicio,
+      pareceres,
+      vereadores,
+      itensChecklist,
+      compras: processoCompras && execucao?.processo_id ? new Map([[execucao.processo_id, resumoDoProcesso(processoCompras)]]) : new Map(),
+      contasDoExercicio: contas,
+    })
+  ).get(emenda.id)!;
 
   const registros = hist.registros;
   const listaExclusoes = hist.exclusoes;

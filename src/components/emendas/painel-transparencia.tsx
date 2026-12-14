@@ -29,7 +29,10 @@ export function PainelTransparencia({
   saude,
   podeEditar,
   identificadorDaDotacao,
+  suspensa = false,
 }: {
+  /** Emenda impedida e sem solução: as faltas aparecem como informação, mas não são cobradas (igual às Pendências e à Conformidade). */
+  suspensa?: boolean;
   /** Identificador único tirado da dotação da emenda (ficha), usado quando não há outro informado. */
   identificadorDaDotacao?: string | null;
   emendaId: string;
@@ -56,7 +59,12 @@ export function PainelTransparencia({
         )}
       </div>
 
-      <p className={cn("mb-2 flex items-start gap-1.5 rounded-md px-2.5 py-1.5 text-xs", faltando.length ? "bg-amber-50 text-amber-900" : "bg-green-50 text-green-900")}>
+      {suspensa && faltando.length > 0 && (
+        <p className="mb-2 rounded-md bg-slate-100 px-2.5 py-1.5 text-xs text-slate-700">
+          Emenda impedida: a cobrança destes itens está suspensa (não conta nas Pendências nem na Conformidade) até o impedimento ser resolvido.
+        </p>
+      )}
+      <p className={cn("mb-2 flex items-start gap-1.5 rounded-md px-2.5 py-1.5 text-xs", faltando.length && !suspensa ? "bg-amber-50 text-amber-900" : faltando.length ? "bg-slate-50 text-slate-700" : "bg-green-50 text-green-900")}>
         {faltando.length ? <CircleAlert className="mt-0.5 h-3.5 w-3.5 flex-none" aria-hidden /> : <CheckCircle2 className="mt-0.5 h-3.5 w-3.5 flex-none" aria-hidden />}
         {faltando.length ? `${aplicaveis - faltando.length} de ${aplicaveis} itens divulgáveis. Faltam ${faltando.length}.` : `Os ${aplicaveis} itens exigidos estão informados.`}
       </p>

@@ -344,6 +344,9 @@ export function datasForaDeOrdem(fases: FaseCalculada[], extratoSaneadorEm?: str
       // Documentação, plano e pareceres da entidade são refeitos quando o termo é saneado: a data do documento NOVO nunca vale como
       // data nova da fase se o trâmite já havia começado (o termo original é anterior). Não é pendência.
       if (FASES_REFEITAS_NO_SANEAMENTO.includes(anterior.fase.chave) && sequencia[i].fase.derivacao === "termo") continue;
+      // Empenho antes da assinatura do termo não é irregularidade (decisão do dono, 10/12/2026): o que o termo veda é PAGAR antes da
+      // vigência, cobrado à parte pela regra `pagamento_antes_termo`. Mesma decisão vale aqui, senão uma aba cobra e a outra não.
+      if (anterior.fase.derivacao === "termo" && sequencia[i].fase.derivacao === "empenho") continue;
       out.push([anterior, sequencia[i]]);
     }
   }
