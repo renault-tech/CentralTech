@@ -1,5 +1,6 @@
 "use client";
 
+import { TituloNoCabecalho } from "@/components/modulo/titulo-no-cabecalho";
 import * as React from "react";
 import Link from "next/link";
 import { ChevronRight, Download, Maximize2, Minimize2, Search, SearchX, X } from "lucide-react";
@@ -150,7 +151,7 @@ export function AreaTrabalhoLista<T>(p: PropsAreaTrabalho<T>) {
   return (
     <div className="flex flex-col gap-2">
       <div className="flex flex-wrap items-center gap-x-5 gap-y-1">
-        <h1 className="!text-[1.25rem] font-semibold leading-tight tracking-[-0.02em] text-cataguases-marinho">{p.titulo}</h1>
+        <TituloNoCabecalho titulo={p.titulo} />
         {(p.acoes || p.exportar) && (
           <div className="ml-auto flex flex-wrap items-center gap-2 print:hidden">
             {p.exportar && (

@@ -14,6 +14,12 @@ export type Novidade = {
 export const NOVIDADES: Novidade[] = [
   {
     data: "2026-12-14",
+    titulo: "Mais espaço para a lista: cabeçalho em uma linha",
+    descricao:
+      "O cabeçalho agora cabe numa linha só (Novidades, Configurações, Feedback e seu nome viram ícones em telas médias) e o título da tela subiu para ele, ao lado do nome do módulo, com o ícone ⓘ para a base legal e a ajuda. Em janelas estreitas o menu lateral já abre recolhido (a tecla [ alterna) e, em janelas baixas, as margens ficam menores. Resultado: lista e gráficos ganham altura, principalmente em TV e notebook.",
+  },
+  {
+    data: "2026-12-14",
     titulo: "Emendas: conta em banco não oficial com repasse já pago",
     descricao:
       "Quando a conta da entidade está fora de banco público mas o valor já foi todo pago, não há o que depositar em conta nova: na aba Documentos, o gestor sinaliza a prestação de contas reforçada e some a exigência de termo novo. A parceria ganha a marca “Atenção: conta irregular” no Acompanhamento (com filtro próprio), exige os extratos bancários integrais, e a prestação só é decidida com o valor glosado informado; glosa sem devolução vira pendência. No portal, a conta sai mascarada com uma nota neutra. De carona, o leitor dos termos passou a entender “gestor pela entidade o Sr. Fulano”.",

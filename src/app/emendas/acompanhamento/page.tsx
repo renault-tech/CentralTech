@@ -1,5 +1,5 @@
+import { TituloNoCabecalho } from "@/components/modulo/titulo-no-cabecalho";
 import { Suspense } from "react";
-import { Hourglass } from "lucide-react";
 
 import { AreaTrabalhoAcompanhamento } from "@/components/emendas/area-trabalho-acompanhamento";
 import { carregarAcompanhamento } from "@/lib/emendas/acompanhamento-dados";
@@ -14,9 +14,7 @@ export default async function PaginaAcompanhamento() {
   const linhas = await carregarAcompanhamento();
   return (
     <div className="flex flex-col gap-4">
-      <h1 className="flex items-center gap-2 text-2xl font-semibold tracking-tight text-cataguases-marinho">
-        <Hourglass className="h-6 w-6 text-[color:var(--modulo-tinta)]" aria-hidden /> Acompanhamento das parcerias
-      </h1>
+      <TituloNoCabecalho titulo="Acompanhamento das parcerias" />
       <Suspense>
         <AreaTrabalhoAcompanhamento linhas={linhas} />
       </Suspense>

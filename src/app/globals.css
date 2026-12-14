@@ -1171,3 +1171,9 @@ html.estilo-apple .emd-lista[role="listbox"] { -webkit-backdrop-filter: none; ba
 @container (max-width: 44rem) {
   .emd-doc .emd-doc-nome, .emd-doc .emd-doc-txt { display: none; }
 }
+
+/* Densidade por altura: janela baixa (TV com zoom, notebook) ganha o espaço do respiro para a lista e os gráficos. */
+@media (max-height: 760px) {
+  .cabecalho-escuro > div { padding-top: 0.125rem; padding-bottom: 0.125rem; }
+  .emd .emd-pagina { row-gap: 0.5rem; }
+}

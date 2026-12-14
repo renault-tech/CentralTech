@@ -1,5 +1,5 @@
+import { TituloNoCabecalho } from "@/components/modulo/titulo-no-cabecalho";
 import { Suspense } from "react";
-import { Gauge } from "lucide-react";
 
 import { AreaTrabalhoPanorama } from "@/components/emendas/area-trabalho-panorama";
 import { Vazio } from "@/components/emendas/ui";
@@ -21,11 +21,7 @@ export default async function PaginaPanorama({ searchParams }: { searchParams: P
 
   return (
     <div className="flex flex-col gap-4">
-      <div>
-        <h1 className="flex items-center gap-2 text-2xl font-semibold tracking-tight text-cataguases-marinho">
-          <Gauge className="h-6 w-6 text-[color:var(--modulo-tinta)]" aria-hidden /> Panorama da execução · {exercicio.ano}
-        </h1>
-      </div>
+      <TituloNoCabecalho titulo={`Panorama da execução · ${exercicio.ano}`} />
       <Suspense>
         <AreaTrabalhoPanorama linhas={linhas} restos={restos} ano={exercicio.ano} />
       </Suspense>

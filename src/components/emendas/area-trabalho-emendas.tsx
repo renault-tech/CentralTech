@@ -1,5 +1,6 @@
 "use client";
 
+import { TituloNoCabecalho } from "@/components/modulo/titulo-no-cabecalho";
 import * as React from "react";
 import Link from "next/link";
 import { Plus, Search, SearchX, X } from "lucide-react";
@@ -246,7 +247,7 @@ export function AreaTrabalhoEmendas({ emendas: emendasServidor, resumos: resumos
   return (
     <div className="flex flex-col gap-1.5">
       <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-        <h1 className="!text-[1.25rem] font-semibold leading-tight tracking-[-0.02em] text-cataguases-marinho">Emendas de {ano}</h1>
+        <TituloNoCabecalho titulo={`Emendas de ${ano}`} />
         <div role="tablist" aria-label="Tipo de execução" className="emd-segmento flex min-w-0 flex-wrap items-center gap-0.5 rounded-xl bg-slate-200/60 p-0.5">
           {[{ chave: "", nome: "Consolidado", cor: "#0C1D33", qtd: semTipo.length }, ...ORDEM_TIPOS.map((t) => ({ chave: t as string, nome: TIPOS_EXECUCAO[t].nome, cor: TIPOS_EXECUCAO[t].cor, qtd: semTipo.filter((r) => tipoDaEmenda(r) === t).length }))].map((t) => (
             <button
