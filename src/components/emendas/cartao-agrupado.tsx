@@ -7,12 +7,11 @@ import { CaixaInfo, CaixaLinhas, CaixaNota, CaixaTitulo } from "@/components/mod
 import { COR_DINHEIRO } from "@/lib/emendas/cores-financeiras";
 import { brl, brlCurto, pct } from "@/lib/emendas/regras";
 
-/** Situação financeira de cada emenda, com as mesmas cores dos gráficos e do painel. */
+/** O valor indicado dividido pelo que foi de fato pago, empenhado e não pago, e sem empenho (mesmas cores dos gráficos). */
 export const SITUACOES_CARTAO = [
-  { chave: "paga", nome: "Pagas", cor: COR_DINHEIRO.pago },
-  { chave: "paga_parcial", nome: "Pagas em parte", cor: COR_DINHEIRO.aPagar },
-  { chave: "empenhada_sem_pagamento", nome: "Empenhadas, sem pagamento", cor: COR_DINHEIRO.empenhado },
-  { chave: "sem_empenho", nome: "Sem empenho", cor: COR_DINHEIRO.semEmpenhar },
+  { chave: "din_pago", nome: "Pago", cor: COR_DINHEIRO.pago },
+  { chave: "din_apagar", nome: "Empenhado, sem pagamento", cor: COR_DINHEIRO.empenhado },
+  { chave: "din_sem", nome: "Sem empenho", cor: COR_DINHEIRO.semEmpenhar },
 ] as const;
 
 export type ClasseCartao = { chave: (typeof SITUACOES_CARTAO)[number]["chave"]; n: number; valor: number };
@@ -45,7 +44,7 @@ export function LegendaSituacoes() {
           {s.nome}
         </li>
       ))}
-      <li className="text-slate-400">· cada barra soma o valor indicado das emendas</li>
+      <li className="text-slate-400">· cada barra soma o valor indicado: pago de fato, empenhado a pagar e sem empenho</li>
     </ul>
   );
 }
@@ -64,7 +63,7 @@ export function CartaoAgrupado({ d }: { d: DadosCartao }) {
           <CaixaLinhas
             linhas={SITUACOES_CARTAO.map((s) => {
               const c = d.classes.find((x) => x.chave === s.chave);
-              return { rotulo: s.nome, valor: `${c?.n ?? 0} emenda${(c?.n ?? 0) === 1 ? "" : "s"}`, apoio: brlCurto(c?.valor ?? 0), cor: s.cor };
+              return { rotulo: s.nome, valor: brlCurto(c?.valor ?? 0), apoio: `${c?.n ?? 0} emenda${(c?.n ?? 0) === 1 ? "" : "s"}`, cor: s.cor };
             })}
           />
           <CaixaLinhas

@@ -528,6 +528,13 @@ export function combinaSituacaoFinanceira(
       return r.empenhado > 0.005 && r.pago <= 0.005;
     case "sem_empenho":
       return r.empenhado <= 0.005;
+    // Por dinheiro (cada emenda entra em quantas faixas tiver valor): pago, empenhado ainda não pago, sem empenho.
+    case "din_pago":
+      return r.pago > 0.005;
+    case "din_apagar":
+      return r.empenhado - r.pago > 0.005;
+    case "din_sem":
+      return r.valor - r.empenhado > 0.005;
     case "sem_data_pagamento":
       return r.pago > 0.005 && !r.ultimo_pagamento;
     default:

@@ -169,6 +169,20 @@ export function classeFinanceira(r: Pick<EmendaResumo, "valor" | "empenhado" | "
   return "sem_empenho";
 }
 
+/** Faixas por DINHEIRO: o que foi pago, o que está empenhado e não pago, o que ainda não foi empenhado. Somam o valor indicado. */
+export const FAIXAS_DINHEIRO = [
+  ["din_pago", "Pago"],
+  ["din_apagar", "Empenhado, sem pagamento"],
+  ["din_sem", "Sem empenho"],
+] as const;
+
+export function faixasDeDinheiro(r: Pick<EmendaResumo, "valor" | "empenhado" | "pago">): Record<(typeof FAIXAS_DINHEIRO)[number][0], number> {
+  const pago = Math.max(r.pago, 0);
+  const aPagar = Math.max(0, r.empenhado - r.pago);
+  const sem = Math.max(0, r.valor - Math.max(r.empenhado, r.pago));
+  return { din_pago: pago, din_apagar: aPagar, din_sem: sem };
+}
+
 export type Totais = { n: number; valor: number; empenhado: number; pago: number; comPendencia: number };
 
 export function somar(emendas: EmendaResumo[], pendencias: Record<string, PendenciasDaLinha | undefined>): Totais {
@@ -226,10 +240,15 @@ export function agruparLista(
   return Array.from(m.values());
 }
 
-/** Valor e quantidade de emendas por situação financeira (para as barras dos cartões de vereador e secretaria). */
+/** Valor e quantidade de emendas por faixa de dinheiro (pago, empenhado sem pagamento, sem empenho), para as barras dos cartões de vereador e secretaria. */
 export function classesDoGrupo(emendas: Pick<EmendaResumo, "valor" | "empenhado" | "pago">[]) {
-  return CLASSES_FINANCEIRAS.map(([chave]) => {
-    const dela = emendas.filter((e) => classeFinanceira(e) === chave);
-    return { chave, n: dela.length, valor: dela.reduce((t, e) => t + e.valor, 0) };
+  return FAIXAS_DINHEIRO.map(([chave]) => {
+    let n = 0;
+    let valor = 0;
+    for (const e of emendas) {
+      const v = faixasDeDinheiro(e)[chave];
+      if (v > 0.005) { n += 1; valor += v; }
+    }
+    return { chave, n, valor };
   });
 }

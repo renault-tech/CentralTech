@@ -9,7 +9,8 @@ import { CATEGORIAS, INFO_CATEGORIA } from "@/lib/emendas/categorias";
 import {
   agruparLista,
   CLASSES_FINANCEIRAS,
-  classeFinanceira,
+  FAIXAS_DINHEIRO,
+  faixasDeDinheiro,
   filtrarEmendasLista,
   valoresDoFiltro,
   type ChaveLista,
@@ -59,7 +60,7 @@ export function chipsDosFiltros(f: FiltrosLista, emendas: EmendaResumo[], catalo
     f.s && { chave: "s", rotulo: `Secretaria: ${juntar(f.s, (x) => nomeDe("secretaria_id", (e) => e.secretaria_nome, x))}` },
     f.t && { chave: "t", rotulo: `Tipo de execução: ${juntar(f.t, (x) => (x === "repasse" ? "Repasse (OSC e ente)" : TIPOS_EXECUCAO[x as keyof typeof TIPOS_EXECUCAO]?.nome ?? x))}` },
     f.etapa && { chave: "etapa", rotulo: `Etapa: ${juntar(f.etapa, (x) => infoEtapa(x, catalogo).nome)}` },
-    f.fin && { chave: "fin", rotulo: `Financeiro: ${juntar(f.fin, (x) => CLASSES_FINANCEIRAS.find(([k]) => k === x)?.[1] ?? "Paga, sem data de pagamento")}` },
+    f.fin && { chave: "fin", rotulo: `Financeiro: ${juntar(f.fin, (x) => [...CLASSES_FINANCEIRAS, ...FAIXAS_DINHEIRO].find(([k]) => k === x)?.[1] ?? "Paga, sem data de pagamento")}` },
     f.cat && { chave: "cat", rotulo: `Beneficiário: ${juntar(f.cat, (x) => INFO_CATEGORIA[x as keyof typeof INFO_CATEGORIA]?.nome ?? x)}` },
     f.sd && { chave: "sd", rotulo: juntar(f.sd, (x) => (x === "1" ? "Só Saúde" : "Fora da Saúde")) },
     f.pe && { chave: "pe", rotulo: `Pendência: ${ASSUNTO_DA_REGRA[f.pe]?.nome ?? f.pe}` },
@@ -103,11 +104,20 @@ export function itensDaVisao(visao: Visao, medida: Medida, emendas: EmendaResumo
       case "secretaria":
         return colorir(ordenarPor(por((e) => [{ chave: e.secretaria_id, rotulo: e.secretaria_nome }])));
       case "financeiro": {
-        const gs = por((e) => {
-          const c = classeFinanceira(e);
-          return [{ chave: c, rotulo: CLASSES_FINANCEIRAS.find(([k]) => k === c)![1] }];
+        // Por dinheiro, não por emenda: "paga em parte" entra só com o que foi pago; o resto vai para "empenhado, sem pagamento" ou "sem empenho".
+        return FAIXAS_DINHEIRO.map(([k, nome]) => {
+          const g: GrupoLista = { chave: k, rotulo: nome, n: 0, valor: 0, empenhado: 0, pago: 0, comPendencia: 0 };
+          for (const e of base) {
+            const v = faixasDeDinheiro(e)[k];
+            if (v <= 0.005) continue;
+            g.n += 1;
+            g.valor += v;
+            if (k !== "din_sem") g.empenhado += v;
+            if (k === "din_pago") g.pago += v;
+            if ((resumos[e.id]?.regras?.length ?? 0) > 0) g.comPendencia += 1;
+          }
+          return { ...g, cor: k === "din_pago" ? COR_FINANCEIRA.paga : k === "din_apagar" ? COR_FINANCEIRA.empenhada_sem_pagamento : COR_FINANCEIRA.sem_empenho };
         });
-        return CLASSES_FINANCEIRAS.map(([k, nome]) => ({ ...achar(gs, k, nome), cor: COR_FINANCEIRA[k] }));
       }
       case "categoria": {
         const gs = por((e) => {
