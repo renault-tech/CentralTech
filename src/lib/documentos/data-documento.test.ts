@@ -4,6 +4,19 @@ import { extrairDataDocumento } from "./data-documento";
 
 const HOJE = "2026-12-06";
 
+describe("data do documento: fecho do termo × datas citadas de passagem", () => {
+  it("emenda 80: vale o fecho (30/07), não o início do cronograma (01/08)", () => {
+    const t = "Cronograma de Trabalho Programação Valor Duração Início Término Material Esportivo R$ 3.000,00 01/08/2026 21/12/2026 Total " + "texto ".repeat(800) + "Município de Cataguases-MG, 30 de Julho de 2026. José Henriques Prefeito";
+    const r = extrairDataDocumento(t, "2026-12-14");
+    expect(r.data).toBe("2026-07-30");
+    expect(r.confianca).toBe("alta");
+  });
+  it("emenda 209: vale o fecho (30/06), não a portaria publicada em 01 de março", () => {
+    const t = "gestora conforme Portaria n.º 125/2026, publicada no Jornal Cataguases de 01 de março de 2026, p.5. " + "texto ".repeat(800) + "Município de Cataguases-MG, 30 de junho de 2026. José Henriques";
+    expect(extrairDataDocumento(t, "2026-12-14").data).toBe("2026-06-30");
+  });
+});
+
 describe("data do documento", () => {
   it("lê data numérica e por extenso", () => {
     expect(extrairDataDocumento("Ofício emitido em 18/11/2026.", HOJE).data).toBe("2026-11-18");
