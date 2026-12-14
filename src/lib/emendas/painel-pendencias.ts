@@ -61,6 +61,7 @@ const ABA_DA_REGRA: Record<string, AbaDaPendencia> = {
   pago_sem_empenho: "financeiro",
   pago_antes_empenho: "financeiro",
   pagamento_antes_termo: "financeiro",
+  cadastro_diverge_termo: "parceria",
   paga_sem_pagamento: "financeiro",
   saldo_nao_executado: "financeiro",
   anular_saldo_empenho: "financeiro",

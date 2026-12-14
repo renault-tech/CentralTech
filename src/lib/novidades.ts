@@ -14,6 +14,11 @@ export type Novidade = {
 export const NOVIDADES: Novidade[] = [
   {
     data: "2026-12-14",
+    titulo: "Emendas: a data do termo agora vem do próprio documento",
+    descricao: "Ao anexar um termo ou convênio, a plataforma lê a data da assinatura (digital) no PDF e passa a usá-la nas fases e nas regras de pagamento antes da vigência, no lugar da digitada no cadastro. Se o cadastro divergir, aparece a pendência “Cadastro diverge do termo assinado” e, na aba Parceria, o botão “Atualizar pela assinatura do termo”. Em Configurações › Exercício, “Conferir datas dos termos anexados” lê os termos já ligados e lista as divergências, sem alterar nada sozinho.",
+  },
+  {
+    data: "2026-12-14",
     titulo: "Emendas: regras numa fonte só — Conformidade, Pendências e a emenda aberta contam igual",
     descricao: "Auditoria das 215 emendas de 2026. (1) Emenda impedida tinha as pendências suspensas, mas a Conformidade ainda cobrava itens de 17 delas: agora a cobrança fica suspensa nas duas telas (a aba Parceria mostra o que falta só como informação). (2) Empenho antes da assinatura do termo deixou de aparecer como “datas fora de ordem” (18 emendas), aplicando a mesma decisão que já valia para o pagamento antes da vigência. (3) A emenda aberta passou a usar exatamente os mesmos dados da lista (impedimentos, habilitação e conta repetida no exercício inteiro). Um verificador automático confere as regras entre si a cada mudança.",
   },

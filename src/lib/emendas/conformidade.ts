@@ -26,7 +26,7 @@ export type ItemConformidade = {
   falta?: string;
 };
 
-export type DocumentoResumo = { tipo: string; competencia: number | null; item_chave?: string | null };
+export type DocumentoResumo = { tipo: string; competencia: number | null; item_chave?: string | null; /** Data de assinatura lida do documento (termo/convênio). */ data_documento?: string | null };
 export type MovimentoConf = { tipo: string; data: string | null };
 
 export type EntradaConformidade = {

@@ -88,6 +88,18 @@ describe("pendencias", () => {
     expect(regras({ execucao: base, movimentos: ok, emenda: { ...emenda, tipo_execucao: "direta", modalidade: "direta", empenhado: 500 } })).not.toContain("pagamento_antes_termo");
   });
 
+  it("o termo assinado vale mais que o cadastro: aponta a divergência e usa a data do documento", () => {
+    const base = { numero_termo: "30/2026", vigencia_fim: null, data_publicacao_extrato: null, conta_bancaria: null, vigencia_inicio: "2026-03-24" };
+    const movs = [{ emenda_id: "e1", tipo: "empenho", numero: "9", data: "2026-03-20" }, { emenda_id: "e1", tipo: "pagamento", numero: "1", data: "2026-03-25" }];
+    const comEmenda = { ...emenda, empenhado: 500, pago: 500 };
+    // assinatura igual ao cadastro: nada a acusar
+    expect(regras({ execucao: base, movimentos: movs, emenda: comEmenda, termoAssinadoEm: "2026-03-24" })).not.toContain("cadastro_diverge_termo");
+    // cadastro digitado errado (mais cedo que o documento): o pagamento passa a ser comparado com a assinatura real
+    const r = regras({ execucao: { ...base, vigencia_inicio: "2026-03-10" }, movimentos: movs, emenda: comEmenda, termoAssinadoEm: "2026-03-26" });
+    expect(r).toContain("cadastro_diverge_termo");
+    expect(r).toContain("pagamento_antes_termo");
+  });
+
   it("objeto só com o nome do órgão não é pendência se a descrição traz a finalidade", () => {
     const base = { ...emenda, objeto: "A Casa da Criança" };
     expect(regras({ emenda: base })).toContain("objeto_generico");

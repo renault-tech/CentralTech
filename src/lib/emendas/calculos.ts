@@ -134,7 +134,7 @@ export function entradaDeUmaEmenda(detalhe: DetalheEmenda, r: ReferenciasUmaEmen
     // Documentos antigos (tabela `documentos`) e os ligados ao Drive: as regras tratam os dois como entregues.
     documentos: [
       ...detalhe.documentos.map((d) => ({ emenda_id: d.emenda_id, tipo: d.tipo, competencia: d.competencia ?? null })),
-      ...detalhe.docsDrive.map((d) => ({ emenda_id: emenda.id, tipo: d.tipo as string, competencia: null as number | null, item_chave: d.item_chave ?? null })),
+      ...detalhe.docsDrive.map((d) => ({ emenda_id: emenda.id, tipo: d.tipo as string, competencia: null as number | null, item_chave: d.item_chave ?? null, data_documento: (d as { data_documento?: string | null }).data_documento ?? null })),
     ],
     itensChecklist: r.itensChecklist,
     contasDoExercicio: r.contasDoExercicio,

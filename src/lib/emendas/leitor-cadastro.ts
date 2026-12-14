@@ -1,3 +1,4 @@
+import { extrairDataDocumento } from "@/lib/documentos/data-documento";
 /**
  * Lê o TEXTO de um termo, aditivo, plano de trabalho ou extrato e PROPÕE os dados de cadastro da parceria (conta, vigência,
  * gestores, nº do termo, data do extrato). Conservador de propósito: só devolve um campo quando há UM candidato inequívoco;
@@ -147,4 +148,22 @@ export function declaraAlteracaoDeVigencia(texto: string): boolean {
     }
   }
   return false;
+}
+
+/**
+ * Data em que o termo/convênio foi ASSINADO, lida do próprio documento. Vale a data das assinaturas digitais ("Data: 24/03/2026",
+ * "Dados: 2026.03.24"): é quando a parceria passa a produzir efeitos e a vigência começa (cláusula "contado a partir de sua assinatura").
+ * Com várias assinaturas, a ÚLTIMA (o instrumento só está completo quando todos assinam). Sem assinatura digital, cai para a data escrita
+ * no fecho ("Cataguases, 20 de março de 2026"). Devolve também de onde veio, para a tela explicar.
+ */
+export function assinaturaDoTexto(texto: string, hoje: string): { data: string; origem: "assinatura_digital" | "data_escrita" } | null {
+  const t = texto.replace(/\s+/g, " ");
+  const anoOk = (a: number) => a >= 2015 && a <= Number(hoje.slice(0, 4)) + 1;
+  const datas = new Set<string>();
+  for (const m of t.matchAll(/\bData:\s*(\d{2})\/(\d{2})\/(\d{4})\s+\d{2}:\d{2}/g)) if (anoOk(+m[3])) datas.add(`${m[3]}-${m[2]}-${m[1]}`);
+  for (const m of t.matchAll(/\bDados:\s*(\d{4})\.(\d{2})\.(\d{2})\b/g)) if (anoOk(+m[1])) datas.add(`${m[1]}-${m[2]}-${m[3]}`);
+  const validas = [...datas].filter((d) => d <= hoje && !Number.isNaN(Date.parse(d)));
+  if (validas.length) return { data: validas.sort().at(-1) as string, origem: "assinatura_digital" };
+  const escrita = extrairDataDocumento(t, hoje);
+  return escrita.data && escrita.confianca === "alta" ? { data: escrita.data, origem: "data_escrita" } : null;
 }

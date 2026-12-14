@@ -5,7 +5,7 @@ import { AlertTriangle, Pencil } from "lucide-react";
 
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { BOTAO_PRIMARIO, BOTAO_SECUNDARIO, CAMPO } from "@/components/emendas/detalhe-emenda";
-import { salvarExecucao } from "@/lib/emendas/actions";
+import { atualizarVigenciaPelaAssinatura, salvarExecucao } from "@/lib/emendas/actions";
 import { BaseLegalDica } from "@/components/emendas/base-legal";
 import { PainelPrestacao } from "@/components/emendas/painel-prestacao";
 import { mascararProcessos } from "@/lib/emendas/processo-licitatorio";
@@ -59,7 +59,10 @@ export function PainelParceria({
   podeEditar,
   permiteConvenio = false,
   pagamentos,
+  termoAssinadoEm = null,
 }: {
+  /** Data de assinatura lida do termo/convênio anexado: o documento vale mais que o cadastro. */
+  termoAssinadoEm?: string | null;
   emendaId: string;
   modalidade: Modalidade;
   execucao: ExecucaoEmenda | null;
@@ -71,11 +74,13 @@ export function PainelParceria({
 }) {
   const [editando, setEditando] = React.useState(false);
   const [aviso, setAviso] = React.useState<string | null>(null);
+  const [atualizando, setAtualizando] = React.useState(false);
   const repasse = modalidade === "repasse";
   const vigenciaBruta = situacaoVigencia(execucao?.vigencia_fim, hojeLocal());
   const quitada = !!pagamentos && quitadaDentroDaVigencia(execucao?.vigencia_fim, hojeLocal(), pagamentos);
   const vigencia = vigenciaBruta && quitada ? { texto: `${vigenciaBruta.texto.replace(" — acompanhar a prestação de contas", "")} · repasse pago dentro da vigência`, alerta: false } : vigenciaBruta;
   const convenio = execucao?.instrumento === "convenio";
+  const divergeDoTermo = repasse && !!termoAssinadoEm && !!execucao?.vigencia_inicio && execucao.vigencia_inicio.slice(0, 10) !== termoAssinadoEm;
   const semExtrato = repasse && !!execucao?.numero_termo && !execucao.data_publicacao_extrato;
 
   const linhas: [string, string | null][] = repasse
@@ -115,8 +120,31 @@ export function PainelParceria({
         )}
       </div>
 
-      {(vigencia?.alerta || semExtrato) && (
+      {(vigencia?.alerta || semExtrato || divergeDoTermo) && (
         <ul className="mb-3 flex flex-col gap-1.5">
+          {divergeDoTermo && (
+            <li className="flex flex-wrap items-start gap-x-2 gap-y-1.5 rounded-md bg-amber-50 px-2.5 py-1.5 text-xs text-amber-900">
+              <AlertTriangle className="mt-0.5 h-3.5 w-3.5 flex-none" aria-hidden />
+              <span className="min-w-0 flex-1">
+                O termo anexado foi assinado em <strong>{dataBr(termoAssinadoEm as string)}</strong>, mas o cadastro diz que a vigência começa em {dataBr(execucao?.vigencia_inicio as string)}. Vale o documento.
+              </span>
+              {podeEditar && (
+                <button
+                  type="button"
+                  disabled={atualizando}
+                  onClick={async () => {
+                    setAtualizando(true);
+                    const r = await atualizarVigenciaPelaAssinatura(emendaId);
+                    setAtualizando(false);
+                    setAviso(r.sucesso ? "Cadastro atualizado pela assinatura do termo." : r.erro ?? "Não foi possível atualizar.");
+                  }}
+                  className="min-h-8 rounded-md border border-amber-300 bg-white px-2 py-1 font-medium text-amber-900 hover:bg-amber-100 disabled:opacity-60"
+                >
+                  Atualizar pela assinatura do termo
+                </button>
+              )}
+            </li>
+          )}
           {vigencia?.alerta && (
             <li className="flex items-start gap-1.5 rounded-md bg-amber-50 px-2.5 py-1.5 text-xs text-amber-900">
               <AlertTriangle className="mt-0.5 h-3.5 w-3.5 flex-none" aria-hidden /> {vigencia.texto}
