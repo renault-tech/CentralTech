@@ -10,6 +10,7 @@ import {
   agruparLista,
   CLASSES_FINANCEIRAS,
   classeFinanceira,
+  faixasDeDinheiro,
   filtrarEmendasLista,
   valoresDoFiltro,
   type ChaveLista,
@@ -44,7 +45,7 @@ const NOME_SITUACAO: Record<string, string> = { normal: "Normal", impedida: "Imp
 const COR_SITUACAO: Record<string, string> = { normal: "#5C7A1F", impedida: "#B45309", cancelada: "#94A3B8" };
 
 export type Medida = "n" | "valor" | "pago";
-export type Item = GrupoLista & { cor: string };
+export type Item = GrupoLista & { cor: string; faixas?: { pago: number; aPagar: number; falta: number } };
 
 /** Chips dos filtros que estão valendo (o tipo de execução já aparece nas abas da tela; a busca, na própria barra). */
 export function chipsDosFiltros(f: FiltrosLista, emendas: EmendaResumo[], catalogo: ReturnType<typeof useCatalogo>): FiltroAtivo[] {
@@ -103,11 +104,22 @@ export function itensDaVisao(visao: Visao, medida: Medida, emendas: EmendaResumo
       case "secretaria":
         return colorir(ordenarPor(por((e) => [{ chave: e.secretaria_id, rotulo: e.secretaria_nome }])));
       case "financeiro": {
+        // Cada emenda fica em UMA situação (a contagem fecha); o dinheiro de cada grupo vem separado em pago / falta pagar / falta empenhar.
         const gs = por((e) => {
           const c = classeFinanceira(e);
           return [{ chave: c, rotulo: CLASSES_FINANCEIRAS.find(([k]) => k === c)![1] }];
         });
-        return CLASSES_FINANCEIRAS.map(([k, nome]) => ({ ...achar(gs, k, nome), cor: COR_FINANCEIRA[k] }));
+        return CLASSES_FINANCEIRAS.map(([k, nome]) => {
+          const faixas = { pago: 0, aPagar: 0, falta: 0 };
+          for (const e of base) {
+            if (classeFinanceira(e) !== k) continue;
+            const f = faixasDeDinheiro(e);
+            faixas.pago += f.din_pago;
+            faixas.aPagar += f.din_apagar;
+            faixas.falta += f.din_sem;
+          }
+          return { ...achar(gs, k, nome), cor: COR_FINANCEIRA[k], faixas };
+        });
       }
       case "categoria": {
         const gs = por((e) => {

@@ -85,7 +85,13 @@ function Hero({ p, ano }: { p: Painel; ano: number }) {
   const base = Math.max(p.total, p.pago + p.aPagar + p.semEmpenhar) || 1;
   const CORES_SITUACAO = ["#34D399", "#FBBF24", "#60A5FA", "#AEBBD0"];
   const FILTROS = ["paga", "paga_parcial", "empenhada_sem_pagamento", "sem_empenho"];
-  const partes = p.situacoes.map((s, i) => ({ nome: s.nome, valor: s.valor, quantidade: s.quantidade, cor: CORES_SITUACAO[i], href: `/emendas/lista?fin=${FILTROS[i]}&ano=${ano}` }));
+  const partes = p.situacoes.map((s, i) => ({ nome: s.nome, valor: s.valor, quantidade: s.quantidade, pago: s.pago, aPagar: s.aPagar, faltaEmpenhar: s.faltaEmpenhar, cor: CORES_SITUACAO[i], href: `/emendas/lista?fin=${FILTROS[i]}&ano=${ano}` }));
+  // A faixa mostra o dinheiro de verdade (não o valor cheio de cada emenda): pago, falta pagar e falta empenhar.
+  const faixa = [
+    { nome: "Pago", valor: p.pago, cor: "#34D399", nota: "Dinheiro já pago." },
+    { nome: "Falta pagar", valor: p.aPagar, cor: "#60A5FA", nota: "Empenhado e ainda não pago." },
+    { nome: "Falta empenhar", valor: p.semEmpenhar, cor: "#AEBBD0", nota: "Valor aprovado ainda sem empenho." },
+  ];
   const c = p.curva;
   const insight =
     c.necessarioSemanal !== null && p.pago < p.total
@@ -109,8 +115,8 @@ function Hero({ p, ano }: { p: Painel; ano: number }) {
         </div>
       </div>
 
-      <div className="mt-5 flex h-4 gap-0.5 overflow-hidden rounded-lg bg-white/10" role="img" aria-label={partes.map((x) => `${x.nome}: ${pct(x.valor / base, 1)}`).join("; ")}>
-        {partes.map((x) => (
+      <div className="mt-5 flex h-4 gap-0.5 overflow-hidden rounded-lg bg-white/10" role="img" aria-label={faixa.map((x) => `${x.nome}: ${pct(x.valor / base, 1)}`).join("; ")}>
+        {faixa.map((x) => (
           <CaixaInfo
             key={x.nome}
             as="span"
@@ -119,7 +125,7 @@ function Hero({ p, ano }: { p: Painel; ano: number }) {
             conteudo={
               <>
                 <CaixaTitulo rotulo={x.nome} valor={brl(x.valor)} lado={pct(x.valor / base, 1)} ladoApoio="do indicado" />
-                <CaixaNota>{x.quantidade} emenda{x.quantidade === 1 ? "" : "s"}, somando o valor indicado de cada uma.</CaixaNota>
+                <CaixaNota>{x.nota}</CaixaNota>
               </>
             }
           >
@@ -138,7 +144,8 @@ function Hero({ p, ano }: { p: Painel; ano: number }) {
                   {x.nome}
                 </span>
                 <span className="mt-0.5 block text-[1.5rem] font-semibold leading-tight tracking-[-0.02em] tabular-nums">{x.quantidade}</span>
-                <span className="block text-[0.75rem] text-[#AEBBD0]">emendas · {brlCurto(x.valor)}</span>
+                <span className="block text-[0.75rem] text-[#AEBBD0]">{x.quantidade === 1 ? "emenda" : "emendas"} · {x.valor > 0 && x.pago > 0 && x.pago + 0.005 < x.valor ? `pago ${brlCurto(x.pago)} de ${brlCurto(x.valor)}` : brlCurto(x.valor)}</span>
+                {x.aPagar + x.faltaEmpenhar > 0.005 && x.pago > 0.005 && <span className="block text-[0.6875rem] text-[#AEBBD0]">falta {brlCurto(x.aPagar + x.faltaEmpenhar)}</span>}
               </Link>
             </CaixaInfo>
           </li>

@@ -14,6 +14,12 @@ export type Novidade = {
 export const NOVIDADES: Novidade[] = [
   {
     data: "2026-12-14",
+    titulo: "Situação financeira por dinheiro de verdade",
+    descricao:
+      "Na lista de Emendas, o gráfico \"Situação financeira\" continua com as quatro situações (cada emenda numa só), mas cada linha mostra o dinheiro de verdade: pago, falta pagar e falta empenhar. Uma emenda paga em parte só conta como pago o que já saiu. O mesmo vale para a faixa e os cartões do Painel e para as barras de vereadores e secretarias.",
+  },
+  {
+    data: "2026-12-14",
     titulo: "Mais espaço para a lista: cabeçalho em uma linha",
     descricao:
       "O cabeçalho agora cabe numa linha só (Novidades, Configurações, Feedback e seu nome viram ícones em telas médias) e o título da tela subiu para ele, ao lado do nome do módulo, com o ícone ⓘ para a base legal e a ajuda. Em janelas estreitas o menu lateral já abre recolhido (a tecla [ alterna) e, em janelas baixas, as margens ficam menores. Resultado: lista e gráficos ganham altura, principalmente em TV e notebook.",

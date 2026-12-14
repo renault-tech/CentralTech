@@ -52,7 +52,7 @@ export type EntradaPainel = {
 
 export type Gravidade = "alta" | "media" | "info";
 export type ItemAtencao = { chave: string; titulo: string; detalhe: string; quantidade: number; gravidade: Gravidade; href: string; rotuloQuantidade?: string };
-export type SituacaoFinanceira = { chave: "paga" | "paga_parcial" | "empenhada_sem_pagamento" | "sem_empenho"; nome: string; quantidade: number; valor: number };
+export type SituacaoFinanceira = { chave: "paga" | "paga_parcial" | "empenhada_sem_pagamento" | "sem_empenho"; nome: string; quantidade: number; valor: number; pago: number; aPagar: number; faltaEmpenhar: number };
 export type CartaoTipo = { tipo: "direta" | "osc" | "ente"; quantidade: number; valor: number; empenhado: number; pago: number; comPendencia: number; altas: number };
 export type PontoCurva = { mes: number; fracao: number };
 export type LinhaVereadorPainel = { id: string; numero: number; nome: string; cota: number; pago: number; empenhadoAPagar: number; semEmpenhar: number; saudeOk: boolean };
@@ -173,7 +173,16 @@ export function montarPainel(e: EntradaPainel): Painel {
   ];
   const situacoes = classes.map((c) => {
     const doGrupo = ativas.filter((r) => combinaSituacaoFinanceira(c.chave, r));
-    return { ...c, quantidade: doGrupo.length, valor: doGrupo.reduce((s, r) => s + r.valor, 0) };
+    const f = doGrupo.map((r) => estadoFinanceiro(r));
+    return {
+      ...c,
+      quantidade: doGrupo.length,
+      valor: doGrupo.reduce((s, r) => s + r.valor, 0),
+      // dinheiro real de cada grupo: o que foi pago, o que falta pagar e o que falta empenhar (uma emenda só entra num grupo)
+      pago: f.reduce((s, x) => s + x.pago, 0),
+      aPagar: f.reduce((s, x) => s + x.aPagar, 0),
+      faltaEmpenhar: f.reduce((s, x) => s + x.faltaEmpenhar, 0),
+    };
   });
 
   const comPendencia = ativas.filter((r) => (e.resumos[r.id]?.abertas ?? 0) > 0).length;

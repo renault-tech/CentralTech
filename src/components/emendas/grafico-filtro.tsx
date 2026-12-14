@@ -256,6 +256,12 @@ export function GraficoFiltro({ emendas, resumos, filtros: f, definir, visaoInic
                     { rotulo: "Valor indicado", valor: brl(i.valor), cor: COR_DINHEIRO.indicado },
                     { rotulo: "Empenhado", valor: brl(i.empenhado), apoio: i.valor ? pct(i.empenhado / i.valor, 0) : undefined, cor: COR_DINHEIRO.empenhado },
                     { rotulo: "Pago", valor: brl(i.pago), apoio: i.valor ? pct(i.pago / i.valor, 0) : undefined, cor: COR_DINHEIRO.pago },
+                    ...(i.faixas
+                      ? [
+                          { rotulo: "Falta pagar", valor: brl(i.faixas.aPagar), cor: COR_DINHEIRO.empenhado },
+                          { rotulo: "Falta empenhar", valor: brl(i.faixas.falta), cor: COR_DINHEIRO.semEmpenhar },
+                        ]
+                      : []),
                     { rotulo: "Com pendência", valor: String(i.comPendencia), forte: true },
                   ]}
                 />
@@ -276,9 +282,20 @@ export function GraficoFiltro({ emendas, resumos, filtros: f, definir, visaoInic
                   className={cn("grid h-full min-h-9 w-full grid-cols-[0.625rem_minmax(4.5rem,1fr)_minmax(1.5rem,3.5rem)_auto_2.25rem] items-center gap-x-2 rounded-lg px-2.5 py-0.5 text-left transition-colors", ativo ? "bg-[color-mix(in_srgb,var(--modulo)_12%,transparent)]" : "hover:bg-slate-50")}
                 >
                   <span className="h-2.5 w-2.5 rounded-full" style={{ backgroundColor: i.cor }} aria-hidden />
-                  <span className="truncate text-[0.8125rem] leading-tight text-cataguases-marinho">{i.rotulo}</span>
+                  <span className="min-w-0 truncate text-[0.8125rem] leading-tight text-cataguases-marinho">
+                    {i.rotulo}
+                    {i.faixas && i.n > 0 && <span className="block truncate text-[0.6875rem] text-slate-500">pago {brlCurto(i.faixas.pago)} de {brlCurto(i.valor)}</span>}
+                  </span>
                   <span className="flex h-1.5 overflow-hidden rounded-full bg-slate-100" aria-hidden>
-                    <span className="emd-preenche" style={{ width: `${(v / maximo) * 100}%`, backgroundColor: i.cor }} />
+                    {i.faixas && i.valor > 0 ? (
+                      <span className="emd-preenche flex h-full" style={{ width: `${(v / maximo) * 100}%` }}>
+                        <span style={{ width: `${(i.faixas.pago / i.valor) * 100}%`, backgroundColor: COR_DINHEIRO.pago }} />
+                        <span style={{ width: `${(i.faixas.aPagar / i.valor) * 100}%`, backgroundColor: COR_DINHEIRO.empenhado }} />
+                        <span style={{ width: `${(i.faixas.falta / i.valor) * 100}%`, backgroundColor: COR_DINHEIRO.semEmpenhar }} />
+                      </span>
+                    ) : (
+                      <span className="emd-preenche" style={{ width: `${(v / maximo) * 100}%`, backgroundColor: i.cor }} />
+                    )}
                   </span>
                   <span className="whitespace-nowrap text-right text-[0.8125rem] font-semibold tabular-nums text-cataguases-marinho">{fmt(v)}</span>
                   <span className="text-right text-xs tabular-nums text-slate-500">{total ? pct(v / total, 0) : "0%"}</span>

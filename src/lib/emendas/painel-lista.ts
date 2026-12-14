@@ -169,6 +169,19 @@ export function classeFinanceira(r: Pick<EmendaResumo, "valor" | "empenhado" | "
   return "sem_empenho";
 }
 
+/** Faixas por DINHEIRO: o que foi pago, o que está empenhado e não pago, o que ainda não foi empenhado. Somam o valor indicado. */
+export const FAIXAS_DINHEIRO = [
+  ["din_pago", "Pago"],
+  ["din_apagar", "Falta pagar"],
+  ["din_sem", "Falta empenhar"],
+] as const;
+
+export function faixasDeDinheiro(r: Pick<EmendaResumo, "valor" | "empenhado" | "pago"> & Partial<Pick<EmendaResumo, "situacao_encerramento" | "saldo_registrado" | "anulacao_solicitada">>): Record<(typeof FAIXAS_DINHEIRO)[number][0], number> {
+  // Mesma regra de todas as telas (saldo registrado e emenda encerrada não contam como "falta empenhar").
+  const f = estadoFinanceiro(r as Parameters<typeof estadoFinanceiro>[0]);
+  return { din_pago: Math.max(f.pago, 0), din_apagar: f.aPagar, din_sem: f.faltaEmpenhar };
+}
+
 export type Totais = { n: number; valor: number; empenhado: number; pago: number; comPendencia: number };
 
 export function somar(emendas: EmendaResumo[], pendencias: Record<string, PendenciasDaLinha | undefined>): Totais {
@@ -226,10 +239,15 @@ export function agruparLista(
   return Array.from(m.values());
 }
 
-/** Valor e quantidade de emendas por situação financeira (para as barras dos cartões de vereador e secretaria). */
+/** Valor e quantidade de emendas por faixa de dinheiro (pago, empenhado sem pagamento, sem empenho), para as barras dos cartões de vereador e secretaria. */
 export function classesDoGrupo(emendas: Pick<EmendaResumo, "valor" | "empenhado" | "pago">[]) {
-  return CLASSES_FINANCEIRAS.map(([chave]) => {
-    const dela = emendas.filter((e) => classeFinanceira(e) === chave);
-    return { chave, n: dela.length, valor: dela.reduce((t, e) => t + e.valor, 0) };
+  return FAIXAS_DINHEIRO.map(([chave]) => {
+    let n = 0;
+    let valor = 0;
+    for (const e of emendas) {
+      const v = faixasDeDinheiro(e)[chave];
+      if (v > 0.005) { n += 1; valor += v; }
+    }
+    return { chave, n, valor };
   });
 }
