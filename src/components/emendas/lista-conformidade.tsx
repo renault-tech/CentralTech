@@ -1,5 +1,6 @@
 "use client";
 
+import { TituloNoCabecalho } from "@/components/modulo/titulo-no-cabecalho";
 import * as React from "react";
 
 import { pesoDoGrafico } from "@/lib/modulo/area-trabalho";
@@ -190,18 +191,17 @@ export function ListaConformidade({ ano, resumo, linhas, relatoriosPendentes, co
 
   return (
     <div className="flex flex-col gap-3">
-      <div className="flex flex-wrap items-baseline gap-x-4 gap-y-1">
-        <h1 className="text-2xl font-semibold tracking-tight text-cataguases-marinho">Conformidade · {ano}</h1>
-        <details className="group min-w-0 flex-1 basis-80 text-xs text-slate-600">
-          <summary className="flex cursor-pointer list-none flex-wrap items-center gap-x-3 gap-y-0.5">
+      <TituloNoCabecalho
+        titulo={`Conformidade · ${ano}`}
+        info={
+          <div className="flex flex-col gap-2">
             <BaseLegalLinha chave="publicidade" />
-            <span className="font-medium text-[color:var(--modulo-tinta)] underline-offset-2 group-open:underline">Como usar</span>
-          </summary>
-          <div className="mt-1 max-w-3xl rounded-[0.75rem] border border-slate-200 bg-slate-50 px-3 py-2 text-[0.8125rem] leading-relaxed text-slate-700">
-            Mostra o que o art. 7º manda divulgar <strong>antes da execução</strong> (e o identificador contábil do art. 5º). O sistema <strong>alerta</strong>; não impede o empenho. Os gráficos contam as emendas que ainda não têm cada informação: clique numa fatia ou linha para filtrar, escolha uma emenda na lista e preencha o que falta na aba “Parceria” (também listado em “Documentos”).
+            <p>
+              Mostra o que o art. 7º manda divulgar <strong>antes da execução</strong> (e o identificador contábil do art. 5º). O sistema <strong>alerta</strong>; não impede o empenho. Os gráficos contam as emendas que ainda não têm cada informação: clique numa fatia ou linha para filtrar, escolha uma emenda na lista e preencha o que falta na aba “Parceria” (também listado em “Documentos”).
+            </p>
           </div>
-        </details>
-      </div>
+        }
+      />
 
       <EspacoTrabalho
         aberto={aberto}

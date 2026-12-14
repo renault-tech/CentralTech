@@ -1,3 +1,4 @@
+import { TituloNoCabecalho } from "@/components/modulo/titulo-no-cabecalho";
 import type { ReactNode } from "react";
 
 import { AvisoOk } from "@/components/ui/toaster";
@@ -98,13 +99,10 @@ export function Vazio({ children }: { children: ReactNode }) {
 /** Título de página: o MESMO em todos os módulos (tamanho, peso e espaçamento). Subtítulo = só dado curto (período, contagem), nunca explicação. */
 export function TituloPagina({ titulo, subtitulo, acao }: { titulo: string; subtitulo?: ReactNode; acao?: ReactNode }) {
   return (
-    <header className="mb-4 flex flex-wrap items-end justify-between gap-x-4 gap-y-3">
-      <div className="min-w-0">
-        <h1 className="text-[1.625rem] font-semibold leading-tight tracking-[-0.02em] text-cataguases-marinho text-balance">{titulo}</h1>
-        {subtitulo && <p className="mt-1 max-w-3xl text-sm leading-relaxed text-slate-600">{subtitulo}</p>}
-      </div>
-      {acao && <div className="flex flex-wrap items-center gap-2 print:hidden">{acao}</div>}
-    </header>
+    <>
+      <TituloNoCabecalho titulo={titulo} info={subtitulo} grande />
+      {acao && <div className="mb-3 flex flex-wrap items-center justify-end gap-2 print:hidden">{acao}</div>}
+    </>
   );
 }
 

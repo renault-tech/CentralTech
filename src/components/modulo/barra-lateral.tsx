@@ -120,10 +120,19 @@ export function BarraLateral({
   const alternar = React.useCallback(() => {
     const nova = !recolhida;
     setRecolhida(nova);
+    try { localStorage.setItem(`barra-escolha-${modulo}`, "1"); } catch {}
     iniciar(() => {
       void definirBarraRecolhida(modulo, nova);
     });
   }, [recolhida, modulo]);
+
+  // Janela estreita (< 1500 px, ex.: notebook ou TV com zoom): a barra nasce recolhida para dar a largura à lista,
+  // a menos que a pessoa já tenha escolhido (botão ou tecla "[") neste navegador.
+  React.useEffect(() => {
+    try {
+      if (!localStorage.getItem(`barra-escolha-${modulo}`) && window.innerWidth < 1500) requestAnimationFrame(() => setRecolhida(true));
+    } catch {}
+  }, [modulo]);
 
   React.useEffect(() => {
     const aoTeclar = (ev: KeyboardEvent) => {

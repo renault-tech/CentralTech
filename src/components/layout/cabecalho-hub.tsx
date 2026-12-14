@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 import Link from "next/link";
-import { ArrowLeft, Inbox, LogOut, Settings } from "lucide-react";
+import { ArrowLeft, Inbox, LogOut, Settings, Sparkles } from "lucide-react";
 
 import { Brasao } from "@/components/brasao";
 import { AlternarTema } from "@/components/layout/alternar-tema";
@@ -28,6 +28,11 @@ import type { UsuarioHub } from "@/types/database";
  * testando como usuário). Clicar no brasão/nome sempre leva à Início
  * (mesmo padrão já aplicado dentro de cada módulo).
  */
+function iniciais(nome: string) {
+  const p = nome.trim().split(/\s+/).filter(Boolean);
+  return ((p[0]?.[0] ?? "") + (p.length > 1 ? p[p.length - 1][0] : "")).toUpperCase();
+}
+
 export async function CabecalhoHub({
   usuario,
   modulo,
@@ -94,10 +99,10 @@ export function CabecalhoVisual({
       >
         Pular para o conteúdo
       </a>
-      <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 px-4 py-1.5 sm:px-6 sm:py-1">
+      <div className="flex flex-nowrap items-center justify-between gap-x-3 px-4 py-1.5 sm:px-6 sm:py-1">
         {modulo ? (
           /* Dentro de um módulo: brasão, "← Central" (volta à Central) e o nome do módulo com a cor dele. */
-          <div className="flex w-full min-w-0 flex-nowrap items-center gap-x-2 sm:w-auto sm:flex-wrap sm:gap-x-3 sm:gap-y-1">
+          <div className="flex min-w-0 flex-1 flex-nowrap items-center gap-x-2 sm:gap-x-3">
             <Link href="/" aria-label="Central Cataguases, início" className="hidden rounded-lg p-0.5 transition-opacity duration-200 hover:opacity-85 sm:block" data-tour="marca-hub">
               <Brasao tamanho={32} />
             </Link>
@@ -116,6 +121,8 @@ export function CabecalhoVisual({
                 {contexto}
               </>
             )}
+            {/* Título da tela (levado até aqui por <TituloNoCabecalho>), sem gastar uma faixa na página. */}
+            <div id="titulo-cabecalho" className="flex min-w-0 flex-1 items-center" />
           </div>
         ) : (
           <Link href="/" className="flex items-center gap-3 rounded-lg transition-opacity duration-200 hover:opacity-85" data-tour="marca-hub">
@@ -127,9 +134,10 @@ export function CabecalhoVisual({
           </Link>
         )}
 
-        <nav aria-label="Avisos e conta" className="flex flex-wrap items-center justify-end gap-0.5 sm:gap-1">
-          <Link href="/novidades" data-tour="link-novidades" className={`${CLASSE_LINK_CABECALHO} hidden sm:inline-flex`}>
-            Novidades
+        <nav aria-label="Avisos e conta" className="flex flex-none flex-nowrap items-center justify-end gap-0.5 sm:gap-1">
+          <Link href="/novidades" data-tour="link-novidades" className={`${CLASSE_LINK_CABECALHO} hidden sm:inline-flex`} title="Novidades">
+            <Sparkles className="h-5 w-5 2xl:hidden" aria-hidden strokeWidth={1.8} />
+            <span className="sr-only 2xl:not-sr-only">Novidades</span>
           </Link>
           {usuario.admin_hub && (
             <Link
@@ -137,8 +145,8 @@ export function CabecalhoVisual({
               className={CLASSE_LINK_CABECALHO}
               title={pendentes > 0 ? `${pendentes} pedido(s) de acesso aguardando decisão` : undefined}
             >
-              <Settings className="h-5 w-5 md:hidden" aria-hidden strokeWidth={1.8} />
-              <span className="sr-only md:not-sr-only">Configurações</span>
+              <Settings className="h-5 w-5 2xl:hidden" aria-hidden strokeWidth={1.8} />
+              <span className="sr-only 2xl:not-sr-only">Configurações</span>
               {pendentes > 0 && (
                 <span className={CLASSE_CONTADOR_CABECALHO}>
                   {pendentes}
@@ -153,8 +161,8 @@ export function CabecalhoVisual({
               className={CLASSE_LINK_CABECALHO}
               title={feedbackNovos > 0 ? `${feedbackNovos} feedback(s) novo(s)` : undefined}
             >
-              <Inbox className="h-5 w-5 md:hidden" aria-hidden strokeWidth={1.8} />
-              <span className="sr-only md:not-sr-only">Feedback</span>
+              <Inbox className="h-5 w-5 2xl:hidden" aria-hidden strokeWidth={1.8} />
+              <span className="sr-only 2xl:not-sr-only">Feedback</span>
               {feedbackNovos > 0 && (
                 <span className={CLASSE_CONTADOR_CABECALHO}>
                   {feedbackNovos}
@@ -170,13 +178,14 @@ export function CabecalhoVisual({
           <AlternarTema />
           <ControleZoom />
           <span aria-hidden className="mx-1 hidden h-6 w-px bg-white/15 sm:block" />
-          <Link href="/conta" className={`${CLASSE_LINK_CABECALHO} hidden max-w-[14rem] sm:inline-flex`} title="Minha conta">
-            <span className="truncate">{usuario.nome}</span>
+          <Link href="/conta" className={`${CLASSE_LINK_CABECALHO} hidden max-w-[14rem] sm:inline-flex`} title={`Minha conta · ${usuario.nome}`}>
+            <span className="truncate 2xl:hidden" aria-hidden>{iniciais(usuario.nome)}</span>
+            <span className="sr-only truncate 2xl:not-sr-only">{usuario.nome}</span>
           </Link>
           <form action={sair}>
             <button type="submit" className={CLASSE_LINK_CABECALHO}>
-              <LogOut className="h-5 w-5 sm:hidden" aria-hidden strokeWidth={1.8} />
-              <span className="sr-only sm:not-sr-only">Sair</span>
+              <LogOut className="h-5 w-5 2xl:hidden" aria-hidden strokeWidth={1.8} />
+              <span className="sr-only 2xl:not-sr-only">Sair</span>
             </button>
           </form>
         </nav>
