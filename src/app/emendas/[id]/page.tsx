@@ -1,3 +1,4 @@
+import { emendaSuspensa } from "@/lib/emendas/pendencias";
 import { FaixaCumprida } from "@/components/emendas/selo-cumprida";
 import { CategoriaSelo } from "@/components/emendas/categoria-selo";
 import { INFO_CATEGORIA } from "@/lib/emendas/categorias";
@@ -131,7 +132,7 @@ export default async function PaginaEmenda({ params, searchParams }: { params: P
           <div id="bloco-parceria">
             <PainelParceria emendaId={emenda.id} modalidade={tipo === "direta" ? "direta" : "repasse"} execucao={execucao} podeEditar={podeEditar} permiteConvenio={tipo === "ente"} pagamentos={{ empenhado: emenda.empenhado, pago: emenda.pago, ultimoPagamento: ultimoPagamento(movimentos) }} />
           </div>
-          <PainelTransparencia emendaId={emenda.id} execucao={execucao} itens={calculo.conformidade} saude={emenda.saude} podeEditar={podeEditar} identificadorDaDotacao={identificadorDaFicha(emenda.ficha, emenda.natureza_despesa)} />
+          <PainelTransparencia emendaId={emenda.id} execucao={execucao} itens={calculo.conformidade} saude={emenda.saude} podeEditar={podeEditar} identificadorDaDotacao={identificadorDaFicha(emenda.ficha, emenda.natureza_despesa)} suspensa={emendaSuspensa(emenda)} />
           {tipo !== "direta" && vinculo}
           <section className="rounded-xl border border-slate-200 bg-white p-4">
             <h2 className="mb-2 text-sm font-semibold text-cataguases-marinho">Descrição completa</h2>

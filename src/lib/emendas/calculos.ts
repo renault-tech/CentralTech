@@ -10,6 +10,8 @@ import {
   listarFasesEJustificativas,
   listarDocumentosResumo,
   listarDescricoes,
+  listarEmendasEmCache,
+  type DetalheEmenda,
   listarConciliacoes,
   listarEncerramentos,
   listarMovimentos,
@@ -22,8 +24,9 @@ import { resumirProcessos } from "@/lib/emendas/compras";
 import type { ResumoCompras } from "@/lib/emendas/fases";
 import { medir } from "@/lib/emendas/tempo";
 import { lerComCache } from "@/lib/emendas/cache-dados";
-import { calcularEmendas, type CalculoEmenda } from "@/lib/emendas/resumo";
-import type { EmendaResumo, Exercicio } from "@/types/emendas";
+import { calcularEmendas, type CalculoEmenda, type EntradaResumos } from "@/lib/emendas/resumo";
+import type { CatalogoEtapas } from "@/lib/emendas/regras";
+import type { EmendaResumo, Exercicio, FaseFluxo, ItemChecklist, ParecerExequibilidade } from "@/types/emendas";
 
 /** Carrega o que as regras precisam (tudo sob a RLS de quem está logado) e calcula
  * fases e pendências das emendas do exercício. */
@@ -78,6 +81,7 @@ export async function calcularEmendasDoExercicio(
     catalogo,
     documentos,
     itensChecklist,
+    contasDoExercicio: execucoes,
     partidos: new Map(vereadores.map((v) => [v.id, v.partido])),
     hoje: new Date().toISOString().slice(0, 10),
   });
@@ -89,38 +93,70 @@ export async function calcularFasesDaEmenda(emendaId: string) {
 }
 
 /** Cálculo completo de UMA emenda (fases, pendências e documentos que faltam), sempre fresco, para as travas do servidor. */
+/** Contas bancárias de todas as emendas do exercício (mesmo cache da lista), para a regra de conta repetida. */
+export async function contasDoExercicio(ano: number) {
+  const anoTxt = String(ano);
+  const emendas = await listarEmendasEmCache(ano);
+  const ids = emendas.map((e) => e.id);
+  return lerComCache("execucoes", anoTxt, () => listarExecucoes(ids));
+}
+
+/** Referências que o cálculo de UMA emenda precisa além do próprio detalhe. */
+export type ReferenciasUmaEmenda = {
+  fasesCatalogo: FaseFluxo[];
+  catalogo: CatalogoEtapas;
+  exercicio: EntradaResumos["exercicio"];
+  pareceres: ParecerExequibilidade[];
+  vereadores: { id: string; partido: string | null }[];
+  itensChecklist: ItemChecklist[];
+  compras: Map<string, ResumoCompras>;
+  contasDoExercicio: EntradaResumos["contasDoExercicio"];
+};
+
+/** ÚNICA montagem da entrada do motor para uma emenda aberta (painel, página e travas do servidor). A lista usa
+ *  `calcularEmendasDoExercicio`; as duas entregam os mesmos tipos de dado, então uma emenda nunca é calculada de dois jeitos. */
+export function entradaDeUmaEmenda(detalhe: DetalheEmenda, r: ReferenciasUmaEmenda): EntradaResumos {
+  const { emenda, execucao } = detalhe;
+  return {
+    emendas: [emenda],
+    fasesCatalogo: r.fasesCatalogo,
+    manuais: detalhe.fasesManuais,
+    movimentos: detalhe.movimentos,
+    compras: r.compras,
+    execucoes: execucao ? [execucao] : [],
+    conciliacoes: detalhe.conciliacao ? [detalhe.conciliacao] : [],
+    encerramentos: detalhe.encerramento ? [detalhe.encerramento] : [],
+    impedimentos: detalhe.impedimentos.filter((i) => !i.resolvido_em),
+    exercicio: r.exercicio,
+    pareceres: r.pareceres,
+    justificadas: detalhe.justificadas,
+    catalogo: r.catalogo,
+    // Documentos antigos (tabela `documentos`) e os ligados ao Drive: as regras tratam os dois como entregues.
+    documentos: [
+      ...detalhe.documentos.map((d) => ({ emenda_id: d.emenda_id, tipo: d.tipo, competencia: d.competencia ?? null })),
+      ...detalhe.docsDrive.map((d) => ({ emenda_id: emenda.id, tipo: d.tipo as string, competencia: null as number | null, item_chave: d.item_chave ?? null })),
+    ],
+    itensChecklist: r.itensChecklist,
+    contasDoExercicio: r.contasDoExercicio,
+    partidos: new Map(r.vereadores.map((v) => [v.id, v.partido])),
+    hoje: new Date().toISOString().slice(0, 10),
+  };
+}
+
 export async function calcularDaEmenda(emendaId: string) {
   const detalhe = await obterDetalheEmenda(emendaId);
   if (!detalhe) return null;
   const { emenda, execucao } = detalhe;
-  const [fasesCatalogo, catalogo, { exercicio }, pareceres, vereadores] = await Promise.all([
+  const [fasesCatalogo, catalogo, { exercicio }, pareceres, vereadores, itensChecklist, contas] = await Promise.all([
     listarFasesCatalogo(),
     obterCatalogoEtapas(),
     resolverExercicio(String(emenda.ano)),
     listarPareceres(emenda.ano),
     listarVereadores(),
+    listarItensChecklist(),
+    contasDoExercicio(emenda.ano),
   ]);
   const compras = execucao?.processo_id ? await resumirProcessos([execucao.processo_id]).catch(() => new Map()) : new Map();
-  const mapa = calcularEmendas({
-    emendas: [emenda],
-    fasesCatalogo,
-    manuais: detalhe.fasesManuais,
-    movimentos: detalhe.movimentos,
-    compras,
-    execucoes: execucao ? [execucao] : [],
-    conciliacoes: detalhe.conciliacao ? [detalhe.conciliacao] : [],
-    encerramentos: detalhe.encerramento ? [detalhe.encerramento] : [],
-    impedimentos: detalhe.impedimentos.filter((i) => !i.resolvido_em),
-    exercicio,
-    pareceres,
-    justificadas: detalhe.justificadas,
-    catalogo,
-    documentos: [
-      ...detalhe.documentos.map((d) => ({ emenda_id: d.emenda_id, tipo: d.tipo, competencia: d.competencia ?? null })),
-      ...detalhe.docsDrive.map((d) => ({ emenda_id: emenda.id, tipo: d.tipo as string, competencia: null as number | null })),
-    ],
-    partidos: new Map(vereadores.map((v) => [v.id, v.partido])),
-    hoje: new Date().toISOString().slice(0, 10),
-  });
+  const mapa = calcularEmendas(entradaDeUmaEmenda(detalhe, { fasesCatalogo, catalogo, exercicio, pareceres, vereadores, itensChecklist, compras, contasDoExercicio: contas }));
   return mapa.get(emenda.id) ?? null;
 }

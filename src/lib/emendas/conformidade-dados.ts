@@ -15,14 +15,15 @@ export async function carregarConformidade(ano?: string | null) {
   const linhas: LinhaConformidade[] = [];
   for (const e of emendas) {
     if (e.situacao === "cancelada") continue;
-    const itens = calculos.get(e.id)?.conformidade ?? [];
-    const faltas: string[] = [];
+    const calc = calculos.get(e.id);
+    const itens = calc?.conformidade ?? [];
+    // Mesma fonte das Pendências: emenda impedida (suspensa) não entra na contagem de faltas.
+    const faltas = calc?.conformidadeEmFalta ?? [];
     for (const i of itens) {
       const r = resumo.get(i.codigo) ?? { codigo: i.codigo, nome: i.nome, exigencia: i.exigencia, aplicaveis: 0, atendem: 0 };
-      if (i.aplica) {
+      if (i.aplica && !calc?.suspensa) {
         r.aplicaveis++;
-        if (i.ok) r.atendem++;
-        else faltas.push(i.codigo);
+        if (!faltas.includes(i.codigo)) r.atendem++;
       }
       resumo.set(i.codigo, r);
     }

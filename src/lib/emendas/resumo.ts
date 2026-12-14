@@ -4,7 +4,7 @@
  */
 
 import { faseAtual, mapaManuais, progresso, situacaoFases, tipoDaEmenda, type FaseCalculada, type ResumoCompras } from "@/lib/emendas/fases";
-import { avaliarArt7, contasRepetidas, relatoriosDeGestao, type DocumentoResumo, type ItemConformidade } from "@/lib/emendas/conformidade";
+import { avaliarArt7, contasRepetidas, faltas, relatoriosDeGestao, type DocumentoResumo, type ItemConformidade } from "@/lib/emendas/conformidade";
 import { situacaoConciliacao, type Conciliacao } from "@/lib/emendas/conciliacao";
 import type { ImpedimentoBase } from "@/lib/emendas/impedimentos";
 import { itensHabilitacao, progressoHabilitacao } from "@/lib/emendas/habilitacao";
@@ -27,6 +27,11 @@ export type CalculoEmenda = {
   pendencias: Pendencia[];
   /** Itens da IN TCE-MG 05/2025 (art. 7º e art. 5º) avaliados para a emenda. */
   conformidade: ItemConformidade[];
+  /** Emenda impedida e sem solução: a cobrança comum (documentos, publicidade, vigência…) fica suspensa em TODAS as telas. */
+  suspensa: boolean;
+  /** Códigos dos itens da IN que a emenda deve e não cumpre. ÚNICA fonte para contar faltas (Conformidade, Painel, pendência de
+   *  publicidade): vazio quando a emenda está suspensa. Nunca recalcular a partir de `conformidade` em outra tela. */
+  conformidadeEmFalta: string[];
   /** Documentos exigidos por lei ainda não ligados no Drive (relatório de gestão fica de fora: tem prazo próprio). */
   documentosFaltando: { tipo: string; rotulo: string }[];
   /** Emenda cumprida (repasse feito ou execução comprovada): quando e com que situação. O acompanhamento posterior não desfaz isso. */
@@ -66,24 +71,26 @@ export type EntradaResumos = {
   manuais: FaseEmenda[];
   movimentos: { emenda_id: string; tipo: string; numero?: string | null; data: string | null; valor?: number | string | null }[];
   /** Resumo do processo do Compras de cada vínculo (processo_id → resumo). */
-  compras?: Map<string, ResumoCompras>;
+  compras: Map<string, ResumoCompras>;
   execucoes: ExecucaoEmenda[];
   /** Conciliação com o IPM (saldo, anulação, fonte do excesso); só há linha onde houve o que registrar. */
-  conciliacoes?: Conciliacao[];
+  conciliacoes: Conciliacao[];
   /** Impedimentos abertos (de todas as emendas do conjunto), para os prazos de regularização e do ofício. */
-  impedimentos?: (ImpedimentoBase & { emenda_id: string; tipo?: string })[];
+  impedimentos: (ImpedimentoBase & { emenda_id: string; tipo?: string })[];
   /** Situação de encerramento de cada emenda (só há linha onde foi definida). */
-  encerramentos?: { id: string; situacao: string; definida_em: string; observacao: string | null }[];
+  encerramentos: { id: string; situacao: string; definida_em: string; observacao: string | null }[];
   exercicio: Pick<Exercicio, "data_aprovacao_loa" | "parecer_juridico_data" | "prazo_exequibilidade" | "numero_lei_loa" | "municipio_nome" | "municipio_cnpj" | "unidade_parlamentar"> | null;
   /** Partido por vereador (id → partido). */
-  partidos?: Map<string, string | null>;
+  partidos: Map<string, string | null>;
   /** Vereadores fora do exercício (id → saída), para sinalizar emendas que seguem em execução. */
-  documentos?: (DocumentoResumo & { emenda_id: string })[];
+  documentos: (DocumentoResumo & { emenda_id: string })[];
   /** Catálogo do checklist (OSC/ente): define os documentos de habilitação de cada emenda. */
-  itensChecklist?: ItemChecklist[];
+  itensChecklist: ItemChecklist[];
+  /** Contas de TODAS as emendas do exercício (não só das calculadas), para "conta repetida" valer igual na lista e na emenda aberta. */
+  contasDoExercicio: Pick<ExecucaoEmenda, "id" | "conta_bancaria">[];
   pareceres: ParecerExequibilidade[];
   justificadas: PendenciaJustificada[];
-  catalogo?: CatalogoEtapas;
+  catalogo: CatalogoEtapas;
   /** AAAA-MM-DD */
   hoje: string;
 };
@@ -139,7 +146,7 @@ export function calcularEmendas(e: EntradaResumos): Map<string, CalculoEmenda> {
   const pareceres = new Map(e.pareceres.map((p) => [p.secretaria_id, p]));
   const justificadas = agrupar(e.justificadas, (j) => j.emenda_id);
   const docs = agrupar(e.documentos ?? [], (d) => d.emenda_id);
-  const repetidas = contasRepetidas(e.execucoes);
+  const repetidas = contasRepetidas(e.contasDoExercicio);
   const impedimentos = agrupar(e.impedimentos ?? [], (i) => i.emenda_id);
 
   const saida = new Map<string, CalculoEmenda>();
@@ -199,9 +206,12 @@ export function calcularEmendas(e: EntradaResumos): Map<string, CalculoEmenda> {
     const documentosFaltando = documentosExigidos(tipoDaEmenda(emenda), { saude: emenda.saude, anuenciaSus: execucao?.anuencia_sus ?? null, instrumento: execucao?.instrumento ?? null })
       .filter((d) => !emendaSuspensa(emenda) && d.tipo !== "relatorio_gestao" && !entregues.has(d.tipo))
       .map((d) => ({ tipo: d.tipo as string, rotulo: d.rotulo }));
+    const suspensa = emendaSuspensa(emenda);
     saida.set(emenda.id, {
       fases,
       conformidade: itens,
+      suspensa,
+      conformidadeEmFalta: suspensa ? [] : faltas(itens).map((i) => i.codigo),
       pendencias: pend,
       documentosFaltando,
       impedimentoTipos: (impedimentos.get(emenda.id) ?? []).filter((i) => !i.resolvido_em).flatMap((i) => (i.tipo ? [i.tipo] : [])),

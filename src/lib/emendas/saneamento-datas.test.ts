@@ -13,4 +13,8 @@ describe("datasForaDeOrdem com documento saneador", () => {
   it("outras ordens erradas continuam acusadas", () => {
     expect(datasForaDeOrdem([f("processo", "2026-11-06"), f("termo", "2026-09-21", "termo")])).toHaveLength(1);
   });
+  it("empenho antes da assinatura do termo não é pendência (só pagar antes é)", () => {
+    expect(datasForaDeOrdem([f("termo", "2026-03-24", "termo"), f("empenho", "2026-03-20", "empenho")])).toHaveLength(0);
+    expect(datasForaDeOrdem([f("empenho", "2026-03-20", "empenho"), f("repasse", "2026-03-10", "pagamento")])).toHaveLength(1);
+  });
 });
