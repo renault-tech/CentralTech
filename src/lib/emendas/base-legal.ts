@@ -127,6 +127,7 @@ export const BASE_DA_PENDENCIA: Record<string, keyof typeof BASES> = {
   empenho_maior: "empenho",
   pago_antes_empenho: "ordem_da_despesa",
   pagamento_antes_termo: "termo_extrato",
+  cadastro_diverge_termo: "termo_extrato",
   pago_maior: "pagamento",
   tipo_incoerente: "natureza_despesa",
   instrumento_incompativel: "instrumento_parceria",

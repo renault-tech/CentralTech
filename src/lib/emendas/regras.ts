@@ -235,6 +235,11 @@ export function quitadaDentroDaVigencia(
 }
 
 /** Data do último pagamento lançado (ou null se nenhum tem data). */
+/** Data de assinatura lida do termo/convênio vigente (o documento vale mais que o cadastro digitado). */
+export function termoAssinadoDos(docs: { tipo: string; data_documento?: string | null }[]): string | null {
+  return docs.find((d) => (d.tipo === "termo" || d.tipo === "convenio") && d.data_documento)?.data_documento?.slice(0, 10) ?? null;
+}
+
 export function ultimoPagamento(movs: { tipo: string; data: string | null }[]): string | null {
   let u: string | null = null;
   for (const m of movs) if (m.tipo === "pagamento" && m.data && (!u || m.data > u)) u = m.data;

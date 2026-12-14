@@ -1,4 +1,6 @@
 import { AssistenteExercicio, type DadosAssistente } from "@/components/emendas/config/assistente-exercicio";
+import { ConferirTermos } from "@/components/emendas/config/conferir-termos";
+import { criarClienteEmendas } from "@/lib/supabase/emendas-cliente";
 import { EditorExercicios } from "@/components/emendas/config/editores";
 import { EditorLimitesLegais } from "@/components/emendas/config/limites-legais";
 import { EditorDadosPublicacao, EditorDatasExercicio, EditorPermissaoLancamentos } from "@/components/emendas/config/exequibilidade";
@@ -11,6 +13,12 @@ export default async function PaginaExercicios({ searchParams }: { searchParams:
   const { ano } = await searchParams;
   const { exercicio: vigente, exercicios } = await resolverExercicio(ano);
 
+  let termosSemData = 0;
+  if (vigente) {
+    const emendasDb = await criarClienteEmendas();
+    const { count } = await emendasDb.from("documentos_drive").select("id,emendas!inner(ano)", { count: "exact", head: true }).in("tipo", ["termo", "convenio"]).is("substituido_em", null).is("data_documento", null).eq("emendas.ano", vigente.ano);
+    termosSemData = count ?? 0;
+  }
   let assistente: DadosAssistente | null = null;
   let somaEmendas = 0;
   if (vigente) {
@@ -49,6 +57,7 @@ export default async function PaginaExercicios({ searchParams }: { searchParams:
 
   return (
     <div className="flex flex-col gap-5">
+      {vigente && <ConferirTermos ano={vigente.ano} faltando={termosSemData} />}
       {assistente ? <AssistenteExercicio key={assistente.ano} dados={assistente} /> : null}
       <EditorExercicios exercicios={exercicios} />
       {vigente && <EditorLimitesLegais key={`lim-${vigente.ano}`} exercicio={vigente} somaEmendas={somaEmendas} />}

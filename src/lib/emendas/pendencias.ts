@@ -61,6 +61,7 @@ export const ASSUNTO_DA_REGRA: Record<string, { area: (typeof AREAS_PENDENCIA)[n
   nao_iniciada: { area: "Execução", nome: "Sem andamento" },
   pago_antes_empenho: { area: "Financeiro", nome: "Pagamento antes do empenho" },
   pagamento_antes_termo: { area: "Prazos e vigência", nome: "Pagamento antes do início do termo" },
+  cadastro_diverge_termo: { area: "Cadastro", nome: "Cadastro diverge do termo assinado" },
   instrumento_incompativel: { area: "Cadastro", nome: "Instrumento incompatível com o beneficiário" },
   impedimento: { area: "Execução", nome: "Impedimento em aberto" },
   impedimento_regularizacao: { area: "Prazos e vigência", nome: "Regularização do impedimento com prazo vencido" },
@@ -105,6 +106,8 @@ export type EntradaPendencias = {
   conformidade?: { itens: ItemConformidade[]; relatorios: SituacaoRelatorio[]; contaRepetida: boolean };
   /** Tipos de documento ligados à emenda: distingue "extrato não publicado" de "PDF anexado, falta a data". */
   docsLigados?: string[];
+  /** Data de assinatura do termo/convênio lida do documento anexado. */
+  termoAssinadoEm?: string | null;
   /** Impedimentos abertos da emenda (para os prazos de regularização e do ofício). */
   impedimentos?: ImpedimentoBase[];
   /** AAAA-MM-DD */
@@ -310,13 +313,27 @@ export function pendencias(e: EntradaPendencias): Pendencia[] {
   }
   // Empenho antes do início do termo NÃO é pendência (o empenho só reserva a despesa). O que o termo veda (cl. 7.1, III) é
   // PAGAR despesa anterior à vigência: pagamento antes do início da vigência é pendência.
-  if (tipo !== "direta" && execucao?.vigencia_inicio && primeiroPagamento && primeiroPagamento < execucao.vigencia_inicio.slice(0, 10)) {
+  // O que vale é o DOCUMENTO assinado; o cadastro só serve quando o termo ainda não foi lido.
+  const inicioVigencia = (e.termoAssinadoEm ?? execucao?.vigencia_inicio ?? "").slice(0, 10) || null;
+  if (tipo !== "direta" && inicioVigencia && primeiroPagamento && primeiroPagamento < inicioVigencia) {
     add({
       regra: "pagamento_antes_termo",
       gravidade: "media",
       titulo: "Pagamento anterior ao início da vigência do termo",
-      detalhe: `O primeiro pagamento (${dataBr(primeiroPagamento)}) é anterior ao início da vigência do termo (${dataBr(execucao.vigencia_inicio)}). Confira as datas de pagamento, assinatura e vigência e justifique no processo.`,
-      assinatura: `pagamento_antes_termo|${primeiroPagamento}|${execucao.vigencia_inicio.slice(0, 10)}`,
+      detalhe: `O primeiro pagamento (${dataBr(primeiroPagamento)}) é anterior ao início da vigência do termo (${dataBr(inicioVigencia)}). Confira as datas de pagamento, assinatura e vigência e justifique no processo.`,
+      assinatura: `pagamento_antes_termo|${primeiroPagamento}|${inicioVigencia}`,
+      aba: "execucao",
+    });
+  }
+
+  // O documento prevalece: se o cadastro (início da vigência) diverge da assinatura lida no termo, o cadastro é que está errado.
+  if (tipo !== "direta" && e.termoAssinadoEm && execucao?.vigencia_inicio && execucao.vigencia_inicio.slice(0, 10) !== e.termoAssinadoEm) {
+    add({
+      regra: "cadastro_diverge_termo",
+      gravidade: "baixa",
+      titulo: "Cadastro diverge do termo assinado",
+      detalhe: `O termo anexado foi assinado em ${dataBr(e.termoAssinadoEm)}, mas o cadastro diz que a vigência começa em ${dataBr(execucao.vigencia_inicio)}. Vale o documento: atualize o cadastro (aba Parceria › Atualizar pela assinatura do termo).`,
+      assinatura: `cadastro_diverge_termo|${e.termoAssinadoEm}|${execucao.vigencia_inicio.slice(0, 10)}`,
       aba: "execucao",
     });
   }

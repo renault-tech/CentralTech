@@ -1,7 +1,7 @@
 import { tokenDeAcesso } from "@/lib/documentos/config";
 import { baixar } from "@/lib/documentos/google";
 import { tipoDaEmenda } from "@/lib/emendas/fases";
-import { declaraAlteracaoDeVigencia, lerCadastro, mesmaConta, TIPOS_QUE_ATUALIZAM_CADASTRO, type TipoLido } from "@/lib/emendas/leitor-cadastro";
+import { assinaturaDoTexto, declaraAlteracaoDeVigencia, lerCadastro, mesmaConta, TIPOS_QUE_ATUALIZAM_CADASTRO, type TipoLido } from "@/lib/emendas/leitor-cadastro";
 import { criarClienteEmendas } from "@/lib/supabase/emendas-cliente";
 
 type ClienteEmendas = Awaited<ReturnType<typeof criarClienteEmendas>>;
@@ -47,6 +47,17 @@ export async function atualizarCadastroPeloDocumento(
     if (base.replace(/\s/g, "").length < 40) return "Cadastro não atualizado: o PDF não tem texto (digitalizado). Confira a aba Parceria.";
 
     const lido = lerCadastro(base, p.tipo as TipoLido);
+    // Data de assinatura do termo/convênio: guardada no próprio documento e usada pelas regras no lugar da digitada no cadastro.
+    let avisoAssinatura = "";
+    if (p.tipo === "termo" || p.tipo === "convenio") {
+      const ass = assinaturaDoTexto(base, new Date().toISOString().slice(0, 10));
+      if (ass) {
+        await emendas.from("documentos_drive").update({ data_documento: ass.data }).eq("emenda_id", p.emendaId).eq("tipo", p.tipo).is("substituido_em", null);
+        const { data: ex } = await emendas.from("execucao").select("vigencia_inicio").eq("id", p.emendaId).maybeSingle();
+        const cad = (ex?.vigencia_inicio as string | null)?.slice(0, 10);
+        if (cad && cad !== ass.data) avisoAssinatura = ` O documento foi assinado em ${ass.data.split("-").reverse().join("/")} e o cadastro diz ${cad.split("-").reverse().join("/")}: vale o documento (atualize o cadastro na aba Parceria).`;
+      }
+    }
     const declaraAlteracao = declaraAlteracaoDeVigencia(base);
     const [{ data: atual }, { data: em }] = await Promise.all([
       emendas.from("execucao").select("*").eq("id", p.emendaId).maybeSingle(),
@@ -81,13 +92,13 @@ export async function atualizarCadastroPeloDocumento(
       if (mudancas.vigencia_inicio) mudancas.inicio_previsto = mudancas.vigencia_inicio;
       if (mudancas.vigencia_fim) mudancas.termino_previsto = mudancas.vigencia_fim;
     }
-    if (!Object.keys(mudancas).length) return "Cadastro conferido com o documento: nada a atualizar.";
+    if (!Object.keys(mudancas).length) return `Cadastro conferido com o documento: nada a atualizar.${avisoAssinatura}`;
     const { error } = await emendas.from("execucao").upsert({ id: p.emendaId, ...mudancas, atualizado_em: new Date().toISOString(), atualizado_por: p.usuarioId });
     if (error) {
       console.error("[atualizarCadastroPeloDocumento]", error);
       return "Não foi possível atualizar o cadastro pelo documento. Confira a aba Parceria.";
     }
-    return `Cadastro atualizado pelo documento: ${frases.join("; ")}. Confira na aba Parceria.`;
+    return `Cadastro atualizado pelo documento: ${frases.join("; ")}. Confira na aba Parceria.${avisoAssinatura}`;
   } catch (e) {
     console.error("[atualizarCadastroPeloDocumento]", e);
     return "Cadastro não atualizado: não consegui ler o documento. Confira a aba Parceria.";

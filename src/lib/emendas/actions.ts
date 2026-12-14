@@ -462,6 +462,37 @@ async function gravarCamposExecucao(emendaId: string, campos: CamposExecucao, ro
   return { sucesso: true, aviso };
 }
 
+/**
+ * O termo anexado vale mais que o cadastro: passa o início da vigência para a data de assinatura lida do documento. O fim acompanha
+ * quando era exatamente 1 ano depois do início antigo (regra do termo: "1 ano, contado a partir de sua assinatura"); senão fica como está.
+ * Só gestor (a regra é do documento, mas o cadastro é dado oficial).
+ */
+export async function atualizarVigenciaPelaAssinatura(emendaId: string): Promise<Resultado> {
+  if (!z.uuid().safeParse(emendaId).success) return { sucesso: false, erro: "Dados inválidos" };
+  const ctx = await exigirAcesso();
+  if (!ctx || !ehGestor(ctx.perfil)) return { sucesso: false, erro: "Só o gestor atualiza o cadastro pelo documento." };
+  const emendas = await criarClienteEmendas();
+  const [{ data: doc }, { data: ex }] = await Promise.all([
+    emendas.from("documentos_drive").select("data_documento").eq("emenda_id", emendaId).in("tipo", ["termo", "convenio"]).is("substituido_em", null).not("data_documento", "is", null).limit(1).maybeSingle(),
+    emendas.from("execucao").select("vigencia_inicio,vigencia_fim").eq("id", emendaId).maybeSingle(),
+  ]);
+  const assinada = (doc?.data_documento as string | null)?.slice(0, 10);
+  if (!assinada) return { sucesso: false, erro: "O termo anexado ainda não teve a data de assinatura lida." };
+  const maisUmAno = (iso: string) => { const d = new Date(`${iso}T00:00:00Z`); d.setUTCFullYear(d.getUTCFullYear() + 1); return d.toISOString().slice(0, 10); };
+  const antigoInicio = (ex?.vigencia_inicio as string | null)?.slice(0, 10) ?? null;
+  const antigoFim = (ex?.vigencia_fim as string | null)?.slice(0, 10) ?? null;
+  const campos: CamposExecucao = { vigencia_inicio: assinada, inicio_previsto: assinada } as CamposExecucao;
+  if (!antigoFim || (antigoInicio && antigoFim === maisUmAno(antigoInicio))) {
+    (campos as Record<string, unknown>).vigencia_fim = maisUmAno(assinada);
+    (campos as Record<string, unknown>).termino_previsto = maisUmAno(assinada);
+  }
+  // Vale o documento: grava direto (já é decisão do gestor), sem virar proposta.
+  const { error } = await emendas.from("execucao").upsert({ id: emendaId, ...campos, atualizado_em: new Date().toISOString(), atualizado_por: ctx.usuario.id });
+  if (error) return { sucesso: false, erro: traduzir(error) };
+  revalidar(emendaId);
+  return { sucesso: true };
+}
+
 /** Parceria e execução (termo, vigência, extrato, conta, gestores). Grava quem registra a execução da emenda. */
 export async function salvarExecucao(dados: z.input<typeof esquemaExecucao>): Promise<Resultado> {
   const a = esquemaExecucao.safeParse(dados);

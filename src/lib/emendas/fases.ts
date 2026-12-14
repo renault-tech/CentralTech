@@ -117,6 +117,8 @@ export type EntradaFases = {
   cumprida?: { em: string } | null;
   /** Tipos de documento já ligados à emenda (Drive): o termo e o extrato têm dois sinais — o dado (nº, data) e o PDF — e a fase diz quando um falta. */
   docsLigados?: string[];
+  /** Data de assinatura lida do termo/convênio anexado. O DOCUMENTO vale mais que o cadastro: quando existe, é a data da fase do termo. */
+  termoAssinadoEm?: string | null;
   /** Há plano de trabalho anexado: se está anexado, a Prefeitura já o aprovou, então a fase do plano fecha sozinha. */
   planoTrabalho?: boolean;
   /** Quantos documentos de habilitação (checklist da OSC/ente) já estão ligados, por grupo: alimenta as fases Documentação e Pareceres. */
@@ -206,7 +208,7 @@ function dadoDerivado(f: FaseFluxo, e: EntradaFases): Dado {
       };
     }
     case "termo": {
-      if (e.execucao?.numero_termo) return { data: e.execucao.vigencia_inicio };
+      if (e.execucao?.numero_termo) return { data: e.termoAssinadoEm ?? e.execucao.vigencia_inicio };
       const doc = e.execucao?.instrumento === "convenio" ? "convenio" : "termo";
       return e.docsLigados?.includes(doc) ? { aberta: true, observacao: "PDF anexado, falta o nº", resumo: "O PDF do instrumento está anexado, mas o número do termo ainda não foi informado (aba Parceria)." } : null;
     }

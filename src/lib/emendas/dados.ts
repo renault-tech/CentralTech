@@ -306,7 +306,7 @@ export const listarPareceres = cache(async (ano: number): Promise<ParecerExequib
 });
 
 /** Documentos (só tipo e competência) das emendas visíveis — alimentam a conformidade com a IN 05/2025. */
-export async function listarDocumentosResumo(idsEmendas: string[]): Promise<{ emenda_id: string; tipo: string; competencia: number | null; item_chave?: string | null }[]> {
+export async function listarDocumentosResumo(idsEmendas: string[]): Promise<{ emenda_id: string; tipo: string; competencia: number | null; item_chave?: string | null; data_documento?: string | null }[]> {
   if (idsEmendas.length === 0) return [];
   const emendas = await criarClienteEmendas();
   const lotes = await Promise.all(
@@ -314,11 +314,11 @@ export async function listarDocumentosResumo(idsEmendas: string[]): Promise<{ em
       const [{ data, error }, drive] = await Promise.all([
         emendas.from("documentos").select("emenda_id,tipo,competencia").in("emenda_id", lote),
         // Os documentos ligados no Drive contam como entregues (o arquivo em si nunca fica no banco).
-        emendas.from("documentos_drive").select("emenda_id,tipo,item_chave").is("substituido_em", null).in("emenda_id", lote),
+        emendas.from("documentos_drive").select("emenda_id,tipo,item_chave,data_documento").is("substituido_em", null).in("emenda_id", lote),
       ]);
       if (error) falhou("documentos", error);
       const antigos = (data ?? []).map((x) => ({ emenda_id: x.emenda_id as string, tipo: x.tipo as string, competencia: (x.competencia as number | null) ?? null }));
-      const doDrive = (drive.error ? [] : drive.data ?? []).map((x) => ({ emenda_id: x.emenda_id as string, tipo: x.tipo as string, competencia: null as number | null, item_chave: (x.item_chave as string | null) ?? null }));
+      const doDrive = (drive.error ? [] : drive.data ?? []).map((x) => ({ emenda_id: x.emenda_id as string, tipo: x.tipo as string, competencia: null as number | null, item_chave: (x.item_chave as string | null) ?? null, data_documento: (x.data_documento as string | null) ?? null }));
       return [...antigos, ...doDrive];
     })
   );

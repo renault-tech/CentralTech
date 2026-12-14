@@ -155,6 +155,8 @@ export function calcularEmendas(e: EntradaResumos): Map<string, CalculoEmenda> {
     const parecer = pareceres.get(emenda.secretaria_id) ?? null;
     const conciliacao = conciliacoes.get(emenda.id) ?? null;
     const sit = situacaoConciliacao(emenda, conciliacao);
+    // Data em que o termo/convênio anexado foi assinado (lida do próprio PDF): vale mais que o cadastro digitado.
+    const termoAssinadoEm = (docs.get(emenda.id) ?? []).find((d) => (d.tipo === "termo" || d.tipo === "convenio") && d.data_documento)?.data_documento ?? null;
     const fases = situacaoFases({
       emenda,
       fases: fasesPorTipo.get(tipoDaEmenda(emenda)) ?? [],
@@ -168,6 +170,7 @@ export function calcularEmendas(e: EntradaResumos): Map<string, CalculoEmenda> {
       parecer,
       planoTrabalho: (docs.get(emenda.id) ?? []).some((d) => d.tipo === "plano_trabalho"),
       docsLigados: (docs.get(emenda.id) ?? []).map((d) => d.tipo),
+      termoAssinadoEm,
       cumprida: (() => {
         const enc = encerramentos.get(emenda.id);
         return enc && (enc.situacao === "cumprida" || enc.situacao === "cumprida_economia") ? { em: enc.definida_em } : null;
@@ -194,6 +197,7 @@ export function calcularEmendas(e: EntradaResumos): Map<string, CalculoEmenda> {
         justificadas: justificadas.get(emenda.id),
         impedimentos: impedimentos.get(emenda.id),
         docsLigados: (docs.get(emenda.id) ?? []).map((d) => d.tipo),
+        termoAssinadoEm,
         conformidade: {
           itens,
           relatorios: relatoriosDeGestao(movs.get(emenda.id) ?? [], docs.get(emenda.id) ?? [], e.hoje),
