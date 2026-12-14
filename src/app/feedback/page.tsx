@@ -1,3 +1,4 @@
+import { VoltarAoTopo } from "@/components/modulo/voltar-ao-topo";
 import { BotaoExportarPrevia } from "@/components/modulo/previa-exportacao";
 import { Download } from "lucide-react";
 import Link from "next/link";
@@ -134,6 +135,7 @@ export default async function PaginaFeedback({ searchParams }: { searchParams: P
           )}
         </div>
       </main>
+      <VoltarAoTopo />
     </div>
   );
 }

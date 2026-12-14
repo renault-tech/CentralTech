@@ -14,6 +14,11 @@ export type Novidade = {
 export const NOVIDADES: Novidade[] = [
   {
     data: "2026-12-14",
+    titulo: "Botão “voltar ao topo” mais discreto e em mais telas",
+    descricao: "A seta para voltar ao topo ficou menor e translúcida (não cobre os selos da lista), fica no alto, ao centro, e aparece mais cedo, depois de rolar um pouco. Além das listas de Emendas, Frotas e Imóveis, agora também aparece nas telas que rolam inteiras (Aprovações, Notas, Configurações, Feedback e Novidades). O mesmo botão, no mesmo lugar, vale agora em Compras e Requerimentos.",
+  },
+  {
+    data: "2026-12-14",
     titulo: "Emendas: a data do termo agora vem do próprio documento",
     descricao: "Ao anexar um termo ou convênio, a plataforma lê a data da assinatura (digital) no PDF e passa a usá-la nas fases e nas regras de pagamento antes da vigência, no lugar da digitada no cadastro. Se o cadastro divergir, aparece a pendência “Cadastro diverge do termo assinado” e, na aba Parceria, o botão “Atualizar pela assinatura do termo”. Em Configurações › Exercício, “Conferir datas dos termos anexados” lê os termos já ligados e lista as divergências, sem alterar nada sozinho.",
   },

@@ -7,6 +7,7 @@ import { CabecalhoHub } from "@/components/layout/cabecalho-hub";
 import { cookies } from "next/headers";
 
 import { AjusteDeRolagem } from "@/components/modulo/ajuste-de-rolagem";
+import { VoltarAoTopo } from "@/components/modulo/voltar-ao-topo";
 import { BarraLateral, type GrupoLateral, type NomeIcone } from "@/components/modulo/barra-lateral";
 import { AvisoConexao } from "@/components/modulo/estados-tela";
 import { NavModulo } from "@/components/modulo/nav-modulo";
@@ -106,6 +107,7 @@ export default async function LayoutImoveis({ children }: { children: React.Reac
         <BarraLateral modulo="imoveis" grupos={gruposImoveis(itens)} rotuloAria="Seções do módulo Imóveis e Consumo" tour="nav-imoveis" recolhidaInicial={barraRecolhida} />
         <main id="conteudo" className="min-w-0 flex-1 print:max-w-none print:p-0">
           <AjusteDeRolagem />
+          <VoltarAoTopo />
           <AvisoConexao />
           <ProvedorColunasImoveis iniciais={await colunasPronto}>{children}</ProvedorColunasImoveis>
         </main>
