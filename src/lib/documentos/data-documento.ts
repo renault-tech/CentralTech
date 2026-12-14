@@ -39,8 +39,13 @@ export function datasDoTexto(texto: string, hoje: string): CandidataData[] {
     .map((a) => {
       const antes = t.slice(Math.max(0, a.indice - 28), a.indice);
       let pontos = 0;
-      if (/cataguases\s*[,-]?\s*$/.test(antes) || /\bdata(?:do)?\s*(?:do documento)?\s*:?\s*$/.test(antes) || /\bemitid[oa] em\s*:?\s*$/.test(antes)) pontos += 3; // "Cataguases, 6 de…", "Data:"
+      // Fecho do documento: "Cataguases, 6 de…", "Município de Cataguases-MG, 30 de junho de 2026" (vale mais que qualquer outra data do texto).
+      if (/cataguases(?:\s*-\s*mg)?\s*[,-]?\s*$/.test(antes)) pontos += 5;
+      else if (/\bdata(?:do)?\s*(?:do documento)?\s*:?\s*$/.test(antes) || /\bemitid[oa] em\s*:?\s*$/.test(antes)) pontos += 3; // "Data:"
       if (/\b(?:vencimento|validade|valido ate|prazo|vigencia|ate)\s*:?\s*$/.test(antes)) pontos -= 3; // datas de prazo não são a do documento
+      // Datas citadas de passagem (portaria publicada em…, cronograma início/término) não são a do documento.
+      const antes80 = t.slice(Math.max(0, a.indice - 80), a.indice);
+      if (/\b(?:publicad[oa]s?|jornal|portaria|decreto|lei\s+(?:federal|municipal|n)|inicio|termino|duracao|cronograma)\b/.test(antes80)) pontos -= 3;
       if (a.indice > t.length * 0.6) pontos += 1; // data da assinatura fica no fim
       return { data: a.iso, indice: a.indice, pontos };
     })
