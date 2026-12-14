@@ -5,6 +5,7 @@
  * justificativa só vale enquanto a assinatura é a mesma.
  */
 
+import { glosaAguardaDevolucao, type GlosaDaPrestacao, type RegistroContaIrregular } from "@/lib/emendas/conta-irregular";
 import { baseDaPendencia } from "@/lib/emendas/base-legal";
 import { conflitoInstrumento, INFO_CATEGORIA } from "@/lib/emendas/categorias";
 import { bancoOficial, faltas, type ItemConformidade, type SituacaoRelatorio } from "@/lib/emendas/conformidade";
@@ -72,6 +73,8 @@ export const ASSUNTO_DA_REGRA: Record<string, { area: (typeof AREAS_PENDENCIA)[n
   sem_conta: { area: "Publicidade e conta", nome: "Parceria sem conta" },
   conta_repetida: { area: "Publicidade e conta", nome: "Conta repetida" },
   conta_banco_nao_oficial: { area: "Publicidade e conta", nome: "Conta em banco não oficial" },
+  conta_irregular_extratos: { area: "Publicidade e conta", nome: "Conta irregular sem extratos integrais" },
+  glosa_a_devolver: { area: "Financeiro", nome: "Valor glosado a devolver" },
   tipo_incoerente: { area: "Cadastro", nome: "Tipo incoerente com a natureza" },
   objeto_generico: { area: "Cadastro", nome: "Objeto pouco descritivo" },
   saldo_nao_executado: { area: "Execução", nome: "Saldo não executado a registrar" },
@@ -110,6 +113,10 @@ export type EntradaPendencias = {
   termoAssinadoEm?: string | null;
   /** Impedimentos abertos da emenda (para os prazos de regularização e do ofício). */
   impedimentos?: ImpedimentoBase[];
+  /** Saída B da conta em banco não oficial: repasse já pago, prestação de contas reforçada (sem termo novo). */
+  contaIrregular?: RegistroContaIrregular | null;
+  /** Glosa apurada na prestação de contas (valor sem nexo comprovado) e sua devolução. */
+  glosa?: GlosaDaPrestacao;
   /** AAAA-MM-DD */
   hoje: string;
 };
@@ -154,6 +161,17 @@ export function pendencias(e: EntradaPendencias): Pendencia[] {
     } else if (estado === "oficio_vencido") {
       add({ regra: "impedimento_vereador", gravidade: "media", titulo: "Vereador sem resposta ao ofício", detalhe: `O prazo do vereador terminou em ${dataBr(imp.oficio_prazo_resposta!)}: cobre a manifestação ou remaneje a emenda.`, aba: "fases" });
     }
+  }
+
+  if (e.glosa && glosaAguardaDevolucao(e.glosa)) {
+    add({
+      regra: "glosa_a_devolver",
+      gravidade: "alta",
+      titulo: "Valor glosado a devolver ao erário",
+      detalhe: `A prestação de contas glosou ${brl(e.glosa.valor ?? 0)} (sem nexo comprovado). Cobre a devolução e registre a data na prestação de contas (aba Parceria).`,
+      assinatura: `glosa|${e.glosa.valor}`,
+      aba: "execucao",
+    });
   }
 
   if (emenda.empenhado > emenda.valor + 0.005 && !e.conciliacao?.fonteExcessoInformada) {
@@ -516,7 +534,19 @@ export function pendencias(e: EntradaPendencias): Pendencia[] {
         aba: "execucao",
       });
     }
-    if (oficial === false) {
+    if (e.contaIrregular) {
+      // Tratada pela prestação de contas reforçada: não pede termo novo nem conta nova. O que falta é a prova (extratos integrais).
+      if (!e.docsLigados?.includes("extratos_integrais")) {
+        add({
+          regra: "conta_irregular_extratos",
+          gravidade: "media",
+          titulo: "Conta irregular: faltam os extratos bancários integrais",
+          detalhe: "O repasse já foi todo pago em conta fora de banco público, então a entidade presta contas do valor recebido. Anexe os extratos integrais da conta (do primeiro crédito até zerar) na aba Documentos; sem eles a prestação não pode ser decidida.",
+          assinatura: `conta_irregular|${e.contaIrregular.em}`,
+          aba: "documentos",
+        });
+      }
+    } else if (oficial === false) {
       add({
         regra: "conta_banco_nao_oficial",
         gravidade: "media",

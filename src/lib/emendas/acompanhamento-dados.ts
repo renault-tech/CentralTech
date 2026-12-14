@@ -25,16 +25,18 @@ async function ler(hoje: string): Promise<LinhaAcompanhamento[]> {
     throw new Error("Não foi possível carregar o acompanhamento. Tente novamente.");
   }
   const encerradas = new Map((enc ?? []).map((e) => [e.id as string, e as { id: string; situacao: string; definida_em: string }]));
-  if (encerradas.size === 0) return [];
-  const ids = [...encerradas.keys()];
+  // Conta irregular (repasse já pago): entra no acompanhamento mesmo antes de o financeiro ser encerrado.
+  const { data: irregulares } = await db.from("acompanhamentos").select("id").not("conta_irregular_em", "is", null);
+  const ids = [...new Set([...encerradas.keys(), ...(irregulares ?? []).map((r) => r.id as string)])];
+  if (ids.length === 0) return [];
 
   const partes = await Promise.all(
     lotes(ids, 150).map(async (lote) => {
       const [em, ex, ac, dc] = await Promise.all([
         db.from("v_emendas").select(COLUNAS).in("id", lote),
         db.from("execucao").select("id,vigencia_inicio,vigencia_fim,inicio_previsto,termino_previsto").in("id", lote),
-        db.from("acompanhamentos").select("id,prestacao_situacao,prestacao_entregue_em").in("id", lote),
-        db.from("documentos_drive").select("emenda_id").eq("tipo", "relatorio_gestao").is("substituido_em", null).in("emenda_id", lote),
+        db.from("acompanhamentos").select("id,prestacao_situacao,prestacao_entregue_em,conta_irregular_em,valor_glosado,glosa_devolvida_em").in("id", lote),
+        db.from("documentos_drive").select("emenda_id,tipo").in("tipo", ["relatorio_gestao", "extratos_integrais"]).is("substituido_em", null).in("emenda_id", lote),
       ]);
       if (em.error) throw new Error("Não foi possível carregar o acompanhamento. Tente novamente.");
       return { em: em.data ?? [], ex: ex.data ?? [], ac: ac.data ?? [], dc: dc.data ?? [] };
@@ -43,7 +45,8 @@ async function ler(hoje: string): Promise<LinhaAcompanhamento[]> {
   const em = partes.flatMap((p) => p.em);
   const ex = new Map(partes.flatMap((p) => p.ex).map((x) => [x.id as string, x]));
   const ac = new Map(partes.flatMap((p) => p.ac).map((x) => [x.id as string, x]));
-  const comRelatorio = new Set(partes.flatMap((p) => p.dc).map((d) => d.emenda_id as string));
+  const comRelatorio = new Set(partes.flatMap((p) => p.dc).filter((d) => d.tipo === "relatorio_gestao").map((d) => d.emenda_id as string));
+  const comExtratos = new Set(partes.flatMap((p) => p.dc).filter((d) => d.tipo === "extratos_integrais").map((d) => d.emenda_id as string));
 
   const entradas: EntradaAcompanhamento[] = em.map((e) => {
     const x = ex.get(e.id as string);
@@ -69,6 +72,9 @@ async function ler(hoje: string): Promise<LinhaAcompanhamento[]> {
       prestacao: (a?.prestacao_situacao as SituacaoPrestacao | undefined) ?? null,
       prestacaoEntregueEm: (a?.prestacao_entregue_em as string | null) ?? null,
       relatorioGestao: comRelatorio.has(e.id as string),
+      contaIrregular: !!a?.conta_irregular_em,
+      extratosIntegrais: comExtratos.has(e.id as string),
+      glosaPendente: Number(a?.valor_glosado ?? 0) > 0.005 && !a?.glosa_devolvida_em,
     };
   });
   return montarLinhasAcompanhamento(entradas, hoje);

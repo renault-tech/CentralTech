@@ -446,7 +446,7 @@ export type Proposta = {
 export type DocumentoDriveRow = {
   id: string;
   emenda_id: string;
-  tipo: "termo" | "plano_trabalho" | "extrato" | "extrato_saneador" | "anuencia_sus" | "relatorio_gestao" | "jornal_edicao" | "convenio" | "nota_fiscal" | "atesto" | "prestacao_contas" | "habilitacao" | "impedimento" | "termo_aditivo" | "outro_publico" | "outro_interno";
+  tipo: "termo" | "plano_trabalho" | "extrato" | "extrato_saneador" | "anuencia_sus" | "relatorio_gestao" | "jornal_edicao" | "convenio" | "nota_fiscal" | "atesto" | "prestacao_contas" | "habilitacao" | "impedimento" | "termo_aditivo" | "outro_publico" | "outro_interno" | "extratos_integrais";
   item_chave: string | null;
   titulo: string;
   drive_file_id: string;
@@ -639,6 +639,17 @@ export type AcompanhamentoRow = {
   prestacao_observacao: string | null;
   definida_por: string | null;
   atualizado_em: string;
+  /** Conta em banco não oficial com repasse já pago: prestação de contas reforçada (sem termo novo). */
+  conta_irregular_em: string | null;
+  conta_irregular_por: string | null;
+  conta_irregular_motivo: string | null;
+  conta_irregular_conta: string | null;
+  conta_irregular_valor: number | null;
+  conta_irregular_referencia: string | null;
+  /** Glosa da prestação de contas (valor sem nexo comprovado) e a data em que foi devolvido ao erário. */
+  valor_glosado: number | null;
+  glosa_observacao: string | null;
+  glosa_devolvida_em: string | null;
 };
 
 /** Notas e avisos (`emendas.anotacoes`): post-its com complementos e ciência. */

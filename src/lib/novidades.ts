@@ -14,6 +14,12 @@ export type Novidade = {
 export const NOVIDADES: Novidade[] = [
   {
     data: "2026-12-14",
+    titulo: "Emendas: conta em banco não oficial com repasse já pago",
+    descricao:
+      "Quando a conta da entidade está fora de banco público mas o valor já foi todo pago, não há o que depositar em conta nova: na aba Documentos, o gestor sinaliza a prestação de contas reforçada e some a exigência de termo novo. A parceria ganha a marca “Atenção: conta irregular” no Acompanhamento (com filtro próprio), exige os extratos bancários integrais, e a prestação só é decidida com o valor glosado informado; glosa sem devolução vira pendência. No portal, a conta sai mascarada com uma nota neutra. De carona, o leitor dos termos passou a entender “gestor pela entidade o Sr. Fulano”.",
+  },
+  {
+    data: "2026-12-14",
     titulo: "Botão “voltar ao topo” mais discreto e em mais telas",
     descricao: "A seta para voltar ao topo ficou menor e translúcida (não cobre os selos da lista), fica no alto, ao centro, e aparece mais cedo, depois de rolar um pouco. Além das listas de Emendas, Frotas e Imóveis, agora também aparece nas telas que rolam inteiras (Aprovações, Notas, Configurações, Feedback e Novidades). O mesmo botão, no mesmo lugar, vale agora em Compras e Requerimentos.",
   },

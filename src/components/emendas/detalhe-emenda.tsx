@@ -1,5 +1,6 @@
 "use client";
 
+import { registroDaLinha } from "@/lib/emendas/conta-irregular";
 import { DicaImpedimentos } from "@/components/emendas/dica-impedimentos";
 import { enviarParaGoogle } from "@/lib/documentos/enviar-navegador";
 import { concluirEnvioDocumento, iniciarEnvioDocumento } from "@/lib/emendas/actions-envio";
@@ -378,6 +379,7 @@ export function DetalheEmendaCliente({
               exigidos={documentosExigidos(tipoDaEmenda(emenda), { saude: emenda.saude, anuenciaSus: detalhe.execucao?.anuencia_sus ?? null, instrumento: detalhe.execucao?.instrumento ?? null })}
               comprovacao={[...documentosComprobatorios(tipoDaEmenda(emenda), emenda.ano).map((c) => ({ ...c, obrigatorio: true })), ...(tipoDaEmenda(emenda) === "direta" ? [] : [{ ...PROVA_PRESTACAO, obrigatorio: false }])]}
               bloqueioPrestacao={motivoPrestacaoAntecipada(fases)}
+              contaIrregular={registroDaLinha(detalhe.acompanhamento)}
               docsDrive={detalhe.docsDrive}
               historico={detalhe.docsHistorico}
               pendencias={pendencias}

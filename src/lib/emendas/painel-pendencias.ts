@@ -75,6 +75,8 @@ const ABA_DA_REGRA: Record<string, AbaDaPendencia> = {
   relatorio_gestao: "documentacao",
   termo_sem_extrato: "documentacao",
   conta_banco_nao_oficial: "documentacao",
+  conta_irregular_extratos: "documentacao",
+  glosa_a_devolver: "parceria",
   conta_repetida: "parceria",
   sem_conta: "parceria",
   vigencia: "parceria",

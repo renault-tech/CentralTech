@@ -11,6 +11,7 @@ import { cookies } from "next/headers";
 import type { Conciliacao } from "@/lib/emendas/conciliacao";
 import { COOKIE_EXERCICIO } from "@/lib/emendas/exercicio-cookie";
 import type { Encerramento } from "@/lib/emendas/encerramento";
+import type { AcompanhamentoConta } from "@/lib/emendas/conta-irregular";
 import { CATALOGO_PADRAO, type CatalogoEtapas, type InfoEtapa } from "@/lib/emendas/regras";
 import type {
   Andamento,
@@ -239,6 +240,22 @@ export async function listarEncerramentos(idsEmendas: string[]): Promise<Encerra
   return lotes.flat() as Encerramento[];
 }
 
+/** Linhas de acompanhamento com os campos da conta irregular e da glosa (só existem onde algo foi registrado). */
+export async function listarAcompanhamentosConta(idsEmendas: string[]): Promise<AcompanhamentoConta[]> {
+  if (idsEmendas.length === 0) return [];
+  const emendas = await criarClienteEmendas();
+  const lotes = await Promise.all(
+    lotesDe(idsEmendas, 150).map(async (lote) => {
+      const { data, error } = await emendas
+        .from("acompanhamentos")
+        .select("id,conta_irregular_em,conta_irregular_motivo,conta_irregular_conta,conta_irregular_valor,conta_irregular_referencia,valor_glosado,glosa_observacao,glosa_devolvida_em")
+        .in("id", lote);
+      return error ? [] : (data ?? []);
+    })
+  );
+  return lotes.flat() as AcompanhamentoConta[];
+}
+
 export const listarVereadores = cache(
   async (): Promise<Vereador[]> =>
     // Tabela de referência pequena: em cache curto por pessoa (toda gravação do módulo invalida).
@@ -362,12 +379,14 @@ export type DetalheEmenda = {
   docsHistorico: DocumentoDrive[];
   conciliacao: Conciliacao | null;
   encerramento: Encerramento | null;
+  /** Linha de acompanhamento (conta irregular e glosa), quando existe. */
+  acompanhamento: AcompanhamentoConta | null;
 };
 
 export async function obterDetalheEmenda(id: string): Promise<DetalheEmenda | null> {
   const emendas = await criarClienteEmendas();
   // Cadastro e registros filhos numa rodada só (antes: o cadastro primeiro e só depois os 12 filhos).
-  const [{ data: emenda, error }, andamentos, movimentos, impedimentos, remanejamentos, documentos, execucao, fasesManuais, checklist, justificadas, docsDrive, conciliacao, encerramento] = await Promise.all([
+  const [{ data: emenda, error }, andamentos, movimentos, impedimentos, remanejamentos, documentos, execucao, fasesManuais, checklist, justificadas, docsDrive, conciliacao, encerramento, acompanhamento] = await Promise.all([
     emendas.from("v_emendas").select("*").eq("id", id).maybeSingle(),
     emendas.from("andamentos").select("*").eq("emenda_id", id).order("data", { ascending: false }).order("criado_em", { ascending: false }),
     emendas.from("movimentos_financeiros").select("*").eq("emenda_id", id).order("criado_em"),
@@ -386,6 +405,7 @@ export async function obterDetalheEmenda(id: string): Promise<DetalheEmenda | nu
       .order("titulo"),
     emendas.from("conciliacoes").select("*").eq("id", id).maybeSingle(),
     emendas.from("encerramentos").select("*").eq("id", id).maybeSingle(),
+    emendas.from("acompanhamentos").select("id,conta_irregular_em,conta_irregular_motivo,conta_irregular_conta,conta_irregular_valor,conta_irregular_referencia,valor_glosado,glosa_observacao,glosa_devolvida_em").eq("id", id).maybeSingle(),
   ]);
   if (error) falhou("detalhe", error);
   if (!emenda) return null;
@@ -442,6 +462,7 @@ export async function obterDetalheEmenda(id: string): Promise<DetalheEmenda | nu
     docsHistorico,
     conciliacao: (conciliacao.error ? null : conciliacao.data) as Conciliacao | null,
     encerramento: (encerramento.error ? null : encerramento.data) as Encerramento | null,
+    acompanhamento: (acompanhamento.error ? null : acompanhamento.data) as AcompanhamentoConta | null,
   };
 }
 

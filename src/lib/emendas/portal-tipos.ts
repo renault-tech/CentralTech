@@ -57,6 +57,8 @@ export type LinhaPortal = {
   extratoPublicadoEm: string | null;
   /** Banco e conta da movimentação dos recursos (IN 05/2025, art. 7º, XVI): conta de pessoa jurídica, divulgada por exigência da norma. */
   conta: string | null;
+  /** Nota neutra da ficha pública para parceria com prestação de contas reforçada (a conta sai mascarada). */
+  contaNota: string | null;
   gestorPrefeitura: string | null;
   gestorEntidade: string | null;
   anuenciaSus: "sim" | "nao" | "nao_se_aplica" | null;

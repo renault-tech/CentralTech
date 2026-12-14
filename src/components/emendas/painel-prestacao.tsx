@@ -1,6 +1,7 @@
 "use client";
 
 import * as React from "react";
+import { AlertTriangle } from "lucide-react";
 
 import { DicaAjuda } from "@/components/emendas/dica-ajuda";
 import { BOTAO_PRIMARIO, CAMPO } from "@/components/emendas/detalhe-emenda";
@@ -22,6 +23,9 @@ export function PainelPrestacao({ emendaId }: { emendaId: string }) {
   const [entregueEm, setEntregueEm] = React.useState("");
   const [decisaoEm, setDecisaoEm] = React.useState("");
   const [observacao, setObservacao] = React.useState("");
+  const [valorGlosado, setValorGlosado] = React.useState("");
+  const [glosaObs, setGlosaObs] = React.useState("");
+  const [glosaDevolvida, setGlosaDevolvida] = React.useState("");
   const [erro, setErro] = React.useState<string | null>(null);
   const [ok, setOk] = React.useState(false);
   const [salvando, setSalvando] = React.useState(false);
@@ -33,6 +37,9 @@ export function PainelPrestacao({ emendaId }: { emendaId: string }) {
       setEntregueEm(d.entregueEm ?? "");
       setDecisaoEm(d.decisaoEm ?? "");
       setObservacao(d.observacao ?? "");
+      setValorGlosado(d.glosa.valor === null ? "" : String(d.glosa.valor).replace(".", ","));
+      setGlosaObs(d.glosa.observacao ?? "");
+      setGlosaDevolvida(d.glosa.devolvidaEm ?? "");
     }
   }, []);
   React.useEffect(() => {
@@ -55,7 +62,15 @@ export function PainelPrestacao({ emendaId }: { emendaId: string }) {
     setSalvando(true);
     setErro(null);
     setOk(false);
-    const r = await salvarPrestacao({ emendaId, situacao, entregueEm: entregueEm || null, decisaoEm: decisaoEm || null, observacao });
+    const glosa = dados?.contaIrregular
+      ? { valorGlosado: valorGlosado.trim() === "" ? null : Number(valorGlosado.replace(/\./g, "").replace(",", ".")), glosaObservacao: glosaObs, glosaDevolvidaEm: glosaDevolvida || null }
+      : {};
+    if (dados?.contaIrregular && glosa.valorGlosado !== null && glosa.valorGlosado !== undefined && !Number.isFinite(glosa.valorGlosado)) {
+      setSalvando(false);
+      setErro("Valor glosado inválido.");
+      return;
+    }
+    const r = await salvarPrestacao({ emendaId, situacao, entregueEm: entregueEm || null, decisaoEm: decisaoEm || null, observacao, ...glosa });
     setSalvando(false);
     if (!r.sucesso) setErro(r.erro);
     else {
@@ -74,6 +89,21 @@ export function PainelPrestacao({ emendaId }: { emendaId: string }) {
         <p className="mt-2 text-xs text-slate-600">Estas fases seguem abertas depois do repasse. Encerre o repasse na aba Financeiro para acompanhá-las aqui e na aba Acompanhamento.</p>
       ) : (
         <>
+          {dados.contaIrregular && (
+            <div role="note" className="mt-3 rounded-lg border border-amber-300 bg-amber-50 p-3 text-xs text-amber-950">
+              <p className="flex flex-wrap items-center gap-x-2 font-semibold">
+                <AlertTriangle className="h-4 w-4 flex-none text-amber-700" aria-hidden />
+                Atenção: conta irregular · prestação de contas reforçada
+              </p>
+              <p className="mt-1 text-amber-900">
+                O repasse foi pago por inteiro em conta fora de banco público{dados.contaIrregular.conta ? ` (${dados.contaIrregular.conta})` : ""}; não há termo novo. Por orientação do Controle Interno, exija os extratos integrais na prestação e glose o que não tiver nexo comprovado. A prestação pode ser acompanhada desde já, sem esperar o fim da vigência.
+              </p>
+              <p className="mt-1.5">
+                <strong>Extratos bancários integrais:</strong>{" "}
+                {dados.extratosAnexados ? <span className="font-medium text-emerald-800">anexados</span> : <span className="font-medium text-red-800">faltam (anexe na aba Documentos)</span>}
+              </p>
+            </div>
+          )}
           <dl className="mt-3 grid grid-cols-[repeat(auto-fit,minmax(min(100%,11rem),1fr))] gap-3 text-[0.8125rem]">
             <div>
               <dt className="text-xs text-slate-500">Momento atual</dt>
@@ -111,6 +141,26 @@ export function PainelPrestacao({ emendaId }: { emendaId: string }) {
                   Decisão em
                   <input type="date" className={CAMPO} value={decisaoEm} onChange={(e) => setDecisaoEm(e.target.value)} />
                 </label>
+              )}
+              {dados.contaIrregular && (
+                <fieldset className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,13rem),1fr))] gap-3 rounded-lg border border-amber-200 bg-amber-50/50 p-3 sm:col-span-full">
+                  <legend className="px-1 text-xs font-semibold text-amber-900">Glosa (gasto sem nexo comprovado)</legend>
+                  <label className="flex flex-col gap-1 text-xs font-medium text-slate-600">
+                    Valor glosado (R$; 0 se tudo teve nexo)
+                    <input inputMode="decimal" className={CAMPO} value={valorGlosado} onChange={(e) => setValorGlosado(e.target.value)} placeholder="0,00" />
+                  </label>
+                  {Number(valorGlosado.replace(/\./g, "").replace(",", ".")) > 0 && (
+                    <label className="flex flex-col gap-1 text-xs font-medium text-slate-600">
+                      Devolvido ao erário em
+                      <input type="date" className={CAMPO} value={glosaDevolvida} onChange={(e) => setGlosaDevolvida(e.target.value)} />
+                    </label>
+                  )}
+                  <label className="flex flex-col gap-1 text-xs font-medium text-slate-600 sm:col-span-full">
+                    O que foi glosado e por quê
+                    <textarea className={CAMPO} rows={2} maxLength={2000} value={glosaObs} onChange={(e) => setGlosaObs(e.target.value)} />
+                  </label>
+                  <p className="text-xs text-amber-900 sm:col-span-full">Glosa sem devolução vira pendência de alta gravidade até a data da devolução ser registrada. Aprovar ou rejeitar exige extratos anexados e o valor glosado informado.</p>
+                </fieldset>
               )}
               <label className="flex flex-col gap-1 text-xs font-medium text-slate-600 sm:col-span-full">
                 {situacao === "rejeitada" ? "Devolução e providências" : "Observação"}

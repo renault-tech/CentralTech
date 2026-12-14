@@ -128,6 +128,7 @@ export function DetalheEmenda({ l, nomeEtapa }: { l: LinhaPortal; nomeEtapa: (c:
           {(l.contrato || !repasse) && <Campo rotulo="Contrato" inciso="VIII" valor={l.contrato} antes={semExecucao} />}
           {repasse && <Campo rotulo={l.instrumento === "convenio" ? "Publicado em" : "Extrato publicado em"} valor={l.extratoPublicadoEm ? dataBr(l.extratoPublicadoEm) : null} antes={semExecucao} />}
           {repasse && <Campo rotulo="Banco e conta dos recursos" inciso="XVI" valor={l.conta} largo antes={semExecucao} />}
+          {repasse && l.contaNota && <p className="col-span-full text-[0.8125rem] text-[color:var(--t-2)]" role="note">{l.contaNota}</p>}
           {l.planoOutrasFontes != null && l.planoOutrasFontes > 0 && <Campo rotulo="Outras fontes previstas no plano" inciso="IX" valor={brl(l.planoOutrasFontes)} />}
         </dl>
       </Secao>

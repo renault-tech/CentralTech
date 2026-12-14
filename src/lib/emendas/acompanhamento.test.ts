@@ -6,6 +6,7 @@ const base: EntradaAcompanhamento = {
   id: "a", ano: 2026, numero: 1, objeto: "x", beneficiario_nome: "Ent", secretaria_id: "s", secretaria_nome: "Saúde", vereador_nome: "V",
   tipo_execucao: "osc", valor: 100, pago: 100, encerrada: true, encerradaEm: "2026-03-26", situacaoEncerramento: "cumprida",
   inicio: "2026-04-01", fim: "2027-03-31", prestacao: null, prestacaoEntregueEm: null, relatorioGestao: false,
+  contaIrregular: false, extratosIntegrais: false, glosaPendente: false,
 };
 
 describe("datas", () => {
@@ -26,6 +27,14 @@ describe("quem continua em acompanhamento", () => {
     expect(emAcompanhamento({ tipo: "osc", encerrada: false, prestacao: "pendente" })).toBe(false);
     expect(emAcompanhamento({ tipo: "osc", encerrada: true, prestacao: "aprovada" })).toBe(false);
     expect(emAcompanhamento({ tipo: "osc", encerrada: true, prestacao: "rejeitada" })).toBe(false);
+  });
+  it("conta irregular entra mesmo sem encerramento no financeiro (a prestação fica aberta desde o registro)", () => {
+    expect(emAcompanhamento({ tipo: "osc", encerrada: false, prestacao: "pendente", contaIrregular: true })).toBe(true);
+    expect(emAcompanhamento({ tipo: "osc", encerrada: false, prestacao: "aprovada", contaIrregular: true })).toBe(false);
+    expect(emAcompanhamento({ tipo: "direta", encerrada: false, prestacao: "pendente", contaIrregular: true })).toBe(false);
+    const l = montarLinhasAcompanhamento([{ ...base, encerrada: false, encerradaEm: null, situacaoEncerramento: null, contaIrregular: true }], "2026-12-14");
+    expect(l).toHaveLength(1);
+    expect(l[0].contaIrregular).toBe(true);
   });
 });
 
