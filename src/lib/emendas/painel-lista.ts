@@ -172,15 +172,14 @@ export function classeFinanceira(r: Pick<EmendaResumo, "valor" | "empenhado" | "
 /** Faixas por DINHEIRO: o que foi pago, o que está empenhado e não pago, o que ainda não foi empenhado. Somam o valor indicado. */
 export const FAIXAS_DINHEIRO = [
   ["din_pago", "Pago"],
-  ["din_apagar", "Empenhado, sem pagamento"],
-  ["din_sem", "Sem empenho"],
+  ["din_apagar", "Falta pagar"],
+  ["din_sem", "Falta empenhar"],
 ] as const;
 
-export function faixasDeDinheiro(r: Pick<EmendaResumo, "valor" | "empenhado" | "pago">): Record<(typeof FAIXAS_DINHEIRO)[number][0], number> {
-  const pago = Math.max(r.pago, 0);
-  const aPagar = Math.max(0, r.empenhado - r.pago);
-  const sem = Math.max(0, r.valor - Math.max(r.empenhado, r.pago));
-  return { din_pago: pago, din_apagar: aPagar, din_sem: sem };
+export function faixasDeDinheiro(r: Pick<EmendaResumo, "valor" | "empenhado" | "pago"> & Partial<Pick<EmendaResumo, "situacao_encerramento" | "saldo_registrado" | "anulacao_solicitada">>): Record<(typeof FAIXAS_DINHEIRO)[number][0], number> {
+  // Mesma regra de todas as telas (saldo registrado e emenda encerrada não contam como "falta empenhar").
+  const f = estadoFinanceiro(r as Parameters<typeof estadoFinanceiro>[0]);
+  return { din_pago: Math.max(f.pago, 0), din_apagar: f.aPagar, din_sem: f.faltaEmpenhar };
 }
 
 export type Totais = { n: number; valor: number; empenhado: number; pago: number; comPendencia: number };

@@ -10,8 +10,8 @@ import { brl, brlCurto, pct } from "@/lib/emendas/regras";
 /** O valor indicado dividido pelo que foi de fato pago, empenhado e não pago, e sem empenho (mesmas cores dos gráficos). */
 export const SITUACOES_CARTAO = [
   { chave: "din_pago", nome: "Pago", cor: COR_DINHEIRO.pago },
-  { chave: "din_apagar", nome: "Empenhado, sem pagamento", cor: COR_DINHEIRO.empenhado },
-  { chave: "din_sem", nome: "Sem empenho", cor: COR_DINHEIRO.semEmpenhar },
+  { chave: "din_apagar", nome: "Falta pagar", cor: COR_DINHEIRO.empenhado },
+  { chave: "din_sem", nome: "Falta empenhar", cor: COR_DINHEIRO.semEmpenhar },
 ] as const;
 
 export type ClasseCartao = { chave: (typeof SITUACOES_CARTAO)[number]["chave"]; n: number; valor: number };
@@ -44,7 +44,7 @@ export function LegendaSituacoes() {
           {s.nome}
         </li>
       ))}
-      <li className="text-slate-400">· cada barra soma o valor indicado: pago de fato, empenhado a pagar e sem empenho</li>
+      <li className="text-slate-400">· cada barra soma o valor indicado: pago de fato, falta pagar e falta empenhar</li>
     </ul>
   );
 }

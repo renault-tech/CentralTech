@@ -16,7 +16,7 @@ export const NOVIDADES: Novidade[] = [
     data: "2026-12-14",
     titulo: "Situação financeira por dinheiro de verdade",
     descricao:
-      "No gráfico \"Situação financeira\" da lista de Emendas e nas barras dos cartões de vereadores e secretarias, o valor agora é dividido pelo que foi realmente pago, pelo que está empenhado e ainda não foi pago, e pelo que não foi empenhado. Uma emenda paga em parte só conta como paga o que já saiu; o resto aparece em \"Empenhado, sem pagamento\" ou \"Sem empenho\". A soma das três faixas é o valor indicado.",
+      "Na lista de Emendas, o gráfico \"Situação financeira\" continua com as quatro situações (cada emenda numa só), mas cada linha mostra o dinheiro de verdade: pago, falta pagar e falta empenhar. Uma emenda paga em parte só conta como pago o que já saiu. O mesmo vale para a faixa e os cartões do Painel e para as barras de vereadores e secretarias.",
   },
   {
     data: "2026-12-14",
