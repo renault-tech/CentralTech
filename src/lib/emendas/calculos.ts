@@ -14,6 +14,7 @@ import {
   type DetalheEmenda,
   listarConciliacoes,
   listarEncerramentos,
+  listarAcompanhamentosConta,
   listarMovimentos,
   listarPareceres,
   listarVereadores,
@@ -48,7 +49,7 @@ export async function calcularEmendasDoExercicio(
     const idsProcessos = execs.map((x) => x.processo_id).filter((x): x is string => !!x);
     return medir("calculos:compras", () => lerComCache("compras-processos", ano, async () => [...(await resumirProcessos(idsProcessos))]).then((l) => new Map(l)).catch(() => new Map<string, ResumoCompras>()));
   });
-  const [descricoes, compras, fasesCatalogo, movimentos, execucoes, { fases: manuais, justificadas }, pareceres, catalogo, documentos, vereadores, conciliacoes, itensChecklist, encerramentos, impedimentos] = await Promise.all([
+  const [descricoes, compras, fasesCatalogo, movimentos, execucoes, { fases: manuais, justificadas }, pareceres, catalogo, documentos, vereadores, conciliacoes, itensChecklist, encerramentos, impedimentos, acompanhamentos] = await Promise.all([
     promessaDescricoes,
     promessaCompras,
     medir("calculos:fases-catalogo", () => lerComCache("fases-catalogo", ano, () => listarFasesCatalogo())),
@@ -63,6 +64,7 @@ export async function calcularEmendasDoExercicio(
     medir("calculos:checklist", () => lerComCache("checklist-itens", "ref", () => listarItensChecklist())),
     medir("calculos:encerramentos", () => lerComCache("encerramentos", ano, () => listarEncerramentos(ids))),
     medir("calculos:impedimentos", () => lerComCache("impedimentos-abertos", ano, () => listarImpedimentosAbertos(ids))),
+    medir("calculos:acompanhamentos", () => lerComCache("acompanhamentos-conta", ano, () => listarAcompanhamentosConta(ids))),
   ]);
   if (descricoes.size) emendas = emendas.map((e) => (descricoes.has(e.id) ? { ...e, descricao: descricoes.get(e.id) as string } : e));
   return calcularEmendas({
@@ -74,6 +76,7 @@ export async function calcularEmendasDoExercicio(
     execucoes,
     conciliacoes,
     encerramentos,
+    acompanhamentos,
     impedimentos,
     exercicio,
     pareceres,
@@ -126,6 +129,7 @@ export function entradaDeUmaEmenda(detalhe: DetalheEmenda, r: ReferenciasUmaEmen
     execucoes: execucao ? [execucao] : [],
     conciliacoes: detalhe.conciliacao ? [detalhe.conciliacao] : [],
     encerramentos: detalhe.encerramento ? [detalhe.encerramento] : [],
+    acompanhamentos: detalhe.acompanhamento ? [detalhe.acompanhamento] : [],
     impedimentos: detalhe.impedimentos.filter((i) => !i.resolvido_em),
     exercicio: r.exercicio,
     pareceres: r.pareceres,

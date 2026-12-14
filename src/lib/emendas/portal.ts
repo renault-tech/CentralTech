@@ -1,3 +1,4 @@
+import { NOTA_PUBLICA_CONTA, mascararConta } from "@/lib/emendas/conta-irregular";
 import { ehCategoria } from "@/lib/emendas/categorias";
 import "server-only";
 
@@ -52,9 +53,10 @@ async function carregar(ano: number): Promise<LinhaPortal[]> {
   const movimentos = new Map<string, MovimentoPortal[]>();
   const documentos = new Map<string, DocumentoPortal[]>();
   const docsDrive = new Map<string, DocDrivePortal[]>();
+  const contaReforcada = new Set<string>();
   for (let i = 0; i < ids.length; i += 150) {
     const lote = ids.slice(i, i + 150);
-    const [x, imp, mov, doc, drv] = await Promise.all([
+    const [x, imp, mov, doc, drv, acc] = await Promise.all([
       db
         .from("execucao")
         .select(
@@ -66,7 +68,10 @@ async function carregar(ano: number): Promise<LinhaPortal[]> {
       db.from("documentos").select("id,emenda_id,tipo,competencia,nome_arquivo").in("emenda_id", lote).in("tipo", [...TIPOS_DOCUMENTO_PUBLICO]).order("criado_em"),
       // Lista fechada de tipos e só o que a gestão marcou como público; certidão, RG etc. nunca estão nesta tabela como público.
       db.from("documentos_drive").select("id,emenda_id,tipo,titulo,drive_file_id,drive_versao,no_app,item_chave").in("emenda_id", lote).is("substituido_em", null).eq("publico", true).in("tipo", [...TIPOS_DRIVE_PUBLICOS]).order("titulo"),
+      // Só o sinal (sim/não) de prestação reforçada: nada do motivo, da glosa ou da entidade vai ao público.
+      db.from("acompanhamentos").select("id").in("id", lote).not("conta_irregular_em", "is", null),
     ]);
+    for (const r of acc.data ?? []) contaReforcada.add(r.id as string);
     for (const r of ((drv.data ?? []) as { tipo: string; item_chave?: string | null; id: string; emenda_id: string; titulo: string; drive_file_id: string; drive_versao: string | null; no_app: boolean | null }[])) {
       if (!idDriveValido(r.drive_file_id as string)) continue;
       const k = r.emenda_id as string;
@@ -136,7 +141,8 @@ async function carregar(ano: number): Promise<LinhaPortal[]> {
       vigenciaFim: s(x?.vigencia_fim),
       extratoPublicadoEm: s(x?.data_publicacao_extrato),
       extratoSaneadorEm: s(x?.data_extrato_saneador),
-      conta: s(x?.conta_bancaria),
+      conta: contaReforcada.has(e.id as string) ? mascararConta(s(x?.conta_bancaria)) : s(x?.conta_bancaria),
+      contaNota: contaReforcada.has(e.id as string) ? NOTA_PUBLICA_CONTA : null,
       gestorPrefeitura: s(x?.gestor_pmc),
       gestorEntidade: s(x?.gestor_osc),
       anuenciaSus: (x?.anuencia_sus as LinhaPortal["anuenciaSus"]) ?? null,

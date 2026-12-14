@@ -1,5 +1,6 @@
 "use client";
 
+import { BlocoContaIrregular } from "@/components/emendas/bloco-conta-irregular";
 import { PainelAtesto } from "@/components/emendas/painel-atesto";
 import * as React from "react";
 import { CaixaInfo, CaixaNota, CaixaTitulo } from "@/components/modulo/caixa-info";
@@ -360,7 +361,10 @@ export function AbaDocumentacao({
   podeEditar = false,
   hoje = "",
   aoResolver,
+  contaIrregular = null,
 }: {
+  /** Registro da prestação reforçada (conta em banco não oficial com repasse já pago), quando existe. */
+  contaIrregular?: { em: string; motivo: string; conta: string | null; valor: number | null; referencia: string | null } | null;
   impedimentos?: Impedimento[];
   diligencias?: DiligenciaImpedimento[];
   podeEditar?: boolean;
@@ -398,6 +402,8 @@ export function AbaDocumentacao({
             : undefined,
     })),
   ];
+  // Conta irregular registrada: os extratos bancários integrais são a prova da prestação reforçada (documento interno).
+  if (contaIrregular) linhas.push({ tipo: "extratos_integrais", rotulo: ROTULO_DRIVE.extratos_integrais, detalhe: "Exigido na prestação de contas reforçada (conta irregular) · do primeiro crédito até zerar a conta" });
   // Termo aditivo e despacho saneador: sem pendência, aparecem como documentos normais (assim que existem); com pendência, os passos ficam no quadro "Para sanear" da própria etapa.
   for (const t of ["termo_aditivo", "extrato_saneador"] as const) {
     if (docsDrive.some((d) => d.tipo === t)) linhas.push({ tipo: t, rotulo: ROTULO_DRIVE[t], base: t === "termo_aditivo" ? "Altera o termo de fomento (ex.: troca da conta bancária)" : "Regulariza o extrato publicado depois do repasse (Lei 13.019/2014, art. 38); não é publicado" });
@@ -462,6 +468,13 @@ export function AbaDocumentacao({
           documentos exigidos por lei disponíveis
         </p>
       )}
+      <BlocoContaIrregular
+        emendaId={emendaId}
+        pendenciaAberta={abertas(pendencias).some((p) => p.regra === "conta_banco_nao_oficial")}
+        registro={contaIrregular}
+        extratosAnexados={docsDrive.some((d) => d.tipo === "extratos_integrais")}
+        executar={executar}
+      />
       <DocumentosEmenda
         linhas={linhas}
         docsDrive={docsDrive}

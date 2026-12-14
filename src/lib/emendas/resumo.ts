@@ -3,6 +3,7 @@
  * Pendências). Pura: quem carrega os dados é `calculos.ts`.
  */
 
+import { glosaDaLinha, registroDaLinha, type AcompanhamentoConta } from "@/lib/emendas/conta-irregular";
 import { faseAtual, mapaManuais, progresso, situacaoFases, tipoDaEmenda, type FaseCalculada, type ResumoCompras } from "@/lib/emendas/fases";
 import { avaliarArt7, contasRepetidas, faltas, relatoriosDeGestao, type DocumentoResumo, type ItemConformidade } from "@/lib/emendas/conformidade";
 import { situacaoConciliacao, type Conciliacao } from "@/lib/emendas/conciliacao";
@@ -79,6 +80,8 @@ export type EntradaResumos = {
   impedimentos: (ImpedimentoBase & { emenda_id: string; tipo?: string })[];
   /** Situação de encerramento de cada emenda (só há linha onde foi definida). */
   encerramentos: { id: string; situacao: string; definida_em: string; observacao: string | null }[];
+  /** Conta irregular (prestação reforçada) e glosa de cada emenda; só há linha onde algo foi registrado. */
+  acompanhamentos: AcompanhamentoConta[];
   exercicio: Pick<Exercicio, "data_aprovacao_loa" | "parecer_juridico_data" | "prazo_exequibilidade" | "numero_lei_loa" | "municipio_nome" | "municipio_cnpj" | "unidade_parlamentar"> | null;
   /** Partido por vereador (id → partido). */
   partidos: Map<string, string | null>;
@@ -143,6 +146,7 @@ export function calcularEmendas(e: EntradaResumos): Map<string, CalculoEmenda> {
   const execucoes = new Map(e.execucoes.map((x) => [x.id, x]));
   const conciliacoes = new Map((e.conciliacoes ?? []).map((c) => [c.id, c]));
   const encerramentos = new Map((e.encerramentos ?? []).map((c) => [c.id, c]));
+  const acompanhamentos = new Map((e.acompanhamentos ?? []).map((c) => [c.id, c]));
   const pareceres = new Map(e.pareceres.map((p) => [p.secretaria_id, p]));
   const justificadas = agrupar(e.justificadas, (j) => j.emenda_id);
   const docs = agrupar(e.documentos ?? [], (d) => d.emenda_id);
@@ -198,6 +202,8 @@ export function calcularEmendas(e: EntradaResumos): Map<string, CalculoEmenda> {
         impedimentos: impedimentos.get(emenda.id),
         docsLigados: (docs.get(emenda.id) ?? []).map((d) => d.tipo),
         termoAssinadoEm,
+        contaIrregular: registroDaLinha(acompanhamentos.get(emenda.id)),
+        glosa: glosaDaLinha(acompanhamentos.get(emenda.id)),
         conformidade: {
           itens,
           relatorios: relatoriosDeGestao(movs.get(emenda.id) ?? [], docs.get(emenda.id) ?? [], e.hoje),

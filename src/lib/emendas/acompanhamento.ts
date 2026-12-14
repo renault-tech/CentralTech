@@ -68,8 +68,9 @@ export function prazoDaPrestacao(fimVigencia: string | null): string | null {
 }
 
 /** Continua em acompanhamento: repasse já encerrado cuja prestação ainda não foi aprovada nem rejeitada. */
-export function emAcompanhamento(e: { tipo: "direta" | "osc" | "ente"; encerrada: boolean; prestacao: SituacaoPrestacao }): boolean {
-  return e.tipo !== "direta" && e.encerrada && e.prestacao !== "aprovada" && e.prestacao !== "rejeitada";
+export function emAcompanhamento(e: { tipo: "direta" | "osc" | "ente"; encerrada: boolean; prestacao: SituacaoPrestacao; contaIrregular?: boolean }): boolean {
+  // Conta irregular (repasse já pago): a prestação reforçada fica aberta desde o registro, mesmo sem o encerramento no financeiro.
+  return e.tipo !== "direta" && (e.encerrada || !!e.contaIrregular) && e.prestacao !== "aprovada" && e.prestacao !== "rejeitada";
 }
 
 export function faseDeAcompanhamento(e: { hoje: string; inicio: string | null; fim: string | null; prestacao: SituacaoPrestacao }): FaseAcompanhamento {
@@ -114,6 +115,12 @@ export type EntradaAcompanhamento = {
   prestacao: SituacaoPrestacao | null;
   prestacaoEntregueEm: string | null;
   relatorioGestao: boolean;
+  /** Conta em banco não oficial com o repasse já pago: prestação de contas reforçada (atenção especial). */
+  contaIrregular: boolean;
+  /** Extratos bancários integrais já anexados. */
+  extratosIntegrais: boolean;
+  /** Glosa apurada e ainda não devolvida ao erário. */
+  glosaPendente: boolean;
 };
 
 export type LinhaAcompanhamento = EntradaAcompanhamento & {
@@ -128,7 +135,7 @@ export function montarLinhasAcompanhamento(entradas: EntradaAcompanhamento[], ho
   const linhas: LinhaAcompanhamento[] = [];
   for (const e of entradas) {
     const prestacao = e.prestacao ?? "pendente";
-    if (!emAcompanhamento({ tipo: e.tipo_execucao, encerrada: e.encerrada, prestacao })) continue;
+    if (!emAcompanhamento({ tipo: e.tipo_execucao, encerrada: e.encerrada, prestacao, contaIrregular: e.contaIrregular })) continue;
     const base = { hoje, inicio: e.inicio, fim: e.fim, prestacao };
     linhas.push({ ...e, prestacao, fase: faseDeAcompanhamento(base), proximo: proximoPrazo(base), prazoPrestacao: prazoDaPrestacao(e.fim) });
   }
@@ -139,6 +146,11 @@ export function montarLinhasAcompanhamento(entradas: EntradaAcompanhamento[], ho
     const db = b.proximo?.dias ?? Number.MAX_SAFE_INTEGER;
     return da - db || a.ano - b.ano || a.numero - b.numero;
   });
+}
+
+/** Quantas parcerias do recorte têm a marca de conta irregular (atenção especial na prestação de contas). */
+export function contarContaIrregular(linhas: LinhaAcompanhamento[]): number {
+  return linhas.filter((l) => l.contaIrregular).length;
 }
 
 export function contarPorFase(linhas: LinhaAcompanhamento[]): Record<FaseAcompanhamento, number> {

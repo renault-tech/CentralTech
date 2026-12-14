@@ -7,7 +7,7 @@ import { EspacoTrabalho } from "@/components/modulo/espaco-trabalho";
 import { PainelDetalheEmenda } from "@/components/emendas/painel-detalhe-emenda";
 import { VoltarAoTopo } from "@/components/modulo/voltar-ao-topo";
 import { useFiltrosUrl } from "@/components/modulo/use-filtros-url";
-import { ORDEM_FASES, ehNovaNoAcompanhamento, ROTULO_FASE, ROTULO_PRESTACAO, contarPorFase, type FaseAcompanhamento, type LinhaAcompanhamento } from "@/lib/emendas/acompanhamento";
+import { ORDEM_FASES, ehNovaNoAcompanhamento, ROTULO_FASE, ROTULO_PRESTACAO, contarContaIrregular, contarPorFase, type FaseAcompanhamento, type LinhaAcompanhamento } from "@/lib/emendas/acompanhamento";
 import { brlCurto } from "@/lib/moeda";
 import { brl, dataBr } from "@/lib/emendas/regras";
 import { cn } from "@/lib/utils";
@@ -52,17 +52,19 @@ export function AreaTrabalhoAcompanhamento({ linhas }: { linhas: LinhaAcompanham
   const f = params.get("f") ?? "";
   const s = params.get("s") ?? "";
   const a = params.get("a") ?? "";
+  const x = params.get("x") === "1";
   const escolhidaId = params.get("e") ?? "";
   const aberto = !!escolhidaId;
   const expandido = aberto && expandidaId === escolhidaId;
 
   const secretarias = React.useMemo(() => [...new Map(linhas.map((l) => [l.secretaria_id, l.secretaria_nome])).entries()].sort((x, y) => x[1].localeCompare(y[1], "pt-BR")), [linhas]);
   const anos = React.useMemo(() => [...new Set(linhas.map((l) => l.ano))].sort(), [linhas]);
-  const recorte = React.useMemo(() => linhas.filter((l) => (!s || l.secretaria_id === s) && (!a || String(l.ano) === a)), [linhas, s, a]);
+  const recorte = React.useMemo(() => linhas.filter((l) => (!s || l.secretaria_id === s) && (!a || String(l.ano) === a) && (!x || l.contaIrregular)), [linhas, s, a, x]);
+  const irregulares = React.useMemo(() => contarContaIrregular(linhas.filter((l) => (!s || l.secretaria_id === s) && (!a || String(l.ano) === a))), [linhas, s, a]);
   const totais = React.useMemo(() => contarPorFase(recorte), [recorte]);
   const fase = (ORDEM_FASES as string[]).includes(f) ? (f as FaseAcompanhamento) : null;
   const lista = React.useMemo(() => (fase ? recorte.filter((l) => l.fase === fase) : recorte), [recorte, fase]);
-  const filtrosAtivos = (s ? 1 : 0) + (a ? 1 : 0) + (fase ? 1 : 0);
+  const filtrosAtivos = (s ? 1 : 0) + (a ? 1 : 0) + (fase ? 1 : 0) + (x ? 1 : 0);
   const fechar = () => definir({ e: "" });
 
   return (
@@ -73,7 +75,7 @@ export function AreaTrabalhoAcompanhamento({ linhas }: { linhas: LinhaAcompanham
       aoRecolher={() => setExpandidaId("")}
       aoExpandir={() => setExpandidaId(expandido ? "" : escolhidaId)}
       filtrosAtivos={filtrosAtivos}
-      aoLimpar={() => definir({ f: "", s: "", a: "" })}
+      aoLimpar={() => definir({ f: "", s: "", a: "", x: "" })}
       rotuloLista="Parcerias em acompanhamento"
       rotuloDetalhe="Emenda escolhida"
       graficos={
@@ -95,6 +97,19 @@ export function AreaTrabalhoAcompanhamento({ linhas }: { linhas: LinhaAcompanham
             </select>
           </div>
           <div className="emd-rola min-h-0 flex-1 overflow-y-auto overscroll-contain p-4">
+            {(irregulares > 0 || x) && (
+              <button
+                type="button"
+                aria-pressed={x}
+                onClick={() => definir({ x: x ? "" : "1" })}
+                className={cn("mb-3 flex min-h-12 w-full items-center gap-2.5 rounded-xl border border-amber-300 bg-amber-50 px-3 py-2 text-left transition-colors hover:bg-amber-100", x && "ring-2 ring-amber-500")}
+                title="Conta em banco não oficial com o repasse já pago: prestação de contas reforçada (extratos integrais e glosa)"
+              >
+                <span aria-hidden className="grid h-6 w-6 flex-none place-items-center rounded-full bg-amber-600 text-xs font-bold text-white">!</span>
+                <span className="min-w-0 flex-1 text-[0.8125rem] font-medium leading-snug text-amber-950">Atenção: conta irregular<span className="block text-xs font-normal text-amber-900">prestação reforçada: extratos integrais e glosa</span></span>
+                <span className="w-9 flex-none text-right text-[1.0625rem] font-semibold tabular-nums text-amber-900">{irregulares}</span>
+              </button>
+            )}
             <h2 className="mb-2 text-[0.75rem] font-semibold uppercase tracking-[0.08em] text-slate-600">Onde cada parceria está</h2>
             {(() => {
               const maxQtd = Math.max(1, ...ORDEM_FASES.map((k) => totais[k]));
@@ -201,7 +216,7 @@ export function AreaTrabalhoAcompanhamento({ linhas }: { linhas: LinhaAcompanham
         <>
           <div className="flex-none border-b border-slate-200 px-4 pb-2 pt-3">
             <p className="min-h-7 text-[0.8125rem] text-slate-600" aria-live="polite">
-              <strong className="font-semibold text-cataguases-marinho">{lista.length}</strong> parceria(s){fase ? ` · ${ROTULO_FASE[fase]}` : ""}
+              <strong className="font-semibold text-cataguases-marinho">{lista.length}</strong> parceria(s){fase ? ` · ${ROTULO_FASE[fase]}` : ""}{x ? " · conta irregular" : ""}
               {fase && (
                 <button type="button" onClick={() => definir({ f: "" })} className="ml-2 font-medium text-[color:var(--modulo-tinta)] hover:underline">limpar seleção</button>
               )}
@@ -220,6 +235,13 @@ export function AreaTrabalhoAcompanhamento({ linhas }: { linhas: LinhaAcompanham
                         <span className="inline-block rounded-full px-2 py-0.5 font-medium text-white" style={{ background: COR_FASE[l.fase] }}>{ROTULO_FASE[l.fase]}</span>
                         <span className="text-slate-600">{textoPrazo(l)}</span>
                       </span>
+                      {l.contaIrregular && (
+                        <span className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs">
+                          <span className="inline-block rounded-full bg-amber-200 px-2 py-0.5 font-semibold text-amber-950" title="Conta em banco não oficial com o repasse já pago: prestação de contas reforçada">Atenção: conta irregular</span>
+                          {!l.extratosIntegrais && <span className="font-medium text-red-700">faltam extratos integrais</span>}
+                          {l.glosaPendente && <span className="font-medium text-red-700">glosa a devolver</span>}
+                        </span>
+                      )}
                     </span>
                     <span className="text-right text-xs tabular-nums text-slate-600">
                       <span className="block text-[0.875rem] font-semibold text-cataguases-marinho">{brl(l.valor)}</span>
