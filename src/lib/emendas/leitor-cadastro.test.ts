@@ -21,6 +21,12 @@ describe("leitor de cadastro", () => {
     const t = "Gestor da parceria pela administração pública: Daniel Maciel da Silva, matrícula 123. Gestor da organização da sociedade civil: Rosemary Mendonça Dias da Cruz Prata, CPF 000.";
     expect(gestoresDoTexto(t)).toEqual({ pmc: "Daniel Maciel da Silva", osc: "Rosemary Mendonça Dias da Cruz Prata" });
   });
+  it("lê o gestor escrito como \"pela entidade o Sr. Nome, brasileiro\" (termo da emenda 180)", () => {
+    const t =
+      "3.1 - A presente parceria terá como gestor pela Administração Municipal o Sr. Lorran Gouvea Lessa, Gestor Financeiro e Orçamentário da Secretaria, conforme Portaria nº 386/2026. " +
+      "3.2 - A presente parceria terá como gestor pela entidade o Sr. José Miguel de Castro de Barros, brasileiro, portador do RG n.º inscrito no CPF sob o n.º , conforme declaração anexada.";
+    expect(gestoresDoTexto(t)).toEqual({ pmc: "Lorran Gouvea Lessa", osc: "José Miguel de Castro de Barros" });
+  });
   it("não adivinha o papel do gestor", () => {
     expect(gestoresDoTexto("Gestor: Fulano de Tal, designado.")).toEqual({ pmc: null, osc: null });
   });

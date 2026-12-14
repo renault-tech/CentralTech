@@ -81,12 +81,15 @@ export function vigenciaDoTexto(texto: string): { inicio: string; fim: string } 
   return achados.size === 1 ? [...achados.values()][0] : null;
 }
 
-/** Gestor com o papel claro no texto (Prefeitura × entidade). Papel duvidoso = não devolve. */
+/**
+ * Gestor com o papel claro no texto (Prefeitura × entidade). Papel duvidoso = não devolve. Aceita "Gestor …: Nome" e a
+ * redação do termo "gestor pela entidade o Sr. Nome, brasileiro, …" (emenda 180).
+ */
 export function gestoresDoTexto(texto: string): { pmc: string | null; osc: string | null } {
   const t = texto.normalize("NFC").replace(/\s+/g, " ");
   const pmc = new Set<string>();
   const osc = new Set<string>();
-  const re = /[Gg]estor(?:a)?([^:]{0,100}):\s*((?:[A-ZÀ-Ú][\p{L}'’]+)(?:\s+(?:d[aeo]s?|e|[A-ZÀ-Ú][\p{L}'’]+)){1,6})(?=\s*[,;.(]|\s+(?:matr[ií]cula|cpf|rg|cargo|portaria|decreto|e-mail|telefone|nomead|designad)|$)/gu;
+  const re = /[Gg]estor(?:a)?([^:]{0,100}?)(?::|\s+(?:o|a)\s+(?:Sr|Sra|Senhor|Senhora|Dr|Dra)\.?)\s*((?:[A-ZÀ-Ú][\p{L}'’]+)(?:\s+(?:d[aeo]s?|e|[A-ZÀ-Ú][\p{L}'’]+)){1,6})(?=\s*[,;.(]|\s+(?:matr[ií]cula|cpf|rg|cargo|portaria|decreto|e-mail|telefone|nomead|designad)|$)/gu;
   for (const m of t.matchAll(re)) {
     const ctx = semAcento(m[1]);
     const nome = m[2].trim();
