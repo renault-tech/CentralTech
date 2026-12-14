@@ -5,6 +5,7 @@ import { CabecalhoHub } from "@/components/layout/cabecalho-hub";
 import { cookies } from "next/headers";
 
 import { AjusteDeRolagem } from "@/components/modulo/ajuste-de-rolagem";
+import { VoltarAoTopo } from "@/components/modulo/voltar-ao-topo";
 import { BarraLateral, type GrupoLateral, type NomeIcone } from "@/components/modulo/barra-lateral";
 import { AvisoConexao } from "@/components/modulo/estados-tela";
 import { NavModulo } from "@/components/modulo/nav-modulo";
@@ -101,6 +102,7 @@ export default async function LayoutFrotas({ children }: { children: React.React
         <BarraLateral modulo="frotas" grupos={gruposFrotas(itens)} rotuloAria="Seções do módulo Frotas" tour="nav-frotas" recolhidaInicial={barraRecolhida} />
         <main id="conteudo" className="min-w-0 flex-1 print:max-w-none print:p-0">
           <AjusteDeRolagem />
+          <VoltarAoTopo />
           <AvisoConexao />
           <ProvedorColunasExportacao iniciais={colunasOcultas}>{children}</ProvedorColunasExportacao>
         </main>

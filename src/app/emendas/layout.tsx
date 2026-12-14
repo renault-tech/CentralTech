@@ -13,6 +13,7 @@ import { MODULOS } from "@/lib/modulos-info";
 import { ProvedorCatalogo } from "@/components/emendas/catalogo-etapas";
 import { medir } from "@/lib/emendas/tempo";
 import { AjusteDeRolagem } from "@/components/modulo/ajuste-de-rolagem";
+import { VoltarAoTopo } from "@/components/modulo/voltar-ao-topo";
 import { AvisoConexao } from "@/components/modulo/estados-tela";
 import { AvisoExercicioEncerrado, SeletorExercicio } from "@/components/emendas/seletor-exercicio";
 import { contarEnviosAguardando, contarPropostasPendentes, obterCatalogoEtapas, obterContextoEmendas, resolverExercicio } from "@/lib/emendas/dados";
@@ -193,6 +194,7 @@ export default async function LayoutEmendas({ children }: { children: React.Reac
         />
         <main id="conteudo" className="min-w-0 flex-1 print:max-w-none print:p-0">
           <AjusteDeRolagem />
+          <VoltarAoTopo />
           <AvisoConexao />
           {aviso}
           <ProvedorCatalogo catalogo={catalogo}>{children}</ProvedorCatalogo>

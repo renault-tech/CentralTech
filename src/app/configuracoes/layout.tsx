@@ -1,3 +1,4 @@
+import { VoltarAoTopo } from "@/components/modulo/voltar-ao-topo";
 import { redirect } from "next/navigation";
 
 import { obterUsuarioAtual } from "@/lib/auth/perfil";
@@ -33,6 +34,7 @@ export default async function LayoutConfiguracoes({
           <GradeConfiguracoes menu={<MenuConfiguracoes area="central" contagens={{ "/configuracoes/solicitacoes": pendentes }} />}>{children}</GradeConfiguracoes>
         </div>
       </main>
+      <VoltarAoTopo />
     </div>
   );
 }

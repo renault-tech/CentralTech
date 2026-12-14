@@ -1,3 +1,4 @@
+import { VoltarAoTopo } from "@/components/modulo/voltar-ao-topo";
 import { redirect } from "next/navigation";
 
 import { obterUsuarioAtual } from "@/lib/auth/perfil";
@@ -41,6 +42,7 @@ export default async function PaginaNovidades() {
           ))}
         </div>
       </main>
+      <VoltarAoTopo />
     </div>
   );
 }
