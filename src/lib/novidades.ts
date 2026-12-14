@@ -15,7 +15,7 @@ export const NOVIDADES: Novidade[] = [
   {
     data: "2026-12-14",
     titulo: "Botão “voltar ao topo” mais discreto e em mais telas",
-    descricao: "A seta para voltar ao topo ficou menor e translúcida (não cobre os selos da lista) e fica no alto, ao centro e aparece mais cedo, depois de rolar um pouco. Além das listas de Emendas, Frotas e Imóveis, agora também aparece nas telas que rolam inteiras (Aprovações, Notas, Configurações, Feedback e Novidades).",
+    descricao: "A seta para voltar ao topo ficou menor e translúcida (não cobre os selos da lista), fica no alto, ao centro, e aparece mais cedo, depois de rolar um pouco. Além das listas de Emendas, Frotas e Imóveis, agora também aparece nas telas que rolam inteiras (Aprovações, Notas, Configurações, Feedback e Novidades). O mesmo botão, no mesmo lugar, vale agora em Compras e Requerimentos.",
   },
   {
     data: "2026-12-14",
