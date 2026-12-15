@@ -15,9 +15,9 @@ import { COR_SITUACAO, CARTOES, agrupar, pertenceAoCartao, rotuloSituacao, totai
 import type { RestoAnterior } from "@/lib/emendas/panorama-dados";
 import { COR_DINHEIRO } from "@/lib/emendas/cores-financeiras";
 import { classeFinanceira } from "@/lib/emendas/painel-lista";
-import { brlCurto } from "@/lib/moeda";
 import { brl, dataBr } from "@/lib/emendas/regras";
 import { cn } from "@/lib/utils";
+import { Valor } from "@/components/modulo/valor-exato";
 
 type Grupo = { titulo: string; itens: { c: Cartao; nome: string; apoio: string; tom?: "alerta" | "ok" | "info" | "neutro" }[] };
 
@@ -182,7 +182,7 @@ export function AreaTrabalhoPanorama({ linhas, restos, ano }: { linhas: LinhaPan
                               <span className="block h-full rounded-full" style={{ width: `${Math.max(tot.valor > 0 ? 6 : 0, (tot.valor / maxValor) * 100)}%`, backgroundColor: cor }} />
                             </span>
                             <span className="w-8 flex-none text-right text-[0.9375rem] font-semibold tabular-nums" style={{ color: cor }}>{tot.quantidade}</span>
-                            <span className="w-24 flex-none text-right text-[0.75rem] tabular-nums text-slate-600">{brlCurto(tot.valor)}</span>
+                            <span className="w-24 flex-none text-right text-[0.75rem] tabular-nums text-slate-600"><Valor v={tot.valor} /></span>
                           </button>
                         )}
                       </CaixaInfo>

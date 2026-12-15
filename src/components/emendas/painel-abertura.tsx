@@ -5,6 +5,7 @@ import Link from "next/link";
 import { ArrowRight, BookOpenCheck, ChevronRight, Coins, FileCheck2, Undo2 } from "lucide-react";
 
 import { CaixaInfo, CaixaLinhas, CaixaNota, CaixaTitulo } from "@/components/modulo/caixa-info";
+import { Valor } from "@/components/modulo/valor-exato";
 import { COR_DINHEIRO } from "@/lib/emendas/cores-financeiras";
 import { TIPOS_EXECUCAO } from "@/lib/emendas/fases";
 import type { ItemAtencao, Painel } from "@/lib/emendas/painel-abertura";
@@ -88,9 +89,11 @@ function Hero({ p, ano }: { p: Painel; ano: number }) {
   const partes = p.situacoes.map((s, i) => ({ nome: s.nome, valor: s.valor, quantidade: s.quantidade, pago: s.pago, aPagar: s.aPagar, faltaEmpenhar: s.faltaEmpenhar, cor: CORES_SITUACAO[i], href: `/emendas/lista?fin=${FILTROS[i]}&ano=${ano}` }));
   const c = p.curva;
   const insight =
-    c.necessarioSemanal !== null && p.pago < p.total
-      ? `Ritmo necessário: ${brlCurto(c.necessarioSemanal)} por semana (média das últimas 8 semanas: ${brlCurto(c.mediaSemanal)}).`
-      : null;
+    c.necessarioSemanal !== null && p.pago < p.total ? (
+      <>
+        Ritmo necessário: <Valor v={c.necessarioSemanal} /> por semana (média das últimas 8 semanas: <Valor v={c.mediaSemanal} />).
+      </>
+    ) : null;
 
   return (
     <section aria-label="Execução do exercício" data-tour="indicadores-emendas" className="emd-entra relative flex flex-col overflow-hidden rounded-2xl p-4 text-[#EAF0F9] sm:p-5" style={{ background: "radial-gradient(120% 140% at 100% 0%, rgba(107,79,187,.55), transparent 55%), linear-gradient(135deg, #0C1D33, #12294A)", ["--i" as string]: 1 }}>
@@ -100,7 +103,7 @@ function Hero({ p, ano }: { p: Painel; ano: number }) {
       </h2>
       <div className="mt-1.5 flex flex-wrap items-end justify-between gap-x-8 gap-y-1">
         <p className="text-[clamp(1.75rem,3vw,2.5rem)] font-semibold leading-none tracking-[-0.035em] tabular-nums">
-          <Exato valor={p.total} rotulo="Total indicado">{brlCurto(p.total)}</Exato>
+          <Valor v={p.total} rotulo="Total indicado" />
           <span className="ml-2 text-[0.42em] font-medium tracking-normal text-[#AEBBD0]">indicados</span>
         </p>
         <div className="text-right">
@@ -112,7 +115,7 @@ function Hero({ p, ano }: { p: Painel; ano: number }) {
       <ul className="mt-3 grid grid-cols-2 gap-2 lg:grid-cols-4">
         {partes.map((x) => (
           <li key={x.nome}>
-            <CaixaInfo as="div" className="h-full" conteudo={<><CaixaTitulo rotulo={x.nome} valor={brl(x.valor)} lado={pct(x.valor / base, 1)} ladoApoio="do indicado" /><CaixaNota>Clique para abrir estas emendas na lista.</CaixaNota></>}>
+            <CaixaInfo as="div" className="h-full" conteudo={<><CaixaTitulo rotulo={x.nome} valor={brl(x.valor)} lado={pct(x.valor / base, 1)} ladoApoio="do indicado" /><CaixaLinhas linhas={[{ rotulo: "Pago", valor: brl(x.pago), cor: COR_DINHEIRO.pago }, { rotulo: "Falta pagar", valor: brl(x.aPagar), cor: COR_DINHEIRO.empenhado }, { rotulo: "Falta empenhar", valor: brl(x.faltaEmpenhar), cor: COR_DINHEIRO.semEmpenhar }]} /><CaixaNota>Clique para abrir estas emendas na lista.</CaixaNota></>}>
               <Link href={x.href} className="flex h-full flex-col rounded-xl bg-white/[0.07] px-3 py-2 transition-colors hover:bg-white/[0.13]">
                 <span className="flex items-center gap-1.5 text-[0.75rem] leading-[1.1rem] text-[#AEBBD0]">
                   <i className="inline-block h-2 w-2 flex-none rounded-[3px]" style={{ backgroundColor: x.cor }} aria-hidden />
@@ -138,6 +141,104 @@ function Hero({ p, ano }: { p: Painel; ano: number }) {
     </section>
   );
 }
+
+/** Consolida onde está cada real: uma linha por situação da emenda (a contagem fecha), com o dinheiro real de cada uma. */
+function SituacaoEmendas({ p, ano }: { p: Painel; ano: number }) {
+  const FILTROS = ["paga", "paga_parcial", "empenhada_sem_pagamento", "sem_empenho"];
+  const CORES = [COR_DINHEIRO.pago, COR_DINHEIRO.aPagar, COR_DINHEIRO.empenhado, COR_DINHEIRO.semEmpenhar];
+  const linhas = p.situacoes.map((s, i) => ({ ...s, filtro: FILTROS[i], cor: CORES[i] }));
+  const tot = linhas.reduce(
+    (t, l) => ({ n: t.n + l.quantidade, pago: t.pago + l.pago, aPagar: t.aPagar + l.aPagar, falta: t.falta + l.faltaEmpenhar, valor: t.valor + l.valor }),
+    { n: 0, pago: 0, aPagar: 0, falta: 0, valor: 0 }
+  );
+  const base = Math.max(tot.pago + tot.aPagar + tot.falta, 1);
+  const diferenca = tot.valor - (tot.pago + tot.aPagar + tot.falta);
+  const faixa = [
+    { nome: "Pago", v: tot.pago, cor: COR_DINHEIRO.pago },
+    { nome: "Empenhado, falta pagar", v: tot.aPagar, cor: COR_DINHEIRO.empenhado },
+    { nome: "Falta empenhar", v: tot.falta, cor: COR_DINHEIRO.semEmpenhar },
+  ];
+  const cel = "px-2 py-2 text-right tabular-nums";
+  return (
+    <section aria-label="Situação das emendas" className={CARTAO} style={{ ["--i" as string]: 3 }}>
+      <h2 className={ROTULO}>Situação das emendas</h2>
+      <p className="mt-1 text-[0.875rem] text-slate-600">
+        {tot.n} emendas · <Valor v={tot.valor} formato="reais" rotulo="Valor indicado" />. Consolida onde está cada real; clicar numa linha abre a lista já filtrada.
+      </p>
+      <div className="mt-3 flex h-3.5 gap-0.5 overflow-hidden rounded-lg bg-slate-100" role="img" aria-label={faixa.map((x) => `${x.nome}: ${pct(x.v / base, 0)}`).join("; ")}>
+        {faixa.map((x) => (
+          <CaixaInfo key={x.nome} as="span" style={{ width: `${(x.v / base) * 100}%` }} className="block h-full" conteudo={<CaixaTitulo rotulo={x.nome} valor={brl(x.v)} lado={pct(x.v / base, 1)} ladoApoio="do total" />}>
+            <span className="emd-preenche block h-full" style={{ backgroundColor: x.cor }} />
+          </CaixaInfo>
+        ))}
+      </div>
+      <ul className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-[0.78125rem] text-slate-600">
+        {faixa.map((x) => (
+          <li key={x.nome} className="flex items-center gap-1.5">
+            <i className="inline-block h-2 w-2 rounded-[3px]" style={{ backgroundColor: x.cor }} aria-hidden />
+            {x.nome} <Valor v={x.v} /> · {pct(x.v / base, 0)}
+          </li>
+        ))}
+      </ul>
+      <div className="mt-3 overflow-x-auto">
+        <table className="w-full min-w-[34rem] text-[0.875rem]">
+          <thead>
+            <tr className="text-[0.75rem] font-medium text-slate-600">
+              <th scope="col" className="px-2 py-2 text-left font-medium">Situação da emenda</th>
+              <th scope="col" className={cel + " font-medium"}>Emendas</th>
+              <th scope="col" className={cel + " font-medium"}>Pago</th>
+              <th scope="col" className={cel + " font-medium"}>Falta pagar</th>
+              <th scope="col" className={cel + " font-medium"}>Falta empenhar</th>
+              <th scope="col" className={cel + " font-medium"}>Valor</th>
+            </tr>
+          </thead>
+          <tbody>
+            {linhas.map((l) => {
+              const dinheiro = (v: number, forte = false) => (v > 0.005 ? <span className={forte ? "font-semibold text-cataguases-marinho" : undefined}><Valor v={v} formato="reais" /></span> : <span className="text-slate-400">–</span>);
+              return (
+                <tr key={l.chave} className="border-t border-slate-100 hover:bg-slate-50">
+                  <th scope="row" className="px-2 py-2 text-left font-normal">
+                    <Link href={`/emendas/lista?fin=${l.filtro}&ano=${ano}`} className="flex items-center gap-2 text-cataguases-marinho hover:underline">
+                      <i className="inline-block h-2.5 w-2.5 flex-none rounded-[3px]" style={{ backgroundColor: l.cor }} aria-hidden />
+                      {l.nome}
+                    </Link>
+                  </th>
+                  <td className={cel}>{l.quantidade}</td>
+                  <td className={cel}>{dinheiro(l.pago, l.chave === "paga_parcial")}</td>
+                  <td className={cel}>{dinheiro(l.aPagar)}</td>
+                  <td className={cel}>{dinheiro(l.faltaEmpenhar)}</td>
+                  <td className={cel}>{dinheiro(l.valor)}</td>
+                </tr>
+              );
+            })}
+          </tbody>
+          <tfoot>
+            <tr className="border-t-2 border-cataguases-marinho/80 font-semibold text-cataguases-marinho">
+              <th scope="row" className="px-2 py-2 text-left font-semibold">Total</th>
+              <td className={cel}>{tot.n}</td>
+              <td className={cel}><Valor v={tot.pago} formato="reais" /></td>
+              <td className={cel}><Valor v={tot.aPagar} formato="reais" /></td>
+              <td className={cel}><Valor v={tot.falta} formato="reais" /></td>
+              <td className={cel}><Valor v={tot.valor} formato="reais" /></td>
+            </tr>
+          </tfoot>
+        </table>
+      </div>
+      <p className="mt-3 rounded-xl border border-[color-mix(in_srgb,var(--modulo)_30%,transparent)] bg-[color-mix(in_srgb,var(--modulo)_8%,transparent)] px-3 py-2 text-[0.8125rem] text-slate-700">
+        Pago + falta pagar + falta empenhar = valor de cada emenda
+        {Math.abs(diferenca) > 0.5 ? (
+          <>
+            {" "}(diferença de <Valor v={Math.abs(diferenca)} formato="reais" rotulo="Diferença" />: empenho acima do valor da emenda, ou saldo já registrado como economia).
+          </>
+        ) : (
+          "."
+        )}{" "}
+        Os valores aparecem em reais inteiros; passe o mouse para ver os centavos.
+      </p>
+    </section>
+  );
+}
+
 
 /** Degrau 3: a lei sobre o mesmo dinheiro — pago, restos a pagar e o que falta empenhar, com as marcas dos limites. */
 function MetaLegal({ p, escuro = false }: { p: Painel; escuro?: boolean }) {
@@ -175,14 +276,14 @@ function MetaLegal({ p, escuro = false }: { p: Painel; escuro?: boolean }) {
         </div>
         {alvoPago != null && alvoPago > 0 && (
           <span className="absolute -top-6 flex flex-col items-center" style={{ left: `${alvoPago}%`, transform: "translateX(-50%)" }}>
-            <span className={`whitespace-nowrap text-[0.75rem] font-semibold ${escuro ? "text-[#EAF0F9]" : "text-slate-700"}`}>Pago precisa chegar a {brlCurto(m.aprovado - (m.tetoRestos ?? 0))}</span>
+            <span className={`whitespace-nowrap text-[0.75rem] font-semibold ${escuro ? "text-[#EAF0F9]" : "text-slate-700"}`}>Pago precisa chegar a <Valor v={m.aprovado - (m.tetoRestos ?? 0)} /></span>
             <span className={`h-7 w-0.5 ${escuro ? "bg-[#EAF0F9]" : "bg-slate-700"}`} aria-hidden />
           </span>
         )}
         {obrigacao != null && (
           <span className="absolute top-0 flex flex-col items-end" style={{ left: `${obrigacao}%`, transform: "translateX(-100%)" }}>
             <span className={`h-[1.375rem] w-0.5 self-end ${escuro ? "bg-[#C9B8FF]" : "bg-[#6B4FBB]"}`} aria-hidden />
-            <span className={`mt-1 whitespace-nowrap text-[0.75rem] font-semibold ${escuro ? "text-[#C9B8FF]" : "text-[#6B4FBB]"}`}>Obrigação legal{m.tetoDescricao ? ` (${m.tetoDescricao})` : ""}: {brlCurto(m.tetoValor ?? 0)}</span>
+            <span className={`mt-1 whitespace-nowrap text-[0.75rem] font-semibold ${escuro ? "text-[#C9B8FF]" : "text-[#6B4FBB]"}`}>Obrigação legal{m.tetoDescricao ? ` (${m.tetoDescricao})` : ""}: <Valor v={m.tetoValor ?? 0} /></span>
           </span>
         )}
       </div>
@@ -282,7 +383,7 @@ function Tipos({ p, ano }: { p: Painel; ano: number }) {
                   {info.nome}
                   <small className="text-[0.78125rem] font-normal text-slate-600">{t.quantidade} emendas</small>
                 </p>
-                <p className="mt-0.5 text-[1.375rem] font-semibold leading-tight tracking-[-0.02em] tabular-nums text-cataguases-marinho">{brlCurto(t.valor)}</p>
+                <p className="mt-0.5 text-[1.375rem] font-semibold leading-tight tracking-[-0.02em] tabular-nums text-cataguases-marinho"><Valor v={t.valor} /></p>
                 <p className="mt-1 flex flex-wrap gap-x-3 text-[0.78125rem] text-slate-600">
                   <span>
                     Empenhado <b className="font-semibold text-cataguases-marinho">{pct(t.valor ? t.empenhado / t.valor : 0, 0)}</b>
@@ -324,9 +425,9 @@ function Ritmo({ p, ano, diasFim }: { p: Painel; ano: number; diasFim: number })
     <section aria-label="Ritmo dos pagamentos" className={CARTAO} style={{ ["--i" as string]: 5 }}>
       <Titulo ver={{ href: `/emendas/relatorios?ano=${ano}`, rotulo: "Relatórios" }}>Ritmo dos pagamentos</Titulo>
       <div className="mt-3 flex flex-wrap gap-2">
-        <Numero rotulo="Pago até hoje" valor={brlCurto(p.pago)} />
-        {emCurso && <Numero rotulo="Média das últimas 8 semanas" valor={brlCurto(c.mediaSemanal)} apoio="por semana" />}
-        {emCurso && <Numero rotulo="Para fechar o ano, precisa de" valor={brlCurto(c.necessarioSemanal ?? 0)} apoio="por semana" alerta />}
+        <Numero rotulo="Pago até hoje" valor={<Valor v={p.pago} />} />
+        {emCurso && <Numero rotulo="Média das últimas 8 semanas" valor={<Valor v={c.mediaSemanal} />} apoio="por semana" />}
+        {emCurso && <Numero rotulo="Para fechar o ano, precisa de" valor={<Valor v={c.necessarioSemanal ?? 0} />} apoio="por semana" alerta />}
       </div>
       <svg viewBox={`0 0 ${W} ${H}`} className="mt-3 block h-auto w-full overflow-visible" role="img" aria-label={`Pago acumulado: ${pct(c.fracaoHoje, 1)} do indicado até hoje`}>
         {[0, 0.25, 0.5, 0.75, 1].map((f) => (
@@ -384,7 +485,7 @@ function hojeNoMes(mes: number, diasFim: number): number {
   return Math.min(12, Math.max(mes - 1, (dias / 365) * 12));
 }
 
-function Numero({ rotulo, valor, apoio, alerta }: { rotulo: string; valor: string; apoio?: string; alerta?: boolean }) {
+function Numero({ rotulo, valor, apoio, alerta }: { rotulo: string; valor: React.ReactNode; apoio?: string; alerta?: boolean }) {
   return (
     <div className={cn("min-w-[8.5rem] flex-1 rounded-xl border px-3 py-2", alerta ? "border-amber-200 bg-amber-50" : "border-slate-200 bg-slate-50")}>
       <span className="block text-[0.75rem] text-slate-600">{rotulo}</span>
@@ -549,7 +650,7 @@ function SaudeSecretarias({ p }: { p: Painel }) {
           <Medidor fracao={p.saude.fracao} minimo={p.saude.minimoPct} ok={p.saude.ok} />
           <div>
             <b className="text-[1.5rem] leading-none tracking-[-0.03em] tabular-nums text-cataguases-marinho">{pct(p.saude.fracao, 1)}</b>
-            <span className="block text-[0.78125rem] text-slate-600">do indicado na Saúde · {brlCurto(p.saude.valor)}</span>
+            <span className="block text-[0.78125rem] text-slate-600">do indicado na Saúde · <Valor v={p.saude.valor} /></span>
             <span className={cn("mt-1 inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[0.75rem] font-semibold", p.saude.ok ? "bg-emerald-100 text-emerald-800" : "bg-amber-100 text-amber-800")}>
               {p.saude.ok ? `✓ Mínimo de ${p.saude.minimoPct}% atendido` : `Abaixo do mínimo de ${p.saude.minimoPct}%`}
             </span>
@@ -566,7 +667,7 @@ function SaudeSecretarias({ p }: { p: Painel }) {
                   <i className="emd-preenche block h-full" style={{ width: `${(s.pago / maior) * 100}%`, backgroundColor: COR_DINHEIRO.pago }} />
                   <i className="emd-preenche block h-full opacity-60" style={{ width: `${(Math.max(0, s.total - s.pago) / maior) * 100}%`, backgroundColor: COR_DINHEIRO.semEmpenhar }} />
                 </span>
-                <span className="text-right text-[0.78125rem] font-semibold tabular-nums"><Exato valor={s.total} rotulo={s.nome}>{brlCurto(s.total)}</Exato></span>
+                <span className="text-right text-[0.78125rem] font-semibold tabular-nums"><Valor v={s.total} rotulo={s.nome} /></span>
               </div>
             </CaixaInfo>
           </li>
@@ -639,14 +740,6 @@ function Prazos({ p }: { p: Painel }) {
 // ---------------------------------------------------------------------------------------------------------------------
 
 /** Valor abreviado (R$ 5,16 mi) que, com o mouse parado, mostra o valor exato em reais. */
-function Exato({ valor, rotulo, className, children }: { valor: number; rotulo: string; className?: string; children: React.ReactNode }) {
-  return (
-    <CaixaInfo as="span" className={className} conteudo={<CaixaTitulo rotulo={rotulo} valor={brl(valor)} />}>
-      {children}
-    </CaixaInfo>
-  );
-}
-
 const OPCOES_VISAO: { valor: "todas" | "direta" | "repasse"; rotulo: string }[] = [
   { valor: "todas", rotulo: "Todas" },
   { valor: "direta", rotulo: "Execução direta" },
@@ -703,6 +796,7 @@ export function PainelAbertura({ painel: p, ano, saudacao, dataExtenso, diasFim,
         <Hero p={p} ano={ano} />
         <Atencao itens={p.atencao} />
       </div>
+      <SituacaoEmendas p={p} ano={ano} />
       <Tipos p={p} ano={ano} />
       <div className="grid gap-3.5 lg:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]">
         <Ritmo p={p} ano={ano} diasFim={diasFim} />

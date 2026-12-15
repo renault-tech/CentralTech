@@ -6,6 +6,7 @@ import Link from "next/link";
 import { CaixaInfo, CaixaLinhas, CaixaNota, CaixaTitulo } from "@/components/modulo/caixa-info";
 import { COR_DINHEIRO } from "@/lib/emendas/cores-financeiras";
 import { brl, brlCurto, pct } from "@/lib/emendas/regras";
+import { Valor } from "@/components/modulo/valor-exato";
 
 /** O valor indicado dividido pelo que foi de fato pago, empenhado e não pago, e sem empenho (mesmas cores dos gráficos). */
 export const SITUACOES_CARTAO = [
@@ -59,11 +60,11 @@ export function CartaoAgrupado({ d }: { d: DadosCartao }) {
       className="min-w-0"
       conteudo={
         <>
-          <CaixaTitulo rotulo={d.sobretitulo ?? "Indicado"} valor={d.titulo} lado={brlCurto(d.total)} ladoApoio="indicados" />
+          <CaixaTitulo rotulo={d.sobretitulo ?? "Indicado"} valor={d.titulo} lado={brl(d.total)} ladoApoio="indicados" />
           <CaixaLinhas
             linhas={SITUACOES_CARTAO.map((s) => {
               const c = d.classes.find((x) => x.chave === s.chave);
-              return { rotulo: s.nome, valor: brlCurto(c?.valor ?? 0), apoio: `${c?.n ?? 0} emenda${(c?.n ?? 0) === 1 ? "" : "s"}`, cor: s.cor };
+              return { rotulo: s.nome, valor: brl(c?.valor ?? 0), apoio: `${c?.n ?? 0} emenda${(c?.n ?? 0) === 1 ? "" : "s"}`, cor: s.cor };
             })}
           />
           <CaixaLinhas
@@ -93,7 +94,7 @@ export function CartaoAgrupado({ d }: { d: DadosCartao }) {
         </div>
         <div className="mt-auto flex justify-between gap-2 text-xs text-slate-600">
           <span>
-            {d.quantidade} emendas · {brlCurto(d.total)} indicados
+            {d.quantidade} emendas · <Valor v={d.total} rotulo="Valor indicado" /> indicados
             {d.rodapeExtra ? ` · ${d.rodapeExtra}` : ""}
           </span>
           <span className="flex-none font-semibold text-cataguases-marinho">{d.total ? pct(d.pago / d.total, 0) : "0%"} pago</span>
