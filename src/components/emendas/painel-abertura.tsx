@@ -62,7 +62,7 @@ function Frase({ p, diasFim }: { p: Painel; diasFim: number }) {
   const m = p.meta;
   const ok = m.atingida;
   return (
-    <section role="status" aria-label="Situação do exercício" className="emd-entra flex flex-wrap items-center gap-x-3 gap-y-1 rounded-2xl border px-4 py-3 text-[0.9375rem]" style={{ backgroundColor: ok ? "rgba(5,150,105,.09)" : "rgba(185,28,28,.07)", borderColor: ok ? "rgba(5,150,105,.35)" : "rgba(185,28,28,.3)", ["--i" as string]: 0 }}>
+    <section role="status" aria-label="Situação do exercício" className="emd-entra flex flex-wrap items-center gap-x-3 gap-y-1 rounded-2xl border px-4 py-2 text-[0.875rem]" style={{ backgroundColor: ok ? "rgba(5,150,105,.09)" : "rgba(185,28,28,.07)", borderColor: ok ? "rgba(5,150,105,.35)" : "rgba(185,28,28,.3)", ["--i" as string]: 0 }}>
       <span aria-hidden className="inline-block h-2.5 w-2.5 flex-none rounded-full" style={{ backgroundColor: ok ? "#059669" : "#B91C1C" }} />
       <span className="min-w-0 flex-1 text-cataguases-marinho">
         {ok ? (
@@ -96,33 +96,33 @@ function Hero({ p, ano }: { p: Painel; ano: number }) {
     ) : null;
 
   return (
-    <section aria-label="Execução do exercício" data-tour="indicadores-emendas" className="emd-entra relative flex flex-col overflow-hidden rounded-2xl p-5 text-[#EAF0F9] sm:p-6" style={{ background: "radial-gradient(120% 140% at 100% 0%, rgba(107,79,187,.55), transparent 55%), linear-gradient(135deg, #0C1D33, #12294A)", ["--i" as string]: 1 }}>
+    <section aria-label="Execução do exercício" data-tour="indicadores-emendas" className="emd-entra relative flex flex-col overflow-hidden rounded-2xl p-4 text-[#EAF0F9] sm:p-5" style={{ background: "radial-gradient(120% 140% at 100% 0%, rgba(107,79,187,.55), transparent 55%), linear-gradient(135deg, #0C1D33, #12294A)", ["--i" as string]: 1 }}>
       <h2 className="flex items-center justify-between gap-3 text-[0.75rem] font-semibold uppercase tracking-[0.09em] text-[#AEBBD0]">
         <span>Execução do exercício</span>
         <span className="font-medium normal-case tracking-normal">{p.quantidade} emendas</span>
       </h2>
-      <div className="mt-2 flex flex-wrap items-end justify-between gap-x-8 gap-y-2">
-        <p className="text-[clamp(2.1rem,4.4vw,3.25rem)] font-semibold leading-none tracking-[-0.035em] tabular-nums">
+      <div className="mt-1.5 flex flex-wrap items-end justify-between gap-x-8 gap-y-1">
+        <p className="text-[clamp(1.75rem,3vw,2.5rem)] font-semibold leading-none tracking-[-0.035em] tabular-nums">
           <Valor v={p.total} rotulo="Total indicado" />
           <span className="ml-2 text-[0.42em] font-medium tracking-normal text-[#AEBBD0]">indicados</span>
         </p>
         <div className="text-right">
-          <p className="text-[1.875rem] font-semibold leading-none tracking-[-0.03em] tabular-nums">{pct(p.pago / base, 1)}</p>
-          <p className="mt-1 text-[0.78125rem] text-[#AEBBD0]">do indicado já pago</p>
+          <p className="text-[1.5rem] font-semibold leading-none tracking-[-0.03em] tabular-nums">{pct(p.pago / base, 1)}</p>
+          <p className="mt-0.5 text-[0.78125rem] text-[#AEBBD0]">do indicado já pago</p>
         </div>
       </div>
 
-      <ul className="mt-4 grid grid-cols-2 gap-2.5 lg:grid-cols-4">
+      <ul className="mt-3 grid grid-cols-2 gap-2 lg:grid-cols-4">
         {partes.map((x) => (
           <li key={x.nome}>
             <CaixaInfo as="div" className="h-full" conteudo={<><CaixaTitulo rotulo={x.nome} valor={brl(x.valor)} lado={pct(x.valor / base, 1)} ladoApoio="do indicado" /><CaixaLinhas linhas={[{ rotulo: "Pago", valor: brl(x.pago), cor: COR_DINHEIRO.pago }, { rotulo: "Falta pagar", valor: brl(x.aPagar), cor: COR_DINHEIRO.empenhado }, { rotulo: "Falta empenhar", valor: brl(x.faltaEmpenhar), cor: COR_DINHEIRO.semEmpenhar }]} /><CaixaNota>Clique para abrir estas emendas na lista.</CaixaNota></>}>
-              <Link href={x.href} className="flex h-full flex-col rounded-xl bg-white/[0.07] px-3 py-2.5 transition-colors hover:bg-white/[0.13]">
-                <span className="flex min-h-[2.25rem] items-start gap-1.5 text-[0.75rem] leading-[1.15rem] text-[#AEBBD0]">
-                  <i className="mt-[0.3rem] inline-block h-2 w-2 flex-none rounded-[3px]" style={{ backgroundColor: x.cor }} aria-hidden />
+              <Link href={x.href} className="flex h-full flex-col rounded-xl bg-white/[0.07] px-3 py-2 transition-colors hover:bg-white/[0.13]">
+                <span className="flex items-center gap-1.5 text-[0.75rem] leading-[1.1rem] text-[#AEBBD0]">
+                  <i className="inline-block h-2 w-2 flex-none rounded-[3px]" style={{ backgroundColor: x.cor }} aria-hidden />
                   {x.nome}
+                  <b className="ml-auto text-[1.25rem] font-semibold leading-none tracking-[-0.02em] tabular-nums text-[#EAF0F9]">{x.quantidade}</b>
                 </span>
-                <span className="mt-0.5 block text-[1.5rem] font-semibold leading-tight tracking-[-0.02em] tabular-nums">{x.quantidade}</span>
-                <span className="block text-[0.75rem] text-[#AEBBD0]">{x.quantidade === 1 ? "emenda" : "emendas"} · {x.valor > 0 && x.pago > 0 && x.pago + 0.005 < x.valor ? `pago ${brlCurto(x.pago)} de ${brlCurto(x.valor)}` : brlCurto(x.valor)}</span>
+                <span className="mt-0.5 block text-[0.75rem] text-[#AEBBD0]">{x.valor > 0 && x.pago > 0 && x.pago + 0.005 < x.valor ? `pago ${brlCurto(x.pago)} de ${brlCurto(x.valor)}` : brlCurto(x.valor)}</span>
                 {x.aPagar + x.faltaEmpenhar > 0.005 && x.pago > 0.005 && <span className="block text-[0.6875rem] text-[#AEBBD0]">falta {brlCurto(x.aPagar + x.faltaEmpenhar)}</span>}
               </Link>
             </CaixaInfo>
@@ -131,7 +131,7 @@ function Hero({ p, ano }: { p: Painel; ano: number }) {
       </ul>
 
       {insight && (
-        <p className="mt-4 flex items-start gap-2.5 rounded-xl bg-white/[0.07] px-3.5 py-2.5 text-[0.84375rem] leading-snug text-[#D6DEEB]">
+        <p className="mt-3 flex items-start gap-2.5 rounded-xl bg-white/[0.07] px-3 py-1.5 text-[0.8125rem] leading-snug text-[#D6DEEB]">
           <ArrowRight className="mt-0.5 h-4 w-4 flex-none text-[#E9A63B]" aria-hidden />
           <span>{insight}</span>
         </p>
@@ -257,12 +257,12 @@ function MetaLegal({ p, escuro = false }: { p: Painel; escuro?: boolean }) {
     { nome: "Mínimo a pagar para o limite", valor: m.minimoAPagar != null ? brlCurto(m.minimoAPagar) : "—", exato: m.minimoAPagar != null ? brl(m.minimoAPagar) : null, risco: (m.minimoAPagar ?? 0) > 0.005, detalhe: m.escopo ? "Só para a visão de Todas: depende do limite do município inteiro." : "(aprovado − pago) − limite de restos: quanto ainda precisa ser pago para o que sobrar em restos caber no limite." },
   ];
   return (
-    <section aria-label="Meta legal do exercício" className={escuro ? "mt-4 border-t border-white/15 pt-4" : "emd-entra rounded-2xl border border-slate-200 bg-white p-4 sm:p-5"} style={escuro ? undefined : { ["--i" as string]: 3 }}>
+    <section aria-label="Meta legal do exercício" className={escuro ? "mt-3 border-t border-white/15 pt-3" : "emd-entra rounded-2xl border border-slate-200 bg-white p-4 sm:p-5"} style={escuro ? undefined : { ["--i" as string]: 3 }}>
       <div className="flex flex-wrap items-baseline justify-between gap-x-4">
         <h2 className={escuro ? "text-[0.75rem] font-semibold uppercase tracking-[0.09em] text-[#AEBBD0]" : ROTULO}>Meta legal do exercício</h2>
         <span className={escuro ? "text-[0.78125rem] text-[#AEBBD0]" : "text-[0.78125rem] text-slate-600"}>a mesma régua do dinheiro, com as marcas da lei</span>
       </div>
-      <div className="relative mb-14 mt-9">
+      <div className="relative mb-11 mt-8">
         <div className={`flex h-3.5 gap-0.5 overflow-hidden rounded-lg ${escuro ? "bg-white/10" : "bg-slate-200"}`} role="img" aria-label={`Pago ${brl(p.pago)}; em restos a pagar ${brl(m.restosAPagar)}; falta empenhar ${brl(m.semEmpenho)}`}>
           {[
             { nome: "Pago", v: p.pago, w: pago, cor: COR_DINHEIRO.pago },
@@ -287,7 +287,7 @@ function MetaLegal({ p, escuro = false }: { p: Painel; escuro?: boolean }) {
           </span>
         )}
       </div>
-      <ul className={`mb-4 flex flex-wrap gap-x-4 gap-y-1 text-[0.75rem] ${escuro ? "text-[#AEBBD0]" : "text-slate-600"}`} aria-label="Legenda da régua">
+      <ul className={`mb-2.5 flex flex-wrap gap-x-4 gap-y-1 text-[0.75rem] ${escuro ? "text-[#AEBBD0]" : "text-slate-600"}`} aria-label="Legenda da régua">
         {[
           { nome: "Pago", cor: COR_DINHEIRO.pago },
           { nome: "Em restos a pagar (empenhado, ainda não pago)", cor: COR_DINHEIRO.empenhado },
@@ -298,14 +298,13 @@ function MetaLegal({ p, escuro = false }: { p: Painel; escuro?: boolean }) {
             {l.nome}
           </li>
         ))}
-        <li className={escuro ? "text-[#AEBBD0]/80" : "text-slate-500"}>Régua: cores = dinheiro. Cartões de cima: situação de cada emenda.</li>
       </ul>
-      <ul className="grid grid-cols-2 gap-x-4 gap-y-3 lg:grid-cols-4">
+      <ul className="grid grid-cols-2 gap-x-4 gap-y-2 lg:grid-cols-4">
         {numeros.map((n) => (
           <li key={n.nome}>
             <CaixaInfo as="div" conteudo={<><CaixaTitulo rotulo={n.nome} valor={n.exato ?? n.valor} /><CaixaNota>{n.detalhe}</CaixaNota></>}>
               <span className={`block text-[0.75rem] ${escuro ? "text-[#AEBBD0]" : "text-slate-600"}`}>{n.nome}</span>
-              <b className={cn("block text-[1.25rem] font-semibold tabular-nums tracking-[-0.02em]", n.risco ? (escuro ? "text-[#FECACA]" : "text-[#B91C1C]") : escuro ? "text-white" : "text-cataguases-marinho")}>{n.valor}</b>
+              <b className={cn("block text-[1.125rem] font-semibold tabular-nums tracking-[-0.02em]", n.risco ? (escuro ? "text-[#FECACA]" : "text-[#B91C1C]") : escuro ? "text-white" : "text-cataguases-marinho")}>{n.valor}</b>
             </CaixaInfo>
           </li>
         ))}
