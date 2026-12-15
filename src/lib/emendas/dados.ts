@@ -3,6 +3,7 @@ import "server-only";
 import { cache } from "react";
 
 import { lerComCache } from "@/lib/emendas/cache-dados";
+import { TIPOS_COMPRA_PADRAO, type TipoCompra } from "@/lib/emendas/tipos-compra";
 import { obterUsuarioAtual } from "@/lib/auth/perfil";
 import { criarClienteEmendas } from "@/lib/supabase/emendas-cliente";
 import { temAcessoAoModulo } from "@/lib/sso/gerar-link";
@@ -160,7 +161,7 @@ export const listarEmendas = cache(async (ano: number, comDescricao = false): Pr
   }));
 });
 
-export type MovimentoResumo = Pick<MovimentoFinanceiro, "emenda_id" | "tipo" | "numero" | "data" | "valor">;
+export type MovimentoResumo = Pick<MovimentoFinanceiro, "emenda_id" | "tipo" | "numero" | "data" | "valor" | "tipo_compra">;
 
 /** Movimentos financeiros das emendas visíveis (RLS) — alimentam a curva de
  * pagamentos e os alertas (empenho repetido, pago sem data…). Lotes de 150 ids
@@ -172,7 +173,7 @@ export async function listarMovimentos(idsEmendas: string[]): Promise<MovimentoR
     lotesDe(idsEmendas, 150).map(async (lote) => {
       const { data, error } = await emendas
         .from("movimentos_financeiros")
-        .select("emenda_id,tipo,numero,data,valor")
+        .select("emenda_id,tipo,numero,data,valor,tipo_compra")
         .in("emenda_id", lote);
       if (error) falhou("movimentos", error);
       return (data ?? []).map((m) => ({ ...m, valor: Number(m.valor) }));
@@ -296,6 +297,17 @@ export const listarBeneficiarios = cache(
 })
 );
 
+/** Catálogo de tipos de compra do empenho. Se a leitura falhar, usa a lista padrão (a tela nunca fica sem opções). */
+export const listarTiposCompra = cache(
+  async (): Promise<TipoCompra[]> =>
+    lerComCache("tipos-compra", "ref", async () => {
+      const emendas = await criarClienteEmendas();
+      const { data, error } = await emendas.from("tipos_compra").select("chave,nome,grupo,fundamento,ordem,ativo").order("ordem");
+      if (error || !data?.length) return TIPOS_COMPRA_PADRAO;
+      return data as TipoCompra[];
+    })
+);
+
 /** Catálogo de fases por tipo de execução (Configurações → Fases). */
 export const listarFasesCatalogo = cache(
   async (): Promise<FaseFluxo[]> =>
@@ -381,12 +393,14 @@ export type DetalheEmenda = {
   encerramento: Encerramento | null;
   /** Linha de acompanhamento (conta irregular e glosa), quando existe. */
   acompanhamento: AcompanhamentoConta | null;
+  /** Catálogo de tipos de compra do empenho (lista da caixa "Lançar movimento"). */
+  tiposCompra: TipoCompra[];
 };
 
 export async function obterDetalheEmenda(id: string): Promise<DetalheEmenda | null> {
   const emendas = await criarClienteEmendas();
   // Cadastro e registros filhos numa rodada só (antes: o cadastro primeiro e só depois os 12 filhos).
-  const [{ data: emenda, error }, andamentos, movimentos, impedimentos, remanejamentos, documentos, execucao, fasesManuais, checklist, justificadas, docsDrive, conciliacao, encerramento, acompanhamento] = await Promise.all([
+  const [{ data: emenda, error }, andamentos, movimentos, impedimentos, remanejamentos, documentos, execucao, fasesManuais, checklist, justificadas, docsDrive, conciliacao, encerramento, acompanhamento, tiposCompra] = await Promise.all([
     emendas.from("v_emendas").select("*").eq("id", id).maybeSingle(),
     emendas.from("andamentos").select("*").eq("emenda_id", id).order("data", { ascending: false }).order("criado_em", { ascending: false }),
     emendas.from("movimentos_financeiros").select("*").eq("emenda_id", id).order("criado_em"),
@@ -406,6 +420,7 @@ export async function obterDetalheEmenda(id: string): Promise<DetalheEmenda | nu
     emendas.from("conciliacoes").select("*").eq("id", id).maybeSingle(),
     emendas.from("encerramentos").select("*").eq("id", id).maybeSingle(),
     emendas.from("acompanhamentos").select("id,conta_irregular_em,conta_irregular_motivo,conta_irregular_conta,conta_irregular_valor,conta_irregular_referencia,valor_glosado,glosa_observacao,glosa_devolvida_em").eq("id", id).maybeSingle(),
+    listarTiposCompra(),
   ]);
   if (error) falhou("detalhe", error);
   if (!emenda) return null;
@@ -463,6 +478,7 @@ export async function obterDetalheEmenda(id: string): Promise<DetalheEmenda | nu
     conciliacao: (conciliacao.error ? null : conciliacao.data) as Conciliacao | null,
     encerramento: (encerramento.error ? null : encerramento.data) as Encerramento | null,
     acompanhamento: (acompanhamento.error ? null : acompanhamento.data) as AcompanhamentoConta | null,
+    tiposCompra,
   };
 }
 

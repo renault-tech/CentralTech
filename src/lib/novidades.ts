@@ -13,6 +13,12 @@ export type Novidade = {
 
 export const NOVIDADES: Novidade[] = [
   {
+    data: "2026-12-16",
+    titulo: "Tipo de compra no empenho (execução direta)",
+    descricao:
+      "Ao lançar um empenho de emenda de execução direta, a caixa agora pede o nº do documento e o tipo de compra (pregão, concorrência, dispensa, inexigibilidade, pequena compra de pronto pagamento ou compra direta a confirmar). O tipo aparece sob o número do empenho na aba Financeiro, com uma barra do total empenhado por tipo. Empenho sem tipo ou marcado como \"a confirmar\" vira pendência.",
+  },
+  {
     data: "2026-12-15",
     titulo: "Pendências sem o botão Nova emenda",
     descricao:

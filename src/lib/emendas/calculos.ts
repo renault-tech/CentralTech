@@ -17,6 +17,7 @@ import {
   listarAcompanhamentosConta,
   listarMovimentos,
   listarPareceres,
+  listarTiposCompra,
   listarVereadores,
   obterCatalogoEtapas,
   type MovimentoResumo,
@@ -49,7 +50,7 @@ export async function calcularEmendasDoExercicio(
     const idsProcessos = execs.map((x) => x.processo_id).filter((x): x is string => !!x);
     return medir("calculos:compras", () => lerComCache("compras-processos", ano, async () => [...(await resumirProcessos(idsProcessos))]).then((l) => new Map(l)).catch(() => new Map<string, ResumoCompras>()));
   });
-  const [descricoes, compras, fasesCatalogo, movimentos, execucoes, { fases: manuais, justificadas }, pareceres, catalogo, documentos, vereadores, conciliacoes, itensChecklist, encerramentos, impedimentos, acompanhamentos] = await Promise.all([
+  const [descricoes, compras, fasesCatalogo, movimentos, execucoes, { fases: manuais, justificadas }, pareceres, catalogo, documentos, vereadores, conciliacoes, itensChecklist, encerramentos, impedimentos, acompanhamentos, tiposCompra] = await Promise.all([
     promessaDescricoes,
     promessaCompras,
     medir("calculos:fases-catalogo", () => lerComCache("fases-catalogo", ano, () => listarFasesCatalogo())),
@@ -65,6 +66,7 @@ export async function calcularEmendasDoExercicio(
     medir("calculos:encerramentos", () => lerComCache("encerramentos", ano, () => listarEncerramentos(ids))),
     medir("calculos:impedimentos", () => lerComCache("impedimentos-abertos", ano, () => listarImpedimentosAbertos(ids))),
     medir("calculos:acompanhamentos", () => lerComCache("acompanhamentos-conta", ano, () => listarAcompanhamentosConta(ids))),
+    medir("calculos:tipos-compra", () => listarTiposCompra()),
   ]);
   if (descricoes.size) emendas = emendas.map((e) => (descricoes.has(e.id) ? { ...e, descricao: descricoes.get(e.id) as string } : e));
   return calcularEmendas({
@@ -73,6 +75,7 @@ export async function calcularEmendasDoExercicio(
     fasesCatalogo,
     manuais,
     movimentos,
+    tiposCompra,
     execucoes,
     conciliacoes,
     encerramentos,
@@ -125,6 +128,7 @@ export function entradaDeUmaEmenda(detalhe: DetalheEmenda, r: ReferenciasUmaEmen
     fasesCatalogo: r.fasesCatalogo,
     manuais: detalhe.fasesManuais,
     movimentos: detalhe.movimentos,
+    tiposCompra: detalhe.tiposCompra,
     compras: r.compras,
     execucoes: execucao ? [execucao] : [],
     conciliacoes: detalhe.conciliacao ? [detalhe.conciliacao] : [],

@@ -62,9 +62,10 @@ async function valorAtualDe(emendas: Cliente, p: Linha): Promise<unknown> {
     return { estado: data?.estado ?? "pendente" };
   }
   if (p.alvo === "movimentos" && p.campo === "correcao" && p.chave) {
-    const { data } = await emendas.from("movimentos_financeiros").select("numero,data,valor").eq("id", p.chave).eq("emenda_id", p.emenda_id).maybeSingle();
+    const { data } = await emendas.from("movimentos_financeiros").select("numero,data,valor,tipo_compra").eq("id", p.chave).eq("emenda_id", p.emenda_id).maybeSingle();
     const comValor = !!p.valor_atual && typeof p.valor_atual === "object" && "valor" in (p.valor_atual as object);
-    return data ? { numero: data.numero ?? null, data: data.data ?? null, ...(comValor ? { valor: Number(data.valor) } : {}) } : undefined;
+    const comCompra = !!p.valor_atual && typeof p.valor_atual === "object" && "tipo_compra" in (p.valor_atual as object);
+    return data ? { numero: data.numero ?? null, data: data.data ?? null, ...(comValor ? { valor: Number(data.valor) } : {}), ...(comCompra ? { tipo_compra: data.tipo_compra ?? null } : {}) } : undefined;
   }
   return null;
 }
@@ -107,16 +108,18 @@ function validarProposta(p: Linha): string | null {
     return p.chave && CHAVE_OK.test(p.chave) && v && ESTADOS_CHECK.has(String(v.estado)) ? null : "Item inválido.";
   }
   if (p.alvo === "movimentos" && p.campo === "correcao") {
-    const v = p.valor_proposto as { numero?: unknown; data?: unknown; valor?: unknown } | null;
+    const v = p.valor_proposto as { numero?: unknown; data?: unknown; valor?: unknown; tipo_compra?: unknown } | null;
     if (!v || !p.chave || !UUID_OK.test(p.chave)) return "Correção inválida.";
+    if (v.tipo_compra != null && !/^[a-z0-9_]{2,40}$/.test(String(v.tipo_compra))) return "Tipo de compra inválido.";
     if (v.valor !== undefined && (typeof v.valor !== "number" || !(v.valor > 0))) return "Valor inválido.";
     if (v.data != null && !/^\d{4}-\d{2}-\d{2}$/.test(String(v.data))) return "Data inválida.";
     if (v.numero != null && String(v.numero).length > 40) return "Número longo demais.";
     return null;
   }
   if (p.alvo === "movimentos") {
-    const v = p.valor_proposto as { tipo?: string; numero?: unknown; data?: unknown; valor?: unknown; observacao?: unknown } | null;
+    const v = p.valor_proposto as { tipo?: string; numero?: unknown; data?: unknown; valor?: unknown; observacao?: unknown; tipo_compra?: unknown } | null;
     if (!v || !["empenho", "liquidacao", "pagamento", "anulacao"].includes(String(v.tipo))) return "Lançamento inválido.";
+    if (v.tipo_compra != null && (v.tipo !== "empenho" || !/^[a-z0-9_]{2,40}$/.test(String(v.tipo_compra)))) return "Tipo de compra inválido.";
     if (typeof v.valor !== "number" || !(v.valor > 0)) return "Valor inválido.";
     if (v.data != null && !/^\d{4}-\d{2}-\d{2}$/.test(String(v.data))) return "Data inválida.";
     if ((v.numero != null && String(v.numero).length > 40) || (v.observacao != null && String(v.observacao).length > 1000)) return "Texto longo demais.";
@@ -153,10 +156,10 @@ async function aplicar(emendas: Cliente, p: Linha, usuarioId: string): Promise<s
     return error ? error.message : null;
   }
   if (p.alvo === "movimentos" && p.campo === "correcao" && p.chave) {
-    const v = p.valor_proposto as { numero: string | null; data: string | null; valor?: number };
+    const v = p.valor_proposto as { numero: string | null; data: string | null; valor?: number; tipo_compra?: string | null };
     const { data: gravadas, error } = await emendas
       .from("movimentos_financeiros")
-      .update({ numero: v.numero ?? null, data: v.data ?? null, ...(typeof v.valor === "number" ? { valor: Math.round(v.valor * 100) / 100 } : {}) })
+      .update({ numero: v.numero ?? null, data: v.data ?? null, ...(typeof v.valor === "number" ? { valor: Math.round(v.valor * 100) / 100 } : {}), ...(v.tipo_compra ? { tipo_compra: v.tipo_compra } : {}) })
       .eq("id", p.chave)
       .eq("emenda_id", p.emenda_id)
       .select("id");
@@ -164,9 +167,9 @@ async function aplicar(emendas: Cliente, p: Linha, usuarioId: string): Promise<s
     return gravadas?.length ? null : "O lançamento não existe mais.";
   }
   if (p.alvo === "movimentos") {
-    const v = p.valor_proposto as { tipo: "empenho" | "liquidacao" | "pagamento" | "anulacao"; numero: string | null; data: string | null; valor: number; observacao: string | null };
+    const v = p.valor_proposto as { tipo: "empenho" | "liquidacao" | "pagamento" | "anulacao"; numero: string | null; data: string | null; valor: number; observacao: string | null; tipo_compra?: string | null };
     const { error } = await emendas.from("movimentos_financeiros").insert({
-      emenda_id: p.emenda_id, tipo: v.tipo, numero: v.numero ?? null, data: v.data ?? null, valor: v.valor, observacao: v.observacao ?? null,
+      emenda_id: p.emenda_id, tipo: v.tipo, numero: v.numero ?? null, data: v.data ?? null, valor: v.valor, observacao: v.observacao ?? null, tipo_compra: v.tipo_compra ?? null,
       usuario_id: usuarioId, // a política de insert exige usuario_id = quem grava (o gestor que aprovou); o autor fica na proposta
     });
     if (error) return error.message;
