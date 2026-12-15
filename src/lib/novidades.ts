@@ -14,6 +14,12 @@ export type Novidade = {
 export const NOVIDADES: Novidade[] = [
   {
     data: "2026-12-15",
+    titulo: "Pendências sem o botão Nova emenda",
+    descricao:
+      "A tela de Pendências não tem mais o botão Nova emenda no canto: o espaço foi devolvido à lista e aos gráficos. Para cadastrar uma emenda, use o botão na lista de Emendas.",
+  },
+  {
+    data: "2026-12-15",
     titulo: "Painel das Emendas mais compacto",
     descricao:
       "O quadro azul de execução do exercício ficou mais baixo: os quatro cartões de situação mostram o número ao lado do nome, a régua da meta legal ocupa menos espaço e o aviso do topo ficou mais fino. Sobra mais tela para o que fazer agora e para os gráficos, principalmente em notebook.",
