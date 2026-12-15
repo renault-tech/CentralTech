@@ -27,6 +27,7 @@ import {
 } from "@/lib/emendas/painel-pendencias";
 import { brl, brlCurto, pct } from "@/lib/emendas/regras";
 import { cn } from "@/lib/utils";
+import { Valor } from "@/components/modulo/valor-exato";
 
 const COR: Record<Gravidade, string> = { alta: "#B91C1C", media: "#B45309", baixa: "#64748B" };
 const ZERO = { alta: 0, media: 0, baixa: 0, total: 0, emendas: 0, valor: 0 };
@@ -126,8 +127,8 @@ export function FaixaPendencias({ linhas, docs, emendas, filtros: f }: { linhas:
         >
           <dt className="text-xs font-medium text-slate-600">Valor afetado</dt>
           <dd className="flex flex-wrap items-baseline gap-x-2">
-            <span className={numero}>{brlCurto(ind.valorAfetado)}</span>
-            <span className="text-xs tabular-nums text-slate-600">de {brlCurto(ind.valorNoRecorte)}</span>
+            <span className={numero}><Valor v={ind.valorAfetado} /></span>
+            <span className="text-xs tabular-nums text-slate-600">de <Valor v={ind.valorNoRecorte} /></span>
           </dd>
         </CaixaInfo>
         <CaixaInfo

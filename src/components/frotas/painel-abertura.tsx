@@ -27,6 +27,7 @@ import {
 import type { LinhaEtapa, Movimento, PainelFrotas } from "@/lib/frotas/painel-abertura";
 import { brlCompleto, brlCurto } from "@/lib/moeda";
 import { cn } from "@/lib/utils";
+import { Valor } from "@/components/modulo/valor-exato";
 
 const COR_VINCULO = { proprio: "#5C7A1F", convenio: "#0E7490", alugado: "#D98E04" } as const;
 const SERIES_GASTO = [
@@ -225,7 +226,7 @@ function CartaoGasto({ p }: { p: PainelFrotas }) {
       <div className="mt-2 flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
         <LegendaSeries series={SERIES_GASTO} />
         <span className="text-[0.78125rem] text-slate-600">
-          12 meses: <b className="font-semibold tabular-nums text-cataguases-marinho">{brlCurto(total12)}</b>
+          12 meses: <b className="font-semibold tabular-nums text-cataguases-marinho"><Valor v={total12} /></b>
         </span>
       </div>
       <GraficoMeses

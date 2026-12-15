@@ -26,10 +26,11 @@ import { useFiltrosUrl } from "@/components/modulo/use-filtros-url";
 import { ORDEM_TIPOS, TIPOS_EXECUCAO, tipoDaEmenda } from "@/lib/emendas/fases";
 import { ordenarEmendasLista } from "@/lib/emendas/ordenacao-lista";
 import { filtrarEmendasLista, lerFiltrosLista, paramsDeExportacao } from "@/lib/emendas/painel-lista";
-import { brl, brlCurto, etapasEmOrdem, numeroVereador } from "@/lib/emendas/regras";
+import { brl, etapasEmOrdem, numeroVereador } from "@/lib/emendas/regras";
 import type { ResumoLinha } from "@/lib/emendas/resumo";
 import { cn } from "@/lib/utils";
 import type { EmendaResumo } from "@/types/emendas";
+import { Valor } from "@/components/modulo/valor-exato";
 
 /** Motivo do impedimento no selo da linha (o status "Impedida" já aparece acima): tipo, ou "N impedimentos" se há mais de um. */
 function motivoDoSelo(tipos: string[] | undefined, quantidade: number): string {
@@ -307,7 +308,7 @@ export function AreaTrabalhoEmendas({ emendas: emendasServidor, resumos: resumos
             </div>
             <div className="flex min-h-7 flex-wrap items-center gap-x-2 gap-y-1" role="group" aria-label="Filtros ativos">
               <span className="text-[0.8125rem] tabular-nums text-slate-600" aria-live="polite">
-                <strong className="font-semibold text-cataguases-marinho">{ordenadas.length}</strong> de {emendas.length} emendas · {brlCurto(total)}
+                <strong className="font-semibold text-cataguases-marinho">{ordenadas.length}</strong> de {emendas.length} emendas · <Valor v={total} rotulo="Valor indicado" />
               </span>
               {chips.map((c) => (
                 <button key={c.chave} type="button" onClick={() => definir({ [c.chave]: "" })} title="Tirar este filtro" className="emd-chip inline-flex min-h-7 items-center gap-1 rounded-full border border-[color:var(--modulo-tinta)]/30 bg-[color-mix(in_srgb,var(--modulo)_10%,transparent)] py-0.5 pl-2.5 pr-1.5 text-xs font-medium text-[color:var(--modulo-tinta)] hover:bg-[color-mix(in_srgb,var(--modulo)_18%,transparent)]">
