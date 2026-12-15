@@ -20,6 +20,18 @@ export const NOVIDADES: Novidade[] = [
   },
   {
     data: "2026-12-15",
+    titulo: "Painel das Emendas mais compacto",
+    descricao:
+      "O quadro azul de execução do exercício ficou mais baixo: os quatro cartões de situação mostram o número ao lado do nome, a régua da meta legal ocupa menos espaço e o aviso do topo ficou mais fino. Sobra mais tela para o que fazer agora e para os gráficos, principalmente em notebook.",
+  },
+  {
+    data: "2026-12-15",
+    titulo: "Situação das emendas no Painel e valor exato ao passar o mouse",
+    descricao:
+      "O Painel das Emendas ganhou o cartão \"Situação das emendas\": uma linha por situação (totalmente paga, paga em parte, empenhada sem pagamento, sem empenho) com o dinheiro real de cada uma (pago, falta pagar, falta empenhar), o total e a régua. Clicar numa linha abre a lista já filtrada. Além disso, todo valor que a tela mostra arredondado (R$ 2,54 mi, R$ 720 mil) passa a mostrar o valor exato, com centavos, ao parar o mouse em cima.",
+  },
+  {
+    data: "2026-12-15",
     titulo: "Emendas: exportação completa e configurável",
     descricao:
       "No menu Exportar da lista, \"Escolher o que exportar…\" agora tem muito mais dados (CNPJ, categoria, vigência, localidade, plano, pendências, documentos faltando, andamento…) e permite escolher quais gráficos entram no PDF com gráficos e se leva a tabela. A escolha fica guardada na sua conta e vale em qualquer computador.",

@@ -17,6 +17,7 @@ import { brl, brlCurto, pct } from "@/lib/emendas/regras";
 import type { ResumoLinha } from "@/lib/emendas/resumo";
 import { cn } from "@/lib/utils";
 import type { EmendaResumo } from "@/types/emendas";
+import { Valor } from "@/components/modulo/valor-exato";
 
 type Base = { emendas: EmendaResumo[]; resumos: Record<string, ResumoLinha>; filtros: FiltrosLista; definir: (m: Record<string, string>) => void };
 
@@ -78,10 +79,10 @@ export function FaixaIndicadores({ emendas, resumos, filtros: f, definir }: Base
       </>
     ),
   };
-  const celulas: [string, string, React.ReactNode][] = [
-    ["Indicado", brlCurto(tot.valor), todas.valor ? `${pct(tot.valor / todas.valor, 0)} do exercício` : ""],
-    ["Empenhado", brlCurto(tot.empenhado), tot.valor ? `${pct(tot.empenhado / tot.valor, 0)} do indicado` : ""],
-    ["Pago", brlCurto(tot.pago), tot.valor ? `${pct(tot.pago / tot.valor, 0)} do indicado` : ""],
+  const celulas: [string, React.ReactNode, React.ReactNode][] = [
+    ["Indicado", <Valor key="v" v={tot.valor} />, todas.valor ? `${pct(tot.valor / todas.valor, 0)} do exercício` : ""],
+    ["Empenhado", <Valor key="e" v={tot.empenhado} />, tot.valor ? `${pct(tot.empenhado / tot.valor, 0)} do indicado` : ""],
+    ["Pago", <Valor key="p" v={tot.pago} />, tot.valor ? `${pct(tot.pago / tot.valor, 0)} do indicado` : ""],
   ];
   return (
     <div className="emd-cd border-b border-slate-200">
@@ -284,7 +285,7 @@ export function GraficoFiltro({ emendas, resumos, filtros: f, definir, visaoInic
                   <span className="h-2.5 w-2.5 rounded-full" style={{ backgroundColor: i.cor }} aria-hidden />
                   <span className="min-w-0 truncate text-[0.8125rem] leading-tight text-cataguases-marinho">
                     {i.rotulo}
-                    {i.faixas && i.n > 0 && <span className="block truncate text-[0.6875rem] text-slate-500">pago {brlCurto(i.faixas.pago)} de {brlCurto(i.valor)}</span>}
+                    {i.faixas && i.n > 0 && <span className="block truncate text-[0.6875rem] text-slate-500">pago <Valor v={i.faixas.pago} /> de <Valor v={i.valor} /></span>}
                   </span>
                   <span className="flex h-1.5 overflow-hidden rounded-full bg-slate-100" aria-hidden>
                     {i.faixas && i.valor > 0 ? (

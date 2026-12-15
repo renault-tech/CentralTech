@@ -10,6 +10,9 @@ let fechouEm = 0;
 const ATRASO_PADRAO = 1500;
 const ATRASO_VIZINHO = 350;
 
+/** Caixa dentro de caixa (um valor com o próprio detalhe dentro de uma linha que já tem caixa): só a de dentro abre; a de fora volta ao sair. */
+const ContextoCaixa = React.createContext<{ suspender: () => void; retomar: () => void } | null>(null);
+
 type Props = {
   /** O que a caixa mostra (use `CaixaTitulo`, `CaixaLinhas` e `CaixaNota`). */
   conteudo: React.ReactNode;
@@ -39,13 +42,19 @@ export function CaixaInfo({ conteudo, children, atraso = ATRASO_PADRAO, largura 
   const temporizador = React.useRef<ReturnType<typeof setTimeout> | null>(null);
   const id = React.useId();
 
+  const pai = React.useContext(ContextoCaixa);
+  const suspensa = React.useRef(false);
+  const dentro = React.useRef(false);
+
   const abrir = () => {
-    if (desativada) return;
+    dentro.current = true;
+    if (desativada || suspensa.current) return;
+    pai?.suspender();
     if (temporizador.current) clearTimeout(temporizador.current);
     const espera = Date.now() - fechouEm < 300 ? Math.min(atraso, ATRASO_VIZINHO) : atraso;
     temporizador.current = setTimeout(() => setAberta(true), espera);
   };
-  const fechar = React.useCallback(() => {
+  const fecharLocal = React.useCallback(() => {
     if (temporizador.current) clearTimeout(temporizador.current);
     temporizador.current = null;
     setAberta((a) => {
@@ -54,6 +63,28 @@ export function CaixaInfo({ conteudo, children, atraso = ATRASO_PADRAO, largura 
     });
     setPos(null);
   }, []);
+  const fechar = React.useCallback(() => {
+    dentro.current = false;
+    fecharLocal();
+    pai?.retomar();
+  }, [fecharLocal, pai]);
+  const contexto = React.useMemo(
+    () => ({
+      suspender: () => {
+        suspensa.current = true;
+        fecharLocal();
+      },
+      retomar: () => {
+        suspensa.current = false;
+        // o mouse voltou para a área da caixa de fora: ela reabre depois da pausa de sempre
+        if (dentro.current) {
+          if (temporizador.current) clearTimeout(temporizador.current);
+          temporizador.current = setTimeout(() => setAberta(true), ATRASO_VIZINHO);
+        }
+      },
+    }),
+    [fecharLocal]
+  );
   React.useEffect(() => () => { if (temporizador.current) clearTimeout(temporizador.current); }, []);
 
   React.useLayoutEffect(() => {
@@ -105,7 +136,7 @@ export function CaixaInfo({ conteudo, children, atraso = ATRASO_PADRAO, largura 
       onBlur={fechar}
       aria-describedby={aberta ? id : undefined}
     >
-      {children}
+      <ContextoCaixa.Provider value={contexto}>{children}</ContextoCaixa.Provider>
       {aberta &&
         typeof document !== "undefined" &&
         createPortal(
