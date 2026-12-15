@@ -387,7 +387,7 @@ export function VereadoresSecretarias({
           </button>
         </div>
       ) : (
-        <div className="pt-selecao ocioso">Clique num vereador ou numa secretaria: o outro lado passa a mostrar só a parte correspondente.</div>
+        <div className="pt-selecao ocioso">Clique num vereador ou numa secretaria: o outro lado mostra só a parte correspondente.</div>
       )}
       <div className="pt-seg pt-so-celular" role="group" aria-label="Mostrar">
         <button type="button" aria-pressed={ladoCelular === "vereador"} onClick={() => aoLadoCelular("vereador")}>
@@ -429,15 +429,15 @@ function Lado({
       <div className="pt-lado-cab">
         <h2>{titulo}</h2>
         <small>{papel}</small>
-      </div>
-      {/* sempre ocupa o espaço (invisível quando vazio): aparecer o aviso não empurra os cartões */}
-      <div className={`pt-aviso-lado${filtroOutro ? "" : " vazio"}`} aria-hidden={!filtroOutro}>
-        <span>
-          Mostrando só as emendas de <strong>{filtroOutro || "—"}</strong>
-        </span>
-        <button type="button" onClick={aoTirarOutro} aria-label="Remover este filtro" tabIndex={filtroOutro ? 0 : -1}>
-          <X className="h-3.5 w-3.5" aria-hidden />
-        </button>
+        {/* mesma linha do título e sempre presente (invisível quando vazio): aparecer o aviso não empurra os cartões */}
+        <div className={`pt-aviso-lado${filtroOutro ? "" : " vazio"}`} aria-hidden={!filtroOutro}>
+          <span>
+            Só emendas de <strong>{filtroOutro || "—"}</strong>
+          </span>
+          <button type="button" onClick={aoTirarOutro} aria-label="Remover este filtro" tabIndex={filtroOutro ? 0 : -1}>
+            <X className="h-3.5 w-3.5" aria-hidden />
+          </button>
+        </div>
       </div>
       <div className="pt-lado-rola">
         <div className="pt-grade">

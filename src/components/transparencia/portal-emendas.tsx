@@ -301,6 +301,23 @@ function Portal({ linhas, versao, geradoEm, etapas, ano, anos, meta, previa }: P
               </button>
             ))}
           </nav>
+          <div className="pt-ativos pt-ativos-topo" aria-label="Filtros aplicados">
+            {ativos.length === 0 ? null : (
+              <>
+                {ativos.map((k) => (
+                  <span key={k} className="pt-chip">
+                    {ROTULO_FILTRO[k]}: <strong className="font-semibold">{valorFiltro(k, f[k])}</strong>
+                    <button type="button" onClick={() => mudar(k, "")} aria-label={`Remover filtro ${ROTULO_FILTRO[k]}`}>
+                      <X className="h-3 w-3" aria-hidden />
+                    </button>
+                  </span>
+                ))}
+                <button type="button" className="pt-link ml-1 flex-none" onClick={limpar}>
+                  Limpar tudo
+                </button>
+              </>
+            )}
+          </div>
           <div className="pt-acoes">
             <span className="pt-carimbo" title="Os dados se atualizam sozinhos, sem recarregar a página">
               <span className="portal-pulso" aria-hidden /> Atualizado em {dataHora(geradoAgora)}
@@ -371,7 +388,7 @@ function Portal({ linhas, versao, geradoEm, etapas, ano, anos, meta, previa }: P
 
         {/* ——— Conteúdo ——— */}
         <main id="conteudo-portal" className="pt-main">
-          <div className="pt-ativos" aria-label="Filtros aplicados" aria-live="polite">
+          <div className="pt-ativos pt-ativos-celular" aria-label="Filtros aplicados" aria-live="polite">
             {ativos.length === 0 ? (
               <span className="vazio">Nenhum filtro aplicado. Clique num gráfico, num cartão ou use os filtros ao lado.</span>
             ) : (
