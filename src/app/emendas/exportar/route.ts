@@ -2,12 +2,15 @@ import { TIPOS_EXECUCAO, tipoDaEmenda } from "@/lib/emendas/fases";
 import { NextResponse, type NextRequest } from "next/server";
 
 import { listarConciliacoes, listarEncerramentos, listarExecucoes, listarMovimentos, obterContextoEmendas, resolverExercicio } from "@/lib/emendas/dados";
+import { calcularEmendasDoExercicio } from "@/lib/emendas/calculos";
+import { INFO_CATEGORIA } from "@/lib/emendas/categorias";
 import { colunasDoArquivo } from "@/lib/emendas/colunas-lista";
 import { linhasPanorama, rotuloSituacao, type LinhaPanorama } from "@/lib/emendas/encerramento";
 import { carregarListaParaExportar } from "@/lib/emendas/exportar-lista";
 import { montarPdfExecutivo } from "@/lib/emendas/pdf-executivo";
 import { relatorioDaLista } from "@/lib/emendas/relatorio-executivo";
 import { montarPdfTabelas } from "@/lib/emendas/pdf";
+import { resumoDaLinha } from "@/lib/emendas/resumo";
 import { NOME_MODALIDADE, infoEtapa } from "@/lib/emendas/regras";
 
 export const dynamic = "force-dynamic";
@@ -28,7 +31,7 @@ export async function GET(request: NextRequest) {
   if (!exercicio) return NextResponse.redirect(new URL("/emendas", request.url));
 
   // Filtros, busca e ordem: os MESMOS da tela (função compartilhada). O arquivo diz no cabeçalho o que filtrou e quantas emendas tem.
-  const { emendas, catalogo, filtros, totalDoExercicio } = await carregarListaParaExportar(p, exercicio);
+  const { emendas, todas, catalogo, filtros, totalDoExercicio } = await carregarListaParaExportar(p, exercicio);
   const contagem = `${emendas.length} ${emendas.length === 1 ? "emenda" : "emendas"}${emendas.length !== totalDoExercicio ? ` (de ${totalDoExercicio} no exercício)` : ""}`;
 
   // Saldos da execução (sem empenhar, empenho não pago, acima da emenda) e situação de encerramento/conciliação: a mesma regra do Panorama.
@@ -71,7 +74,7 @@ export async function GET(request: NextRequest) {
   const acima = (e: (typeof emendas)[number]) => panorama.get(e.id)?.excesso ?? 0;
 
   if (p.get("formato") === "executivo") {
-    const pdf = montarPdfExecutivo(relatorioDaLista({ ano: exercicio.ano, emendas, catalogo, filtros, totalDoExercicio, comTabela: p.get("tabela") !== "0" }));
+    const pdf = montarPdfExecutivo(relatorioDaLista({ ano: exercicio.ano, emendas, catalogo, filtros, totalDoExercicio, comTabela: p.get("tabela") !== "0", graficos: (p.get("graficos") ?? "").split(",").filter(Boolean) }));
     return new NextResponse(pdf as unknown as BodyInit, {
       headers: {
         "Content-Type": "application/pdf",
@@ -84,6 +87,10 @@ export async function GET(request: NextRequest) {
   const dataIso = (iso: string | null | undefined) => (iso ? new Date(`${iso}T12:00:00`) : null);
   const [movimentos, execucoes] = await Promise.all([listarMovimentos(idsDaLista), listarExecucoes(idsDaLista)]);
   const execucao = new Map(execucoes.map((x) => [x.id, x]));
+  // Pendências, documentos e fases: cálculo mais pesado, só quando alguma coluna escolhida depende dele.
+  const colunasPedidas = colunasDoArquivo(p.get("cols"), p.get("formato") === "pdf" ? "pdf" : "xlsx");
+  const precisaCalculo = colunasPedidas.some((c) => c.calculo);
+  const calculos = precisaCalculo ? await calcularEmendasDoExercicio(todas, exercicio, await listarMovimentos(todas.map((e) => e.id))) : null;
   const empenhos = new Map<string, string[]>();
   for (const m of movimentos) {
     if (m.tipo === "empenho" && m.numero) empenhos.set(m.emenda_id, [...(empenhos.get(m.emenda_id) ?? []), m.numero]);
@@ -91,7 +98,31 @@ export async function GET(request: NextRequest) {
   const valores = (e: (typeof emendas)[number]): Record<string, string | number | Date | null> => {
     const x = execucao.get(e.id);
     const c = conciliacao.get(e.id);
+    const calc = calculos?.get(e.id);
+    const resumo = calc ? resumoDaLinha(calc) : null;
     return {
+      beneficiarioCnpj: e.beneficiario_cnpj ?? "",
+      categoria: e.beneficiario_categoria ? INFO_CATEGORIA[e.beneficiario_categoria].nome : "",
+      atualizadaEm: e.etapa_atualizada_em ? new Date(e.etapa_atualizada_em) : null,
+      impedimentos: e.impedimentos_abertos > 0 ? String(e.impedimentos_abertos) : "",
+      instrumento: x ? (x.instrumento === "convenio" ? "Convênio" : "Termo de fomento/colaboração") : "",
+      contrato: x?.numero_contrato ?? "",
+      localidade: x?.localidade ?? "",
+      inicioPrevisto: dataIso(x?.inicio_previsto),
+      terminoPrevisto: dataIso(x?.termino_previsto),
+      envioPagamento: dataIso(x?.data_envio_pagamento),
+      planoMetas: x?.plano_metas ?? "",
+      anuenciaSus: x?.anuencia_sus === "sim" ? "Sim" : x?.anuencia_sus === "nao" ? "Não" : x?.anuencia_sus === "nao_se_aplica" ? "Não se aplica" : "",
+      identificadorContabil: x?.identificador_contabil ?? "",
+      fonteRecurso: x?.fonte_recurso ?? "",
+      observacaoExec: x?.observacao ?? "",
+      andamento: resumo ? `${resumo.concluidas} de ${resumo.total}` : "",
+      faseAtual: resumo?.faseAtual ?? "",
+      pendenciasQtd: resumo ? String(resumo.abertas) : "",
+      gravidade: resumo?.gravidade ? { alta: "Alta", media: "Média", baixa: "Baixa" }[resumo.gravidade] ?? String(resumo.gravidade) : "",
+      pendenciasTexto: calc ? calc.pendencias.filter((q) => !q.justificativa).map((q) => q.titulo).join("; ") : "",
+      docsFaltando: calc ? calc.documentosFaltando.map((d) => d.rotulo).join("; ") : "",
+      publicidade: calc ? calc.conformidadeEmFalta.join(", ") : "",
       numero: e.numero,
       id: e.numero_vereador,
       vereador: `${String(e.vereador_numero).padStart(2, "0")} - ${e.vereador_nome}`,

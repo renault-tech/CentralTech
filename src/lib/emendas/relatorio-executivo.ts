@@ -317,6 +317,8 @@ export type EntradaRelatorio = {
   filtros: string[];
   totalDoExercicio: number;
   comTabela: boolean;
+  /** Gráficos que entram (chaves de `GRAFICOS_EXECUTIVO`); vazio = todos. */
+  graficos?: string[] | null;
 };
 
 const MODULO = "Central Cataguases - Emendas Impositivas";
@@ -325,15 +327,17 @@ const MODULO = "Central Cataguases - Emendas Impositivas";
 function graficosDaLista(
   es: EmendaResumo[],
   catalogo: CatalogoEtapas,
+  incluir?: string[] | null,
 ): Grafico[] {
   const distintos = (f: (x: EmendaResumo) => string) => new Set(es.map(f)).size;
+  const quer = (k: string) => !incluir || incluir.length === 0 || incluir.includes(k);
   return [
-    graficoSituacaoFinanceira(es),
-    graficoPorEtapa(es, catalogo),
-    distintos((x) => x.vereador_id) > 1 && graficoPorVereador(es, true, 17),
-    distintos((x) => x.secretaria_id) > 1 && graficoPorSecretaria(es),
-    distintos((x) => tipoDaEmenda(x)) > 1 && graficoPorTipo(es),
-    distintos((x) => x.beneficiario_categoria ?? "sem") > 1 &&
+    quer("situacao") && graficoSituacaoFinanceira(es),
+    quer("etapa") && graficoPorEtapa(es, catalogo),
+    quer("vereador") && distintos((x) => x.vereador_id) > 1 && graficoPorVereador(es, true, 17),
+    quer("secretaria") && distintos((x) => x.secretaria_id) > 1 && graficoPorSecretaria(es),
+    quer("tipo") && distintos((x) => tipoDaEmenda(x)) > 1 && graficoPorTipo(es),
+    quer("categoria") && distintos((x) => x.beneficiario_categoria ?? "sem") > 1 &&
       graficoPorCategoria(es),
   ].filter((g): g is Grafico => !!g);
 }
@@ -350,7 +354,7 @@ export function relatorioDaLista(e: EntradaRelatorio): RelatorioExecutivo {
     filtros: e.filtros,
     contagem: `${e.emendas.length} ${e.emendas.length === 1 ? "emenda" : "emendas"}${filtrado ? ` (de ${e.totalDoExercicio} no exercício)` : ""}`,
     kpis: indicadoresFinanceiros(e.emendas, e.totalDoExercicio),
-    graficos: e.emendas.length ? graficosDaLista(e.emendas, e.catalogo) : [],
+    graficos: e.emendas.length ? graficosDaLista(e.emendas, e.catalogo, e.graficos) : [],
     tabelas:
       e.comTabela && e.emendas.length
         ? [tabelaDeEmendas(e.emendas, e.catalogo)]

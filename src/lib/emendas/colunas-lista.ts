@@ -4,7 +4,7 @@
  * sem `cols`, vale o padrão de cada formato (PDF: o resumo legível; Excel: tudo). **Coluna nova = uma entrada aqui + o valor dela em `valores` da rota.**
  */
 export type TipoColuna = "texto" | "dinheiro" | "data";
-export type ColunaLista = { chave: string; rotulo: string; grupo: string; tipo: TipoColuna; largura: number; pdf: boolean };
+export type ColunaLista = { chave: string; rotulo: string; grupo: string; tipo: TipoColuna; largura: number; pdf: boolean; /** Precisa do cálculo de pendências/documentos (mais pesado): só é feito quando a coluna é escolhida. */ calculo?: boolean };
 
 export const COLUNAS_LISTA: ColunaLista[] = [
   { chave: "numero", rotulo: "Emenda", grupo: "Identificação", tipo: "texto", largura: 9, pdf: true },
@@ -21,6 +21,11 @@ export const COLUNAS_LISTA: ColunaLista[] = [
   { chave: "etapa", rotulo: "Etapa", grupo: "Identificação", tipo: "texto", largura: 20, pdf: true },
   { chave: "situacao", rotulo: "Situação (impedida/cancelada)", grupo: "Identificação", tipo: "texto", largura: 12, pdf: false },
   { chave: "remanejada", rotulo: "Remanejada", grupo: "Identificação", tipo: "texto", largura: 11, pdf: false },
+
+  { chave: "beneficiarioCnpj", rotulo: "CNPJ do beneficiário", grupo: "Identificação", tipo: "texto", largura: 20, pdf: false },
+  { chave: "categoria", rotulo: "Categoria do beneficiário", grupo: "Identificação", tipo: "texto", largura: 22, pdf: false },
+  { chave: "atualizadaEm", rotulo: "Etapa atualizada em", grupo: "Identificação", tipo: "data", largura: 13, pdf: false },
+  { chave: "impedimentos", rotulo: "Impedimentos abertos", grupo: "Identificação", tipo: "texto", largura: 12, pdf: false },
 
   { chave: "valor", rotulo: "Valor", grupo: "Financeiro", tipo: "dinheiro", largura: 15, pdf: true },
   { chave: "empenhado", rotulo: "Empenhado", grupo: "Financeiro", tipo: "dinheiro", largura: 15, pdf: true },
@@ -47,6 +52,25 @@ export const COLUNAS_LISTA: ColunaLista[] = [
   { chave: "conta", rotulo: "Conta bancária", grupo: "Parceria", tipo: "texto", largura: 34, pdf: false },
   { chave: "gestorOsc", rotulo: "Gestor na entidade", grupo: "Parceria", tipo: "texto", largura: 30, pdf: false },
   { chave: "gestorPmc", rotulo: "Gestor na Prefeitura", grupo: "Parceria", tipo: "texto", largura: 30, pdf: false },
+  { chave: "instrumento", rotulo: "Instrumento da parceria", grupo: "Parceria", tipo: "texto", largura: 20, pdf: false },
+  { chave: "contrato", rotulo: "Nº do contrato", grupo: "Parceria", tipo: "texto", largura: 16, pdf: false },
+  { chave: "localidade", rotulo: "Localidade", grupo: "Parceria", tipo: "texto", largura: 30, pdf: false },
+  { chave: "inicioPrevisto", rotulo: "Início previsto", grupo: "Parceria", tipo: "data", largura: 13, pdf: false },
+  { chave: "terminoPrevisto", rotulo: "Término previsto", grupo: "Parceria", tipo: "data", largura: 13, pdf: false },
+  { chave: "envioPagamento", rotulo: "Envio para pagamento", grupo: "Parceria", tipo: "data", largura: 13, pdf: false },
+  { chave: "planoMetas", rotulo: "Plano de trabalho: metas", grupo: "Parceria", tipo: "texto", largura: 60, pdf: false },
+  { chave: "anuenciaSus", rotulo: "Anuência do SUS", grupo: "Parceria", tipo: "texto", largura: 14, pdf: false },
+  { chave: "identificadorContabil", rotulo: "Identificador contábil", grupo: "Parceria", tipo: "texto", largura: 28, pdf: false },
+  { chave: "fonteRecurso", rotulo: "Fonte de recurso", grupo: "Parceria", tipo: "texto", largura: 22, pdf: false },
+  { chave: "observacaoExec", rotulo: "Observação da execução", grupo: "Parceria", tipo: "texto", largura: 50, pdf: false },
+
+  { chave: "andamento", rotulo: "Andamento (fases concluídas)", grupo: "Acompanhamento", tipo: "texto", largura: 16, pdf: false, calculo: true },
+  { chave: "faseAtual", rotulo: "Fase atual", grupo: "Acompanhamento", tipo: "texto", largura: 26, pdf: false, calculo: true },
+  { chave: "pendenciasQtd", rotulo: "Pendências abertas (qtd)", grupo: "Acompanhamento", tipo: "texto", largura: 12, pdf: false, calculo: true },
+  { chave: "gravidade", rotulo: "Gravidade maior", grupo: "Acompanhamento", tipo: "texto", largura: 12, pdf: false, calculo: true },
+  { chave: "pendenciasTexto", rotulo: "Pendências (títulos)", grupo: "Acompanhamento", tipo: "texto", largura: 60, pdf: false, calculo: true },
+  { chave: "docsFaltando", rotulo: "Documentos faltando", grupo: "Acompanhamento", tipo: "texto", largura: 40, pdf: false, calculo: true },
+  { chave: "publicidade", rotulo: "Publicidade (art. 7º) em falta", grupo: "Acompanhamento", tipo: "texto", largura: 40, pdf: false, calculo: true },
 ];
 
 export const GRUPOS_COLUNAS = [...new Set(COLUNAS_LISTA.map((c) => c.grupo))];
