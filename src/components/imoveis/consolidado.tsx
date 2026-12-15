@@ -3,7 +3,6 @@ import Link from "next/link";
 import { FormularioConta, type OpcaoUnidade } from "@/components/imoveis/formulario-conta";
 import { MenuExportarImoveis } from "@/components/imoveis/menu-exportar-imoveis";
 import { GraficoMeses } from "@/components/modulo/painel-abertura-ui";
-import { brlCurto } from "@/lib/moeda";
 import { Cartao, SeloGravidade, TituloPagina, Vazio } from "@/components/imoveis/ui";
 import { FormularioFiltros } from "@/components/modulo/formulario-filtros";
 import { CLASSE_BOTAO_SECUNDARIO } from "@/components/modulo/ui";
@@ -13,6 +12,7 @@ import { obterContextoImoveis } from "@/lib/imoveis/dados";
 import { brl, referenciaDe, rotuloMes, ROTULO_TIPO, UNIDADE_DE_MEDIDA, ultimosMeses } from "@/lib/imoveis/regras";
 import { ESTILO_CAMPO_PADRAO } from "@/lib/utils";
 import type { TipoUnidade } from "@/types/imoveis";
+import { Valor } from "@/components/modulo/valor-exato";
 
 type Busca = Record<string, string | string[] | undefined>;
 const um = (v: string | string[] | undefined) => (Array.isArray(v) ? v[0] : v) ?? "";
@@ -98,7 +98,7 @@ export async function ConsolidadoContas({ tipo, searchParams }: { tipo: TipoUnid
       <section aria-label="Valor mensal" className="mb-4 rounded-2xl border border-slate-200 bg-white p-4 sm:p-5">
         <h2 className="flex items-baseline justify-between gap-3 text-[0.75rem] font-semibold uppercase tracking-[0.09em] text-slate-600">
           <span>Valor mensal · {nome}</span>
-          <span className="font-medium normal-case tracking-normal">{brlCurto(totalAno)} em 12 meses</span>
+          <span className="font-medium normal-case tracking-normal"><Valor v={totalAno} /> em 12 meses</span>
         </h2>
         <div className="flex h-[13.5rem]">
           <GraficoMeses

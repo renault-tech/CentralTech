@@ -8,9 +8,9 @@ import { PainelDetalheEmenda } from "@/components/emendas/painel-detalhe-emenda"
 import { VoltarAoTopo } from "@/components/modulo/voltar-ao-topo";
 import { useFiltrosUrl } from "@/components/modulo/use-filtros-url";
 import { ORDEM_FASES, ehNovaNoAcompanhamento, ROTULO_FASE, ROTULO_PRESTACAO, contarContaIrregular, contarPorFase, type FaseAcompanhamento, type LinhaAcompanhamento } from "@/lib/emendas/acompanhamento";
-import { brlCurto } from "@/lib/moeda";
 import { brl, dataBr } from "@/lib/emendas/regras";
 import { cn } from "@/lib/utils";
+import { Valor } from "@/components/modulo/valor-exato";
 
 const hojeIso = new Date().toISOString().slice(0, 10);
 
@@ -153,7 +153,7 @@ export function AreaTrabalhoAcompanhamento({ linhas }: { linhas: LinhaAcompanham
                             <span className="block h-full rounded-full" style={{ width: `${Math.max(totais[k] > 0 ? 6 : 0, (totais[k] / maxQtd) * 100)}%`, backgroundColor: COR_FASE[k] }} />
                           </span>
                           <span className="w-9 flex-none text-right text-[1.0625rem] font-semibold tabular-nums" style={{ color: COR_FASE[k] }}>{totais[k]}</span>
-                          <span className="w-20 flex-none text-right text-[0.75rem] tabular-nums text-slate-600">{brlCurto(valor)}</span>
+                          <span className="w-20 flex-none text-right text-[0.75rem] tabular-nums text-slate-600"><Valor v={valor} /></span>
                         </button>
                       );
                     })}
@@ -186,7 +186,7 @@ export function AreaTrabalhoAcompanhamento({ linhas }: { linhas: LinhaAcompanham
                                   <span className="block h-full rounded-full bg-[color:var(--modulo)]" style={{ width: `${(x.n / maxN) * 100}%` }} />
                                 </span>
                                 <span className="w-8 flex-none text-right text-[0.9375rem] font-semibold tabular-nums text-cataguases-marinho">{x.n}</span>
-                                <span className="w-20 flex-none text-right text-[0.75rem] tabular-nums text-slate-600">{brlCurto(x.valor)}</span>
+                                <span className="w-20 flex-none text-right text-[0.75rem] tabular-nums text-slate-600"><Valor v={x.valor} /></span>
                               </button>
                             </li>
                           ))}

@@ -14,6 +14,12 @@ export type Novidade = {
 export const NOVIDADES: Novidade[] = [
   {
     data: "2026-12-15",
+    titulo: "Situação das emendas no Painel e valor exato ao passar o mouse",
+    descricao:
+      "O Painel das Emendas ganhou o cartão \"Situação das emendas\": uma linha por situação (totalmente paga, paga em parte, empenhada sem pagamento, sem empenho) com o dinheiro real de cada uma (pago, falta pagar, falta empenhar), o total e a régua. Clicar numa linha abre a lista já filtrada. Além disso, todo valor que a tela mostra arredondado (R$ 2,54 mi, R$ 720 mil) passa a mostrar o valor exato, com centavos, ao parar o mouse em cima.",
+  },
+  {
+    data: "2026-12-15",
     titulo: "Portal da Transparência das Emendas em tela única",
     descricao:
       "O portal público deixou de ser uma página longa: agora tem filtros fixos à esquerda e três abas (Visão geral, Emendas, Vereadores e secretarias). Ao clicar numa emenda, o detalhe abre ao lado da lista, em quatro partes (Resumo, Quem e por quem, Dinheiro, Documentos), com as setas para passar para a próxima. Aplicar um filtro não desloca mais a tela, e os dados abertos e o boletim por e-mail ficaram num botão no topo.",

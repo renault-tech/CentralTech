@@ -4,6 +4,7 @@ import { ArrowDownRight, ArrowUpRight, CalendarClock, Minus } from "lucide-react
 import { brlCurto, pct } from "@/lib/emendas/regras";
 import { compararExercicios, type LinhaComparacao, type TotaisExercicio } from "@/lib/emendas/comparacao";
 import { cn } from "@/lib/utils";
+import { Valor } from "@/components/modulo/valor-exato";
 
 const MESES = ["jan", "fev", "mar", "abr", "mai", "jun", "jul", "ago", "set", "out", "nov", "dez"];
 
@@ -192,8 +193,8 @@ export function ComparacaoExercicios({
               ))}
               <tr className="border-t border-slate-200 bg-slate-50/70">
                 <th scope="row" className="py-2 pr-3 text-left font-medium text-cataguases-marinho">Pago até {mp.rotuloData}</th>
-                <td className="px-3 py-2 text-right font-semibold tabular-nums text-cataguases-marinho">{brlCurto(mp.atual)}</td>
-                <td className="px-3 py-2 text-right tabular-nums text-slate-600">{brlCurto(mp.anterior)}</td>
+                <td className="px-3 py-2 text-right font-semibold tabular-nums text-cataguases-marinho"><Valor v={mp.atual} /></td>
+                <td className="px-3 py-2 text-right tabular-nums text-slate-600"><Valor v={mp.anterior} /></td>
                 <td className="py-2 pl-3 text-right"><Delta l={dPeriodo} /></td>
               </tr>
             </tbody>
