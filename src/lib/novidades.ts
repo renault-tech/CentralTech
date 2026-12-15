@@ -14,6 +14,12 @@ export type Novidade = {
 export const NOVIDADES: Novidade[] = [
   {
     data: "2026-12-15",
+    titulo: "Pendências sem o botão Nova emenda",
+    descricao:
+      "A tela de Pendências não tem mais o botão Nova emenda no canto: o espaço foi devolvido à lista e aos gráficos. Para cadastrar uma emenda, use o botão na lista de Emendas.",
+  },
+  {
+    data: "2026-12-15",
     titulo: "Emendas: exportação completa e configurável",
     descricao:
       "No menu Exportar da lista, \"Escolher o que exportar…\" agora tem muito mais dados (CNPJ, categoria, vigência, localidade, plano, pendências, documentos faltando, andamento…) e permite escolher quais gráficos entram no PDF com gráficos e se leva a tabela. A escolha fica guardada na sua conta e vale em qualquer computador.",
