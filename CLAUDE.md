@@ -2892,3 +2892,4 @@ não rola no computador (≥ 900 px): topo marinho fixo com as abas · filtros �
   privacidade. Tour `portal-emendas` revisto (passos da lista saíram; filtros apontam para a coluna).
 - Verificado em Chromium (1366×700, 1440×900, 2560×1300, 390×844; claro e escuro) com dados simulados numa rota temporária (removida).
   **Não testado com os dados reais do banco** (portal ainda não publicado; conferir pela prévia `?previa=1`).
+- **Espaço útil do portal (15/12/2026)**: os filtros ativos (chips) moram no topo, entre as abas e as ações (`.pt-ativos-topo`; no celular continua a faixa `.pt-ativos-celular`), então não há mais linha própria para eles; na aba Vereadores e secretarias a barra da seleção tem altura fixa de 48 px (a dica vira texto simples) e o aviso "Só emendas de…" fica na mesma linha do título de cada lado (altura fixa de 36 px, invisível quando vazio). Ganho ≈ 80–125 px de altura; posição dos cartões igual antes e depois de selecionar.
