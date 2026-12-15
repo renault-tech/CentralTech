@@ -2935,3 +2935,10 @@ R$ 20.000,00, anulados em 05/11 e 06/11), e o valor líquido bate com o IPM.
   (o dono vai conferir) e a natureza da emenda 28 (IPM 3.3.90.14 × plataforma
   3.3.90.30).
 
+
+## Emendas — atualização pela planilha do IPM de 15/12/2026
+
+Planilha "Processos Licitatórios dos Empenhos" (IPM, 15/12/2026). Conferida linha a linha por `scripts/conferencia-ipm/`, antes e depois de gravar.
+- **Gravado** (observação "Conforme IPM (posição 15/12/2026)…"): 39 empenhos (15) e pagamentos (24, sem data e sem OP); depois, com a decisão do dono, os 22 empenhos da ficha 1720 nas emendas 28, 46, 123, 145, 181 e 203, e os empenhos 13270 e 13271 na emenda 200 no lugar de 13075 e 13076 (excluídos, com registro em `exclusoes_justificadas`). Também foram gravados os processos licitatórios do IPM nas emendas 9, 10, 11, 13, 25, 26, 28, 46, 123, 129, 145, 147, 181 e 203 (e antes em 12, 39, 76, 122, 163, 195 e 200). A data da linha de R$ 1.851 do empenho 5301 (emenda 39) foi corrigida para 29/04. Recebeu o andamento "Ajuste conforme IPM": a emenda 2 e as emendas 25, 28, 46, 123, 145, 181 e 203, que estavam em Indicada ou Termo.
+- **Resultado**: o empenhado é igual ao do IPM em todas as emendas e em cada empenho (R$ 3.733.018,10; 346 empenhos), assim como o valor, a dotação e os processos. O pago é de R$ 2.617.482,70 contra R$ 2.664.339,71 no IPM: a diferença de R$ 46.857,01 está nas emendas 22, 78, 81 e 102, porque a atribuição do pagamento por empenho é ambígua.
+- **Pendente (decisão do dono)**: pagamentos das emendas 22, 78, 81 e 102; natureza da emenda 28 (IPM 3.3.90.14 × 3.3.90.30); Contrato de Programa 04/2026 nas emendas 93, 126 e 162; pares empenho+anulação da planilha de cumprimento nas emendas 12, 14 e 39 (o líquido está certo); 9 compras "Sem Licitação" sem fundamento informado (empenhos 8709, 6235, 7773, 12758, 12913, 12974, 13079, 13098 e 13114).
