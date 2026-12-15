@@ -20,6 +20,12 @@ export const NOVIDADES: Novidade[] = [
   },
   {
     data: "2026-12-15",
+    titulo: "Emendas: exportação completa e configurável",
+    descricao:
+      "No menu Exportar da lista, \"Escolher o que exportar…\" agora tem muito mais dados (CNPJ, categoria, vigência, localidade, plano, pendências, documentos faltando, andamento…) e permite escolher quais gráficos entram no PDF com gráficos e se leva a tabela. A escolha fica guardada na sua conta e vale em qualquer computador.",
+  },
+  {
+    data: "2026-12-15",
     titulo: "Portal da Transparência das Emendas em tela única",
     descricao:
       "O portal público deixou de ser uma página longa: agora tem filtros fixos à esquerda e três abas (Visão geral, Emendas, Vereadores e secretarias). Ao clicar numa emenda, o detalhe abre ao lado da lista, em quatro partes (Resumo, Quem e por quem, Dinheiro, Documentos), com as setas para passar para a próxima. Aplicar um filtro não desloca mais a tela, e os dados abertos e o boletim por e-mail ficaram num botão no topo.",

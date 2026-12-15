@@ -7,6 +7,7 @@ import { calcularEmendasDoExercicio } from "@/lib/emendas/calculos";
 import { contarNotasPorEmenda } from "@/lib/emendas/anotacoes-dados";
 import { resumoDaLinha, type ResumoLinha } from "@/lib/emendas/resumo";
 import { listarEmendasEmCache, obterContextoEmendas, resolverExercicio } from "@/lib/emendas/dados";
+import { lerPreferenciaExportacao } from "@/lib/emendas/preferencias-exportacao-dados";
 import { ehGestor } from "@/lib/emendas/regras";
 
 export const dynamic = "force-dynamic";
@@ -16,6 +17,7 @@ export default async function PaginaListaEmendas({ searchParams }: { searchParam
   // Contexto e notas não dependem do exercício: começam junto com ele.
   const promessaCtx = obterContextoEmendas();
   const promessaNotas = contarNotasPorEmenda().catch(() => ({}));
+  const promessaPref = lerPreferenciaExportacao();
   const { exercicio } = await medir("lista:exercicio", () => resolverExercicio(ano));
   if (!exercicio) return <Vazio>Nenhum exercício cadastrado ainda.</Vazio>;
 
@@ -33,6 +35,7 @@ export default async function PaginaListaEmendas({ searchParams }: { searchParam
         ano={exercicio.ano}
         podeCriar={ctx.situacao === "ok" && ehGestor(ctx.perfil)}
         notasPorEmenda={notasPorEmenda}
+        preferenciaExportacao={await promessaPref}
       />
     </Suspense>
   );

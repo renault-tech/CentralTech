@@ -13,6 +13,7 @@ import { rotuloContagemNotas } from "@/lib/emendas/anotacoes";
 import { SeloCumprida } from "@/components/emendas/selo-cumprida";
 import { HoverAndamento } from "@/components/emendas/hover-andamento";
 import { MenuExportar } from "@/components/emendas/menu-exportar";
+import { PREFERENCIA_PADRAO, comOpcoesExecutivo, type PreferenciaExportacao } from "@/lib/emendas/opcoes-exportacao";
 import { EscolherColunas, comColunas, lerColunasGuardadas } from "@/components/emendas/escolher-colunas";
 import { VoltarAoTopo } from "@/components/modulo/voltar-ao-topo";
 import { EspacoTrabalho } from "@/components/modulo/espaco-trabalho";
@@ -156,7 +157,7 @@ const LinhaEmenda = React.memo(function LinhaEmenda({ notas, r, res, sel, primei
  */
 const NOME_CURTO_TIPO: Record<string, string> = { direta: "Direta", osc: "OSC", ente: "Entes" };
 
-export function AreaTrabalhoEmendas({ emendas: emendasServidor, resumos: resumosServidor, ano, podeCriar, notasPorEmenda = {} }: { emendas: EmendaResumo[]; resumos: Record<string, ResumoLinha>; ano: number; podeCriar: boolean; /** Notas abertas por emenda (etiqueta âmbar). */ notasPorEmenda?: Record<string, number> }) {
+export function AreaTrabalhoEmendas({ emendas: emendasServidor, resumos: resumosServidor, ano, podeCriar, notasPorEmenda = {}, preferenciaExportacao = PREFERENCIA_PADRAO }: { preferenciaExportacao?: PreferenciaExportacao; emendas: EmendaResumo[]; resumos: Record<string, ResumoLinha>; ano: number; podeCriar: boolean; /** Notas abertas por emenda (etiqueta âmbar). */ notasPorEmenda?: Record<string, number> }) {
   // Depois de gravar, a emenda recalculada entra aqui na hora; quando o servidor devolve a lista nova (revalidação em segundo
   // plano) as atualizações locais são descartadas, porque a lista já as traz.
   const [locais, setLocais] = React.useState<{ base: EmendaResumo[]; mapa: Record<string, AtualizacaoEmenda> }>({ base: emendasServidor, mapa: {} });
@@ -233,12 +234,16 @@ export function AreaTrabalhoEmendas({ emendas: emendasServidor, resumos: resumos
 
   // Mesma lista de filtros da tela (inclui pendência, ordem...): o arquivo sai com as MESMAS emendas da lista.
   const exportar = paramsDeExportacao((k) => params.get(k), ano, busca);
-  const [colunas, setColunas] = React.useState<string[] | null>(null);
+  const [pref, setPref] = React.useState<PreferenciaExportacao>(preferenciaExportacao);
+  const colunas = pref.colunas;
+  const setColunas = (c: string[] | null) => setPref((p) => ({ ...p, colunas: c }));
   const [escolhendoColunas, setEscolhendoColunas] = React.useState(false);
   React.useEffect(() => {
-    // lê a escolha guardada neste navegador (só existe no cliente)
+    // escolha antiga guardada só neste navegador: vale até a pessoa salvar na conta
+    const antiga = lerColunasGuardadas();
     // eslint-disable-next-line react-hooks/set-state-in-effect
-    setColunas(lerColunasGuardadas());
+    if (antiga && !preferenciaExportacao.colunas) setColunas(antiga);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   function limparTudo() {
@@ -321,14 +326,14 @@ export function AreaTrabalhoEmendas({ emendas: emendasServidor, resumos: resumos
                 <MenuExportar
                   compacto
                   opcoes={[
-                    { rotulo: "PDF com gráficos", detalhe: "Indicadores, gráficos e a lista do recorte atual", href: `/emendas/exportar?${exportar}&formato=executivo` },
-                    { rotulo: "PDF só gráficos", detalhe: "Para apresentar ao prefeito, sem a tabela", href: `/emendas/exportar?${exportar}&formato=executivo&tabela=0` },
+                    { rotulo: "PDF com gráficos", detalhe: "Indicadores, gráficos e a lista do recorte atual", href: comOpcoesExecutivo(`/emendas/exportar?${exportar}&formato=executivo`, pref, pref.tabela) },
+                    { rotulo: "PDF só gráficos", detalhe: "Para apresentar ao prefeito, sem a tabela", href: comOpcoesExecutivo(`/emendas/exportar?${exportar}&formato=executivo`, pref, false) },
                     { rotulo: "PDF da lista", detalhe: "Lista resumida para imprimir ou enviar", href: comColunas(`/emendas/exportar?${exportar}&formato=pdf`, colunas) },
                     { rotulo: "Excel (.xlsx)", detalhe: "Planilha completa, com execução e parceria", href: comColunas(`/emendas/exportar?${exportar}`, colunas) },
-                    { rotulo: "Escolher colunas…", detalhe: colunas ? `${colunas.length} colunas escolhidas (PDF da lista e Excel)` : "Define o que aparece no PDF da lista e no Excel", aoClicar: () => setEscolhendoColunas(true) },
+                    { rotulo: "Escolher o que exportar…", detalhe: colunas ? `${colunas.length} colunas escolhidas; também gráficos do PDF` : "Colunas do PDF da lista e do Excel, e gráficos do PDF", aoClicar: () => setEscolhendoColunas(true) },
                   ]}
                 />
-                {escolhendoColunas && <EscolherColunas inicial={colunas} aoSalvar={(c) => { setColunas(c); setEscolhendoColunas(false); }} aoFechar={() => setEscolhendoColunas(false)} />}
+                {escolhendoColunas && <EscolherColunas inicial={pref} aoSalvar={(p) => { setPref(p); setEscolhendoColunas(false); }} aoFechar={() => setEscolhendoColunas(false)} />}
                 {podeCriar && (
                   <Link href="/emendas/nova" title="Nova emenda" className="inline-flex h-7 items-center gap-1 rounded-lg bg-[color:var(--modulo-texto)] px-2 text-[0.75rem] font-semibold text-white no-underline transition-colors hover:opacity-90">
                     <Plus className="h-3.5 w-3.5" aria-hidden />
