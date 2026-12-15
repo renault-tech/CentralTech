@@ -550,6 +550,7 @@ export type DatabaseEmendas = {
       anotacoes: Tabela<AnotacaoRow, "autor_id" | "autor_nome" | "texto" | "visibilidade", "id" | "criada_em" | "concluida_por">;
       anotacao_complementos: Tabela<AnotacaoComplementoRow, "anotacao_id" | "autor_id" | "autor_nome" | "texto", "id" | "criado_em">;
       anotacao_ciencias: Tabela<AnotacaoCienciaRow, "anotacao_id" | "usuario_id" | "usuario_nome", "id" | "em">;
+      preferencias_exportacao: Tabela<PreferenciaExportacaoRow, "usuario_id", never>;
     };
     Views: {
       v_emendas: { Row: EmendaResumo; Relationships: [] };
@@ -670,6 +671,7 @@ export type AnotacaoRow = {
   concluida_por_nome: string | null;
 };
 export type AnotacaoComplementoRow = { id: string; anotacao_id: string; autor_id: string; autor_nome: string; texto: string; criado_em: string };
+export type PreferenciaExportacaoRow = { usuario_id: string; config: unknown };
 export type AnotacaoCienciaRow = { id: string; anotacao_id: string; usuario_id: string; usuario_nome: string; em: string };
 
 /** Dados conferidos de uma nota fiscal ligada à emenda (`emendas.notas_fiscais`): o atesto lê daqui. */
