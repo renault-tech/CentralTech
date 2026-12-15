@@ -14,6 +14,12 @@ export type Novidade = {
 export const NOVIDADES: Novidade[] = [
   {
     data: "2026-12-15",
+    titulo: "Painel das Emendas mais compacto",
+    descricao:
+      "O quadro azul de execução do exercício ficou mais baixo: os quatro cartões de situação mostram o número ao lado do nome, a régua da meta legal ocupa menos espaço e o aviso do topo ficou mais fino. Sobra mais tela para o que fazer agora e para os gráficos, principalmente em notebook.",
+  },
+  {
+    data: "2026-12-15",
     titulo: "Emendas: exportação completa e configurável",
     descricao:
       "No menu Exportar da lista, \"Escolher o que exportar…\" agora tem muito mais dados (CNPJ, categoria, vigência, localidade, plano, pendências, documentos faltando, andamento…) e permite escolher quais gráficos entram no PDF com gráficos e se leva a tabela. A escolha fica guardada na sua conta e vale em qualquer computador.",
