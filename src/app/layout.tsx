@@ -1,4 +1,5 @@
 import type { Metadata, Viewport } from "next";
+import { Source_Serif_4 } from "next/font/google";
 import localFont from "next/font/local";
 
 import "./globals.css";
@@ -19,6 +20,9 @@ const geistMono = localFont({
   variable: "--font-geist-mono",
   weight: "100 900",
 });
+
+/** Serifa dos títulos do Portal da Transparência (só é baixada onde a variável é usada). */
+const serifPortal = Source_Serif_4({ subsets: ["latin"], weight: ["600"], variable: "--font-serif-portal", preload: false, display: "swap" });
 
 export const metadata: Metadata = {
   title: "Central Cataguases",
@@ -48,7 +52,7 @@ export default function RootLayout({
         {/* Aplica o zoom salvo (limitado pela largura da tela) antes da pintura. */}
         <script dangerouslySetInnerHTML={{ __html: SCRIPT_ZOOM_INICIAL }} />
       </head>
-      <body className={`${geistSans.variable} ${geistMono.variable} font-sans antialiased`}>
+      <body className={`${geistSans.variable} ${geistMono.variable} ${serifPortal.variable} font-sans antialiased`}>
         {/* Lente do "liquid glass": distorce o fundo atrás de itens em vidro (só Chromium; nos demais navegadores vale o desfoque simples). */}
         <svg className="lg-svg" width="0" height="0" aria-hidden focusable="false">
           <filter id="lente-liquida" x="-5%" y="-5%" width="110%" height="110%" colorInterpolationFilters="sRGB">

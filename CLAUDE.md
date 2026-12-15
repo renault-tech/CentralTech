@@ -2869,3 +2869,26 @@ Pedido do dono (TV): a área funcional ocupava quase metade da tela. **Título d
 ## Situação financeira por dinheiro (14/12/2026)
 
 Pedido do dono: "paga em parte" somava o valor cheio da emenda e parecia dinheiro pago (R$ 2.932.560,69 contra R$ 2.536.294,09 pagos de fato). Decisão (Opção 2 do mockup): **cada emenda fica numa só situação** (`classeFinanceira`: paga, paga em parte, empenhada sem pagamento, sem empenho; a contagem fecha no total e o filtro `fin` mantém essas 4 chaves), e o **dinheiro** é mostrado separado em pago / falta pagar / falta empenhar, sempre por `estadoFinanceiro`. `faixasDeDinheiro` (`painel-lista.ts`) devolve as 3 faixas de uma emenda; `Item.faixas` leva a soma de cada grupo ao `GraficoFiltro` (barra de 3 cores e "pago X de Y" na linha da dimensão Situação financeira); `Painel.situacoes` (`painel-abertura.ts`) traz `pago/aPagar/faltaEmpenhar` por situação e o Hero usa o dinheiro real na faixa e nos 4 cartões; os cartões de vereador/secretaria (`classesDoGrupo`) dividem a barra em pago/falta pagar/falta empenhar. Emendas impedidas seguem contadas no aprovado (decisão pendente do dono). **Ainda no modelo antigo**: Panorama e PDF executivo. Não verificado no navegador.
+
+## Portal da Transparência das Emendas — tela única (15/12/2026)
+
+Redesenho do `/transparencia/emendas` (mockup aprovado: `docs/mockups/portal-emendas-v2.html`). A página longa virou uma tela de trabalho que
+não rola no computador (≥ 900 px): topo marinho fixo com as abas · filtros à esquerda · conteúdo · detalhe ao lado (≥ 1280 px; abaixo disso, em
+`Folha`). No celular a página rola, os filtros viram gaveta (botão "Filtros") e as abas vão para a barra de baixo.
+- **Arquivos**: `portal-emendas.tsx` (estado, URL, topo, filtros, detalhe), `vistas.tsx` (`VisaoGeral`, `ListaEmendas`, `VereadoresSecretarias`),
+  `detalhe-emenda.tsx` (abas `ABAS_DETALHE`; campos vazios viram um aviso único no fim do grupo — "A divulgar antes da execução" quando é item
+  do art. 7º, § 2º, ainda sem execução). CSS no fim de `portal.css` (classes `pt-*`). Dados e regras não mudaram (`portal-agregados.ts`).
+- **Sem deslocamento ao filtrar**: a faixa de filtros ativos (`.pt-ativos`) tem altura fixa e não quebra linha; o resumo da seleção na aba
+  Vereadores e secretarias e o aviso "Mostrando só as emendas de…" de cada lado sempre ocupam o espaço (ficam invisíveis quando vazios).
+  **Elemento que aparece por causa de um filtro = reservar o espaço dele, nunca empurrar o conteúdo.**
+- **Aba Vereadores e secretarias**: lados lado a lado (vereadores = quem indica; secretarias = quem executa), cada um com rolagem própria;
+  escolher de um lado filtra o outro, à vista.
+- **Notebook** (`max-height: 860px`): topo e herói compactos. A curva de pagamentos (`CurvaPagamentos`) desenha na largura real do cartão
+  (rótulos sempre com 11 px; meses alternados abaixo de 460 px).
+- **Cores**: dados em verde-petróleo (pago), âmbar (empenhado, a pagar) e cinza (não empenhado); acento marinho (escuro: dourado). Títulos e
+  números grandes em serifa (`Source Serif 4`, variável `--font-serif-portal` no layout raiz, `preload: false`: só baixa onde é usada).
+  A saúde segue a regra de antes (emendas de saúde ÷ soma das cotas, exercício inteiro).
+- **Dados abertos e boletim**: botão "Dados abertos" no topo abre uma `Folha` com CSV/JSON, o cadastro do boletim, a base legal e a
+  privacidade. Tour `portal-emendas` revisto (passos da lista saíram; filtros apontam para a coluna).
+- Verificado em Chromium (1366×700, 1440×900, 2560×1300, 390×844; claro e escuro) com dados simulados numa rota temporária (removida).
+  **Não testado com os dados reais do banco** (portal ainda não publicado; conferir pela prévia `?previa=1`).

@@ -162,8 +162,19 @@ const MESES_LONGOS = ["janeiro", "fevereiro", "março", "abril", "maio", "junho"
 export function CurvaPagamentos({ pontos, total, ano, mesAtual }: { pontos: PontoMes[]; total: number; ano: number; mesAtual: number }) {
   const [foco, setFoco] = React.useState<number | null>(null);
   const ref = React.useRef<SVGSVGElement>(null);
-  const L = 720;
-  const A = 240;
+  const caixa = React.useRef<HTMLDivElement>(null);
+  // Desenha na largura real do cartão: os rótulos ficam sempre com 11 px, em qualquer tela.
+  const [L, setL] = React.useState(720);
+  React.useLayoutEffect(() => {
+    const el = caixa.current;
+    if (!el) return;
+    const medir = () => setL(Math.max(260, Math.round(el.clientWidth)));
+    medir();
+    const ro = new ResizeObserver(medir);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
+  const A = Math.round(Math.min(250, Math.max(160, L * 0.45)));
   const m = { e: 8, d: 8, t: 16, b: 28 };
   const ate = Math.max(1, Math.min(12, mesAtual));
   const usados = pontos.slice(0, ate);
@@ -184,7 +195,7 @@ export function CurvaPagamentos({ pontos, total, ano, mesAtual }: { pontos: Pont
   const p = foco !== null ? usados[foco] : null;
 
   return (
-    <div className="relative">
+    <div className="relative" ref={caixa}>
       <svg
         ref={ref}
         viewBox={`0 0 ${L} ${A}`}
@@ -224,7 +235,7 @@ export function CurvaPagamentos({ pontos, total, ano, mesAtual }: { pontos: Pont
         <line x1={m.e} x2={L - m.d} y1={y(0)} y2={y(0)} stroke="var(--p-linha-forte)" />
         <path d={area} fill="url(#portal-area)" />
         <path d={caminho} fill="none" stroke="var(--s-pago)" strokeWidth="2.25" strokeLinejoin="round" strokeLinecap="round" />
-        {MESES.map((nome, i) => (
+        {MESES.map((nome, i) => (L < 460 && i % 2 === 1 && i !== 11 ? null :
           <text key={nome} x={x(i)} y={A - 8} textAnchor={i === 0 ? "start" : i === 11 ? "end" : "middle"} fontSize="11" fill={i < ate ? "var(--p-tinta-3)" : "var(--p-linha-forte)"}>
             {nome}
           </text>
