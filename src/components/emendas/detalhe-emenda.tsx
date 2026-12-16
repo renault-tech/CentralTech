@@ -47,7 +47,7 @@ import type { Beneficiario, EtapaEmenda, TipoDocumento, UnidadeOrcamentaria } fr
 import type { DetalheCompleto } from "@/lib/emendas/detalhe-completo";
 import { useDialogos } from "@/components/ui/dialogos";
 import { BarraPorCompra, ChipTipoCompra, SeletorTipoCompra } from "@/components/emendas/tipo-compra-ui";
-import { exigeNumeroDocumento, exigeTipoCompra, type TipoCompra } from "@/lib/emendas/tipos-compra";
+import { exigeNumeroDocumento, exigeTipoCompra, tipoDaChave, type TipoCompra } from "@/lib/emendas/tipos-compra";
 
 export const CAMPO =
   "w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-cataguases-marinho outline-none focus:border-[#6B4FBB] focus:ring-1 focus:ring-[#6B4FBB]";
@@ -1249,7 +1249,7 @@ function LinhaMovimento({
   const pedeCompra = exigeTipoCompra(ehDireta ? "direta" : "osc", movimento.tipo);
   // A data só é cobrada no empenho e na liquidação; anulação e pagamento se rastreiam pelo empenho.
   const exigeData = movimento.tipo === "empenho" || movimento.tipo === "liquidacao";
-  const faltando = (exigeNumero && !movimento.numero) || (exigeData && !movimento.data) || (pedeCompra && !movimento.tipo_compra);
+  const faltando = (exigeNumero && !movimento.numero) || (exigeData && !movimento.data) || (pedeCompra && (!movimento.tipo_compra || tipoDaChave(movimento.tipo_compra, tiposCompra)?.grupo === "pendente"));
 
   function abrir() {
     // Sempre parte do que está gravado agora (a linha pode ter sido atualizada depois da última edição).
@@ -1303,7 +1303,7 @@ function LinhaMovimento({
     );
   }
   return (
-    <tr className="border-t border-slate-100">
+    <tr className={cn("border-t border-slate-100", pedeCompra && (!movimento.tipo_compra || tipoDaChave(movimento.tipo_compra, tiposCompra)?.grupo === "pendente") && "bg-amber-50/70 shadow-[inset_3px_0_0_0_#D97706]")}>
       <td className="px-3 py-2.5">
         <span className={cn("inline-flex rounded-full px-2 py-0.5 text-xs font-medium", COR_TIPO_MOV[movimento.tipo] ?? "bg-slate-100 text-slate-700")}>{nome}</span>
       </td>
