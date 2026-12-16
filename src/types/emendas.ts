@@ -217,6 +217,8 @@ export type MovimentoFinanceiro = {
   observacao: string | null;
   usuario_id: string | null;
   criado_em: string;
+  /** Só no empenho (execução direta): licitação, dispensa, inexigibilidade… (catálogo `tipos_compra`). */
+  tipo_compra: string | null;
 };
 
 export type Impedimento = {
@@ -538,6 +540,7 @@ export type DatabaseEmendas = {
       etapas: Tabela<EtapaRegistro, "chave" | "nome" | "cor" | "grupo", never>;
       fluxo_etapas: Tabela<FluxoEtapaRegistro, "modalidade" | "chave" | "ordem", never>;
       fluxo_fases: Tabela<FaseFluxo, "tipo" | "chave" | "nome" | "etapa" | "ordem", never>;
+      tipos_compra: Tabela<{ chave: string; nome: string; grupo: "licitacao" | "direta" | "outro" | "pendente"; fundamento: string | null; ordem: number; ativo: boolean }, "chave" | "nome" | "grupo", never>;
       emenda_fases: Tabela<FaseEmenda, "emenda_id" | "chave", never>;
       checklist_itens: Tabela<ItemChecklist, "tipo" | "chave" | "nome" | "ordem", never>;
       emenda_checklist: Tabela<ChecklistEmenda, "emenda_id" | "item_chave", never>;

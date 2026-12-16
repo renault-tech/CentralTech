@@ -14,6 +14,7 @@ import { brl, dataBr, diasAteFimDoAno, quitadaDentroDaVigencia, situacaoVigencia
 import type { SituacaoConciliacao } from "@/lib/emendas/conciliacao";
 import { estadoDoImpedimento, type ImpedimentoBase } from "@/lib/emendas/impedimentos";
 import { objetoDaDescricao } from "@/lib/emendas/objeto-da-descricao";
+import { TIPOS_COMPRA_PADRAO, situacaoDaCompra, type TipoCompra } from "@/lib/emendas/tipos-compra";
 import type { EmendaResumo, ExecucaoEmenda, Exercicio, PendenciaJustificada } from "@/types/emendas";
 
 export type Gravidade = "alta" | "media" | "baixa";
@@ -51,6 +52,8 @@ export const ASSUNTO_DA_REGRA: Record<string, { area: (typeof AREAS_PENDENCIA)[n
   empenho_sem_data: { area: "Financeiro", nome: "Empenho sem data" },
   liquidacao_sem_data: { area: "Financeiro", nome: "Liquidação sem data" },
   empenho_sem_numero: { area: "Financeiro", nome: "Empenho sem número" },
+  empenho_sem_tipo_compra: { area: "Financeiro", nome: "Empenho sem tipo de compra" },
+  compra_direta_a_confirmar: { area: "Financeiro", nome: "Compra direta a confirmar" },
   pago_sem_empenho: { area: "Financeiro", nome: "Pago sem empenho" },
   paga_sem_pagamento: { area: "Financeiro", nome: "Paga sem pagamento lançado" },
   empenho_maior: { area: "Financeiro", nome: "Empenhado acima do valor" },
@@ -104,7 +107,9 @@ export type EntradaPendencias = {
   /** Autor da emenda fora do exercício (cassado, licenciado, substituído): a emenda segue com ele. */
   justificadas?: PendenciaJustificada[];
   /** Movimentos financeiros da emenda (para achar lançamentos sem data ou sem número). */
-  movimentos?: { emenda_id: string; tipo: string; numero?: string | null; data: string | null }[];
+  movimentos?: { emenda_id: string; tipo: string; numero?: string | null; data: string | null; tipo_compra?: string | null }[];
+  /** Catálogo de tipos de compra (define o que é "a confirmar"); sem ele vale a lista padrão. */
+  tiposCompra?: TipoCompra[];
   /** IN TCE-MG 05/2025: itens do art. 7º já avaliados, relatórios de gestão e conta repetida. */
   conformidade?: { itens: ItemConformidade[]; relatorios: SituacaoRelatorio[]; contaRepetida: boolean };
   /** Tipos de documento ligados à emenda: distingue "extrato não publicado" de "PDF anexado, falta a data". */
@@ -476,6 +481,31 @@ export function pendencias(e: EntradaPendencias): Pendencia[] {
       assinatura: `empenho_sem_numero|${empSemNumero}`,
       aba: "financeiro",
     });
+  }
+  // Tipo de compra do empenho (só execução direta): a lei pede que a forma de contratação conste do processo
+  // (Lei 14.133, art. 72) e seja divulgada; aqui se confere que o empenho diz qual foi.
+  if (tipo === "direta") {
+    const compra = situacaoDaCompra(movs, e.tiposCompra ?? TIPOS_COMPRA_PADRAO);
+    if (compra.semTipo > 0) {
+      add({
+        regra: "empenho_sem_tipo_compra",
+        gravidade: "alta",
+        titulo: "Empenho sem tipo de compra",
+        detalhe: `${compra.semTipo} empenho(s) sem o tipo de compra (licitação, dispensa, inexigibilidade…). Informe em Financeiro, no lápis do empenho.`,
+        assinatura: `empenho_sem_tipo_compra|${compra.semTipo}`,
+        aba: "financeiro",
+      });
+    }
+    if (compra.aConfirmar > 0) {
+      add({
+        regra: "compra_direta_a_confirmar",
+        gravidade: "media",
+        titulo: "Compra direta a confirmar",
+        detalhe: `${compra.aConfirmar} empenho(s) como "Compra direta (a confirmar)": o IPM não informa o fundamento. Troque pelo tipo certo (dispensa, inexigibilidade…) conforme consta no processo.`,
+        assinatura: `compra_direta_a_confirmar|${compra.aConfirmar}`,
+        aba: "financeiro",
+      });
+    }
   }
   if (emenda.pago > 0 && emenda.empenhado <= 0) {
     add({

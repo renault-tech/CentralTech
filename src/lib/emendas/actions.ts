@@ -16,6 +16,7 @@ import { excedeuLimite, ipDoCliente } from "@/lib/seguranca/limite-requisicoes";
 import { calcularFasesDaEmenda } from "@/lib/emendas/calculos";
 import { motivoDocumentacaoFalta } from "@/lib/emendas/travas";
 import { etapaAoConcluir, motivoBloqueioConclusao, tipoDaEmenda, totaisFinanceiros } from "@/lib/emendas/fases";
+import { exigeNumeroDocumento, exigeTipoCompra } from "@/lib/emendas/tipos-compra";
 import { situacaoConciliacao } from "@/lib/emendas/conciliacao";
 import { exigirDecisor } from "@/lib/emendas/master";
 import { SITUACOES_ENCERRAMENTO, validarEncerramento } from "@/lib/emendas/encerramento";
@@ -336,6 +337,8 @@ const esquemaMovimento = z.object({
   data: data.nullable(),
   valor: z.number().positive("Informe um valor maior que zero"),
   observacao: textoOpcional(1000),
+  /** Tipo de compra do empenho (chave do catálogo `tipos_compra`); obrigatório no empenho de execução direta. */
+  tipoCompra: z.string().trim().regex(/^[a-z0-9_]{2,40}$/, "Tipo de compra inválido").optional().nullable(),
   /** Só no empenho que passa do valor da emenda: a fonte de recurso que cobre o excesso (gestor). */
   excessoFonte: z.string().trim().max(300).optional(),
   excessoDocumento: z.string().trim().max(200).optional(),
@@ -348,6 +351,17 @@ export async function registrarMovimento(dados: z.input<typeof esquemaMovimento>
   if (!ctx) return { sucesso: false, erro: "Sem acesso ao módulo." };
 
   const emendas = await criarClienteEmendas();
+  // Nº do documento em todo lançamento (menos o pagamento) e tipo de compra no empenho de execução direta.
+  if (exigeNumeroDocumento(a.data.tipo) && !(a.data.numero ?? "").trim()) return { sucesso: false, erro: "Informe o nº do documento (ex.: 12345/2026)." };
+  const { data: emTipo } = await emendas.from("v_emendas").select("tipo_execucao,modalidade").eq("id", a.data.emendaId).maybeSingle();
+  if (!emTipo) return { sucesso: false, erro: "Emenda não encontrada." };
+  let tipoCompra: string | null = null;
+  if (exigeTipoCompra(tipoDaEmenda(emTipo), a.data.tipo)) {
+    if (!a.data.tipoCompra) return { sucesso: false, erro: "Informe o tipo de compra do empenho (licitação, dispensa, inexigibilidade…). Empenho se lança em Financeiro › Lançar movimento." };
+    const { data: tc } = await emendas.from("tipos_compra").select("chave,ativo").eq("chave", a.data.tipoCompra).maybeSingle();
+    if (!tc?.ativo) return { sucesso: false, erro: "Tipo de compra inválido." };
+    tipoCompra = tc.chave;
+  }
   const { data: concAtual } = await emendas.from("conciliacoes").select("excesso_fonte").eq("id", a.data.emendaId).maybeSingle();
   const fonteExistente = !!(concAtual?.excesso_fonte ?? "").trim();
   const fonteNova = a.data.tipo === "empenho" ? (a.data.excessoFonte ?? "").trim() : "";
@@ -361,7 +375,7 @@ export async function registrarMovimento(dados: z.input<typeof esquemaMovimento>
         chave: a.data.tipo,
         campo: null,
         valorAtual: null,
-        valorProposto: { tipo: a.data.tipo, numero: a.data.numero, data: a.data.data, valor: a.data.valor, observacao: a.data.observacao },
+        valorProposto: { tipo: a.data.tipo, numero: a.data.numero, data: a.data.data, valor: a.data.valor, observacao: a.data.observacao, ...(tipoCompra ? { tipo_compra: tipoCompra } : {}) },
       },
     ]);
     if (falha) return { sucesso: false, erro: falha };
@@ -389,6 +403,7 @@ export async function registrarMovimento(dados: z.input<typeof esquemaMovimento>
     data: a.data.data,
     valor: a.data.valor,
     observacao: a.data.observacao,
+    tipo_compra: tipoCompra,
     usuario_id: ctx.usuario.id,
   });
   if (error) {
@@ -642,6 +657,8 @@ const esquemaCorrecaoMovimento = z.object({
   data: data.nullable(),
   /** Novo valor do lançamento (ex.: o IPM mostra vários empenhos e a plataforma tinha um só). */
   valor: z.number().positive("Informe um valor maior que zero").max(1_000_000_000).optional(),
+  /** Tipo de compra do empenho: omitido = não mexe; texto = troca; null = não aplicável. */
+  tipoCompra: z.string().trim().regex(/^[a-z0-9_]{2,40}$/, "Tipo de compra inválido").optional(),
 });
 
 /** Completar nº de empenho / data de pagamento que vieram faltando (ex.:
@@ -655,14 +672,20 @@ export async function corrigirMovimento(dados: z.input<typeof esquemaCorrecaoMov
   const emendas = await criarClienteEmendas();
   if (!ehGestor(ctx.perfil)) {
     // Secretaria: só se o exercício permitir, só nas emendas que ela edita, e a correção espera aprovação.
-    const { data: mov } = await emendas.from("movimentos_financeiros").select("id,numero,data,emenda_id,tipo,valor").eq("id", a.data.id).eq("emenda_id", a.data.emendaId).maybeSingle();
+    const { data: mov } = await emendas.from("movimentos_financeiros").select("id,numero,data,emenda_id,tipo,valor,tipo_compra").eq("id", a.data.id).eq("emenda_id", a.data.emendaId).maybeSingle();
     const { data: em } = await emendas.from("v_emendas").select("ano,secretaria_id").eq("id", a.data.emendaId).maybeSingle();
     if (!mov || !em) return { sucesso: false, erro: "Lançamento não encontrado." };
     if (!podeEditarSecretaria(ctx, em.secretaria_id)) return { sucesso: false, erro: "Você não edita as emendas desta secretaria." };
     const { data: ex } = await emendas.from("exercicios").select("secretaria_edita_lancamentos").eq("ano", em.ano).maybeSingle();
     if (!ex?.secretaria_edita_lancamentos) return { sucesso: false, erro: "A correção de lançamentos pelas secretarias não está liberada nas configurações." };
     const valorMuda = a.data.valor !== undefined && Math.abs(a.data.valor - Number(mov.valor)) > 0.004;
-    if ((mov.numero ?? null) === (a.data.numero ?? null) && (mov.data ?? null) === (a.data.data ?? null) && !valorMuda) return { sucesso: true };
+    const compraMuda = a.data.tipoCompra !== undefined && a.data.tipoCompra !== (mov.tipo_compra ?? null);
+    if (compraMuda) {
+      if (mov.tipo !== "empenho") return { sucesso: false, erro: "O tipo de compra só vale para empenho." };
+      const { data: tc } = await emendas.from("tipos_compra").select("chave,ativo").eq("chave", a.data.tipoCompra!).maybeSingle();
+      if (!tc?.ativo) return { sucesso: false, erro: "Tipo de compra inválido." };
+    }
+    if ((mov.numero ?? null) === (a.data.numero ?? null) && (mov.data ?? null) === (a.data.data ?? null) && !valorMuda && !compraMuda) return { sucesso: true };
     if (valorMuda && a.data.valor! > Number(mov.valor)) {
       const excesso = await conferirSaldo(emendas, a.data.emendaId, mov.tipo, a.data.valor! - Number(mov.valor));
       if (excesso) return { sucesso: false, erro: excesso };
@@ -672,8 +695,8 @@ export async function corrigirMovimento(dados: z.input<typeof esquemaCorrecaoMov
         alvo: "movimentos",
         chave: a.data.id,
         campo: "correcao",
-        valorAtual: { numero: mov.numero ?? null, data: mov.data ?? null, ...(valorMuda ? { valor: Number(mov.valor) } : {}) },
-        valorProposto: { numero: a.data.numero ?? null, data: a.data.data ?? null, ...(valorMuda ? { valor: a.data.valor } : {}) },
+        valorAtual: { numero: mov.numero ?? null, data: mov.data ?? null, ...(valorMuda ? { valor: Number(mov.valor) } : {}), ...(compraMuda ? { tipo_compra: mov.tipo_compra ?? null } : {}) },
+        valorProposto: { numero: a.data.numero ?? null, data: a.data.data ?? null, ...(valorMuda ? { valor: a.data.valor } : {}), ...(compraMuda ? { tipo_compra: a.data.tipoCompra } : {}) },
       },
     ]);
     if (falha) return { sucesso: false, erro: falha };
@@ -682,6 +705,13 @@ export async function corrigirMovimento(dados: z.input<typeof esquemaCorrecaoMov
   }
   const { data: atualMov } = await emendas.from("movimentos_financeiros").select("tipo,valor").eq("id", a.data.id).eq("emenda_id", a.data.emendaId).maybeSingle();
   if (!atualMov) return { sucesso: false, erro: "Lançamento não encontrado." };
+  let tipoCompraNovo: string | undefined;
+  if (a.data.tipoCompra !== undefined) {
+    if (atualMov.tipo !== "empenho") return { sucesso: false, erro: "O tipo de compra só vale para empenho." };
+    const { data: tc } = await emendas.from("tipos_compra").select("chave,ativo").eq("chave", a.data.tipoCompra).maybeSingle();
+    if (!tc?.ativo) return { sucesso: false, erro: "Tipo de compra inválido." };
+    tipoCompraNovo = tc.chave;
+  }
   const valorMudou = a.data.valor !== undefined && Math.abs(a.data.valor - Number(atualMov.valor)) > 0.004;
   if (valorMudou && a.data.valor! > Number(atualMov.valor)) {
     const excesso = await conferirSaldo(emendas, a.data.emendaId, atualMov.tipo, a.data.valor! - Number(atualMov.valor));
@@ -691,7 +721,7 @@ export async function corrigirMovimento(dados: z.input<typeof esquemaCorrecaoMov
   // que a RLS filtra devolve "sucesso" sem gravar nada.
   const { data: gravadas, error } = await emendas
     .from("movimentos_financeiros")
-    .update({ numero: a.data.numero, data: a.data.data, ...(valorMudou ? { valor: Math.round(a.data.valor! * 100) / 100 } : {}) })
+    .update({ numero: a.data.numero, data: a.data.data, ...(valorMudou ? { valor: Math.round(a.data.valor! * 100) / 100 } : {}), ...(tipoCompraNovo ? { tipo_compra: tipoCompraNovo } : {}) })
     .eq("id", a.data.id)
     .eq("emenda_id", a.data.emendaId)
     .select("id");

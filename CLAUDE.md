@@ -2538,7 +2538,7 @@ Planilha "Situação das Dotações" (IPM, posição 03/12/2026 13h23, atualizad
 - **Reduções**: anulações para igualar o valor atual do empenho no IPM (68/425: R$ 0,03; 97/426: R$ 3.962,26; 97/6606: R$ 3.679,30).
 - **Pagamentos**: 24 lançamentos por empenho (R$ 231.840,56), **sem data e sem nº de ordem bancária** (o IPM não informa; geram a pendência "Pagamento sem data"). Total pago da plataforma = R$ 2.298.149,34 = IPM.
 - **Etapa (cache)**: 15 emendas totalmente pagas foram a "Paga" (23, 33, 35, 37, 38, 47, 49, 50, 91, 114, 130, 157, 205, 211, 213); 127, 132 e 197 a "Empenhada" (andamento "Ajuste conforme IPM"); 26 voltou a "Processo de compra".
-- **Não aplicado — emenda 58**: o IPM tem o empenho 12745/2026 de R$ 13.475,00 numa emenda de R$ 10.000,00; o banco só aceita empenho acima do valor com a fonte do excesso (`conciliacoes.excesso_fonte`), que a planilha não traz. Única divergência que resta (R$ 13.475,00 de empenhado).
+- ~~Não aplicado — emenda 58~~ **RESOLVIDO em 03/12/2026** (depois desta nota): a fonte do excesso foi registrada na conciliação (`excesso_fonte` = ficha 1362) e o empenho 12745/2026 está lançado com R$ 13.475,00. Esta nota desatualizada levou a um erro na conferência de 15/12 — ver "Conferência do IPM: sempre completa".
 - Valor da emenda, nome da dotação e ficha: iguais à planilha nas 215. Natureza da 28 (3.3.90.14 no IPM × 3.3.90.30) e os valores das emendas 58 e 127 × saldo da dotação seguem como estavam, a decidir com a Contabilidade.
 
 ## Emendas — empenho acima do valor com a fonte, pagamento sem nº e nº da NF (03/12/2026)
@@ -2546,7 +2546,7 @@ Planilha "Situação das Dotações" (IPM, posição 03/12/2026 13h23, atualizad
 - **Empenho acima do valor da emenda**: o banco (`emendas.validar_movimento`) só aceita empenhado > valor se `conciliacoes.excesso_fonte` estiver preenchida, mas a tela da fonte só aparecia depois do excesso e `conferirSaldo` (actions.ts) barrava antes do banco. Agora `registrarMovimento` aceita `excessoFonte`/`excessoDocumento` (só gestor): grava a fonte em `conciliacoes` e então insere o empenho; `conferirSaldo` ignora o limite do empenho quando há fonte (já registrada ou informada). O diálogo "Lançar movimento" mostra os campos da fonte quando o empenho passa do disponível; secretaria recebe aviso (só o gestor empenha acima do valor). `salvarConciliacao` com só a fonte/documento do excesso não exige mais a documentação final (era um bloqueio circular).
 - **Pagamento não exige número**: já era opcional no banco e na action; a tela deixa de marcar "sem nº" e de pedir "completar" por isso (só a data conta). Empenho/anulação seguem pedindo (pendência `empenho_sem_numero`).
 - **NF com número ao lado do arquivo**: `DocumentosEmenda` busca `listarNotasDaEmenda` e mostra "NF nº X" (dado conferido) ou "NF sem nº conferido". Não testado no navegador.
-- Possível próximo passo: lançar o empenho 12745/2026 (R$ 13.475,00) da emenda 58 (valor R$ 10.000,00) quando o dono informar a fonte do excesso.
+- ~~Possível próximo passo: lançar o empenho 12745/2026 da emenda 58~~ feito em 03/12/2026.
 - **Pasta própria da Habilitação no Drive (01/12/2026)**: categoria `habilitacao` ("Habilitação (interna)") no catálogo `lib/documentos/modulos.ts`; os arquivos vão para `<Emendas>/Habilitação (interna)/<ano>/<secretaria>`, sem tarja. `pastaDestinoEmendas` agora cria sozinho a pasta da categoria quando ela ainda não existe (`pastaBase` em `lib/documentos/destino.ts`), então não precisa "preparar pastas" de novo. `documentos_enviados.pasta` aceita `habilitacao` (migration `20261201000000`).
 - **PLANO FUTURO — habilitação como exigência (decisão do dono, 01/12/2026)**: por enquanto os documentos de habilitação **não impedem** a conclusão da emenda nem a prestação de contas. Isso é feito por `FASES_QUE_NAO_IMPEDEM` (`lib/emendas/habilitacao.ts`: fases `documentacao` e `pareceres`), lida por `motivoBloqueioConclusao` (`fases.ts`) e `motivoPrestacaoAntecipada` (`travas-documentos.ts`). Quando o dono quiser tornar a habilitação obrigatória: esvaziar essa lista (e, se for o caso, exigir os itens também em `documentosEmFalta`/`documentosExigidos` para "concluir" e "conciliar"). As fases continuam aparecendo na linha do tempo e no progresso.
 - **Compressão dos PDFs de habilitação (02/12/2026)**: só para o tipo `habilitacao` (decisão do dono: economizar espaço do Drive). Acima de 5 MB (`ALVO_HABILITACAO_BYTES`), `comprimirParaHabilitacao` (`lib/documentos/compressao-cliente.ts`, navegador) redesenha cada página em JPEG reaproveitando `gerarPdfTratado` com `PASSOS_HABILITACAO` (200 dpi/0,82 → 96 dpi/0,5; o primeiro que couber em 5 MB) e só usa o resultado se ficar MENOR que o original (`escolherResultado`). Até 5 MB sobe como está (texto selecionável preservado). PDF digital > 5 MB perde o texto selecionável (a tela avisa). Regras puras e testadas em `lib/documentos/compressao.ts`. Nota fiscal, atesto e prestação de contas NÃO são comprimidos. **Não testado no navegador com PDF real** (sandbox sem `pdfjs-dist` instalado): conferir no primeiro envio de um escaneado grande.
@@ -2905,3 +2905,50 @@ não rola no computador (≥ 900 px): topo marinho fixo com as abas · filtros �
 Pedido do dono: o PDF/Excel da lista deve ter todo tipo de dado e ser configurável. `COLUNAS_LISTA` (`colunas-lista.ts`) ganhou CNPJ/categoria do beneficiário, impedimentos, instrumento, contrato, localidade, cronograma previsto, envio para pagamento, plano/metas, anuência do SUS, identificador contábil, fonte, observação e o grupo **Acompanhamento** (andamento, fase atual, pendências, gravidade, documentos faltando, publicidade em falta). Colunas com `calculo: true` só disparam `calcularEmendasDoExercicio` na rota quando escolhidas (carga pesada). **Coluna nova = entrada no catálogo + valor em `valores` da rota `/emendas/exportar`.**
 - **Escolha na conta** (`emendas.preferencias_exportacao`, 1 linha por pessoa, RLS só da própria; migration `20261215000000`, aplicada): `{colunas, graficos, tabela}` limpo por `limparPreferencia` (`opcoes-exportacao.ts`, puro e testado). Lida na página da lista (`lerPreferenciaExportacao`), gravada por `salvarPreferenciaExportacao`; a escolha antiga do navegador (`localStorage`) vale até a pessoa salvar. O diálogo é o `EscolherColunas` ("Escolher o que exportar…").
 - **PDF com gráficos**: `graficos=a,b` na URL (`GRAFICOS_EXECUTIVO`: situação, etapa, vereador, secretaria, tipo, categoria; vazio = todos) e `tabela=0`. Gráfico sem 2 grupos continua sumindo. Panorama, Pendências e os PDFs de Vereadores/Secretarias não usam essa escolha. Não testado no navegador.
+
+## Conferência do IPM: sempre completa, nunca por nota (15/12/2026)
+
+Na conferência da planilha do IPM de 15/12 cometi dois erros, apontados pelo dono:
+(1) apontei a emenda 58 como "empenho acima do valor sem fonte", citando uma nota
+deste arquivo que já estava desatualizada (a fonte do excesso tinha sido registrada
+em 03/12); (2) apontei "data divergente" nas emendas 12 e 39 porque resumi as
+linhas do empenho com `max(data)`. As emendas 12, 14 e 39 têm um par empenho +
+anulação lançado pela planilha de cumprimento (R$ 18.000,00, R$ 70.000,00 e
+R$ 20.000,00, anulados em 05/11 e 06/11), e o valor líquido bate com o IPM.
+**Regras daqui pra frente:**
+- Toda planilha do IPM passa por `scripts/conferencia-ipm/` (ver o README): o
+  script lê **todas** as linhas, confere com o total e com a aba Resumo, e gera um
+  SQL só de leitura que compara tudo direto do banco. Inclui empenho por número em
+  todas as emendas, valor, data, pagos, processos, termos, dotação, natureza,
+  excesso × fonte e saldo registrado. Roda antes de gravar e de novo depois.
+- Nota do `CLAUDE.md` não é dado: antes de afirmar qualquer pendência, consultar
+  o banco. Nota que fica velha é corrigida no mesmo commit em que se nota isso.
+- Nunca resumir linhas de um mesmo empenho (`max`/`min`) para concluir. Mostrar
+  o histórico completo.
+- Divergência que o dono decide manter vai para `scripts/conferencia-ipm/decisoes.json`.
+  A conferência mostra cada uma como `aceito`, com o texto da decisão, e não esconde nada.
+- Decisões de 15/12: nº do termo da plataforma prevalece sobre o do IPM (emendas
+  16, 118 e 214). A ficha 1720 é a ficha correta de execução das emendas 28, 46,
+  123, 145, 181 e 203. A emenda 200 troca 13075/13076 por 13270/13271 (reemissão).
+  Processos licitatórios seguem o IPM. O empenho 6014 (emenda 96, anulado) não é
+  lançado. **Pendente**: Contrato de Programa 04/2026 nas emendas 93, 126 e 162
+  (o dono vai conferir) e a natureza da emenda 28 (IPM 3.3.90.14 × plataforma
+  3.3.90.30).
+
+
+## Emendas — atualização pela planilha do IPM de 15/12/2026
+
+Planilha "Processos Licitatórios dos Empenhos" (IPM, 15/12/2026). Conferida linha a linha por `scripts/conferencia-ipm/`, antes e depois de gravar.
+- **Gravado** (observação "Conforme IPM (posição 15/12/2026)…"): 39 empenhos (15) e pagamentos (24, sem data e sem OP); depois, com a decisão do dono, os 22 empenhos da ficha 1720 nas emendas 28, 46, 123, 145, 181 e 203, e os empenhos 13270 e 13271 na emenda 200 no lugar de 13075 e 13076 (excluídos, com registro em `exclusoes_justificadas`). Também foram gravados os processos licitatórios do IPM nas emendas 9, 10, 11, 13, 25, 26, 28, 46, 123, 129, 145, 147, 181 e 203 (e antes em 12, 39, 76, 122, 163, 195 e 200). A data da linha de R$ 1.851 do empenho 5301 (emenda 39) foi corrigida para 29/04. Recebeu o andamento "Ajuste conforme IPM": a emenda 2 e as emendas 25, 28, 46, 123, 145, 181 e 203, que estavam em Indicada ou Termo.
+- **Resultado**: o empenhado é igual ao do IPM em todas as emendas e em cada empenho (R$ 3.733.018,10; 346 empenhos), assim como o valor, a dotação e os processos. O pago é de R$ 2.617.482,70 contra R$ 2.664.339,71 no IPM: a diferença de R$ 46.857,01 está nas emendas 22, 78, 81 e 102, porque a atribuição do pagamento por empenho é ambígua.
+- **Pendente (decisão do dono)**: pagamentos das emendas 22, 78, 81 e 102; natureza da emenda 28 (IPM 3.3.90.14 × 3.3.90.30); Contrato de Programa 04/2026 nas emendas 93, 126 e 162; pares empenho+anulação da planilha de cumprimento nas emendas 12, 14 e 39 (o líquido está certo); 9 compras "Sem Licitação" sem fundamento informado (empenhos 8709, 6235, 7773, 12758, 12913, 12974, 13079, 13098 e 13114).
+
+## Emendas — tipo de compra do empenho (16/12/2026)
+
+Pedido do dono: registrar como cada empenho de **execução direta** foi contratado (licitação, dispensa, inexigibilidade…), com o mínimo que a lei pede e sem cadastrar documentos de licitação aqui (ETP, DFD, orçamento ficam no processo; a plataforma só referencia).
+- **Base legal conferida** (Lei 14.133, arts. 72, 75, 94, 95 e 23, lidos na base de legislação): a lei manda instruir o processo (art. 72, I a VIII) e divulgar o ato ou extrato em site oficial (art. 72, parágrafo único) e no PNCP (art. 94: condição de eficácia; 10 dias úteis da assinatura na contratação direta). Nenhuma norma lida obriga o módulo de Emendas a repetir isso. **Não conferidos**: art. 74, os valores atualizados por decreto dos limites do art. 75/95 e qualquer regulamento do Município.
+- **Banco** (`20261216000000_emendas_tipo_de_compra.sql`, aplicada): catálogo `emendas.tipos_compra` (chave, nome, grupo `licitacao|direta|outro|pendente`, fundamento, ordem, ativo; RLS: lê quem tem perfil, só gestor escreve; auditado) e `movimentos_financeiros.tipo_compra` (FK; CHECK: só no empenho). Os tipos espelham a coluna "Modalidade" do IPM para a carga bater 1 a 1. **Editor do catálogo na tela NÃO existe ainda** (edita-se por SQL); a tela lê o catálogo e cai na lista padrão (`TIPOS_COMPRA_PADRAO`) se a leitura falhar.
+- **Regra** (`lib/emendas/tipos-compra.ts`, pura e testada): `exigeTipoCompra` (só empenho de emenda `direta`), `exigeNumeroDocumento` (todo lançamento, menos o pagamento: o IPM nem sempre informa a OP), `resumoPorCompra` (empenhado líquido por grupo; a anulação abate do empenho de mesmo número), `situacaoDaCompra`. Gravação em `registrarMovimento`/`corrigirMovimento` (e nas propostas da secretaria, `actions-propostas.ts`) valida o tipo no servidor.
+- **Pendências**: `empenho_sem_tipo_compra` (alta) e `compra_direta_a_confirmar` (média, grupo `pendente`), só em execução direta; base legal `contratacao_direta`. O motor recebe o catálogo em `EntradaResumos.tiposCompra` (obrigatório nos dois carregadores).
+- **Tela adaptada a meia tela**: o tipo de compra NÃO ganhou coluna; o chip fica sob o número do empenho (a tabela do painel já é estreita) e a barra "Empenhado por tipo de compra" quebra a legenda em linhas. O lápis do empenho edita o tipo; a caixa "Lançar movimento" mostra a lista agrupada só para empenho de direta.
+- **Carga pela planilha do IPM (feita em 16/12/2026, autorizada pelo dono)**: 252 empenhos de execução direta ganharam o tipo, por emenda + nº do empenho, a partir de "Contratação" e "Modalidade" da aba "Empenhos e licitações": 230 pregão eletrônico (R$ 1.394.883), 3 concorrência eletrônica (R$ 189.799), 3 dispensa (R$ 40.922), 7 inexigibilidade (R$ 31.300) e 9 "compra direta (a confirmar)" (R$ 44.202; os "Sem licitação - compra/serviço (verificar fundamento)"). Conferido depois: 0 empenho de direta sem tipo, 0 empenho de repasse com tipo, empenhado líquido do exercício inalterado (R$ 3.733.018,10) e 252 linhas na auditoria (origem `sql`, com o motivo). O empenho 6014 da emenda 96 (anulado no IPM, decidido não lançar) é o único da planilha sem linha na plataforma. **Pendente**: as secretarias informarem o fundamento dos 9 "a confirmar" (empenhos 12913, 13114, 13079, 13098, 8709, 12758, 6235, 7773 e 12974).

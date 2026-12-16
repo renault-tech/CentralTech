@@ -265,3 +265,20 @@ describe("motivos das pendências", () => {
     expect(motivos("nao_iniciada")).toBeUndefined();
   });
 });
+
+describe("tipo de compra do empenho (execução direta)", () => {
+  const direta = { ...emenda, tipo_execucao: "direta", modalidade: "direta" } as unknown as EmendaResumo;
+  const emp = (tipo_compra: string | null) => ({ emenda_id: "e1", tipo: "empenho", numero: "10/2026", data: "2026-05-01", tipo_compra });
+  it("empenho sem tipo de compra é pendência alta só na execução direta", () => {
+    const p = pendencias(entrada({ emenda: direta, movimentos: [emp(null)] })).find((x) => x.regra === "empenho_sem_tipo_compra");
+    expect(p?.gravidade).toBe("alta");
+    expect(regras({ movimentos: [emp(null)] })).not.toContain("empenho_sem_tipo_compra"); // repasse (osc)
+  });
+  it("compra direta a confirmar é pendência média; tipo definido não gera nada", () => {
+    const p = pendencias(entrada({ emenda: direta, movimentos: [emp("compra_direta_a_confirmar")] })).find((x) => x.regra === "compra_direta_a_confirmar");
+    expect(p?.gravidade).toBe("media");
+    const r = regras({ emenda: direta, movimentos: [emp("pregao_eletronico"), emp("dispensa")] });
+    expect(r).not.toContain("empenho_sem_tipo_compra");
+    expect(r).not.toContain("compra_direta_a_confirmar");
+  });
+});

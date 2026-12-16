@@ -12,6 +12,7 @@ import { itensHabilitacao, progressoHabilitacao } from "@/lib/emendas/habilitaca
 import { documentosExigidos, ROTULO_DRIVE } from "@/lib/emendas/documentos-drive";
 import { emendaSuspensa, maiorGravidade, ORDEM_GRAVIDADE, pendencias, type Gravidade, type Pendencia } from "@/lib/emendas/pendencias";
 import { CATALOGO_PADRAO, type CatalogoEtapas } from "@/lib/emendas/regras";
+import type { TipoCompra } from "@/lib/emendas/tipos-compra";
 import type {
   EmendaResumo,
   ExecucaoEmenda,
@@ -70,7 +71,9 @@ export type EntradaResumos = {
   emendas: EmendaResumo[];
   fasesCatalogo: FaseFluxo[];
   manuais: FaseEmenda[];
-  movimentos: { emenda_id: string; tipo: string; numero?: string | null; data: string | null; valor?: number | string | null }[];
+  movimentos: { emenda_id: string; tipo: string; numero?: string | null; data: string | null; valor?: number | string | null; tipo_compra?: string | null }[];
+  /** Catálogo de tipos de compra (licitação, dispensa…): define o que é "a confirmar" nas pendências do empenho. */
+  tiposCompra: TipoCompra[];
   /** Resumo do processo do Compras de cada vínculo (processo_id → resumo). */
   compras: Map<string, ResumoCompras>;
   execucoes: ExecucaoEmenda[];
@@ -114,6 +117,8 @@ const FASE_DA_REGRA: Record<string, { derivacao?: string; chave?: string }> = {
   empenho_maior: { derivacao: "empenho" },
   empenho_sem_data: { derivacao: "empenho" },
   empenho_sem_numero: { derivacao: "empenho" },
+  empenho_sem_tipo_compra: { derivacao: "empenho" },
+  compra_direta_a_confirmar: { derivacao: "empenho" },
   liquidacao_sem_data: { derivacao: "liquidacao" },
   pago_maior: { derivacao: "pagamento" },
   pago_sem_empenho: { derivacao: "pagamento" },
@@ -198,6 +203,7 @@ export function calcularEmendas(e: EntradaResumos): Map<string, CalculoEmenda> {
         temParecer: !!parecer,
         conciliacao: sit,
         movimentos: movs.get(emenda.id) ?? [],
+        tiposCompra: e.tiposCompra,
         justificadas: justificadas.get(emenda.id),
         impedimentos: impedimentos.get(emenda.id),
         docsLigados: (docs.get(emenda.id) ?? []).map((d) => d.tipo),

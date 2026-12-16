@@ -31,6 +31,10 @@ export const BASES: Record<string, BaseLegal> = {
     citacao: "Lei 4.320/1964, arts. 58 a 60",
     resumo: "O empenho cria a obrigação de pagamento e não pode exceder o crédito orçamentário concedido (art. 59).",
   },
+  contratacao_direta: {
+    citacao: "Lei 14.133/2021, arts. 72 e 94",
+    resumo: "A contratação direta (dispensa ou inexigibilidade) é instruída em processo próprio, e o ato de autorização ou o extrato é divulgado em site oficial e no PNCP (condição de eficácia do contrato).",
+  },
   ordem_da_despesa: {
     citacao: "Lei 4.320/1964, art. 60 (vedada despesa sem prévio empenho) e arts. 62 e 63",
     resumo: "Nenhuma despesa é realizada sem prévio empenho, e o pagamento só ocorre depois da liquidação regular.",
@@ -125,6 +129,8 @@ export const BASE_DA_PENDENCIA: Record<string, keyof typeof BASES> = {
   impedimento_oficio: "impedimento",
   impedimento_vereador: "impedimento",
   empenho_maior: "empenho",
+  empenho_sem_tipo_compra: "contratacao_direta",
+  compra_direta_a_confirmar: "contratacao_direta",
   pago_antes_empenho: "ordem_da_despesa",
   pagamento_antes_termo: "termo_extrato",
   cadastro_diverge_termo: "termo_extrato",

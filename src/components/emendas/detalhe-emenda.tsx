@@ -46,6 +46,8 @@ import type { DetalheEmenda } from "@/lib/emendas/dados";
 import type { Beneficiario, EtapaEmenda, TipoDocumento, UnidadeOrcamentaria } from "@/types/emendas";
 import type { DetalheCompleto } from "@/lib/emendas/detalhe-completo";
 import { useDialogos } from "@/components/ui/dialogos";
+import { BarraPorCompra, ChipTipoCompra, SeletorTipoCompra } from "@/components/emendas/tipo-compra-ui";
+import { exigeNumeroDocumento, exigeTipoCompra, type TipoCompra } from "@/lib/emendas/tipos-compra";
 
 export const CAMPO =
   "w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-cataguases-marinho outline-none focus:border-[#6B4FBB] focus:ring-1 focus:ring-[#6B4FBB]";
@@ -481,8 +483,9 @@ export function DetalheEmendaCliente({
           {aba === "financeiro" && (
             <div className="flex flex-col gap-4">
               <CartoesFinanceiros emendaId={emenda.id} valor={emenda.valor} empenhado={emenda.empenhado} pago={emenda.pago} etapa={emenda.etapa} conciliacao={detalhe.conciliacao} encerramento={detalhe.encerramento} tipo={tipoDaEmenda(emenda)} ano={emenda.ano} provasLigadas={detalhe.docsDrive.map((d) => d.tipo as string)} gestor={gestor} executar={executar} />
+              {tipoDaEmenda(emenda) === "direta" && <BarraPorCompra movimentos={movimentos} catalogo={detalhe.tiposCompra} />}
               <div className="overflow-x-auto">
-                <table className="w-full min-w-[560px] border-collapse text-[0.8125rem]">
+                <table className="w-full min-w-[480px] border-collapse text-[0.8125rem]">
                   <thead>
                     <tr className="bg-slate-50 text-left text-slate-600">
                       <th scope="col" className="px-3 py-2 font-medium">Movimento</th>
@@ -511,7 +514,9 @@ export function DetalheEmendaCliente({
                         gestor={gestor}
                         podeCorrigir={gestor || podeCorrigirLancamento}
                         nome={NOME_TIPO_MOV[m.tipo]}
-                        aoCorrigir={(numero, data, valor) => executar(() => corrigirMovimento({ id: m.id, emendaId: emenda.id, numero, data, valor }))}
+                        ehDireta={tipoDaEmenda(emenda) === "direta"}
+                        tiposCompra={detalhe.tiposCompra}
+                        aoCorrigir={(numero, data, valor, tipoCompra) => executar(() => corrigirMovimento({ id: m.id, emendaId: emenda.id, numero, data, valor, ...(tipoCompra !== undefined ? { tipoCompra } : {}) }))}
                         aoExcluir={(justificativa) => executar(() => excluirMovimento({ id: m.id, emendaId: emenda.id, justificativa }))}
                       />
                     ))}
@@ -692,6 +697,8 @@ export function DetalheEmendaCliente({
         tipoInicial={tipoMov}
         aberto={dialogo === "movimento"}
         gestor={gestor}
+        ehDireta={tipoDaEmenda(emenda) === "direta"}
+        tiposCompra={detalhe.tiposCompra}
         fonteExistente={!!(detalhe.conciliacao?.excesso_fonte ?? "").trim()}
         saldos={(() => {
           const t = totaisFinanceiros(movimentos);
@@ -955,6 +962,8 @@ function DialogoMovimento({
   tipoInicial,
   saldos,
   gestor,
+  ehDireta,
+  tiposCompra,
   fonteExistente,
   aoFechar,
   aoSalvar,
@@ -963,9 +972,12 @@ function DialogoMovimento({
   tipoInicial: "empenho" | "pagamento";
   saldos: { empenhar: number; liquidar: number; pagar: number };
   gestor: boolean;
+  /** Emenda de execução direta: o empenho pede o tipo de compra. */
+  ehDireta: boolean;
+  tiposCompra: TipoCompra[];
   fonteExistente: boolean;
   aoFechar: () => void;
-  aoSalvar: (d: { tipo: "empenho" | "liquidacao" | "pagamento" | "anulacao"; numero?: string; data: string | null; valor: number; excessoFonte?: string; excessoDocumento?: string }) => Promise<Resultado>;
+  aoSalvar: (d: { tipo: "empenho" | "liquidacao" | "pagamento" | "anulacao"; numero?: string; data: string | null; valor: number; tipoCompra?: string; excessoFonte?: string; excessoDocumento?: string }) => Promise<Resultado>;
 }) {
   const [tipo, setTipo] = React.useState<"empenho" | "liquidacao" | "pagamento" | "anulacao">(tipoInicial);
   const [numero, setNumero] = React.useState("");
@@ -973,8 +985,10 @@ function DialogoMovimento({
   const [valor, setValor] = React.useState("");
   const [fonte, setFonte] = React.useState("");
   const [docFonte, setDocFonte] = React.useState("");
+  const [compra, setCompra] = React.useState("");
   const { enviando, erro, setErro, enviar } = useEnvio();
   const valorNum = paraNumero(valor) ?? 0;
+  const pedeCompra = exigeTipoCompra(ehDireta ? "direta" : "osc", tipo);
   // Empenho que passa do valor da emenda: precisa da fonte de recurso que cobre o excesso (já registrada ou informada aqui).
   const passaDoValor = tipo === "empenho" && valorNum > saldos.empenhar + 0.005;
   const pedeFonte = passaDoValor && !fonteExistente;
@@ -998,10 +1012,13 @@ function DialogoMovimento({
             e.preventDefault();
             const v = paraNumero(valor);
             if (!v) return setErro("Informe o valor.");
+            if (exigeNumeroDocumento(tipo) && !numero.trim()) return setErro("Informe o nº do documento.");
+            if (pedeCompra && !compra) return setErro("Informe o tipo de compra do empenho.");
             if (pedeFonte && !fonte.trim()) return setErro("Informe a fonte de recurso que cobre o excesso do empenho.");
-            void enviar(() => aoSalvar({ tipo, numero, data, valor: v, ...(pedeFonte ? { excessoFonte: fonte, excessoDocumento: docFonte } : {}) }), () => {
+            void enviar(() => aoSalvar({ tipo, numero, data, valor: v, ...(pedeCompra ? { tipoCompra: compra } : {}), ...(pedeFonte ? { excessoFonte: fonte, excessoDocumento: docFonte } : {}) }), () => {
               setValor("");
               setNumero("");
+              setCompra("");
               setFonte("");
               setDocFonte("");
               aoFechar();
@@ -1016,9 +1033,17 @@ function DialogoMovimento({
                 ))}
               </select>
             </Campo>
-            <Campo rotulo={tipo === "pagamento" ? "Nº do documento (opcional)" : "Nº do documento"}>
-              <input className={CAMPO} value={numero} onChange={(e) => setNumero(e.target.value)} maxLength={40} />
+            <Campo rotulo={exigeNumeroDocumento(tipo) ? "Nº do documento *" : "Nº do documento (opcional)"}>
+              <input className={CAMPO} value={numero} onChange={(e) => setNumero(e.target.value)} maxLength={40} required={exigeNumeroDocumento(tipo)} />
             </Campo>
+            {pedeCompra && (
+              <div className="col-span-full">
+                <Campo rotulo="Tipo de compra *">
+                  <SeletorTipoCompra valor={compra} aoMudar={setCompra} catalogo={tiposCompra} className={cn(CAMPO, "w-full min-w-0")} />
+                </Campo>
+                <p className="mt-1 text-xs text-slate-500">&ldquo;Compra direta (a confirmar)&rdquo; vale quando o IPM não informa o fundamento: fica como pendência até alguém trocar pelo tipo certo.</p>
+              </div>
+            )}
             <Campo rotulo="Data">
               <input type="date" required className={CAMPO} value={data ?? ""} onChange={(e) => setData(e.target.value)} />
             </Campo>
@@ -1196,6 +1221,8 @@ function LinhaMovimento({
   gestor,
   podeCorrigir,
   nome,
+  ehDireta,
+  tiposCompra,
   aoCorrigir,
   aoExcluir,
 }: {
@@ -1204,26 +1231,32 @@ function LinhaMovimento({
   gestor: boolean;
   podeCorrigir: boolean;
   nome: string;
-  aoCorrigir: (numero: string, data: string | null, valor: number) => Promise<Resultado>;
+  ehDireta: boolean;
+  tiposCompra: TipoCompra[];
+  aoCorrigir: (numero: string, data: string | null, valor: number, tipoCompra?: string) => Promise<Resultado>;
 }) {
   const { pedirTexto } = useDialogos();
   const [editando, setEditando] = React.useState(false);
   const [valorTexto, setValorTexto] = React.useState(movimento.valor.toFixed(2).replace(".", ","));
   const [numero, setNumero] = React.useState(movimento.numero ?? "");
   const [data, setData] = React.useState(movimento.data ?? "");
+  const [compra, setCompra] = React.useState(movimento.tipo_compra ?? "");
   const [salvando, setSalvando] = React.useState(false);
   const [erro, setErro] = React.useState<string | null>(null);
   // Pagamento não exige número (o IPM nem sempre o informa); os demais tipos continuam pedindo.
-  const exigeNumero = movimento.tipo !== "pagamento";
+  const exigeNumero = exigeNumeroDocumento(movimento.tipo);
+  // Tipo de compra: só o empenho de execução direta.
+  const pedeCompra = exigeTipoCompra(ehDireta ? "direta" : "osc", movimento.tipo);
   // A data só é cobrada no empenho e na liquidação; anulação e pagamento se rastreiam pelo empenho.
   const exigeData = movimento.tipo === "empenho" || movimento.tipo === "liquidacao";
-  const faltando = (exigeNumero && !movimento.numero) || (exigeData && !movimento.data);
+  const faltando = (exigeNumero && !movimento.numero) || (exigeData && !movimento.data) || (pedeCompra && !movimento.tipo_compra);
 
   function abrir() {
     // Sempre parte do que está gravado agora (a linha pode ter sido atualizada depois da última edição).
     setNumero(movimento.numero ?? "");
     setData(movimento.data ?? "");
     setValorTexto(Number(movimento.valor).toFixed(2).replace(".", ","));
+    setCompra(movimento.tipo_compra ?? "");
     setErro(null);
     setEditando(true);
   }
@@ -1235,7 +1268,11 @@ function LinhaMovimento({
       setSalvando(false);
       return setErro("Informe um valor maior que zero.");
     }
-    const r = await aoCorrigir(numero, data || null, Math.round(v * 100) / 100);
+    if (pedeCompra && !compra) {
+      setSalvando(false);
+      return setErro("Escolha o tipo de compra do empenho.");
+    }
+    const r = await aoCorrigir(numero, data || null, Math.round(v * 100) / 100, pedeCompra && compra !== (movimento.tipo_compra ?? "") ? compra : undefined);
     setSalvando(false);
     if (r.sucesso) setEditando(false);
     else setErro(r.erro);
@@ -1245,7 +1282,10 @@ function LinhaMovimento({
     return (
       <tr className="border-t border-slate-100 bg-violet-50/40">
         <td className="px-3 py-2 align-top">{nome}</td>
-        <td className="px-3 py-2 align-top"><input className={CAMPO} value={numero} onChange={(e) => setNumero(e.target.value)} aria-label="Número do documento" placeholder="Nº do documento" disabled={salvando} /></td>
+        <td className="px-3 py-2 align-top">
+          <input className={CAMPO} value={numero} onChange={(e) => setNumero(e.target.value)} aria-label="Número do documento" placeholder="Nº do documento" disabled={salvando} />
+          {pedeCompra && <SeletorTipoCompra valor={compra} aoMudar={setCompra} catalogo={tiposCompra} className={cn(CAMPO, "mt-1.5 w-full min-w-0")} desativado={salvando} />}
+        </td>
         <td className="px-3 py-2 align-top"><input type="date" className={CAMPO} value={data} onChange={(e) => setData(e.target.value)} aria-label="Data" disabled={salvando} /></td>
         <td className="px-3 py-2 text-right align-top"><input inputMode="decimal" className={cn(CAMPO, "w-32 text-right tabular-nums")} value={valorTexto} onChange={(e) => setValorTexto(e.target.value)} aria-label="Valor" placeholder="0,00" disabled={salvando} /></td>
         <td className="px-3 py-2 align-top">
@@ -1267,12 +1307,15 @@ function LinhaMovimento({
       <td className="px-3 py-2.5">
         <span className={cn("inline-flex rounded-full px-2 py-0.5 text-xs font-medium", COR_TIPO_MOV[movimento.tipo] ?? "bg-slate-100 text-slate-700")}>{nome}</span>
       </td>
-      <td className="px-3 py-2.5 font-mono">{movimento.numero ?? (exigeNumero ? <span className="font-sans text-amber-800">sem nº</span> : <span className="font-sans text-slate-400">—</span>)}</td>
+      <td className="px-3 py-2.5">
+        <span className="font-mono">{movimento.numero ?? (exigeNumero ? <span className="font-sans text-amber-800">sem nº</span> : <span className="font-sans text-slate-400">—</span>)}</span>
+        {pedeCompra && <div className="mt-1"><ChipTipoCompra chave={movimento.tipo_compra} catalogo={tiposCompra} /></div>}
+      </td>
       <td className="px-3 py-2.5">{movimento.data ? dataBr(movimento.data) : exigeData ? <span className="text-amber-800">sem data</span> : <span className="text-slate-400">—</span>}</td>
       <td className="px-3 py-2.5 text-right tabular-nums">{brl(movimento.valor)}</td>
       {podeCorrigir && (
         <td className="whitespace-nowrap px-3 py-2.5 text-right">
-          <button type="button" aria-label="Corrigir número, data ou valor" title={faltando ? "Completar número/data (ou corrigir o valor)" : "Corrigir número, data ou valor"} className={cn("rounded p-1.5 hover:bg-slate-100", faltando ? "text-amber-700" : "text-slate-500")} onClick={abrir}>
+          <button type="button" aria-label="Corrigir número, data ou valor" title={faltando ? "Completar número, data ou tipo de compra (ou corrigir o valor)" : "Corrigir número, data, valor ou tipo de compra"} className={cn("rounded p-1.5 hover:bg-slate-100", faltando ? "text-amber-700" : "text-slate-500")} onClick={abrir}>
             <Pencil className="h-4 w-4" aria-hidden />
           </button>
           {gestor && <button
