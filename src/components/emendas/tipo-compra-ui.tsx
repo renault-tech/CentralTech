@@ -4,6 +4,7 @@ import { COR_BARRA_COMPRA, COR_GRUPO_COMPRA, agruparPorGrupo, opcoesDeCompra, re
 import { CaixaInfo, CaixaTitulo } from "@/components/modulo/caixa-info";
 import { brl } from "@/lib/emendas/regras";
 import { cn } from "@/lib/utils";
+import { AlertTriangle } from "lucide-react";
 
 /** Lista suspensa do tipo de compra, agrupada (Licitação · Contratação direta · A confirmar · Outro). */
 export function SeletorTipoCompra({
@@ -40,12 +41,14 @@ export function SeletorTipoCompra({
 export function ChipTipoCompra({ chave, catalogo }: { chave: string | null; catalogo: TipoCompra[] }) {
   const t = tipoDaChave(chave, catalogo);
   const grupo = t?.grupo ?? "sem";
+  const precisaAtencao = !t || t.grupo === "pendente";
   return (
     <span
       className={cn("inline-flex max-w-full items-center rounded-full border px-2 py-0.5 text-[0.6875rem] font-semibold leading-tight", COR_GRUPO_COMPRA[grupo])}
-      title={t?.fundamento ? `${t.nome} — ${t.fundamento}` : (t?.nome ?? "Tipo de compra não informado")}
+      title={!t ? "Tipo de compra não informado" : precisaAtencao ? `${t.nome}: o IPM não informa o fundamento. Troque pelo tipo certo no lápis do empenho.` : t.fundamento ? `${t.nome} — ${t.fundamento}` : t.nome}
     >
-      <span className="truncate">{t ? t.nome : "Informar tipo de compra"}</span>
+      {precisaAtencao && <AlertTriangle className="mr-1 h-3 w-3 shrink-0" aria-hidden />}
+      <span className="truncate">{!t ? "Pendente: informar o tipo de compra" : precisaAtencao ? "Pendente: confirmar o fundamento" : t.nome}</span>
     </span>
   );
 }
