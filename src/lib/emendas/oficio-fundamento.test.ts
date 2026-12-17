@@ -1,39 +1,57 @@
 import { describe, expect, it } from "vitest";
 
-import { montarFundamento, nomeDaSecretaria, numeroDeDocumento, respostaDoTexto, type FatosDoOficio } from "./oficio-fundamento";
+import { autorDoDocumento, conclusaoDoParecer, incisosDaLdo, montarFundamento, motivosDoOficio, nomeDaSecretaria, numeroDeDocumento, pedidoDeDesistencia, respostaDoTexto, type FatosDoOficio } from "./oficio-fundamento";
 
-const base: FatosDoOficio = { tipo: "legal", secretaria: "Agricultura e Meio Ambiente", entidade: "Associação X", justificativa: "Entidade não respondeu dentro do prazo de acordo com o oficio em anexo.", motivoNaoRegularizado: "Entidade não entregou documentação necessária exigida no prazo legal", diligencias: [], documento: { data: "2026-12-11", numero: "241/2026", rotulo: "Memorando" }, parecer: { data: "2026-12-16", numero: null }, resposta: "sem_resposta" };
+// Trechos reais (OCR do Drive) dos documentos das emendas 70, 67 e 62.
+const OFICIO_70 = `CATAGUASES\n\nPREFEITURA\n\nSECRETARIA DE\n\nAGRICULTURA E MEIO AMBIENTE\n\nCataguases, 11 de dezembro 2026\n\nOFÍCIO N° 136/2026\n\nAo Gabinete da Prefeitura\n\nAo adotar as providências necessárias à execução da emenda, verificou-se que o repasse não pode ser realizado na forma aprovada, pelos seguintes motivos:\n\na) Incompatibilidade jurídica do beneficiário: o Instituto Estadual de Florestas (IEF) é autarquia da Administração Pública Estadual. Por isso, não se enquadra no conceito de Organização da Sociedade Civil do art. 2º, I, da Lei Federal n.º 13.019/2014 e não pode celebrar termo de fomento ou de colaboração com o Município;\n\nb) Incompatibilidade da classificação orçamentária: a emenda foi aprovada no elemento 4.4.50.42, cuja modalidade de aplicação (50) se destina exclusivamente a transferências a instituições privadas sem fins lucrativos. Trata-se de impedimento de ordem técnica previsto no art. 48, § 2º, VI, da LDO 2026;\n\nc) Manifestação do beneficiário: consultados, os representantes do IEF no Município informaram que a autarquia não recebe repasses financeiros dessa natureza;\n\nd) Ausência de alternativa no exercício: executar o objeto por outro meio exigiria mudar o objeto. Além disso, o tempo que resta não permitiria concluir a execução em 2026 (art. 48, § 2º, VIII).\n\nAssim, nos termos do art. 48, caput e §§ 1° e 2°, VI e VIII, da Lei de Diretrizes Orçamentárias de 2026, fica caracterizado impedimento.`;
+const OFICIO_67 = `CATAGUASES PREFEITURA\n\nOFICIO N° 768/2026\n\nSECRETARIA DE ADMINISTRAÇÃO\n\nÀ Entidade Colinas Esporte Clube\n\nCataguases-MG 02 de dezembro de 2026.\n\nvimos solicitar a essa entidade que encaminhe a esta Secretaria documento formalizando a desistência do recurso, conforme informado anteriormente de forma verbal.\n\nDiante do exposto, solicitamos que seja encaminhado, no prazo de até 48 (quarenta e oito) horas, o respectivo oficio de desistência.`;
+const PARECER_70 = `PARECER JURÍDICO N° 878/2026\n\nEMENTA: ... DESISTÊNCIA ...\n\n3. CONCLUSÃO\n\nd) Pelo reconhecimento de impedimento de ordem técnica insuperável, nos termos do art. 48 da Lei Municipal nº 5.138/2025 e do art. 211, § 1º, da Lei Orgânica Municipal;`;
+const PARECER_67 = `PARECER JURÍDICO N° 863/2026\n\nConforme anexo ao ofício, não houve resposta da OSC às solicitações enviadas pela Administração.\n\n3. CONCLUSÃO\n\nI - É juridicamente possível reconhecer a desistência do Colinas Esporte Clube.`;
+
+const base: FatosDoOficio = { tipo: "legal", secretaria: "Esporte", entidade: "Colinas Esporte Clube", justificativa: "Entidade não respondeu dentro do prazo.", motivoNaoRegularizado: null, diligencias: [], documento: { data: "2026-12-02", numero: "768/2026", rotulo: "Ofício" }, parecer: { data: "2026-12-14", numero: "863/2026" }, resposta: "sem_resposta" };
+
+describe("leitura dos documentos reais", () => {
+  it("números, autor, motivos, pedido, conclusão e incisos", () => {
+    expect(numeroDeDocumento(OFICIO_70, ["oficio"])).toEqual({ rotulo: "Ofício", numero: "136/2026" });
+    expect(numeroDeDocumento(OFICIO_67, ["oficio"])?.numero).toBe("768/2026");
+    expect(numeroDeDocumento(PARECER_70, ["parecer"])).toEqual({ rotulo: "Parecer", numero: "878/2026" });
+    expect(autorDoDocumento(OFICIO_70)).toBe("Secretaria de Agricultura e Meio Ambiente");
+    expect(autorDoDocumento(OFICIO_67)).toBe("Secretaria de Administração");
+    const m = motivosDoOficio(OFICIO_70);
+    expect(m.map((x) => x.titulo)).toEqual(["incompatibilidade jurídica do beneficiário", "incompatibilidade da classificação orçamentária", "manifestação do beneficiário", "ausência de alternativa no exercício"]);
+    expect(m[0].frase).toContain("é autarquia da Administração Pública Estadual");
+    expect(motivosDoOficio(OFICIO_67)).toEqual([]);
+    expect(pedidoDeDesistencia(OFICIO_67)).toEqual({ prazo: "48 (quarenta e oito) horas" });
+    expect(pedidoDeDesistencia(OFICIO_70)).toBeNull();
+    expect(conclusaoDoParecer(PARECER_70)).toBe("impedimento_tecnico");
+    expect(conclusaoDoParecer(PARECER_67)).toBe("desistencia");
+    expect(incisosDaLdo(OFICIO_70)).toBe("VI e VIII");
+    expect(incisosDaLdo("nos termos do art. 48, caput e §§ 1° e 2°, VI e VIII, da LDO")).toBe("VI e VIII");
+    expect(respostaDoTexto(PARECER_67)).toBe("sem_resposta");
+  });
+});
 
 describe("fundamento do ofício", () => {
-  it("falta de resposta só é afirmada quando consta", () => {
-    expect(montarFundamento(base)).toBe("Conforme o Memorando nº 241/2026, datado de 11/12/2026, da Secretaria de Agricultura e Meio Ambiente, a entidade Associação X foi notificada a apresentar a documentação exigida e não respondeu no prazo concedido. A Procuradoria-Geral do Município manifestou-se em 16/12/2026.");
-    const sem = montarFundamento({ ...base, resposta: null, justificativa: "Manifestação da Entidade" });
-    expect(sem).toContain("não consta dos autos manifestação da entidade");
-    expect(sem).not.toContain("não respondeu");
+  it("emenda 67: pedido de desistência sem resposta, parecer reconhece a desistência", () => {
+    const t = montarFundamento({ ...base, autor: "Secretaria de Administração", pediuDesistencia: { prazo: "48 (quarenta e oito) horas" }, conclusaoParecer: "desistencia" });
+    expect(t).toBe("Conforme o Ofício nº 768/2026, datado de 02/12/2026, da Secretaria de Administração, solicitou-se à entidade Colinas Esporte Clube, no prazo de 48 (quarenta e oito) horas, a formalização da desistência do recurso. Não houve resposta da entidade Colinas Esporte Clube no prazo concedido. A Procuradoria-Geral do Município, no Parecer Jurídico nº 863/2026, de 14/12/2026, opinou pelo reconhecimento da desistência da entidade.");
   });
-  it("recusa e técnico", () => {
-    expect(montarFundamento({ ...base, tipo: "recusa", resposta: "recusa", documento: { data: "2026-12-08" } })).toBe("Conforme o documento, datado de 08/12/2026, a entidade Associação X manifestou formalmente a recusa da emenda, no âmbito da Secretaria de Agricultura e Meio Ambiente. A Procuradoria-Geral do Município manifestou-se em 16/12/2026.");
-    const t = montarFundamento({ ...base, tipo: "tecnico", resposta: null, justificativa: "Impossibilidade de cumprimento, processo de licitação frustrada.", motivoNaoRegularizado: "Não há prazo para regularização." });
-    expect(t).toContain("impedimento de ordem técnica: impossibilidade de cumprimento, processo de licitação frustrada.");
-    expect(t).not.toContain("Não há prazo");
+  it("emenda 70: usa os obstáculos do ofício da secretaria", () => {
+    const t = montarFundamento({ ...base, entidade: "Instituto Estadual de Florestas", resposta: null, documento: { data: "2026-12-11", numero: "136/2026", rotulo: "Ofício" }, parecer: { data: "2026-12-16", numero: "878/2026" }, autor: "Secretaria de Agricultura e Meio Ambiente", motivos: motivosDoOficio(OFICIO_70), conclusaoParecer: "impedimento_tecnico" });
+    expect(t).toContain("Conforme o Ofício nº 136/2026, datado de 11/12/2026, da Secretaria de Agricultura e Meio Ambiente, foram apontados os seguintes obstáculos à execução da emenda: incompatibilidade jurídica do beneficiário (o Instituto Estadual de Florestas (IEF) é autarquia");
+    expect(t).toContain("A Procuradoria-Geral do Município, no Parecer Jurídico nº 878/2026, de 16/12/2026, reconheceu o impedimento de ordem técnica insuperável.");
+    expect(t).not.toContain("Não houve resposta");
+  });
+  it("sem leitura dos documentos, usa só o cadastro e não inventa", () => {
+    const t = montarFundamento({ ...base, resposta: null, justificativa: "Manifestação da Entidade", tipo: "recusa", documento: { data: "2026-12-08" }, parecer: null });
+    expect(t).toBe("Conforme o documento, datado de 08/12/2026, a entidade Colinas Esporte Clube manifestou formalmente a recusa da emenda.");
+    const l = montarFundamento({ ...base, resposta: null, justificativa: "CONFORME OFICIO DE N. 136/2026 - EMENDA IMPOSITIVA 70/2026.", parecer: null });
+    expect(l).toContain("não consta dos autos manifestação da entidade capaz de sanar a pendência");
   });
   it("caixa alta vira minúscula e diligências entram", () => {
-    const t = montarFundamento({ ...base, tipo: "tecnico", resposta: null, justificativa: "IMPOSSIBILIDADE DE CUMPRIMENTO, LICITAÇÃO FRUSTRADA", motivoNaoRegularizado: null, diligencias: [{ data: "2026-11-20", descricao: "reunião com a entidade." }] });
+    const t = montarFundamento({ ...base, tipo: "tecnico", resposta: null, justificativa: "IMPOSSIBILIDADE DE CUMPRIMENTO, LICITAÇÃO FRUSTRADA", diligencias: [{ data: "2026-11-20", descricao: "reunião com a entidade." }], parecer: null });
     expect(t).toContain("impedimento de ordem técnica: impossibilidade de cumprimento, licitação frustrada.");
     expect(t).toContain("em 20/11/2026, reunião com a entidade.");
-  });
-  it("lê número de documento e resposta", () => {
-    expect(numeroDeDocumento("Ofício nº 136/2026 - Emenda", ["oficio"])).toEqual({ rotulo: "Ofício", numero: "136/2026" });
-    expect(numeroDeDocumento("MEMORANDO Nº 241/2026", ["memorando", "oficio"])?.numero).toBe("241/2026");
-    expect(numeroDeDocumento("Parecer 12/2026", ["oficio"])).toBeNull();
-    expect(respostaDoTexto("A entidade não respondeu ao ofício")).toBe("sem_resposta");
-    expect(respostaDoTexto("houve desistência da entidade")).toBe("desistencia");
-    expect(respostaDoTexto("texto qualquer")).toBeNull();
-  });
-  it("justificativa que só cita um documento não vira motivo", () => {
-    expect(numeroDeDocumento("CONFORME OFICIO DE N. 136/2026 - EMENDA IMPOSITIVA 70/2026.", ["oficio"])?.numero).toBe("136/2026");
-    const t = montarFundamento({ ...base, resposta: null, justificativa: "CONFORME OFICIO DE N. 136/2026 - EMENDA IMPOSITIVA 70/2026.", documento: { data: "2026-12-11", numero: "136/2026", rotulo: "Ofício" } });
-    expect(t).toBe("Conforme o Ofício nº 136/2026, datado de 11/12/2026, da Secretaria de Agricultura e Meio Ambiente, foi constatado impedimento de ordem legal à execução da emenda pela entidade Associação X, e não consta dos autos manifestação da entidade capaz de sanar a pendência. A Procuradoria-Geral do Município manifestou-se em 16/12/2026.");
   });
   it("nome da secretaria", () => {
     expect(nomeDaSecretaria("Saúde")).toBe("Secretaria de Saúde");
