@@ -16,7 +16,7 @@ export const NOVIDADES: Novidade[] = [
     data: "2026-12-17",
     titulo: "Emendas: ofício do impedimento sai pronto, só com o número",
     descricao:
-      "Ao clicar em \"Criar ofício\", a caixa pede apenas o número do ofício. O fundamento sai montado com os dados do próprio impedimento: ofício ou memorando da secretaria (número e data), manifestação ou falta de resposta da entidade, diligências e parecer da Procuradoria. O tratamento Vereador/Vereadora vem do cadastro do vereador (Configurações › Vereadores). \"Corrigir o ofício\" permite ajustar o texto depois.",
+      "Ao clicar em \"Criar ofício\", a caixa pede apenas o número do ofício. A plataforma lê os documentos do impedimento (com OCR, se forem digitalizados) e monta o fundamento com o que eles dizem: ofício ou memorando da secretaria (número, data e obstáculos apontados), manifestação ou falta de resposta da entidade, diligências e o parecer da Procuradoria (número, data e conclusão). O tratamento Vereador/Vereadora vem do cadastro do vereador (Configurações › Vereadores). \"Corrigir o ofício\" permite ajustar o texto depois.",
   },
   {
     data: "2026-12-17",

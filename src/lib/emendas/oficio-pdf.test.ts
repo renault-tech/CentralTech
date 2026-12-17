@@ -5,7 +5,7 @@ vi.mock("server-only", () => ({}));
 
 import { enquadramentoPadrao, montarOficioCamara, type DadosOficioCamara } from "./oficio-camara";
 import { gerarPdfOficioCamara } from "./oficio-camara-pdf";
-import { montarFundamento } from "./oficio-fundamento";
+import { montarFundamento, motivosDoOficio } from "./oficio-fundamento";
 
 const base: DadosOficioCamara = {
   numero: 7,
@@ -52,5 +52,12 @@ describe("ofício final do impedimento (à Câmara)", () => {
     const fundamento = montarFundamento({ tipo: "legal", secretaria: "Agricultura e Meio Ambiente", entidade: "Instituto Estadual de Florestas – IEF", justificativa: "Entidade não respondeu dentro do prazo.", motivoNaoRegularizado: null, diligencias: [{ data: "2026-11-20", descricao: "reunião com a entidade para esclarecer as exigências da documentação" }, { data: "2026-11-27", descricao: "novo prazo de dez dias concedido por ofício" }], documento: { data: "2026-12-11", numero: "136/2026", rotulo: "Ofício" }, parecer: { data: "2026-12-16", numero: "878/2026" }, resposta: "sem_resposta" });
     const pdf = gerarPdfOficioCamara(montarOficioCamara({ ...base, fundamento }));
     expect((Buffer.from(pdf).toString("latin1").match(/\/Type\s*\/Page[^s]/g) ?? []).length).toBe(1);
+  });
+  it("fundamento com os quatro obstáculos do ofício real da emenda 70 cabe em uma página", () => {
+    const itens = "a) Incompatibilidade jurídica do beneficiário: o Instituto Estadual de Florestas (IEF) é autarquia da Administração Pública Estadual. Por isso, não se enquadra no conceito de OSC;\nb) Incompatibilidade da classificação orçamentária: a emenda foi aprovada no elemento 4.4.50.42, cuja modalidade de aplicação (50) se destina exclusivamente a transferências a instituições privadas sem fins lucrativos;\nc) Manifestação do beneficiário: consultados, os representantes do IEF no Município informaram que a autarquia não recebe repasses financeiros dessa natureza;\nd) Ausência de alternativa no exercício: executar o objeto por outro meio exigiria mudar o objeto e a classificação da despesa.";
+    const fundamento = montarFundamento({ tipo: "legal", secretaria: null, entidade: "Instituto Estadual de Florestas – IEF", justificativa: "x", motivoNaoRegularizado: null, diligencias: [], documento: { data: "2026-12-11", numero: "136/2026", rotulo: "Ofício" }, parecer: { data: "2026-12-16", numero: "878/2026" }, resposta: null, autor: "Secretaria de Agricultura e Meio Ambiente", motivos: motivosDoOficio(itens), conclusaoParecer: "impedimento_tecnico" });
+    const pdf = gerarPdfOficioCamara(montarOficioCamara({ ...base, fundamento }));
+    expect((Buffer.from(pdf).toString("latin1").match(/\/Type\s*\/Page[^s]/g) ?? []).length).toBe(1);
+    if (process.env.PDF_AMOSTRA) writeFileSync(`${process.env.PDF_AMOSTRA}/oficio-70-real.pdf`, pdf);
   });
 });

@@ -5,6 +5,7 @@ import { ChevronDown, FileText } from "lucide-react";
 
 import { BlocoRegularizacao } from "@/components/emendas/impedimentos-emenda";
 import { DocumentosEmenda, type LinhaDocumento } from "@/components/emendas/documentos-emenda";
+import { lerDocumentosDoImpedimento } from "@/lib/documentos/ler-documentos-impedimento";
 import { emitirOficioImpedimento, registrarProtocoloCamara, sugerirNumeroOficio } from "@/lib/emendas/actions-impedimentos";
 import type { ContextoFicha, DocumentoDrive } from "@/lib/emendas/documentos-drive";
 import { PASSOS_IMPEDIMENTO, ROTULO_ESTADO, ROTULO_IMPEDIMENTO, anexadosDoImpedimento, chaveDoPasso, estadoDoImpedimento, impedimentoConcluido, passosDoImpedimento, type PassoImpedimento } from "@/lib/emendas/impedimentos";
@@ -70,6 +71,8 @@ export function ProcessoImpedimento(p: PropsProcessoImpedimento) {
 
   const emitido = i.oficio_numero != null;
   const [aberto, setAberto] = React.useState(false);
+  const [progresso, setProgresso] = React.useState<string | null>(null);
+  const [avisoLeitura, setAvisoLeitura] = React.useState<string | null>(null);
   const [numeroTxt, setNumeroTxt] = React.useState("");
   const [ajustando, setAjustando] = React.useState(false);
   const [tratamento, setTratamento] = React.useState<"vereador" | "vereadora">(i.oficio_vereadora ? "vereadora" : "vereador");
@@ -96,16 +99,23 @@ export function ProcessoImpedimento(p: PropsProcessoImpedimento) {
   async function gerar(manual: boolean) {
     setOcupado(true);
     setErro(null);
+    setAvisoLeitura(null);
+    // Lê os documentos do processo (com OCR, se digitalizados) para montar o ofício; correção manual não precisa.
+    const textos = manual ? undefined : await lerDocumentosDoImpedimento(p.emendaId, i.id, setProgresso).catch(() => undefined);
+    setProgresso("Montando o ofício…");
     const r = await emitirOficioImpedimento({
       id: i.id,
       emendaId: p.emendaId,
       numero: Number(numeroTxt),
+      ...(textos ? { textos } : {}),
       ...(manual ? { ajuste: { vereadora: tratamento === "vereadora", fundamento, enquadramento } } : {}),
     });
     setOcupado(false);
+    setProgresso(null);
     if (!r.sucesso) setErro(r.erro);
     else {
       setAberto(false);
+      if (r.avisos?.length) setAvisoLeitura(`Ofício criado, mas ${r.avisos.join("; ")}. Confira o texto e use "Corrigir o ofício" se precisar.`);
       abrirOficio();
       await executar(async () => ({ sucesso: true }));
     }
@@ -166,6 +176,7 @@ export function ProcessoImpedimento(p: PropsProcessoImpedimento) {
             )}
             {st4.situacao === "bloqueado" && st4.motivo && <p className="mt-1 text-xs text-slate-600">{st4.motivo}</p>}
             {erro && !aberto && <p className="mt-1 text-xs text-red-700" role="alert">{erro}</p>}
+            {avisoLeitura && <p className="mt-1 text-xs text-amber-800" role="status">{avisoLeitura}</p>}
           </div>
           <div className="flex items-center gap-2">
             {emitido && (
@@ -185,7 +196,7 @@ export function ProcessoImpedimento(p: PropsProcessoImpedimento) {
                 <span className="font-medium">Número do ofício (de {p.hoje.slice(0, 4)})</span>
                 <input type="number" min={1} max={99999} autoFocus value={numeroTxt} onChange={(e) => setNumeroTxt(e.target.value)} className="w-28 rounded-md border border-slate-300 bg-white px-2 py-1 text-sm" />
               </label>
-              {!emitido && <p className="text-slate-500">O resto do ofício é preenchido sozinho, com os dados dos documentos do impedimento e do cadastro. Você pode corrigir depois.</p>}
+              {!emitido && <p className="text-slate-500">O resto do ofício é preenchido sozinho: a plataforma lê os documentos do impedimento (com OCR, se forem digitalizados) e o cadastro. Leva alguns segundos. Você pode corrigir depois.</p>}
               {emitido && (
                 <>
                   <button type="button" className="text-xs text-cataguases-azul underline" onClick={() => setAjustando((v) => !v)}>
@@ -213,6 +224,7 @@ export function ProcessoImpedimento(p: PropsProcessoImpedimento) {
                 </>
               )}
               {erro && <p className="text-red-700" role="alert">{erro}</p>}
+              {ocupado && progresso && <p className="text-slate-600" role="status">{progresso}</p>}
               <div className="flex flex-wrap gap-2">
                 {emitido && ajustando ? (
                   <button type="button" className={BOTAO_FORTE} disabled={ocupado || !numeroTxt} onClick={() => void gerar(true)}>
