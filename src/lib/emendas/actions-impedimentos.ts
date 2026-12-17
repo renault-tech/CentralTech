@@ -73,6 +73,8 @@ const esquemaOficio = z.object({
   emendaId: z.uuid(),
   /** Número do ofício, digitado por quem gera (a numeração oficial é da Secretaria). */
   numero: z.number().int("Informe o número do ofício.").min(1, "Informe o número do ofício.").max(99999, "Número do ofício inválido."),
+  /** Texto dos documentos dos passos 1 a 3, lido no navegador (com OCR quando o PDF é digitalizado). Só serve para extrair fatos. */
+  textos: z.object({ p1: z.string().max(80000).optional(), p2: z.string().max(80000).optional(), p3: z.string().max(80000).optional() }).optional(),
   /** Só na correção manual: sem isso, fundamento, enquadramento e tratamento saem dos documentos e do cadastro. */
   ajuste: z
     .object({
@@ -99,7 +101,7 @@ export async function sugerirNumeroOficio(): Promise<number> {
  * parecer da Procuradoria (passo 3) anexado. Chamar de novo CORRIGE os dados do ofício (número, texto), enquanto o ofício
  * assinado (passo 5) não foi anexado; a data de emissão se mantém. O PDF é regerado a qualquer hora.
  */
-export async function emitirOficioImpedimento(dados: z.input<typeof esquemaOficio>): Promise<Resultado & { numero?: number; ano?: number }> {
+export async function emitirOficioImpedimento(dados: z.input<typeof esquemaOficio>): Promise<Resultado & { numero?: number; ano?: number; avisos?: string[] }> {
   const a = esquemaOficio.safeParse(dados);
   if (!a.success) return { sucesso: false, erro: a.error.issues[0]?.message ?? "Dados inválidos." };
   const ctx = await obterContextoEmendas();
@@ -115,7 +117,7 @@ export async function emitirOficioImpedimento(dados: z.input<typeof esquemaOfici
   if (jaEmitido && anexados.has(5)) return { sucesso: false, erro: "O ofício assinado já foi anexado: os dados do ofício não podem mais ser alterados." };
 
   // Tudo o que não é o número sai dos documentos do impedimento e do cadastro (sem digitação), a não ser numa correção manual.
-  const auto = a.data.ajuste ? null : await reunirDadosOficio(db, a.data.emendaId, a.data.id);
+  const auto = a.data.ajuste ? null : await reunirDadosOficio(db, a.data.emendaId, a.data.id, a.data.textos);
   if (!a.data.ajuste && !auto) return { sucesso: false, erro: "Não consegui reunir os dados do impedimento." };
   const dadosTexto = a.data.ajuste ?? { fundamento: auto!.fundamento, enquadramento: auto!.enquadramento, vereadora: auto!.vereadora };
 
@@ -139,7 +141,7 @@ export async function emitirOficioImpedimento(dados: z.input<typeof esquemaOfici
   }
   if (!linhas?.length) return { sucesso: false, erro: "Não foi possível gravar o ofício (confira se ele já não foi emitido)." };
   revalidatePath(`/emendas/${a.data.emendaId}`, "page");
-  return { sucesso: true, numero: a.data.numero, ano };
+  return { sucesso: true, numero: a.data.numero, ano, avisos: auto?.avisos ?? [] };
 }
 
 const esquemaProtocolo = z.object({
