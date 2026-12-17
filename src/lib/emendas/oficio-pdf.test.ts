@@ -5,6 +5,7 @@ vi.mock("server-only", () => ({}));
 
 import { enquadramentoPadrao, montarOficioCamara, type DadosOficioCamara } from "./oficio-camara";
 import { gerarPdfOficioCamara } from "./oficio-camara-pdf";
+import { montarFundamento } from "./oficio-fundamento";
 
 const base: DadosOficioCamara = {
   numero: 7,
@@ -46,5 +47,10 @@ describe("ofício final do impedimento (à Câmara)", () => {
     const paginas = (Buffer.from(pdf).toString("latin1").match(/\/Type\s*\/Page[^s]/g) ?? []).length;
     expect(paginas).toBe(1);
     if (process.env.PDF_AMOSTRA) writeFileSync(`${process.env.PDF_AMOSTRA}/oficio-camara.pdf`, pdf);
+  });
+  it("o fundamento automático também cabe em uma página", () => {
+    const fundamento = montarFundamento({ tipo: "legal", secretaria: "Agricultura e Meio Ambiente", entidade: "Instituto Estadual de Florestas – IEF", justificativa: "Entidade não respondeu dentro do prazo.", motivoNaoRegularizado: null, diligencias: [{ data: "2026-11-20", descricao: "reunião com a entidade para esclarecer as exigências da documentação" }, { data: "2026-11-27", descricao: "novo prazo de dez dias concedido por ofício" }], documento: { data: "2026-12-11", numero: "136/2026", rotulo: "Ofício" }, parecer: { data: "2026-12-16", numero: "878/2026" }, resposta: "sem_resposta" });
+    const pdf = gerarPdfOficioCamara(montarOficioCamara({ ...base, fundamento }));
+    expect((Buffer.from(pdf).toString("latin1").match(/\/Type\s*\/Page[^s]/g) ?? []).length).toBe(1);
   });
 });

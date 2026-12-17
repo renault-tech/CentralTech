@@ -6,7 +6,6 @@ import { ChevronDown, FileText } from "lucide-react";
 import { BlocoRegularizacao } from "@/components/emendas/impedimentos-emenda";
 import { DocumentosEmenda, type LinhaDocumento } from "@/components/emendas/documentos-emenda";
 import { emitirOficioImpedimento, registrarProtocoloCamara, sugerirNumeroOficio } from "@/lib/emendas/actions-impedimentos";
-import { enquadramentoPadrao } from "@/lib/emendas/oficio-camara";
 import type { ContextoFicha, DocumentoDrive } from "@/lib/emendas/documentos-drive";
 import { PASSOS_IMPEDIMENTO, ROTULO_ESTADO, ROTULO_IMPEDIMENTO, anexadosDoImpedimento, chaveDoPasso, estadoDoImpedimento, impedimentoConcluido, passosDoImpedimento, type PassoImpedimento } from "@/lib/emendas/impedimentos";
 import { dataBr } from "@/lib/emendas/regras";
@@ -72,34 +71,37 @@ export function ProcessoImpedimento(p: PropsProcessoImpedimento) {
   const emitido = i.oficio_numero != null;
   const [aberto, setAberto] = React.useState(false);
   const [numeroTxt, setNumeroTxt] = React.useState("");
-  const [tratamento, setTratamento] = React.useState<"" | "vereador" | "vereadora">("");
-  const [fundamento, setFundamento] = React.useState("");
-  const [enquadramento, setEnquadramento] = React.useState("");
+  const [ajustando, setAjustando] = React.useState(false);
+  const [tratamento, setTratamento] = React.useState<"vereador" | "vereadora">(i.oficio_vereadora ? "vereadora" : "vereador");
+  const [fundamento, setFundamento] = React.useState(i.oficio_fundamento ?? "");
+  const [enquadramento, setEnquadramento] = React.useState(i.oficio_enquadramento ?? "");
   const [protocolo, setProtocolo] = React.useState(i.protocolo_camara ?? "");
   const [protocoloEm, setProtocoloEm] = React.useState(i.protocolo_camara_em ?? "");
 
   async function abrirCaixa() {
     setErro(null);
-    setFundamento(i.oficio_fundamento ?? [i.justificativa, i.nao_regularizado_motivo].filter(Boolean).join(" ").trim());
-    setEnquadramento(i.oficio_enquadramento ?? enquadramentoPadrao(i.tipo, Number(p.hoje.slice(0, 4))));
-    setTratamento(emitido ? (i.oficio_vereadora ? "vereadora" : "vereador") : "");
+    setAjustando(false);
+    setTratamento(i.oficio_vereadora ? "vereadora" : "vereador");
+    setFundamento(i.oficio_fundamento ?? "");
+    setEnquadramento(i.oficio_enquadramento ?? "");
+    setAberto(true);
     if (emitido) setNumeroTxt(String(i.oficio_numero));
     else {
       setNumeroTxt("");
-      setAberto(true);
       setNumeroTxt(String(await sugerirNumeroOficio()));
     }
-    setAberto(true);
   }
 
-  async function gerar() {
-    if (!tratamento) {
-      setErro("Escolha o tratamento: Vereador ou Vereadora.");
-      return;
-    }
+  /** `manual` só na correção com texto editado; sem ele, todo o conteúdo sai dos documentos e do cadastro. */
+  async function gerar(manual: boolean) {
     setOcupado(true);
     setErro(null);
-    const r = await emitirOficioImpedimento({ id: i.id, emendaId: p.emendaId, numero: Number(numeroTxt), vereadora: tratamento === "vereadora", fundamento, enquadramento });
+    const r = await emitirOficioImpedimento({
+      id: i.id,
+      emendaId: p.emendaId,
+      numero: Number(numeroTxt),
+      ...(manual ? { ajuste: { vereadora: tratamento === "vereadora", fundamento, enquadramento } } : {}),
+    });
     setOcupado(false);
     if (!r.sucesso) setErro(r.erro);
     else {
@@ -173,39 +175,52 @@ export function ProcessoImpedimento(p: PropsProcessoImpedimento) {
             )}
             {gestor && (emitido ? !anexados.has(5) : st4.situacao === "atual") && (
               <button type="button" className={emitido ? BOTAO : BOTAO_FORTE} disabled={ocupado} onClick={() => void abrirCaixa()}>
-                {emitido ? "Corrigir dados do ofício" : "Gerar ofício"}
+                {emitido ? "Corrigir o ofício" : "Criar ofício"}
               </button>
             )}
           </div>
           {aberto && (
             <div className="basis-full space-y-2 rounded-lg border border-slate-200 bg-slate-50 p-3 text-xs text-slate-700">
-              <div className="flex flex-wrap items-end gap-3">
-                <label className="flex flex-col gap-1">
-                  <span className="font-medium">Número do ofício (de {p.hoje.slice(0, 4)})</span>
-                  <input type="number" min={1} max={99999} value={numeroTxt} onChange={(e) => setNumeroTxt(e.target.value)} className="w-28 rounded-md border border-slate-300 bg-white px-2 py-1 text-sm" />
-                </label>
-                <label className="flex flex-col gap-1">
-                  <span className="font-medium">Tratamento do autor</span>
-                  <select value={tratamento} onChange={(e) => setTratamento(e.target.value as "" | "vereador" | "vereadora")} className="rounded-[0.75rem] border border-slate-300 bg-white px-2 py-1 text-sm">
-                    <option value="">Escolha…</option>
-                    <option value="vereador">Vereador</option>
-                    <option value="vereadora">Vereadora</option>
-                  </select>
-                </label>
-              </div>
               <label className="flex flex-col gap-1">
-                <span className="font-medium">Fundamento do impedimento (sai no ofício; objetivo, sem citar remanejamento)</span>
-                <textarea value={fundamento} onChange={(e) => setFundamento(e.target.value)} rows={4} maxLength={3000} className="rounded-md border border-slate-300 bg-white px-2 py-1 text-sm" />
+                <span className="font-medium">Número do ofício (de {p.hoje.slice(0, 4)})</span>
+                <input type="number" min={1} max={99999} autoFocus value={numeroTxt} onChange={(e) => setNumeroTxt(e.target.value)} className="w-28 rounded-md border border-slate-300 bg-white px-2 py-1 text-sm" />
               </label>
-              <label className="flex flex-col gap-1">
-                <span className="font-medium">Enquadramento legal</span>
-                <input value={enquadramento} onChange={(e) => setEnquadramento(e.target.value)} maxLength={600} className="rounded-md border border-slate-300 bg-white px-2 py-1 text-sm" />
-              </label>
-              <p className="text-slate-500">Confira os incisos com o Jurídico. O PDF abre em outra aba e pode ser gerado de novo.</p>
+              {!emitido && <p className="text-slate-500">O resto do ofício é preenchido sozinho, com os dados dos documentos do impedimento e do cadastro. Você pode corrigir depois.</p>}
+              {emitido && (
+                <>
+                  <button type="button" className="text-xs text-cataguases-azul underline" onClick={() => setAjustando((v) => !v)}>
+                    {ajustando ? "Esconder o texto do ofício" : "Ajustar o texto do ofício"}
+                  </button>
+                  {ajustando && (
+                    <div className="space-y-2">
+                      <label className="flex flex-col gap-1">
+                        <span className="font-medium">Tratamento do autor</span>
+                        <select value={tratamento} onChange={(e) => setTratamento(e.target.value as "vereador" | "vereadora")} className="w-40 rounded-[0.75rem] border border-slate-300 bg-white px-2 py-1 text-sm">
+                          <option value="vereador">Vereador</option>
+                          <option value="vereadora">Vereadora</option>
+                        </select>
+                      </label>
+                      <label className="flex flex-col gap-1">
+                        <span className="font-medium">Fundamento do impedimento</span>
+                        <textarea value={fundamento} onChange={(e) => setFundamento(e.target.value)} rows={5} maxLength={3000} className="rounded-md border border-slate-300 bg-white px-2 py-1 text-sm" />
+                      </label>
+                      <label className="flex flex-col gap-1">
+                        <span className="font-medium">Enquadramento legal</span>
+                        <input value={enquadramento} onChange={(e) => setEnquadramento(e.target.value)} maxLength={600} className="rounded-md border border-slate-300 bg-white px-2 py-1 text-sm" />
+                      </label>
+                    </div>
+                  )}
+                </>
+              )}
               {erro && <p className="text-red-700" role="alert">{erro}</p>}
-              <div className="flex gap-2">
-                <button type="button" className={BOTAO_FORTE} disabled={ocupado} onClick={() => void gerar()}>
-                  {emitido ? "Salvar e abrir o PDF" : "Gerar e abrir o PDF"}
+              <div className="flex flex-wrap gap-2">
+                {emitido && ajustando ? (
+                  <button type="button" className={BOTAO_FORTE} disabled={ocupado || !numeroTxt} onClick={() => void gerar(true)}>
+                    Salvar com este texto e abrir o PDF
+                  </button>
+                ) : null}
+                <button type="button" className={emitido && ajustando ? BOTAO : BOTAO_FORTE} disabled={ocupado || !numeroTxt} onClick={() => void gerar(false)}>
+                  {emitido ? "Refazer automático e abrir o PDF" : "Criar ofício"}
                 </button>
                 <button type="button" className={BOTAO} disabled={ocupado} onClick={() => setAberto(false)}>
                   Cancelar

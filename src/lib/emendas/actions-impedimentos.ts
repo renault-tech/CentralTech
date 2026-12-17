@@ -5,6 +5,7 @@ import { z } from "zod";
 import { obterContextoEmendas } from "@/lib/emendas/dados";
 import { revalidarCaminho as revalidatePath } from "@/lib/emendas/invalidar";
 import { addDias } from "@/lib/emendas/impedimentos";
+import { reunirDadosOficio } from "@/lib/emendas/oficio-dados";
 import { passosAnexados } from "@/lib/emendas/impedimentos-servidor";
 import { lerConfigImpedimentos } from "@/lib/emendas/config-impedimentos";
 import { ehGestor } from "@/lib/emendas/regras";
@@ -72,9 +73,14 @@ const esquemaOficio = z.object({
   emendaId: z.uuid(),
   /** Número do ofício, digitado por quem gera (a numeração oficial é da Secretaria). */
   numero: z.number().int("Informe o número do ofício.").min(1, "Informe o número do ofício.").max(99999, "Número do ofício inválido."),
-  vereadora: z.boolean(),
-  fundamento: z.string().trim().min(20, "Descreva o impedimento (mínimo 20 caracteres).").max(3000, "Texto longo demais (máximo 3.000 caracteres)."),
-  enquadramento: z.string().trim().min(5, "Informe o enquadramento legal.").max(600, "Enquadramento longo demais (máximo 600 caracteres)."),
+  /** Só na correção manual: sem isso, fundamento, enquadramento e tratamento saem dos documentos e do cadastro. */
+  ajuste: z
+    .object({
+      vereadora: z.boolean(),
+      fundamento: z.string().trim().min(20, "Descreva o impedimento (mínimo 20 caracteres).").max(3000, "Texto longo demais (máximo 3.000 caracteres)."),
+      enquadramento: z.string().trim().min(5, "Informe o enquadramento legal.").max(600, "Enquadramento longo demais (máximo 600 caracteres)."),
+    })
+    .optional(),
 });
 
 /** Próximo número livre do ano, só como sugestão para a caixa de preenchimento (o gestor digita o número oficial). */
@@ -108,15 +114,20 @@ export async function emitirOficioImpedimento(dados: z.input<typeof esquemaOfici
   const jaEmitido = imp.oficio_numero != null;
   if (jaEmitido && anexados.has(5)) return { sucesso: false, erro: "O ofício assinado já foi anexado: os dados do ofício não podem mais ser alterados." };
 
+  // Tudo o que não é o número sai dos documentos do impedimento e do cadastro (sem digitação), a não ser numa correção manual.
+  const auto = a.data.ajuste ? null : await reunirDadosOficio(db, a.data.emendaId, a.data.id);
+  if (!a.data.ajuste && !auto) return { sucesso: false, erro: "Não consegui reunir os dados do impedimento." };
+  const dadosTexto = a.data.ajuste ?? { fundamento: auto!.fundamento, enquadramento: auto!.enquadramento, vereadora: auto!.vereadora };
+
   const hoje = hojeBrasilia();
   const ano = jaEmitido ? (imp.oficio_ano ?? Number(hoje.slice(0, 4))) : Number(hoje.slice(0, 4));
   const cfg = await lerConfigImpedimentos();
   const campos = {
     oficio_numero: a.data.numero,
     oficio_ano: ano,
-    oficio_fundamento: a.data.fundamento,
-    oficio_enquadramento: a.data.enquadramento,
-    oficio_vereadora: a.data.vereadora,
+    oficio_fundamento: dadosTexto.fundamento,
+    oficio_enquadramento: dadosTexto.enquadramento,
+    oficio_vereadora: dadosTexto.vereadora,
     ...(jaEmitido ? {} : { oficio_emitido_em: hoje, oficio_prazo_resposta: addDias(hoje, cfg.prazoRespostaVereador) }),
   };
   const consulta = db.from("impedimentos").update(campos).eq("id", a.data.id);

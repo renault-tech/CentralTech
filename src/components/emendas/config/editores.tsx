@@ -251,6 +251,7 @@ function FormVereador({ vereador, proximo, aoFechar }: { vereador?: Vereador; pr
   const [nome, setNome] = React.useState(vereador?.nome ?? "");
   const [partido, setPartido] = React.useState(vereador?.partido ?? "");
   const [ativo, setAtivo] = React.useState(vereador?.ativo ?? true);
+  const [tratamento, setTratamento] = React.useState<"vereador" | "vereadora">(vereador?.tratamento ?? "vereador");
   const { erro, salvando, salvar } = useSalvar();
   return (
     <li className="py-2.5">
@@ -258,6 +259,10 @@ function FormVereador({ vereador, proximo, aoFechar }: { vereador?: Vereador; pr
         <input className={cn(CAMPO, "w-16")} value={numero} onChange={(e) => setNumero(e.target.value.replace(/\D/g, ""))} aria-label="Número" />
         <input className={cn(CAMPO, "min-w-[220px] flex-1")} placeholder="Nome completo" value={nome} onChange={(e) => setNome(e.target.value)} aria-label="Nome" />
         <input className={cn(CAMPO, "w-28")} placeholder="Partido (obrigatório)" value={partido} onChange={(e) => setPartido(e.target.value)} aria-label="Partido" required />
+        <select className={cn(CAMPO, "w-32 rounded-[0.75rem]")} value={tratamento} onChange={(e) => setTratamento(e.target.value as "vereador" | "vereadora")} aria-label="Tratamento nos ofícios">
+          <option value="vereador">Vereador</option>
+          <option value="vereadora">Vereadora</option>
+        </select>
         <label className="flex items-center gap-1.5 text-[0.8125rem]">
           <input type="checkbox" checked={ativo} onChange={(e) => setAtivo(e.target.checked)} /> Ativo
         </label>
@@ -265,7 +270,7 @@ function FormVereador({ vereador, proximo, aoFechar }: { vereador?: Vereador; pr
           type="button"
           disabled={salvando}
           className={BOTAO}
-          onClick={() => void salvar(() => salvarVereador({ id: vereador?.id, numero: Number(numero), nome, partido, ativo }), aoFechar)}
+          onClick={() => void salvar(() => salvarVereador({ id: vereador?.id, numero: Number(numero), nome, partido, ativo, tratamento }), aoFechar)}
         >
           Salvar
         </button>

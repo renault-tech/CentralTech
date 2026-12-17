@@ -450,6 +450,7 @@ const esquemaVereador = z.object({
   nome: z.string().trim().min(2, "Informe o nome").max(200),
   partido: z.string().trim().min(2, "Informe o partido do vereador").max(40),
   ativo: z.boolean(),
+  tratamento: z.enum(["vereador", "vereadora"]).optional(),
 });
 
 export async function salvarVereador(dados: z.input<typeof esquemaVereador>): Promise<Resultado> {
@@ -457,7 +458,7 @@ export async function salvarVereador(dados: z.input<typeof esquemaVereador>): Pr
   if (!a.success) return { sucesso: false, erro: a.error.issues[0]?.message ?? "Dados inválidos" };
   if (!(await exigirGestor())) return { sucesso: false, erro: "Só gestores configuram o módulo." };
   const emendas = await criarClienteEmendas();
-  const campos = { numero: a.data.numero, nome: a.data.nome, partido: a.data.partido, ativo: a.data.ativo };
+  const campos = { numero: a.data.numero, nome: a.data.nome, partido: a.data.partido, ativo: a.data.ativo, ...(a.data.tratamento ? { tratamento: a.data.tratamento } : {}) };
   const { data: linhas, error } = a.data.id
     ? await emendas.from("vereadores").update(campos).eq("id", a.data.id).select("id")
     : await emendas.from("vereadores").insert(campos).select("id");
