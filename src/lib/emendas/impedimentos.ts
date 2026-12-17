@@ -75,6 +75,8 @@ export type ImpedimentoBase = {
   prazo_regularizacao: string | null;
   oficio_numero: number | null;
   oficio_prazo_resposta: string | null;
+  /** Protocolo do ofício na Câmara: com ele, a ciência do vereador está registrada e o prazo deixa de cobrar. */
+  protocolo_camara?: string | null;
 };
 
 export type EstadoImpedimento =
@@ -92,16 +94,16 @@ export function estadoDoImpedimento(i: ImpedimentoBase, hoje: string): EstadoImp
   if (i.resolvido_em) return "encerrado"; // fechado por remanejamento depois de não regularizado
   if (i.situacao === "em_regularizacao") return i.prazo_regularizacao && i.prazo_regularizacao < hoje ? "regularizacao_vencida" : "regularizacao_no_prazo";
   if (i.oficio_numero == null) return "aguardando_oficio";
-  return i.oficio_prazo_resposta && i.oficio_prazo_resposta < hoje ? "oficio_vencido" : "oficio_no_prazo";
+  return !i.protocolo_camara && i.oficio_prazo_resposta && i.oficio_prazo_resposta < hoje ? "oficio_vencido" : "oficio_no_prazo";
 }
 
 export const ROTULO_ESTADO: Record<EstadoImpedimento, string> = {
   regularizacao_no_prazo: "Aguardando documentação (em regularização)",
   regularizacao_vencida: "Regularização com prazo vencido",
   regularizado: "Regularizado",
-  aguardando_oficio: "Não regularizado — falta o ofício ao vereador",
-  oficio_no_prazo: "Ofício enviado — aguardando o vereador",
-  oficio_vencido: "Ofício enviado — prazo do vereador vencido",
+  aguardando_oficio: "Não regularizado — falta o ofício à Câmara",
+  oficio_no_prazo: "Ofício emitido — falta a ciência do vereador",
+  oficio_vencido: "Ofício emitido — ciência do vereador atrasada",
   encerrado: "Encerrado",
 };
 
@@ -121,7 +123,7 @@ export function motivoDoOficio(tipo: TipoImpedimento): string {
 /**
  * O impedimento segue o diagrama do Setor de Convênios (igual para impedimento legal, técnico e recusa da entidade):
  *  1 ofício/documento ao Setor de Convênios (é o documento do registro) → 2 pedido de parecer à Procuradoria →
- *  3 parecer devolvido ao Setor → 4 ofício aos vereadores (gerado pela plataforma) → 5 ofício assinado pelo Prefeito = vereadores informados.
+ *  3 parecer devolvido ao Setor → 4 ofício à Câmara e ao vereador autor (modelo padrão, gerado pela plataforma) → 5 ofício assinado pelo Prefeito, com a ciência do vereador e o protocolo da Câmara = vereadores informados.
  * Enquanto vale o prazo de "aguardando documentação" (regularização), os passos 2 e 3 (parecer) já podem andar; o ofício aos
  * vereadores (passo 4) só sai depois de esgotado o prazo ou decidido como não regularizado.
  */
@@ -131,8 +133,8 @@ export const PASSOS_IMPEDIMENTO: { n: PassoImpedimento; titulo: string; quem: st
   { n: 1, titulo: "Ofício ao Setor de Convênios", quem: "Secretaria / entidade", documento: true },
   { n: 2, titulo: "Pedido de parecer à Procuradoria", quem: "Setor de Convênios", documento: true },
   { n: 3, titulo: "Parecer devolvido ao Setor de Convênios", quem: "Procuradoria", documento: true },
-  { n: 4, titulo: "Ofício aos vereadores", quem: "Setor de Convênios", documento: false },
-  { n: 5, titulo: "Ofício assinado pelo Prefeito", quem: "Prefeito", documento: true },
+  { n: 4, titulo: "Ofício à Câmara e ao vereador autor", quem: "Setor de Convênios", documento: false },
+  { n: 5, titulo: "Ofício assinado, com a ciência do vereador", quem: "Prefeito e vereador", documento: true },
 ];
 
 /** Chave do documento de um passo: o passo 1 usa a chave base (`imp_<id>`), os demais acrescentam `_p2`, `_p3`, `_p5`. */

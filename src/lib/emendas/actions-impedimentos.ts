@@ -44,7 +44,7 @@ const esquemaNaoRegularizado = z.object({
   motivo: z.string().trim().min(10, "Explique por que não foi possível regularizar (mínimo 10 caracteres)").max(2000),
 });
 
-/** Só o gestor decide que não há mais como regularizar: dali em diante falta o ofício ao vereador. */
+/** Só o gestor decide que não há mais como regularizar: dali em diante falta o ofício à Câmara. */
 export async function marcarNaoRegularizado(dados: z.input<typeof esquemaNaoRegularizado>): Promise<Resultado> {
   const a = esquemaNaoRegularizado.safeParse(dados);
   if (!a.success) return { sucesso: false, erro: a.error.issues[0]?.message ?? "Dados inválidos" };
@@ -64,52 +64,102 @@ export async function marcarNaoRegularizado(dados: z.input<typeof esquemaNaoRegu
   }
   if (!linhas?.length) return { sucesso: false, erro: "Este impedimento não está mais em regularização." };
   revalidatePath(`/emendas/${a.data.emendaId}`, "page");
-  return { sucesso: true, aviso: "Marcado como não regularizado. Agora emita o ofício ao vereador." };
+  return { sucesso: true, aviso: "Marcado como não regularizado. Agora gere o ofício à Câmara." };
 }
 
-const esquemaOficio = z.object({ id: z.uuid(), emendaId: z.uuid() });
+const esquemaOficio = z.object({
+  id: z.uuid(),
+  emendaId: z.uuid(),
+  /** Número do ofício, digitado por quem gera (a numeração oficial é da Secretaria). */
+  numero: z.number().int("Informe o número do ofício.").min(1, "Informe o número do ofício.").max(99999, "Número do ofício inválido."),
+  vereadora: z.boolean(),
+  fundamento: z.string().trim().min(20, "Descreva o impedimento (mínimo 20 caracteres).").max(3000, "Texto longo demais (máximo 3.000 caracteres)."),
+  enquadramento: z.string().trim().min(5, "Informe o enquadramento legal.").max(600, "Enquadramento longo demais (máximo 600 caracteres)."),
+});
+
+/** Próximo número livre do ano, só como sugestão para a caixa de preenchimento (o gestor digita o número oficial). */
+export async function sugerirNumeroOficio(): Promise<number> {
+  const ctx = await obterContextoEmendas();
+  if (ctx.situacao !== "ok" || !ehGestor(ctx.perfil)) return 1;
+  const db = await criarClienteEmendas();
+  const ano = Number(hojeBrasilia().slice(0, 4));
+  const { data: ult } = await db.from("impedimentos").select("oficio_numero").eq("oficio_ano", ano).not("oficio_numero", "is", null).order("oficio_numero", { ascending: false }).limit(1).maybeSingle();
+  return (ult?.oficio_numero ?? 0) + 1;
+}
 
 /**
- * Emite o ofício ao vereador: dá o número (sequencial por ano) e a data, e conta o prazo de resposta. Só o gestor, só para
- * impedimento não regularizado, e uma vez só (chamar de novo devolve o mesmo número — o PDF é regerado a qualquer hora).
+ * Gera o ofício final do impedimento (modelo padrão à Câmara): grava o número digitado, a data de hoje, o fundamento e o
+ * enquadramento, e conta o prazo previsto para a ciência do vereador. Só o gestor, só para impedimento não regularizado e com o
+ * parecer da Procuradoria (passo 3) anexado. Chamar de novo CORRIGE os dados do ofício (número, texto), enquanto o ofício
+ * assinado (passo 5) não foi anexado; a data de emissão se mantém. O PDF é regerado a qualquer hora.
  */
 export async function emitirOficioImpedimento(dados: z.input<typeof esquemaOficio>): Promise<Resultado & { numero?: number; ano?: number }> {
   const a = esquemaOficio.safeParse(dados);
-  if (!a.success) return { sucesso: false, erro: "Dados inválidos." };
+  if (!a.success) return { sucesso: false, erro: a.error.issues[0]?.message ?? "Dados inválidos." };
   const ctx = await obterContextoEmendas();
   if (ctx.situacao !== "ok" || !ehGestor(ctx.perfil)) return { sucesso: false, erro: "Só o gestor emite o ofício." };
   const db = await criarClienteEmendas();
-  const { data: imp } = await db.from("impedimentos").select("id,situacao,resolvido_em,oficio_numero,oficio_ano").eq("id", a.data.id).maybeSingle();
+  const { data: imp } = await db.from("impedimentos").select("id,situacao,resolvido_em,oficio_numero,oficio_ano").eq("id", a.data.id).eq("emenda_id", a.data.emendaId).maybeSingle();
   if (!imp) return { sucesso: false, erro: "Impedimento não encontrado." };
   if (imp.resolvido_em || imp.situacao !== "nao_regularizado") return { sucesso: false, erro: "O ofício só é emitido para impedimento não regularizado." };
-  if (imp.oficio_numero != null) return { sucesso: true, numero: imp.oficio_numero, ano: imp.oficio_ano ?? undefined };
-  // Passo 4 do processo: o ofício aos vereadores só sai depois do parecer da Procuradoria (passo 3).
+  // Passo 4 do processo: o ofício só sai depois do parecer da Procuradoria (passo 3).
   const anexados = await passosAnexados(db, a.data.emendaId, a.data.id.replace(/-/g, ""));
-  if (!anexados.has(3)) return { sucesso: false, erro: `Anexe o parecer da Procuradoria (passo 3) antes de gerar o ofício aos vereadores.` };
+  if (!anexados.has(3)) return { sucesso: false, erro: "Anexe o parecer da Procuradoria (passo 3) antes de gerar o ofício." };
+  const jaEmitido = imp.oficio_numero != null;
+  if (jaEmitido && anexados.has(5)) return { sucesso: false, erro: "O ofício assinado já foi anexado: os dados do ofício não podem mais ser alterados." };
 
   const hoje = hojeBrasilia();
-  const ano = Number(hoje.slice(0, 4));
+  const ano = jaEmitido ? (imp.oficio_ano ?? Number(hoje.slice(0, 4))) : Number(hoje.slice(0, 4));
   const cfg = await lerConfigImpedimentos();
-  // Número = maior do ano + 1; o índice único barra duas emissões simultâneas (tenta de novo).
-  for (let tentativa = 0; tentativa < 4; tentativa++) {
-    const { data: ult } = await db.from("impedimentos").select("oficio_numero").eq("oficio_ano", ano).not("oficio_numero", "is", null).order("oficio_numero", { ascending: false }).limit(1).maybeSingle();
-    const numero = (ult?.oficio_numero ?? 0) + 1;
-    const { data: linhas, error } = await db
-      .from("impedimentos")
-      .update({ oficio_numero: numero, oficio_ano: ano, oficio_emitido_em: hoje, oficio_prazo_resposta: addDias(hoje, cfg.prazoRespostaVereador) })
-      .eq("id", a.data.id)
-      .is("oficio_numero", null)
-      .select("id");
-    if (!error && linhas?.length) {
-      revalidatePath(`/emendas/${a.data.emendaId}`, "page");
-      return { sucesso: true, numero, ano };
-    }
-    if (error && error.code !== "23505") {
-      console.error("[emitirOficioImpedimento]", error);
-      return { sucesso: false, erro: "Não foi possível emitir o ofício." };
-    }
+  const campos = {
+    oficio_numero: a.data.numero,
+    oficio_ano: ano,
+    oficio_fundamento: a.data.fundamento,
+    oficio_enquadramento: a.data.enquadramento,
+    oficio_vereadora: a.data.vereadora,
+    ...(jaEmitido ? {} : { oficio_emitido_em: hoje, oficio_prazo_resposta: addDias(hoje, cfg.prazoRespostaVereador) }),
+  };
+  const consulta = db.from("impedimentos").update(campos).eq("id", a.data.id);
+  const { data: linhas, error } = await (jaEmitido ? consulta : consulta.is("oficio_numero", null)).select("id");
+  if (error) {
+    if (error.code === "23505") return { sucesso: false, erro: `Já existe o ofício nº ${a.data.numero}/${ano} em outro impedimento. Confira o número.` };
+    console.error("[emitirOficioImpedimento]", error);
+    return { sucesso: false, erro: "Não foi possível gravar o ofício." };
   }
-  return { sucesso: false, erro: "Não foi possível numerar o ofício agora. Tente de novo." };
+  if (!linhas?.length) return { sucesso: false, erro: "Não foi possível gravar o ofício (confira se ele já não foi emitido)." };
+  revalidatePath(`/emendas/${a.data.emendaId}`, "page");
+  return { sucesso: true, numero: a.data.numero, ano };
+}
+
+const esquemaProtocolo = z.object({
+  id: z.uuid(),
+  emendaId: z.uuid(),
+  protocolo: z.string().trim().max(60, "Protocolo longo demais (máximo 60 caracteres).").optional(),
+  data: data.or(z.literal("")).optional(),
+});
+
+/** Registra (ou limpa) o número de protocolo do ofício na Câmara. Só o gestor, depois de o ofício ser gerado. */
+export async function registrarProtocoloCamara(dados: z.input<typeof esquemaProtocolo>): Promise<Resultado> {
+  const a = esquemaProtocolo.safeParse(dados);
+  if (!a.success) return { sucesso: false, erro: a.error.issues[0]?.message ?? "Dados inválidos." };
+  const ctx = await obterContextoEmendas();
+  if (ctx.situacao !== "ok" || !ehGestor(ctx.perfil)) return { sucesso: false, erro: "Só o gestor registra o protocolo da Câmara." };
+  const db = await criarClienteEmendas();
+  const protocolo = a.data.protocolo || null;
+  const { data: linhas, error } = await db
+    .from("impedimentos")
+    .update({ protocolo_camara: protocolo, protocolo_camara_em: protocolo ? a.data.data || null : null })
+    .eq("id", a.data.id)
+    .eq("emenda_id", a.data.emendaId)
+    .not("oficio_numero", "is", null)
+    .select("id");
+  if (error) {
+    console.error("[registrarProtocoloCamara]", error);
+    return { sucesso: false, erro: "Não foi possível gravar o protocolo." };
+  }
+  if (!linhas?.length) return { sucesso: false, erro: "Gere o ofício antes de registrar o protocolo da Câmara." };
+  revalidatePath(`/emendas/${a.data.emendaId}`, "page");
+  return { sucesso: true };
 }
 
 const dias = z.number().int().min(1, "Use de 1 a 365 dias.").max(365, "Use de 1 a 365 dias.").nullable();

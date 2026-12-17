@@ -3,41 +3,48 @@ import { describe, expect, it, vi } from "vitest";
 
 vi.mock("server-only", () => ({}));
 
-import { CONFIG_IMPEDIMENTOS_PADRAO } from "./impedimentos";
-import { montarOficio, type DadosOficio } from "./oficio-impedimento";
-import { gerarPdfOficio } from "./oficio-pdf";
+import { enquadramentoPadrao, montarOficioCamara, type DadosOficioCamara } from "./oficio-camara";
+import { gerarPdfOficioCamara } from "./oficio-camara-pdf";
 
-const base: DadosOficio = {
+const base: DadosOficioCamara = {
   numero: 7,
   ano: 2026,
-  emitidoEm: "2026-12-06",
-  prazoResposta: "2026-12-21",
-  config: CONFIG_IMPEDIMENTOS_PADRAO,
-  vereador: "Fulano de Tal da Silva",
-  emenda: { numero: 43, ano: 2026, valor: 86916.33, objeto: "Repasse à Associação Beneficente Exemplo para custeio de atendimentos", secretaria: "Secretaria Municipal de Saúde", beneficiario: "ASSOCIAÇÃO BENEFICENTE EXEMPLO" },
-  impedimento: { tipo: "legal", data: "2026-11-20", justificativa: "A entidade não apresentou a certidão negativa de débitos trabalhistas exigida para a celebração da parceria.", naoRegularizadoMotivo: "A entidade não respondeu às duas notificações no prazo concedido" },
-  documento: { nome: "E043 - IMPEDIMENTO - relatorio.pdf", dataDocumento: "2026-11-18" },
-  diligencias: [
-    { data: "2026-11-22", descricao: "enviado ofício à entidade solicitando a certidão" },
-    { data: "2026-12-01", descricao: "nova notificação por e-mail e telefone" },
-  ],
+  emitidoEm: "2026-12-17",
+  vereador: "Giovanni Gropo Toledo",
+  vereadora: false,
+  emenda: { numero: 70, ano: 2026, valor: 11000, objeto: "Reforço da dotação para equipamentos e material permanente para o Horto Florestal.", beneficiario: "Instituto Estadual de Florestas – IEF" },
+  fundamento: "O IEF é autarquia estadual: não é organização da sociedade civil (Lei nº 13.019/2014, art. 2º, I) e não pode firmar termo de fomento. Impedimento apurado em 11/12/2026 (Ofício nº 136/2026 – SAMA) e reconhecido pela Procuradoria-Geral do Município (Parecer nº 878/2026)",
+  enquadramento: "Lei Orgânica, art. 211, § 1º, I e XIV; LDO 2026, art. 48, § 2º, VI e VIII",
 };
 
-describe("ofício do impedimento", () => {
-  it("monta o texto com número, prazo e documento", () => {
-    const c = montarOficio(base);
-    expect(c.titulo).toBe("OFÍCIO Nº 007/2026 — SETOR DE CONVÊNIOS");
-    expect(c.paragrafos.join(" ")).toContain("até 21/12/2026");
-    expect(c.paragrafos.join(" ")).toContain("datado de 18/11/2026");
-    expect(c.cargo).toContain("Administração");
+describe("ofício final do impedimento (à Câmara)", () => {
+  it("monta o texto do modelo aprovado, sem tratar de remanejamento", () => {
+    const c = montarOficioCamara(base);
+    expect(c.numero).toBe("007/2026");
+    expect(c.data).toBe("Cataguases, 17 de dezembro de 2026.");
+    expect(c.destinatario).toEqual(["À CÂMARA MUNICIPAL DE CATAGUASES", "Ao Excelentíssimo Senhor Vereador Giovanni Gropo Toledo"]);
+    expect(c.assunto).toBe("Assunto: Emenda Impositiva nº 70/2026 — impedimento de ordem técnica insuperável.");
+    expect(c.paragrafos[0].replace(/\u00a0/g, " ")).toContain("(Vereador Giovanni Gropo Toledo; R$ 11.000,00; Reforço da dotação para equipamentos e material permanente para o Horto Florestal, a favor de Instituto Estadual de Florestas – IEF)");
+    expect(c.paragrafos[1].endsWith(".")).toBe(true);
+    expect(c.paragrafos[2]).toBe("Enquadramento: Lei Orgânica, art. 211, § 1º, I e XIV; LDO 2026, art. 48, § 2º, VI e VIII. Não há prazo para o empenho até 31/12/2026. A programação deixa de ser de execução obrigatória (Lei Orgânica, art. 98, § 13).");
+    expect(c.paragrafos.join(" ").toLowerCase()).not.toContain("remaneja");
+    expect(c.manifestacao.vereador).toBe("Giovanni Gropo Toledo");
+    expect(c.manifestacao.texto).toContain("Emenda Impositiva nº 70/2026");
   });
-  it("gera PDF (e amostra quando PDF_AMOSTRA está definido); com texto longo a assinatura não fica sozinha", () => {
-    const curto = gerarPdfOficio(montarOficio(base));
-    expect(String.fromCharCode(...curto.slice(0, 4))).toBe("%PDF");
-    const longo = gerarPdfOficio(montarOficio({ ...base, diligencias: Array.from({ length: 14 }, (_, k) => ({ data: "2026-12-01", descricao: `providência número ${k + 1} tomada junto à entidade para sanar a pendência apontada` })) }));
-    if (process.env.PDF_AMOSTRA) {
-      writeFileSync(`${process.env.PDF_AMOSTRA}/oficio-curto.pdf`, curto);
-      writeFileSync(`${process.env.PDF_AMOSTRA}/oficio-longo.pdf`, longo);
-    }
+  it("usa o tratamento no feminino quando for vereadora", () => {
+    const c = montarOficioCamara({ ...base, vereadora: true, vereador: "Ana Exemplo" });
+    expect(c.destinatario[1]).toBe("À Excelentíssima Senhora Vereadora Ana Exemplo");
+    expect(c.paragrafos[0]).toContain("(Vereadora Ana Exemplo;");
+  });
+  it("sugere o enquadramento por tipo", () => {
+    expect(enquadramentoPadrao("legal", 2026)).toBe("Lei Orgânica, art. 211, § 1º, XII e XIV; LDO 2026, art. 48, § 2º, VIII.");
+    expect(enquadramentoPadrao("tecnico", 2026)).toBe("Lei Orgânica, art. 211, § 1º, XIV; LDO 2026, art. 48, § 2º, VIII.");
+  });
+  it("gera PDF de uma página com a ciência do vereador (e amostra quando PDF_AMOSTRA está definido)", () => {
+    const pdf = gerarPdfOficioCamara(montarOficioCamara(base));
+    expect(String.fromCharCode(...pdf.slice(0, 4))).toBe("%PDF");
+    const paginas = (Buffer.from(pdf).toString("latin1").match(/\/Type\s*\/Page[^s]/g) ?? []).length;
+    expect(paginas).toBe(1);
+    if (process.env.PDF_AMOSTRA) writeFileSync(`${process.env.PDF_AMOSTRA}/oficio-camara.pdf`, pdf);
   });
 });

@@ -866,7 +866,7 @@ function DialogoImpedimento({ aberto, aoFechar, aoSalvar, emendaId }: { aberto: 
       <DialogContent>
         <DialogHeader>
           <DialogTitle className="flex items-center gap-1.5">Registrar impedimento <DicaImpedimentos /></DialogTitle>
-          <DialogDescription>A emenda fica marcada como impedida. Antes do ofício ao vereador há uma fase de regularização, com prazo.</DialogDescription>
+          <DialogDescription>A emenda fica marcada como impedida. Antes do ofício à Câmara há uma fase de regularização, com prazo.</DialogDescription>
           <BaseLegalLinha chave="impedimento" className="mt-1" />
         </DialogHeader>
         <form
@@ -918,7 +918,7 @@ function DialogoImpedimento({ aberto, aoFechar, aoSalvar, emendaId }: { aberto: 
           <Campo rotulo="Justificativa (obrigatória)">
             <textarea rows={4} required minLength={10} className={CAMPO} value={justificativa} onChange={(e) => setJustificativa(e.target.value)} />
           </Campo>
-          <Campo rotulo={`${DOCUMENTO_IMPEDIMENTO[tipo]} (PDF, obrigatório)`} dica="Fica guardado na aba Documentos da emenda (uso interno) e serve de base para o ofício ao vereador.">
+          <Campo rotulo={`${DOCUMENTO_IMPEDIMENTO[tipo]} (PDF, obrigatório)`} dica="Fica guardado na aba Documentos da emenda (uso interno) e serve de base para o ofício à Câmara.">
             <input
               type="file"
               accept="application/pdf,.pdf"
