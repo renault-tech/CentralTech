@@ -82,6 +82,7 @@ export type Vereador = {
   inicio_exercicio: string | null;
   fim_exercicio: string | null;
   motivo_saida: string | null;
+  tratamento: "vereador" | "vereadora";
 };
 
 export type Secretaria = { id: string; nome: string; ordem: number; ativo: boolean };

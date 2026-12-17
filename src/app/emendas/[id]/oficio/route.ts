@@ -27,7 +27,7 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ id: 
 
   const { data: e } = await db.from("v_emendas").select("numero,ano,valor,objeto,vereador_nome,beneficiario_nome").eq("id", id).maybeSingle();
   if (!e) return new NextResponse("Emenda não encontrada.", { status: 404 });
-  if (!i.oficio_fundamento || !i.oficio_enquadramento) return new NextResponse("Este ofício foi emitido no modelo antigo. Use \"Corrigir dados do ofício\" para preencher o fundamento e o enquadramento.", { status: 409 });
+  if (!i.oficio_fundamento || !i.oficio_enquadramento) return new NextResponse("Este ofício foi emitido no modelo antigo. Use \"Corrigir o ofício\" para preencher o fundamento e o enquadramento.", { status: 409 });
 
   const conteudo = montarOficioCamara({
     numero: i.oficio_numero,
