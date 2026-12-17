@@ -14,6 +14,12 @@ export type Novidade = {
 export const NOVIDADES: Novidade[] = [
   {
     data: "2026-12-17",
+    titulo: "Ofício do impedimento: leitura dos documentos corrigida",
+    descricao:
+      "Ao criar o ofício, a plataforma não conseguia abrir os PDFs enviados por ela mesma (ofício da secretaria, pedido e parecer) e usava só o cadastro. Agora abre todos e, se algum não puder ser lido, o aviso diz qual passo e o motivo.",
+  },
+  {
+    data: "2026-12-17",
     titulo: "Emendas: ofício do impedimento sai pronto, só com o número",
     descricao:
       "Ao clicar em \"Criar ofício\", a caixa pede apenas o número do ofício. A plataforma lê os documentos do impedimento (com OCR, se forem digitalizados) e monta o fundamento com o que eles dizem: ofício ou memorando da secretaria (número, data e obstáculos apontados), manifestação ou falta de resposta da entidade, diligências e o parecer da Procuradoria (número, data e conclusão). O tratamento Vereador/Vereadora vem do cadastro do vereador (Configurações › Vereadores). \"Corrigir o ofício\" permite ajustar o texto depois.",
