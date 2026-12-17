@@ -101,7 +101,8 @@ export function ProcessoImpedimento(p: PropsProcessoImpedimento) {
     setErro(null);
     setAvisoLeitura(null);
     // Lê os documentos do processo (com OCR, se digitalizados) para montar o ofício; correção manual não precisa.
-    const textos = manual ? undefined : await lerDocumentosDoImpedimento(p.emendaId, i.id, setProgresso).catch(() => undefined);
+    const leitura = manual ? undefined : await lerDocumentosDoImpedimento(p.emendaId, i.id, setProgresso).catch((e) => ({ textos: undefined, falhas: [`a leitura dos documentos falhou (${e instanceof Error ? e.message.slice(0, 100) : "erro desconhecido"})`] }));
+    const textos = leitura?.textos;
     setProgresso("Montando o ofício…");
     const r = await emitirOficioImpedimento({
       id: i.id,
@@ -115,7 +116,8 @@ export function ProcessoImpedimento(p: PropsProcessoImpedimento) {
     if (!r.sucesso) setErro(r.erro);
     else {
       setAberto(false);
-      if (r.avisos?.length) setAvisoLeitura(`Ofício criado, mas ${r.avisos.join("; ")}. Confira o texto e use "Corrigir o ofício" se precisar.`);
+      const problemas = [...(leitura?.falhas ?? []), ...(r.avisos ?? [])];
+      if (problemas.length) setAvisoLeitura(`Ofício criado, mas ${problemas.join("; ")}. Confira o texto e use "Corrigir o ofício" se precisar.`);
       abrirOficio();
       await executar(async () => ({ sucesso: true }));
     }
