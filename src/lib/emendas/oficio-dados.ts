@@ -1,7 +1,6 @@
 import "server-only";
 
-import { tokenDeAcesso } from "@/lib/documentos/config";
-import { baixar } from "@/lib/documentos/google";
+import { baixarPdfDoDrive } from "@/lib/documentos/baixar-documento";
 import { lerChaveDoPasso, type TipoImpedimento } from "@/lib/emendas/impedimentos";
 import { enquadramentoPadrao } from "@/lib/emendas/oficio-camara";
 import { autorDoDocumento, conclusaoDoParecer, incisosDaLdo, montarFundamento, motivosDoOficio, numeroDeDocumento, pedidoDeDesistencia, respostaDoTexto, type DocumentoCitado, type RespostaEntidade } from "@/lib/emendas/oficio-fundamento";
@@ -14,16 +13,9 @@ const LIMITE_BYTES = 10 * 1024 * 1024;
 /** Texto do PDF (só se tiver camada de texto; digitalizado volta vazio e o ofício usa o que está cadastrado). Nunca lança. */
 async function textoDoDocumento(d: { drive_file_id: string; no_app: boolean }, token: { v: string | null }): Promise<string> {
   try {
-    let resp: Response;
-    if (d.no_app) {
-      token.v ??= (await tokenDeAcesso()).token;
-      resp = await baixar(token.v, d.drive_file_id);
-    } else {
-      resp = await fetch(`https://drive.google.com/uc?export=download&id=${encodeURIComponent(d.drive_file_id)}`, { cache: "no-store", redirect: "follow" });
-      if (!resp.ok || !(resp.headers.get("content-type") ?? "").includes("pdf")) return "";
-    }
-    const bytes = new Uint8Array(await resp.arrayBuffer());
-    if (bytes.length > LIMITE_BYTES) return "";
+    const r = await baixarPdfDoDrive(d, token, LIMITE_BYTES);
+    if ("erro" in r) return "";
+    const bytes = r.bytes;
     const { extractText, getDocumentProxy } = await import("unpdf");
     const { text } = await extractText(await getDocumentProxy(bytes), { mergePages: true });
     return Array.isArray(text) ? text.join("\n") : text;

@@ -2,8 +2,7 @@
 
 import { z } from "zod";
 
-import { tokenDeAcesso } from "@/lib/documentos/config";
-import { baixar } from "@/lib/documentos/google";
+import { baixarPdfDoDrive } from "@/lib/documentos/baixar-documento";
 import { assinaturaDoTexto } from "@/lib/emendas/leitor-cadastro";
 import { exigirDecisor } from "@/lib/emendas/master";
 import { revalidarCaminho as revalidatePath } from "@/lib/emendas/invalidar";
@@ -59,22 +58,14 @@ export async function conferirAssinaturasDosTermos(dados: { ano: number; ignorar
   const rodada = pendentes.slice(0, POR_RODADA);
   const hoje = new Date().toISOString().slice(0, 10);
 
-  let token: string | null = null;
+  const tokenRef = { v: null as string | null };
   const out = { ...vazio, sucesso: true, restantes: Math.max(0, pendentes.length - rodada.length) };
   for (const d of rodada) {
     out.tentados.push(d.id as string);
     try {
-      let resp: Response;
-      if (d.no_app) {
-        token ??= (await tokenDeAcesso()).token;
-        resp = await baixar(token, d.drive_file_id as string);
-      } else {
-        // Documentos antigos estão numa conta que o app não enxerga, mas foram compartilhados por link: baixa pelo link público.
-        resp = await fetch(`https://drive.google.com/uc?export=download&id=${encodeURIComponent(d.drive_file_id as string)}`, { cache: "no-store", redirect: "follow" });
-        if (!resp.ok || !(resp.headers.get("content-type") ?? "").includes("pdf")) throw new Error("arquivo indisponível");
-      }
-      const bytes = new Uint8Array(await resp.arrayBuffer());
-      if (bytes.length > LIMITE_BYTES) throw new Error("arquivo grande demais");
+      const baixado = await baixarPdfDoDrive({ drive_file_id: d.drive_file_id as string, no_app: Boolean(d.no_app) }, tokenRef, LIMITE_BYTES);
+      if ("erro" in baixado) throw new Error(baixado.erro);
+      const bytes = baixado.bytes;
       const ass = assinaturaDoTexto(await textoDoPdf(bytes), hoje);
       if (!ass) {
         out.semTexto++;
