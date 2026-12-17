@@ -241,6 +241,11 @@ export type Impedimento = {
   oficio_ano: number | null;
   oficio_emitido_em: string | null;
   oficio_prazo_resposta: string | null;
+  oficio_fundamento: string | null;
+  oficio_enquadramento: string | null;
+  oficio_vereadora: boolean;
+  protocolo_camara: string | null;
+  protocolo_camara_em: string | null;
 };
 
 export type DiligenciaImpedimento = {

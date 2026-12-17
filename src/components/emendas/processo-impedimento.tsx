@@ -5,8 +5,8 @@ import { ChevronDown, FileText } from "lucide-react";
 
 import { BlocoRegularizacao } from "@/components/emendas/impedimentos-emenda";
 import { DocumentosEmenda, type LinhaDocumento } from "@/components/emendas/documentos-emenda";
-import { useDialogos } from "@/components/ui/dialogos";
-import { emitirOficioImpedimento } from "@/lib/emendas/actions-impedimentos";
+import { emitirOficioImpedimento, registrarProtocoloCamara, sugerirNumeroOficio } from "@/lib/emendas/actions-impedimentos";
+import { enquadramentoPadrao } from "@/lib/emendas/oficio-camara";
 import type { ContextoFicha, DocumentoDrive } from "@/lib/emendas/documentos-drive";
 import { PASSOS_IMPEDIMENTO, ROTULO_ESTADO, ROTULO_IMPEDIMENTO, anexadosDoImpedimento, chaveDoPasso, estadoDoImpedimento, impedimentoConcluido, passosDoImpedimento, type PassoImpedimento } from "@/lib/emendas/impedimentos";
 import { dataBr } from "@/lib/emendas/regras";
@@ -42,12 +42,11 @@ export type PropsProcessoImpedimento = {
 
 /**
  * Um impedimento como processo de 5 passos (diagrama do Setor de Convênios): barra de progresso, cada passo com quem faz,
- * o documento anexado (Ver/Remover) ou o botão de enviar, e o ofício aos vereadores gerado pela plataforma no passo 4.
+ * o documento anexado (Ver/Remover) ou o botão de enviar, e o ofício à Câmara gerado pela plataforma no passo 4.
  * Concluído quando o ofício assinado é anexado.
  */
 export function ProcessoImpedimento(p: PropsProcessoImpedimento) {
   const { i, executar, gestor } = p;
-  const { confirmar } = useDialogos();
   const [ocupado, setOcupado] = React.useState(false);
   const [erro, setErro] = React.useState<string | null>(null);
   const anexados = anexadosDoImpedimento(i.id, p.docsDrive, p.enviados);
@@ -70,15 +69,57 @@ export function ProcessoImpedimento(p: PropsProcessoImpedimento) {
   const abrirOficio = () => window.open(`/emendas/${p.emendaId}/oficio?i=${i.id}`, "_blank", "noopener");
   const st4 = prontoBloqueio(4)!;
 
+  const emitido = i.oficio_numero != null;
+  const [aberto, setAberto] = React.useState(false);
+  const [numeroTxt, setNumeroTxt] = React.useState("");
+  const [tratamento, setTratamento] = React.useState<"" | "vereador" | "vereadora">("");
+  const [fundamento, setFundamento] = React.useState("");
+  const [enquadramento, setEnquadramento] = React.useState("");
+  const [protocolo, setProtocolo] = React.useState(i.protocolo_camara ?? "");
+  const [protocoloEm, setProtocoloEm] = React.useState(i.protocolo_camara_em ?? "");
+
+  async function abrirCaixa() {
+    setErro(null);
+    setFundamento(i.oficio_fundamento ?? [i.justificativa, i.nao_regularizado_motivo].filter(Boolean).join(" ").trim());
+    setEnquadramento(i.oficio_enquadramento ?? enquadramentoPadrao(i.tipo, Number(p.hoje.slice(0, 4))));
+    setTratamento(emitido ? (i.oficio_vereadora ? "vereadora" : "vereador") : "");
+    if (emitido) setNumeroTxt(String(i.oficio_numero));
+    else {
+      setNumeroTxt("");
+      setAberto(true);
+      setNumeroTxt(String(await sugerirNumeroOficio()));
+    }
+    setAberto(true);
+  }
+
   async function gerar() {
-    if (!(await confirmar({ titulo: "Gerar o ofício aos vereadores?", mensagem: "O ofício recebe um número e a data de hoje, e o prazo do vereador começa a contar. O PDF pode ser baixado de novo depois.", rotuloConfirmar: "Gerar ofício" }))) return;
+    if (!tratamento) {
+      setErro("Escolha o tratamento: Vereador ou Vereadora.");
+      return;
+    }
     setOcupado(true);
     setErro(null);
-    const r = await emitirOficioImpedimento({ id: i.id, emendaId: p.emendaId });
+    const r = await emitirOficioImpedimento({ id: i.id, emendaId: p.emendaId, numero: Number(numeroTxt), vereadora: tratamento === "vereadora", fundamento, enquadramento });
     setOcupado(false);
     if (!r.sucesso) setErro(r.erro);
     else {
+      setAberto(false);
       abrirOficio();
+      await executar(async () => ({ sucesso: true }));
+    }
+  }
+
+  async function gravarProtocolo(limpar = false) {
+    setOcupado(true);
+    setErro(null);
+    const r = await registrarProtocoloCamara({ id: i.id, emendaId: p.emendaId, protocolo: limpar ? "" : protocolo, data: limpar ? "" : protocoloEm });
+    setOcupado(false);
+    if (!r.sucesso) setErro(r.erro);
+    else {
+      if (limpar) {
+        setProtocolo("");
+        setProtocoloEm("");
+      }
       await executar(async () => ({ sucesso: true }));
     }
   }
@@ -89,7 +130,7 @@ export function ProcessoImpedimento(p: PropsProcessoImpedimento) {
         <ChevronDown className="h-4 w-4 shrink-0 transition-transform group-[:not([open])]:-rotate-90" aria-hidden />
         <h3 className="text-sm font-semibold">Impedimento nº {p.numero}</h3>
         <span className="rounded-full bg-white/80 px-2 py-0.5 text-xs font-medium">{ROTULO_IMPEDIMENTO[i.tipo]}</span>
-        {concluido ? <span className="rounded-full bg-emerald-100 px-2 py-0.5 text-xs font-medium text-emerald-900">Concluído · vereadores informados</span> : i.resolvido_em ? <span className="rounded-full bg-slate-200 px-2 py-0.5 text-xs font-medium text-slate-700">Encerrado (emenda remanejada)</span> : <span className="text-xs">{regularizando ? ROTULO_ESTADO[estado] : atual ? `passo ${atual.n} em andamento` : ""}</span>}
+        {concluido ? <span className="rounded-full bg-emerald-100 px-2 py-0.5 text-xs font-medium text-emerald-900">Concluído · vereador ciente</span> : i.resolvido_em ? <span className="rounded-full bg-slate-200 px-2 py-0.5 text-xs font-medium text-slate-700">Encerrado (emenda remanejada)</span> : <span className="text-xs">{regularizando ? ROTULO_ESTADO[estado] : atual ? `passo ${atual.n} em andamento` : ""}</span>}
         <span className="ml-auto text-xs font-medium tabular-nums">{feitos} de {PASSOS_IMPEDIMENTO.length}</span>
       </summary>
 
@@ -99,7 +140,7 @@ export function ProcessoImpedimento(p: PropsProcessoImpedimento) {
         ))}
       </div>
       <p className="px-3 pt-1 text-xs text-slate-600">
-        Aberto em {dataBr(i.data)} · Setor de Convênios → Procuradoria → Prefeito → Vereadores
+        Aberto em {dataBr(i.data)} · Setor de Convênios → Procuradoria → Prefeito → Câmara e vereador
       </p>
       <p className="px-3 pt-1 text-[0.8125rem] text-slate-700">{i.justificativa}</p>
 
@@ -116,35 +157,105 @@ export function ProcessoImpedimento(p: PropsProcessoImpedimento) {
           <div className="min-w-0 flex-1 basis-56">
             <p className="text-sm text-cataguases-marinho">4 · {PASSOS_IMPEDIMENTO[3].titulo}</p>
             <p className="text-xs text-slate-500">Passo 4 · {PASSOS_IMPEDIMENTO[3].quem} · gerado pela plataforma a partir do parecer</p>
-            {i.oficio_numero != null && (
+            {emitido && (
               <p className="mt-1 text-xs text-slate-700">
-                Ofício nº {i.oficio_numero}/{i.oficio_ano} emitido em {dataBr(i.oficio_emitido_em)}; o vereador tem até <strong>{dataBr(i.oficio_prazo_resposta)}</strong> para se manifestar.
+                Ofício nº {i.oficio_numero}/{i.oficio_ano} gerado em {dataBr(i.oficio_emitido_em)}. Imprima, colha a assinatura do Prefeito e a ciência do vereador e anexe abaixo (passo 5).
               </p>
             )}
             {st4.situacao === "bloqueado" && st4.motivo && <p className="mt-1 text-xs text-slate-600">{st4.motivo}</p>}
-            {erro && <p className="mt-1 text-xs text-red-700" role="alert">{erro}</p>}
+            {erro && !aberto && <p className="mt-1 text-xs text-red-700" role="alert">{erro}</p>}
           </div>
           <div className="flex items-center gap-2">
-            {i.oficio_numero != null ? (
+            {emitido && (
               <button type="button" className={BOTAO} onClick={abrirOficio}>
                 <FileText className="mr-1 h-3.5 w-3.5" aria-hidden /> Ver ofício (PDF)
               </button>
-            ) : (
-              gestor && st4.situacao === "atual" && (
-                <button type="button" className={BOTAO_FORTE} disabled={ocupado} onClick={() => void gerar()}>
-                  Gerar ofício
-                </button>
-              )
+            )}
+            {gestor && (emitido ? !anexados.has(5) : st4.situacao === "atual") && (
+              <button type="button" className={emitido ? BOTAO : BOTAO_FORTE} disabled={ocupado} onClick={() => void abrirCaixa()}>
+                {emitido ? "Corrigir dados do ofício" : "Gerar ofício"}
+              </button>
             )}
           </div>
+          {aberto && (
+            <div className="basis-full space-y-2 rounded-lg border border-slate-200 bg-slate-50 p-3 text-xs text-slate-700">
+              <div className="flex flex-wrap items-end gap-3">
+                <label className="flex flex-col gap-1">
+                  <span className="font-medium">Número do ofício (de {p.hoje.slice(0, 4)})</span>
+                  <input type="number" min={1} max={99999} value={numeroTxt} onChange={(e) => setNumeroTxt(e.target.value)} className="w-28 rounded-md border border-slate-300 bg-white px-2 py-1 text-sm" />
+                </label>
+                <label className="flex flex-col gap-1">
+                  <span className="font-medium">Tratamento do autor</span>
+                  <select value={tratamento} onChange={(e) => setTratamento(e.target.value as "" | "vereador" | "vereadora")} className="rounded-[0.75rem] border border-slate-300 bg-white px-2 py-1 text-sm">
+                    <option value="">Escolha…</option>
+                    <option value="vereador">Vereador</option>
+                    <option value="vereadora">Vereadora</option>
+                  </select>
+                </label>
+              </div>
+              <label className="flex flex-col gap-1">
+                <span className="font-medium">Fundamento do impedimento (sai no ofício; objetivo, sem citar remanejamento)</span>
+                <textarea value={fundamento} onChange={(e) => setFundamento(e.target.value)} rows={4} maxLength={3000} className="rounded-md border border-slate-300 bg-white px-2 py-1 text-sm" />
+              </label>
+              <label className="flex flex-col gap-1">
+                <span className="font-medium">Enquadramento legal</span>
+                <input value={enquadramento} onChange={(e) => setEnquadramento(e.target.value)} maxLength={600} className="rounded-md border border-slate-300 bg-white px-2 py-1 text-sm" />
+              </label>
+              <p className="text-slate-500">Confira os incisos com o Jurídico. O PDF abre em outra aba e pode ser gerado de novo.</p>
+              {erro && <p className="text-red-700" role="alert">{erro}</p>}
+              <div className="flex gap-2">
+                <button type="button" className={BOTAO_FORTE} disabled={ocupado} onClick={() => void gerar()}>
+                  {emitido ? "Salvar e abrir o PDF" : "Gerar e abrir o PDF"}
+                </button>
+                <button type="button" className={BOTAO} disabled={ocupado} onClick={() => setAberto(false)}>
+                  Cancelar
+                </button>
+              </div>
+            </div>
+          )}
         </div>
 
         <DocumentosEmenda {...comuns} linhas={[linhaDoPasso(5)]} />
+
+        {emitido && (
+          <div className="rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs text-slate-700">
+            <p className="font-medium text-cataguases-marinho">Protocolo na Câmara Municipal</p>
+            {gestor ? (
+              <div className="mt-1 flex flex-wrap items-end gap-2">
+                <label className="flex flex-col gap-1">
+                  <span>Número do protocolo</span>
+                  <input value={protocolo} onChange={(e) => setProtocolo(e.target.value)} maxLength={60} className="w-44 rounded-md border border-slate-300 bg-white px-2 py-1 text-sm" />
+                </label>
+                <label className="flex flex-col gap-1">
+                  <span>Data (opcional)</span>
+                  <input type="date" value={protocoloEm} onChange={(e) => setProtocoloEm(e.target.value)} className="rounded-md border border-slate-300 bg-white px-2 py-1 text-sm" />
+                </label>
+                <button type="button" className={BOTAO_FORTE} disabled={ocupado || !protocolo.trim()} onClick={() => void gravarProtocolo()}>
+                  Registrar protocolo
+                </button>
+                {i.protocolo_camara && (
+                  <button type="button" className={BOTAO} disabled={ocupado} onClick={() => void gravarProtocolo(true)}>
+                    Limpar
+                  </button>
+                )}
+              </div>
+            ) : i.protocolo_camara ? null : (
+              <p className="mt-1 text-slate-500">Ainda não protocolado.</p>
+            )}
+            {i.protocolo_camara && (
+              <p className="mt-1">
+                Protocolado na Câmara sob o nº <strong>{i.protocolo_camara}</strong>
+                {i.protocolo_camara_em ? ` em ${dataBr(i.protocolo_camara_em)}` : ""}.
+              </p>
+            )}
+            {erro && !aberto && <p className="mt-1 text-red-700" role="alert">{erro}</p>}
+          </div>
+        )}
       </div>
 
       <div className={cn("mx-3 mb-3 rounded-lg px-3 py-2 text-sm", concluido ? "bg-emerald-800 text-white" : "bg-slate-200 text-slate-600")}>
-        <strong>Vereadores informados</strong>
-        <span className="ml-2 text-xs opacity-90">{concluido ? "O ofício assinado foi anexado: processo concluído." : "Conclui o processo quando o ofício assinado é anexado."}</span>
+        <strong>Vereador ciente</strong>
+        <span className="ml-2 text-xs opacity-90">{concluido ? "O ofício com a ciência do vereador foi anexado: processo concluído." : "Conclui o processo quando o ofício, assinado e com a ciência do vereador, é anexado."}</span>
       </div>
     </details>
   );

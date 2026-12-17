@@ -69,7 +69,7 @@ export const ASSUNTO_DA_REGRA: Record<string, { area: (typeof AREAS_PENDENCIA)[n
   instrumento_incompativel: { area: "Cadastro", nome: "Instrumento incompatível com o beneficiário" },
   impedimento: { area: "Execução", nome: "Impedimento em aberto" },
   impedimento_regularizacao: { area: "Prazos e vigência", nome: "Regularização do impedimento com prazo vencido" },
-  impedimento_oficio: { area: "Execução", nome: "Impedimento sem ofício ao vereador" },
+  impedimento_oficio: { area: "Execução", nome: "Impedimento sem ofício à Câmara" },
   impedimento_vereador: { area: "Prazos e vigência", nome: "Vereador sem resposta ao ofício" },
   termo_sem_extrato: { area: "Publicidade e conta", nome: "Termo sem extrato publicado" },
   publicidade_incompleta: { area: "Publicidade e conta", nome: "Publicidade incompleta" },
@@ -160,11 +160,11 @@ export function pendencias(e: EntradaPendencias): Pendencia[] {
   for (const imp of e.impedimentos ?? []) {
     const estado = estadoDoImpedimento(imp, e.hoje);
     if (estado === "regularizacao_vencida") {
-      add({ regra: "impedimento_regularizacao", gravidade: "alta", titulo: "Prazo de regularização do impedimento vencido", detalhe: `O prazo para regularizar terminou em ${dataBr(imp.prazo_regularizacao!)}: regularize ou marque como não regularizado para emitir o ofício ao vereador.`, aba: "fases" });
+      add({ regra: "impedimento_regularizacao", gravidade: "alta", titulo: "Prazo de regularização do impedimento vencido", detalhe: `O prazo para regularizar terminou em ${dataBr(imp.prazo_regularizacao!)}: regularize ou marque como não regularizado para emitir o ofício à Câmara.`, aba: "fases" });
     } else if (estado === "aguardando_oficio") {
-      add({ regra: "impedimento_oficio", gravidade: "alta", titulo: "Impedimento não regularizado: falta o ofício ao vereador", detalhe: "O impedimento não foi regularizado. Siga o processo na aba Documentação: parecer da Procuradoria, ofício aos vereadores e ofício assinado pelo Prefeito.", aba: "fases" });
+      add({ regra: "impedimento_oficio", gravidade: "alta", titulo: "Impedimento não regularizado: falta o ofício à Câmara", detalhe: "O impedimento não foi regularizado. Siga o processo na aba Documentação: parecer da Procuradoria, ofício à Câmara e ofício assinado, com a ciência do vereador.", aba: "fases" });
     } else if (estado === "oficio_vencido") {
-      add({ regra: "impedimento_vereador", gravidade: "media", titulo: "Vereador sem resposta ao ofício", detalhe: `O prazo do vereador terminou em ${dataBr(imp.oficio_prazo_resposta!)}: cobre a manifestação ou remaneje a emenda.`, aba: "fases" });
+      add({ regra: "impedimento_vereador", gravidade: "media", titulo: "Falta a ciência do vereador no ofício", detalhe: `O prazo previsto terminou em ${dataBr(imp.oficio_prazo_resposta!)}: colha a ciência do vereador e anexe o ofício assinado, com o protocolo da Câmara.`, aba: "fases" });
     }
   }
 

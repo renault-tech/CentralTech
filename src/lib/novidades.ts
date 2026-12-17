@@ -13,6 +13,12 @@ export type Novidade = {
 
 export const NOVIDADES: Novidade[] = [
   {
+    data: "2026-12-17",
+    titulo: "Emendas: ofício final à Câmara, com ciência do vereador e protocolo",
+    descricao:
+      "O passo 4 do impedimento agora gera o ofício padrão do Setor de Convênios, no papel timbrado da Secretaria de Administração, dirigido à Câmara e ao vereador autor, assinado pelo Prefeito, com o bloco \"Manifestação do autor da emenda\" no pé. Ao gerar, abre uma caixa para digitar o número do ofício, escolher Vereador ou Vereadora e conferir o fundamento e o enquadramento legal. O passo 5 recebe o ofício assinado com a ciência do vereador, e há um campo para o número de protocolo da Câmara (e a data).",
+  },
+  {
     data: "2026-12-16",
     titulo: "Tipo de compra no empenho (execução direta)",
     descricao:

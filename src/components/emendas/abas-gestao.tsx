@@ -435,7 +435,7 @@ export function AbaDocumentacao({
     <div className="flex flex-col gap-3">
       {suspensa && (
         <p role="status" className="rounded-lg border border-amber-300 bg-amber-50 px-3 py-2 text-sm text-amber-900">
-          <strong>Pendências suspensas.</strong> A emenda está impedida e sem solução: a cobrança de documentos e as demais pendências ficam suspensas. Continuam valendo só as do próprio impedimento (regularização, ofício ao vereador e documentos do processo). Se o impedimento for corrigido, a cobrança volta.
+          <strong>Pendências suspensas.</strong> A emenda está impedida e sem solução: a cobrança de documentos e as demais pendências ficam suspensas. Continuam valendo só as do próprio impedimento (regularização, ofício à Câmara e documentos do processo). Se o impedimento for corrigido, a cobrança volta.
         </p>
       )}
       {totalHab > 0 && (

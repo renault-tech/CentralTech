@@ -53,9 +53,9 @@ export function EditorImpedimentos({ inicial }: { inicial: ConfigImpedimentos })
   return (
     <form onSubmit={gravar} className="flex max-w-2xl flex-col gap-5 rounded-xl border border-slate-200 bg-white p-4 sm:p-5">
       <div>
-        <h2 className="text-[0.9375rem] font-semibold text-cataguases-marinho">Impedimentos e ofício ao vereador</h2>
+        <h2 className="text-[0.9375rem] font-semibold text-cataguases-marinho">Impedimentos e ofício à Câmara</h2>
         <p className="mt-1 text-xs text-slate-600">
-          Todo impedimento passa primeiro por uma fase de regularização (tentativa de sanar). Se não for regularizado, o gestor emite o ofício ao vereador.
+          Todo impedimento passa primeiro por uma fase de regularização (tentativa de sanar). Se não for regularizado, o gestor emite o ofício à Câmara.
         </p>
       </div>
 
