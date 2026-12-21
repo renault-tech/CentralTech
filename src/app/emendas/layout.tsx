@@ -14,6 +14,9 @@ import { ProvedorCatalogo } from "@/components/emendas/catalogo-etapas";
 import { medir } from "@/lib/emendas/tempo";
 import { AjusteDeRolagem } from "@/components/modulo/ajuste-de-rolagem";
 import { VoltarAoTopo } from "@/components/modulo/voltar-ao-topo";
+import { FaixaPrazoEmpenho } from "@/components/emendas/faixa-prazo-empenho";
+import { diasParaPrazoEmpenho, nivelDoPrazo, resumoDoPrazoEmpenho } from "@/lib/emendas/prazo-empenho";
+import { listarEmendasEmCache } from "@/lib/emendas/dados";
 import { AvisoConexao } from "@/components/modulo/estados-tela";
 import { AvisoExercicioEncerrado, SeletorExercicio } from "@/components/emendas/seletor-exercicio";
 import { contarEnviosAguardando, contarPropostasPendentes, obterCatalogoEtapas, obterContextoEmendas, resolverExercicio } from "@/lib/emendas/dados";
@@ -88,6 +91,15 @@ async function criticosDoPortal(): Promise<number> {
   if (!ano) return 0;
   const [pacote, meta] = await Promise.all([pacoteDoPortal(ano), metaDoPortal(ano)]);
   return meta ? contarPorGravidade(verificarPortal(pacote.linhas, meta)).critico : 0;
+}
+
+/** Faixa do prazo de empenho (31/12): só busca as emendas quando o prazo está na janela de alerta. */
+async function FaixaDoPrazo({ ano }: { ano: number }) {
+  const hoje = new Date().toLocaleDateString("sv-SE", { timeZone: "America/Sao_Paulo" }); // AAAA-MM-DD, dia em Brasília
+  if (!nivelDoPrazo(diasParaPrazoEmpenho(hoje, ano))) return null;
+  const emendas = await listarEmendasEmCache(ano).catch(() => []);
+  const resumo = resumoDoPrazoEmpenho(hoje, ano, emendas);
+  return resumo ? <FaixaPrazoEmpenho resumo={resumo} ano={ano} hoje={hoje} /> : null;
 }
 
 export default async function LayoutEmendas({ children }: { children: React.ReactNode }) {
@@ -179,6 +191,11 @@ export default async function LayoutEmendas({ children }: { children: React.Reac
   return (
     <div className="emd min-h-dvh bg-slate-50 print:bg-white" style={estiloModulo(MODULOS.emendas)}>
       {cabecalho}
+      {exercicioAtual && (
+        <React.Suspense fallback={null}>
+          <FaixaDoPrazo ano={exercicioAtual.ano} />
+        </React.Suspense>
+      )}
       {/* Telas estreitas: a faixa de abas de sempre. Telas largas: barra lateral (mesmos itens, agrupados). */}
       <div className="lg:hidden">
         <NavModulo itens={itens} rotuloAria="Seções do módulo Emendas" largura={LARGURA_MODULO} />
