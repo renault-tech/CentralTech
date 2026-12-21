@@ -4,7 +4,7 @@ import * as React from "react";
 import { Plus } from "lucide-react";
 
 import { useDialogos } from "@/components/ui/dialogos";
-import { ajustarAnotacao, buscarEmendasParaNota, complementarAnotacao, concluirAnotacao, marcarComplementoLido, criarAnotacao, darCienciaAnotacao, reabrirAnotacao, type ResultadoNota, type SugestaoEmenda } from "@/lib/emendas/actions-anotacoes";
+import { ajustarAnotacao, buscarEmendasParaNota, complementarAnotacao, concluirAnotacao, marcarComplementoLido, criarAnotacao, darCienciaAnotacao, desfazerCienciaAnotacao, reabrirAnotacao, type ResultadoNota, type SugestaoEmenda } from "@/lib/emendas/actions-anotacoes";
 import { CORES_NOTA, LIMITE_EMENDAS_NOTA, LIMITE_FIXADAS, NOMES_CORES, ROTULO_VISIBILIDADE, type AnotacaoVista, type CorNota, type VisibilidadeNota } from "@/lib/emendas/anotacoes";
 import { avisarNotasMudaram, CampoComplementar, Complementos, dataHoraCurta, EtiquetasNota, fundoDaNota, InfoCiencia, TEXTO_NOTA } from "@/components/emendas/notas/nota-partes";
 import { cn } from "@/lib/utils";
@@ -179,7 +179,7 @@ function CartaoNota({ nota, aplicar }: { nota: AnotacaoVista; aplicar: (r: Resul
           ))}
         </div>
       )}
-      <Complementos nota={nota} comPrincipal ocupado={ocupado} aoMarcar={(id, lido) => void executar(() => marcarComplementoLido(id, lido))} aoMarcarPrincipal={() => void executar(() => darCienciaAnotacao(nota.id))} />
+      <Complementos nota={nota} comPrincipal ocupado={ocupado} aoMarcar={(id, lido) => void executar(() => marcarComplementoLido(id, lido))} aoMarcarPrincipal={() => void executar(() => darCienciaAnotacao(nota.id))} aoDesmarcarPrincipal={() => void executar(() => desfazerCienciaAnotacao(nota.id))} />
       {!nota.concluidaEm && <CampoComplementar ocupado={ocupado} aoEnviar={(t) => executar(() => complementarAnotacao(nota.id, t))} />}
       {nota.concluidaEm && nota.podeConcluir && (
         <div className="mt-auto pt-2">

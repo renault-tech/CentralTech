@@ -78,8 +78,7 @@ export async function criarAnotacao(entrada: z.input<typeof entradaCriar>): Prom
     .select("id")
     .single();
   if (error || !data) return { sucesso: false, erro: traduzir(error) };
-  // Quem escreve já leu: a ciência do autor vale desde a criação.
-  await db.from("anotacao_ciencias").upsert({ anotacao_id: data.id, usuario_id: ctx.usuario.id, usuario_nome: ctx.usuario.nome }, { onConflict: "anotacao_id,usuario_id" });
+  // O autor NÃO nasce com ciência: a caixinha da mensagem dele serve de checklist (marca quando a demanda for cumprida).
   atualizou();
   return { sucesso: true, nota: await lerAnotacao(data.id) };
 }
@@ -118,6 +117,18 @@ export async function darCienciaAnotacao(id: string): Promise<ResultadoNota> {
   const db = await criarClienteEmendas();
   const { error } = await db.from("anotacao_ciencias").upsert({ anotacao_id: id, usuario_id: ctx.usuario.id, usuario_nome: ctx.usuario.nome }, { onConflict: "anotacao_id,usuario_id" });
   if (error) return { sucesso: false, erro: traduzir(error) };
+  return { sucesso: true, nota: await lerAnotacao(id) };
+}
+
+/** Desmarca a ciência da própria pessoa (a caixinha da mensagem principal volta a ficar vazia). */
+export async function desfazerCienciaAnotacao(id: string): Promise<ResultadoNota> {
+  if (!uuid.safeParse(id).success) return { sucesso: false, erro: "Nota inválida." };
+  const ctx = await quem();
+  if (!ctx) return { sucesso: false, erro: "Sessão expirada. Entre de novo." };
+  const db = await criarClienteEmendas();
+  const { error } = await db.from("anotacao_ciencias").delete().eq("anotacao_id", id).eq("usuario_id", ctx.usuario.id);
+  if (error) return { sucesso: false, erro: traduzir(error) };
+  atualizou();
   return { sucesso: true, nota: await lerAnotacao(id) };
 }
 

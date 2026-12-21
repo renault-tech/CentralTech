@@ -5,7 +5,7 @@ import { usePathname, useSearchParams } from "next/navigation";
 import { StickyNote } from "lucide-react";
 
 import { useDialogos } from "@/components/ui/dialogos";
-import { carregarNotasDaTela, complementarAnotacao, concluirAnotacao, marcarComplementoLido, darCienciaAnotacao, ajustarAnotacao, type ResultadoNota } from "@/lib/emendas/actions-anotacoes";
+import { carregarNotasDaTela, complementarAnotacao, concluirAnotacao, marcarComplementoLido, darCienciaAnotacao, desfazerCienciaAnotacao, ajustarAnotacao, type ResultadoNota } from "@/lib/emendas/actions-anotacoes";
 import type { AnotacaoVista } from "@/lib/emendas/anotacoes";
 import { avisarNotasMudaram, CampoComplementar, Complementos, EtiquetasNota, EVENTO_NOTAS_MUDARAM, fundoDaNota, InfoCiencia, TEXTO_NOTA, TextoComEmendas } from "@/components/emendas/notas/nota-partes";
 
@@ -279,7 +279,7 @@ function NotaFlutuante({ nota, lugar, aberta, alternar, mover, primeiroPlano, tr
       {!aberta && <div className="mt-1 whitespace-pre-line leading-snug line-clamp-2"><TextoComEmendas texto={nota.texto} /></div>}
       {aberta && (
         <>
-          <Complementos nota={nota} comPrincipal ocupado={ocupado} aoMarcar={(id, lido) => void executar(() => marcarComplementoLido(id, lido))} aoMarcarPrincipal={() => void executar(() => darCienciaAnotacao(nota.id))} />
+          <Complementos nota={nota} comPrincipal ocupado={ocupado} aoMarcar={(id, lido) => void executar(() => marcarComplementoLido(id, lido))} aoMarcarPrincipal={() => void executar(() => darCienciaAnotacao(nota.id))} aoDesmarcarPrincipal={() => void executar(() => desfazerCienciaAnotacao(nota.id))} />
           <CampoComplementar ocupado={ocupado} aoEnviar={(t) => executar(() => complementarAnotacao(nota.id, t))} />
           <div className="mt-2 flex flex-wrap gap-1.5">
             {nota.podeConcluir && (

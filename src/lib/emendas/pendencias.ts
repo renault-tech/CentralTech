@@ -381,30 +381,37 @@ export function pendencias(e: EntradaPendencias): Pendencia[] {
     });
   }
 
-  // Execução direta: o início não pode ser anterior a 26/02 (LOA + 60 dias). O término pode passar de 31/12:
-  // o empenho é que precisa ocorrer no exercício; a execução final pode ficar para o ano seguinte.
+  // Execução direta: o início não pode ser anterior a 26/02 (LOA + 60 dias) e o término não pode passar de 31/12 do exercício.
+  // O prazo de 31/12 vale para o EMPENHO (não para o pagamento): é até essa data que o valor precisa estar empenhado.
+  const fimDaDireta = `${emenda.ano}-12-31`;
   if (tipo === "direta" && execucao?.inicio_previsto && execucao?.termino_previsto) {
     const minimo = `${emenda.ano}-02-26`;
     const ini = execucao.inicio_previsto.slice(0, 10);
     const fim = execucao.termino_previsto.slice(0, 10);
-    if (ini < minimo || ini > fim) {
+    if (ini < minimo || ini > fim || fim > fimDaDireta) {
       add({
         regra: "cronograma_fora_do_exercicio",
         gravidade: "media",
         titulo: "Cronograma fora do período permitido",
-        detalhe: `Cronograma ${dataBr(ini)} a ${dataBr(fim)}. Na execução direta o início não pode ser anterior a ${dataBr(minimo)} nem posterior ao término; corrija na aba Parceria e execução.`,
+        detalhe: `Cronograma ${dataBr(ini)} a ${dataBr(fim)}. Na execução direta o início não pode ser anterior a ${dataBr(minimo)} e o término não pode passar de ${dataBr(fimDaDireta)}; corrija na aba Parceria e execução.`,
         assinatura: `cronograma|${ini}|${fim}`,
-        motivos: [{ chave: "cronograma_fora_do_exercicio:periodo", rotulo: "Início antes de 26/02 ou após o término" }],
+        motivos: [{ chave: "cronograma_fora_do_exercicio:periodo", rotulo: "Fora de 26/02 a 31/12 (início ou término)" }],
         aba: "execucao",
       });
     }
   }
 
-  const vig = situacaoVigencia(execucao?.vigencia_fim, e.hoje);
-  const quitada = quitadaDentroDaVigencia(execucao?.vigencia_fim, e.hoje, { empenhado: emenda.empenhado, pago: emenda.pago, ultimoPagamento: ultimoPagamento(movsDaEmenda) });
+  // Vigência da direta = 31/12 do exercício, e ela está cumprida quando o valor foi empenhado até essa data (não importa o pagamento).
+  const vigFim = tipo === "direta" ? fimDaDireta : execucao?.vigencia_fim;
+  const vig = situacaoVigencia(vigFim, e.hoje);
+  const ultimoEmpenho = movsDaEmenda.filter((m) => m.tipo === "empenho" && m.data).map((m) => m.data as string).sort().pop() ?? null;
+  const quitada =
+    tipo === "direta"
+      ? !!vigFim && emenda.valor > 0 && emenda.empenhado + 0.005 >= emenda.valor && (!ultimoEmpenho || ultimoEmpenho.slice(0, 10) <= vigFim)
+      : quitadaDentroDaVigencia(vigFim, e.hoje, { empenhado: emenda.empenhado, pago: emenda.pago, ultimoPagamento: ultimoPagamento(movsDaEmenda) });
   if (vig?.alerta && !concluiuTudo && !quitada) {
-    const venceu = (execucao?.vigencia_fim ?? "") < e.hoje;
-    const depoisDeVencer = venceu && execucao?.vigencia_fim ? diasEntre(execucao.vigencia_fim, e.hoje) : 0;
+    const venceu = (vigFim ?? "") < e.hoje;
+    const depoisDeVencer = venceu && vigFim ? diasEntre(vigFim, e.hoje) : 0;
     const prestacao = tipo !== "direta" && !convenio && venceu && emenda.etapa !== "prestacao_contas";
     add({
       regra: "vigencia",
