@@ -13,7 +13,7 @@ import { bancoOficial, faltas, type ItemConformidade, type SituacaoRelatorio } f
 import { datasForaDeOrdem, tipoDaEmenda, type FaseCalculada } from "@/lib/emendas/fases";
 import { brl, dataBr, diasAteFimDoAno, quitadaDentroDaVigencia, situacaoVigencia, ultimoPagamento } from "@/lib/emendas/regras";
 import type { SituacaoConciliacao } from "@/lib/emendas/conciliacao";
-import { estadoDoImpedimento, type ImpedimentoBase } from "@/lib/emendas/impedimentos";
+import { estadoDoImpedimento, faseDoImpedimento, type ImpedimentoBase } from "@/lib/emendas/impedimentos";
 import { objetoDaDescricao } from "@/lib/emendas/objeto-da-descricao";
 import { TIPOS_COMPRA_PADRAO, situacaoDaCompra, type TipoCompra } from "@/lib/emendas/tipos-compra";
 import type { EmendaResumo, ExecucaoEmenda, Exercicio, PendenciaJustificada } from "@/types/emendas";
@@ -165,11 +165,14 @@ export function pendencias(e: EntradaPendencias): Pendencia[] {
   if (emenda.situacao === "cancelada") return [];
 
   if (emenda.situacao === "impedida" || emenda.impedimentos_abertos > 0) {
+    // A pendência de fato é a fase em que o impedimento está (regularização, ofício, ciência do vereador), não um genérico.
+    const abertos = (e.impedimentos ?? []).filter((i) => !i.resolvido_em && i.situacao !== "regularizado");
+    const fase = abertos.length ? faseDoImpedimento(abertos[0], e.hoje) : null;
     add({
       regra: "impedimento",
       gravidade: "alta",
-      titulo: "Impedimento em aberto",
-      detalhe: "Há impedimento sem resolução: decidir o remanejamento ou registrar a solução.",
+      titulo: fase?.titulo ?? "Impedimento em aberto",
+      detalhe: fase?.detalhe ?? "Há impedimento sem resolução: decidir o remanejamento ou registrar a solução.",
       aba: "fases",
     });
   }

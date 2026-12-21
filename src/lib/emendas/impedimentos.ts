@@ -107,6 +107,28 @@ export const ROTULO_ESTADO: Record<EstadoImpedimento, string> = {
   encerrado: "Encerrado",
 };
 
+/**
+ * A pendência de fato de um impedimento aberto, conforme o estado dele (nunca "aguardando definição" quando já há decisão):
+ * título curto e orientação do que falta agora. Fonte única para a pendência da emenda e o "próximo passo" do painel.
+ */
+export function faseDoImpedimento(i: ImpedimentoBase, hoje: string): { titulo: string; detalhe: string } {
+  const estado = estadoDoImpedimento(i, hoje);
+  switch (estado) {
+    case "regularizacao_no_prazo":
+      return { titulo: "Impedimento: em regularização", detalhe: `Aguardando a documentação da entidade${i.prazo_regularizacao ? ` até ${i.prazo_regularizacao.split("-").reverse().join("/")}` : ""}. Passado o prazo, marque como não regularizado para seguir ao ofício à Câmara.` };
+    case "regularizacao_vencida":
+      return { titulo: "Impedimento: prazo de regularização vencido", detalhe: "Regularize ou marque como não regularizado para emitir o ofício à Câmara." };
+    case "aguardando_oficio":
+      return { titulo: "Impedimento não regularizado: falta o ofício ao vereador", detalhe: "Decisão tomada (não regularizado). Falta emitir o ofício à Câmara e ao vereador autor (aba Documentação, depois do parecer da Procuradoria)." };
+    case "oficio_no_prazo":
+      return { titulo: "Impedimento: ofício emitido, falta a ciência do vereador", detalhe: "Decisão tomada e ofício emitido. Falta anexar o ofício assinado pelo Prefeito com a ciência do vereador e o protocolo da Câmara; depois, remanejar a emenda." };
+    case "oficio_vencido":
+      return { titulo: "Impedimento: ciência do vereador atrasada", detalhe: "O prazo do ofício terminou: colha a ciência do vereador e anexe o ofício assinado, com o protocolo da Câmara." };
+    default:
+      return { titulo: "Impedimento encerrado", detalhe: "" };
+  }
+}
+
 /** Texto-base do motivo no ofício, por tipo (o gestor complementa com a justificativa e as diligências). */
 export function motivoDoOficio(tipo: TipoImpedimento): string {
   switch (tipo) {
