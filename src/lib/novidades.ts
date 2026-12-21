@@ -14,6 +14,12 @@ export type Novidade = {
 export const NOVIDADES: Novidade[] = [
   {
     data: "2026-12-21",
+    titulo: "Impedimento: ciência do vereador reconhecida em todas as abas",
+    descricao:
+      "Quando o ofício assinado com a ciência do vereador é anexado, o impedimento passa a constar como concluído no Resumo, nas Pendências e na lista (sem cobrar mais a ciência nem falar em remanejamento). Em Documentos, o processo do impedimento vem em primeiro lugar e os demais documentos ficam fechados. Os avisos de emenda impedida viraram faixas de uma linha, que abrem os detalhes ao clique.",
+  },
+  {
+    data: "2026-12-21",
     titulo: "Faixa de aviso do prazo de empenho",
     descricao:
       "Nos últimos 60 dias do exercício, uma faixa discreta sob o cabeçalho de Emendas mostra quantos dias faltam para o prazo de empenho (31/12) e quantas emendas ainda estão sem empenho ou com empenho parcial, com atalho para as pendências. É um aviso, não uma pendência: pode ser dispensada até o dia seguinte. A gravidade de \"Sem empenho\" e \"Empenho parcial\" não depende mais do prazo (média; alta só depois de 31/12).",

@@ -8,7 +8,7 @@ import { DocumentosEmenda, type LinhaDocumento } from "@/components/emendas/docu
 import { lerDocumentosDoImpedimento } from "@/lib/documentos/ler-documentos-impedimento";
 import { emitirOficioImpedimento, registrarProtocoloCamara, sugerirNumeroOficio } from "@/lib/emendas/actions-impedimentos";
 import type { ContextoFicha, DocumentoDrive } from "@/lib/emendas/documentos-drive";
-import { PASSOS_IMPEDIMENTO, ROTULO_ESTADO, ROTULO_IMPEDIMENTO, anexadosDoImpedimento, chaveDoPasso, estadoDoImpedimento, impedimentoConcluido, passosDoImpedimento, type PassoImpedimento } from "@/lib/emendas/impedimentos";
+import { PASSOS_IMPEDIMENTO, ROTULO_ESTADO, ROTULO_IMPEDIMENTO, anexadosDoImpedimento, cienciaDoVereadorAnexada, chaveDoPasso, estadoDoImpedimento, passosDoImpedimento, type PassoImpedimento } from "@/lib/emendas/impedimentos";
 import { dataBr } from "@/lib/emendas/regras";
 import { cn } from "@/lib/utils";
 import type { DiligenciaImpedimento, DocumentoEnviadoRow, Impedimento } from "@/types/emendas";
@@ -51,11 +51,11 @@ export function ProcessoImpedimento(p: PropsProcessoImpedimento) {
   const [erro, setErro] = React.useState<string | null>(null);
   const anexados = anexadosDoImpedimento(i.id, p.docsDrive, p.enviados);
   const passos = passosDoImpedimento(i, anexados);
-  const concluido = impedimentoConcluido(anexados);
+  const concluido = cienciaDoVereadorAnexada(i.id, p.docsDrive);
   const feitos = passos.filter((x) => x.situacao === "feito").length;
   const atual = passos.find((x) => x.situacao === "atual");
   const regularizando = i.situacao === "em_regularizacao" && !i.resolvido_em;
-  const estado = estadoDoImpedimento(i, p.hoje);
+  const estado = estadoDoImpedimento({ ...i, ciencia_anexada: concluido }, p.hoje);
   const prontoBloqueio = (n: PassoImpedimento) => passos.find((x) => x.n === n);
 
   const linhaDoPasso = (n: PassoImpedimento): LinhaDocumento => {
@@ -139,7 +139,7 @@ export function ProcessoImpedimento(p: PropsProcessoImpedimento) {
   }
 
   return (
-    <details open={!concluido && !i.resolvido_em} className="group overflow-hidden rounded-lg border border-pink-300 bg-white">
+    <details open={!i.resolvido_em} className="group overflow-hidden rounded-lg border border-pink-300 bg-white">
       <summary className="flex cursor-pointer list-none flex-wrap items-center gap-x-2 gap-y-1 bg-pink-50 px-3 py-2 text-pink-900 [&::-webkit-details-marker]:hidden">
         <ChevronDown className="h-4 w-4 shrink-0 transition-transform group-[:not([open])]:-rotate-90" aria-hidden />
         <h3 className="text-sm font-semibold">Impedimento nº {p.numero}</h3>

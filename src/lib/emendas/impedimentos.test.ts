@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { addDias, CONFIG_IMPEDIMENTOS_PADRAO, diasDeRegularizacao, estadoDoImpedimento, situacaoInicial } from "./impedimentos";
+import { addDias, cienciaDoVereadorAnexada, CONFIG_IMPEDIMENTOS_PADRAO, diasDeRegularizacao, estadoDoImpedimento, situacaoInicial } from "./impedimentos";
 
 const base = { resolvido_em: null, situacao: "em_regularizacao" as const, prazo_regularizacao: "2026-12-20", oficio_numero: null, oficio_prazo_resposta: null };
 
@@ -25,5 +25,14 @@ describe("impedimentos", () => {
     expect(estadoDoImpedimento({ ...nr, oficio_numero: 3, oficio_prazo_resposta: "2027-01-10" }, "2026-12-30")).toBe("oficio_no_prazo");
     expect(estadoDoImpedimento({ ...nr, oficio_numero: 3, oficio_prazo_resposta: "2027-01-10" }, "2027-01-11")).toBe("oficio_vencido");
     expect(estadoDoImpedimento({ ...nr, oficio_numero: 3, oficio_prazo_resposta: "2027-01-10", resolvido_em: "2027-01-05" }, "2027-01-11")).toBe("encerrado");
+  });
+});
+
+describe("cienciaDoVereadorAnexada", () => {
+  const id = "07dca7c5-75a0-4ed1-b122-e0d32f2396d5";
+  it("só vale com o ofício assinado (passo 5) ligado ao próprio impedimento", () => {
+    expect(cienciaDoVereadorAnexada(id, [{ tipo: "impedimento", item_chave: "imp_07dca7c575a04ed1b122e0d32f2396d5_p5" }])).toBe(true);
+    expect(cienciaDoVereadorAnexada(id, [{ tipo: "impedimento", item_chave: "imp_07dca7c575a04ed1b122e0d32f2396d5_p3" }])).toBe(false);
+    expect(cienciaDoVereadorAnexada(id, [{ tipo: "impedimento", item_chave: "imp_00000000000000000000000000000000_p5" }])).toBe(false);
   });
 });

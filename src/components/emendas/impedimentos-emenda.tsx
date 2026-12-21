@@ -1,12 +1,12 @@
 "use client";
 
 import * as React from "react";
-import { AlertTriangle } from "lucide-react";
+import { AlertTriangle, ChevronDown } from "lucide-react";
 
 import { DicaImpedimentos } from "@/components/emendas/dica-impedimentos";
 import { editarImpedimento, marcarNaoRegularizado, registrarDiligencia } from "@/lib/emendas/actions-impedimentos";
 import type { DocumentoDrive } from "@/lib/emendas/documentos-drive";
-import { PASSOS_IMPEDIMENTO, ROTULO_ESTADO, ROTULO_IMPEDIMENTO, anexadosDoImpedimento, estadoDoImpedimento, passosDoImpedimento, type EstadoImpedimento } from "@/lib/emendas/impedimentos";
+import { PASSOS_IMPEDIMENTO, ROTULO_ESTADO, ROTULO_IMPEDIMENTO, anexadosDoImpedimento, cienciaDoVereadorAnexada, estadoDoImpedimento, passosDoImpedimento, type EstadoImpedimento } from "@/lib/emendas/impedimentos";
 import { dataBr } from "@/lib/emendas/regras";
 import { cn } from "@/lib/utils";
 import type { DiligenciaImpedimento, Impedimento } from "@/types/emendas";
@@ -24,6 +24,7 @@ const COR_ESTADO: Record<EstadoImpedimento, string> = {
   aguardando_oficio: "bg-amber-200 text-amber-950",
   oficio_no_prazo: "bg-violet-100 text-violet-900",
   oficio_vencido: "bg-red-100 text-red-900",
+  ciencia_registrada: "bg-emerald-100 text-emerald-900",
   encerrado: "bg-slate-200 text-slate-800",
 };
 
@@ -45,30 +46,42 @@ export function PainelImpedimentos({
   irParaDocumentos: () => void;
 }) {
   if (!impedimentos.length) return null;
+  const linhas = impedimentos.map((i) => {
+    const passos = passosDoImpedimento(i, anexadosDoImpedimento(i.id, docsDrive, enviados));
+    const ciente = cienciaDoVereadorAnexada(i.id, docsDrive);
+    const feitos = passos.filter((p) => p.situacao === "feito").length;
+    const atual = passos.find((p) => p.situacao === "atual");
+    const regularizando = i.situacao === "em_regularizacao" && !i.resolvido_em;
+    return { i, ciente, feitos, texto: ciente ? "processo cumprido até a ciência do vereador" : regularizando ? "aguardando documentação (prazo de regularização)" : atual ? `passo ${atual.n}: ${atual.titulo}` : "aguardando a aprovação do último documento" };
+  });
+  const tudoCiente = linhas.every((l) => l.ciente);
+  // Faixa de uma linha só: o detalhe abre sob demanda (nada de bloco grande repetido em todas as abas).
   return (
-    <div className="rounded-xl border border-amber-300 bg-amber-50 p-4">
-      <p className="flex items-center gap-2 text-sm font-semibold text-amber-900">
-        <AlertTriangle className="h-4 w-4" aria-hidden /> Emenda impedida <DicaImpedimentos />
-      </p>
-      <ul className="mt-2 flex flex-col gap-1.5 text-[0.8125rem] text-amber-950">
-        {impedimentos.map((i) => {
-          const passos = passosDoImpedimento(i, anexadosDoImpedimento(i.id, docsDrive, enviados));
-          const feitos = passos.filter((p) => p.situacao === "feito").length;
-          const atual = passos.find((p) => p.situacao === "atual");
-          const regularizando = i.situacao === "em_regularizacao" && !i.resolvido_em;
-          return (
+    <details className={cn("group rounded-lg border text-[0.8125rem]", tudoCiente ? "border-slate-200 bg-slate-50 text-slate-700" : "border-amber-300 bg-amber-50 text-amber-950")}>
+      <summary className="flex cursor-pointer list-none items-center gap-2 px-3 py-1.5 [&::-webkit-details-marker]:hidden">
+        <AlertTriangle className="h-3.5 w-3.5 shrink-0" aria-hidden />
+        <span className="min-w-0 flex-1 truncate font-medium">{tudoCiente ? "Emenda impedida · processo concluído, vereador ciente" : "Emenda impedida · processo em andamento"}</span>
+        <span className="text-xs text-current/70 group-open:hidden">detalhes</span>
+        <ChevronDown className="h-4 w-4 shrink-0 transition-transform group-open:rotate-180" aria-hidden />
+      </summary>
+      <div className="border-t border-current/10 px-3 py-2">
+        <ul className="flex flex-col gap-1.5">
+          {linhas.map(({ i, ciente, feitos, texto }) => (
             <li key={i.id} className="flex flex-wrap items-center gap-x-2 gap-y-1">
               <strong>{ROTULO_IMPEDIMENTO[i.tipo]}</strong>
-              <span className="rounded-full bg-white/80 px-2 py-0.5 text-xs font-medium tabular-nums">{feitos} de {PASSOS_IMPEDIMENTO.length} passos</span>
-              <span className="text-xs">{regularizando ? "Aguardando documentação (prazo de regularização)" : atual ? `Agora: passo ${atual.n} · ${atual.titulo}` : "Processo concluído: vereadores informados"}</span>
+              <span className={cn("rounded-full px-2 py-0.5 text-xs font-medium tabular-nums", ciente ? "bg-emerald-100 text-emerald-900" : "bg-white/80")}>{feitos} de {PASSOS_IMPEDIMENTO.length} passos</span>
+              <span className="text-xs">{texto}</span>
             </li>
-          );
-        })}
-      </ul>
-      <button type="button" className="mt-2 text-xs font-medium text-amber-900 underline underline-offset-2" onClick={irParaDocumentos}>
-        Abrir o processo em Documentos
-      </button>
-    </div>
+          ))}
+        </ul>
+        <div className="mt-1.5 flex items-center gap-3 text-xs">
+          <DicaImpedimentos />
+          <button type="button" className="font-medium underline underline-offset-2" onClick={irParaDocumentos}>
+            Abrir o processo em Documentos
+          </button>
+        </div>
+      </div>
+    </details>
   );
 }
 

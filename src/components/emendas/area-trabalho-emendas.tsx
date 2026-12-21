@@ -136,7 +136,12 @@ const LinhaEmenda = React.memo(function LinhaEmenda({ notas, r, res, sel, primei
             <SeloEtapa simples etapa={r.etapa} situacao={r.situacao} catalogo={catalogo} financeiro={{ valor: r.valor, empenhado: r.empenhado, pago: r.pago, regras: res?.regras }} />
             {/* No canto direito, na mesma linha dos selos da esquerda (fica no pé da coluna). */}
             <span className="mt-auto flex flex-col items-end gap-1">
-              {r.impedimentos_abertos > 0 && (
+              {r.impedimentos_abertos > 0 && res?.impedimentoConcluido && (
+                <span className="inline-flex items-center gap-1 whitespace-nowrap rounded-full border border-emerald-300 bg-emerald-50 px-2 py-0.5 text-[0.75rem] font-semibold text-emerald-900" title="Impedimento: o processo foi cumprido até a ciência do vereador (aba Documentos)">
+                  <span aria-hidden>✓</span> Impedimento concluído
+                </span>
+              )}
+              {r.impedimentos_abertos > 0 && !res?.impedimentoConcluido && (
                 <span className="inline-flex items-center gap-1 whitespace-nowrap rounded-full border border-amber-300 bg-amber-50 px-2 py-0.5 text-[0.75rem] font-semibold text-amber-900" title="Há impedimento em aberto, com documento justificando (aba Documentos)">
                   <span aria-hidden>⛔</span> {motivoDoSelo(res?.impedimentoTipos, r.impedimentos_abertos)}
                 </span>

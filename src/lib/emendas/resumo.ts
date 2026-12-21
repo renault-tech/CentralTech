@@ -7,7 +7,7 @@ import { glosaDaLinha, registroDaLinha, type AcompanhamentoConta } from "@/lib/e
 import { faseAtual, mapaManuais, progresso, situacaoFases, tipoDaEmenda, type FaseCalculada, type ResumoCompras } from "@/lib/emendas/fases";
 import { avaliarArt7, contasRepetidas, faltas, relatoriosDeGestao, type DocumentoResumo, type ItemConformidade } from "@/lib/emendas/conformidade";
 import { situacaoConciliacao, type Conciliacao } from "@/lib/emendas/conciliacao";
-import type { ImpedimentoBase } from "@/lib/emendas/impedimentos";
+import { cienciaDoVereadorAnexada, type ImpedimentoBase } from "@/lib/emendas/impedimentos";
 import { itensHabilitacao, progressoHabilitacao } from "@/lib/emendas/habilitacao";
 import { documentosExigidos, ROTULO_DRIVE } from "@/lib/emendas/documentos-drive";
 import { emendaSuspensa, maiorGravidade, ORDEM_GRAVIDADE, pendencias, type Gravidade, type Pendencia } from "@/lib/emendas/pendencias";
@@ -40,6 +40,8 @@ export type CalculoEmenda = {
   cumprida: Cumprida | null;
   /** Tipos dos impedimentos abertos da emenda. */
   impedimentoTipos: string[];
+  /** Todos os impedimentos abertos já cumpriram o processo até a ciência do vereador (ofício assinado anexado): nada mais a cobrar neles. */
+  impedimentoConcluido: boolean;
   /** Dados de outras áreas da emenda (Parceria e execução, documentos ligados) para a busca por palavra achá-la. */
   textoBusca?: string;
 };
@@ -65,6 +67,7 @@ export type ResumoLinha = {
   cumprida?: Cumprida | null;
   /** Tipos dos impedimentos abertos (técnico, legal, recusa), para o selo da lista dizer o motivo. */
   impedimentoTipos?: string[];
+  impedimentoConcluido?: boolean;
 };
 
 export type EntradaResumos = {
@@ -80,7 +83,7 @@ export type EntradaResumos = {
   /** Conciliação com o IPM (saldo, anulação, fonte do excesso); só há linha onde houve o que registrar. */
   conciliacoes: Conciliacao[];
   /** Impedimentos abertos (de todas as emendas do conjunto), para os prazos de regularização e do ofício. */
-  impedimentos: (ImpedimentoBase & { emenda_id: string; tipo?: string })[];
+  impedimentos: (ImpedimentoBase & { id?: string; emenda_id: string; tipo?: string })[];
   /** Situação de encerramento de cada emenda (só há linha onde foi definida). */
   encerramentos: { id: string; situacao: string; definida_em: string; observacao: string | null }[];
   /** Conta irregular (prestação reforçada) e glosa de cada emenda; só há linha onde algo foi registrado. */
@@ -197,6 +200,7 @@ export function calcularEmendas(e: EntradaResumos): Map<string, CalculoEmenda> {
       documentos: docs.get(emenda.id) ?? [],
       movimentos: movs.get(emenda.id) ?? [],
     });
+    const impedimentosDaEmenda = (impedimentos.get(emenda.id) ?? []).map((i) => ({ ...i, ciencia_anexada: !!i.id && cienciaDoVereadorAnexada(i.id, docs.get(emenda.id) ?? []) }));
     const pend = pendencias({
         emenda,
         fases,
@@ -207,7 +211,7 @@ export function calcularEmendas(e: EntradaResumos): Map<string, CalculoEmenda> {
         movimentos: movs.get(emenda.id) ?? [],
         tiposCompra: e.tiposCompra,
         justificadas: justificadas.get(emenda.id),
-        impedimentos: impedimentos.get(emenda.id),
+        impedimentos: impedimentosDaEmenda,
         docsLigados: (docs.get(emenda.id) ?? []).map((d) => d.tipo),
         termoAssinadoEm,
         contaIrregular: registroDaLinha(acompanhamentos.get(emenda.id)),
@@ -226,6 +230,8 @@ export function calcularEmendas(e: EntradaResumos): Map<string, CalculoEmenda> {
       .filter((d) => !emendaSuspensa(emenda) && d.tipo !== "relatorio_gestao" && !entregues.has(d.tipo))
       .map((d) => ({ tipo: d.tipo as string, rotulo: d.rotulo }));
     const suspensa = emendaSuspensa(emenda);
+    const abertosImp = impedimentosDaEmenda.filter((i) => !i.resolvido_em);
+    const impedimentoConcluido = abertosImp.length > 0 && abertosImp.every((i) => i.ciencia_anexada);
     saida.set(emenda.id, {
       fases,
       conformidade: itens,
@@ -234,6 +240,7 @@ export function calcularEmendas(e: EntradaResumos): Map<string, CalculoEmenda> {
       pendencias: pend,
       documentosFaltando,
       impedimentoTipos: (impedimentos.get(emenda.id) ?? []).filter((i) => !i.resolvido_em).flatMap((i) => (i.tipo ? [i.tipo] : [])),
+      impedimentoConcluido,
       // A busca enxerga a emenda inteira: termo, processo, contrato, conta, gestores, localidade, plano e documentos ligados.
       textoBusca: [
         execucao?.numero_termo ? `termo ${execucao.numero_termo}` : "",
@@ -288,5 +295,6 @@ export function resumoDaLinha(c: CalculoEmenda): ResumoLinha {
       .map((x) => ({ titulo: x.titulo, gravidade: x.gravidade, detalhe: x.detalhe })),
     cumprida: c.cumprida,
     impedimentoTipos: c.impedimentoTipos,
+    impedimentoConcluido: c.impedimentoConcluido,
   };
 }

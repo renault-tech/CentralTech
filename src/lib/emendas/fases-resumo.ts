@@ -96,12 +96,16 @@ export function proximoPasso(
   const f = estadoFinanceiro(e);
   if (e.situacao === "cancelada") return { titulo: "Emenda cancelada", texto: "Não há próximo passo.", acao: null };
   if (e.impedimentos_abertos > 0) {
-    const aberto = (impedimentos ?? []).find((i) => !i.resolvido_em && i.situacao !== "regularizado");
+    const abertos = (impedimentos ?? []).filter((i) => !i.resolvido_em && i.situacao !== "regularizado");
+    const aberto = abertos.find((i) => !i.ciencia_anexada);
+    if (!aberto && abertos.length > 0) {
+      return { titulo: "Emenda concluída: impedimento cumprido", texto: "O processo foi cumprido até a ciência do vereador. Não há mais providência a tomar nesta emenda.", acao: null, atalho: { rotulo: "Abrir documentos", aba: "documentacao" } };
+    }
     if (aberto) {
       const f = faseDoImpedimento(aberto, hoje ?? new Date().toISOString().slice(0, 10));
       return { titulo: f.titulo, texto: f.detalhe, acao: null, atalho: { rotulo: "Abrir documentos", aba: "documentacao" } };
     }
-    return { titulo: "Emenda impedida", texto: "Há impedimento aberto (aviso acima). Resolva-o ou remaneje a emenda em Configurações.", acao: null };
+    return { titulo: "Emenda impedida", texto: "Há impedimento aberto. Siga o processo na aba Documentação.", acao: null };
   }
   if (f.situacao === "nao_cumprida") return { titulo: "Emenda não cumprida", texto: "A situação de encerramento foi registrada como não cumprida.", acao: null, atalho: { rotulo: "Ver financeiro", aba: "financeiro" } };
   if (e.empenhado > e.valor + CENTAVO) {

@@ -167,15 +167,18 @@ export function pendencias(e: EntradaPendencias): Pendencia[] {
 
   if (emenda.situacao === "cancelada") return [];
 
-  if (emenda.situacao === "impedida" || emenda.impedimentos_abertos > 0) {
+  // Impedimento cujo processo já foi cumprido até a ciência do vereador (ofício assinado anexado) não gera mais cobrança.
+  const abertos = (e.impedimentos ?? []).filter((i) => !i.resolvido_em && i.situacao !== "regularizado");
+  const semCiencia = abertos.filter((i) => !i.ciencia_anexada);
+  const tudoCumprido = abertos.length > 0 && semCiencia.length === 0;
+  if ((emenda.situacao === "impedida" || emenda.impedimentos_abertos > 0) && !tudoCumprido) {
     // A pendência de fato é a fase em que o impedimento está (regularização, ofício, ciência do vereador), não um genérico.
-    const abertos = (e.impedimentos ?? []).filter((i) => !i.resolvido_em && i.situacao !== "regularizado");
-    const fase = abertos.length ? faseDoImpedimento(abertos[0], e.hoje) : null;
+    const fase = semCiencia.length ? faseDoImpedimento(semCiencia[0], e.hoje) : null;
     add({
       regra: "impedimento",
       gravidade: "alta",
       titulo: fase?.titulo ?? "Impedimento em aberto",
-      detalhe: fase?.detalhe ?? "Há impedimento sem resolução: decidir o remanejamento ou registrar a solução.",
+      detalhe: fase?.detalhe ?? "Há impedimento sem resolução: registre a solução ou siga o processo na aba Documentação.",
       aba: "fases",
     });
   }
