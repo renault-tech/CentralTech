@@ -2,7 +2,7 @@ import { normalizarTexto } from "@/lib/emendas/painel-lista";
 import type { TipoExecucao } from "@/types/emendas";
 
 export type ResumoItem = { codigo: string; nome: string; exigencia: string; aplicaveis: number; atendem: number };
-export type LinhaConformidade = { id: string; numero: number; objeto: string; secretaria: string; tipo: TipoExecucao; executada: boolean; faltas: string[] };
+export type LinhaConformidade = { id: string; numero: number; objeto: string; secretaria: string; vereador?: string; tipo: TipoExecucao; executada: boolean; faltas: string[] };
 export type FiltrosConformidade = { i: string; s: string; t: string; x: string; q: string };
 
 export const rotuloCodigo = (c: string) => (c === "art5" ? "Art. 5º" : `Art. 7º, ${c}`);
@@ -17,7 +17,7 @@ export function filtrarConformidade(linhas: LinhaConformidade[], f: FiltrosConfo
       (ignorar === "s" || !f.s || l.secretaria === f.s) &&
       (ignorar === "t" || !f.t || l.tipo === f.t) &&
       (ignorar === "x" || !f.x || (f.x === "1" ? l.executada : !l.executada)) &&
-      (!q || q.split(/\s+/).every((parte) => normalizarTexto([l.numero, l.objeto, l.secretaria, ...l.faltas.map((c) => `${rotuloCodigo(c)} ${nomesItens.get(c) ?? ""}`)].join(" ")).includes(parte)))
+      (!q || q.split(/\s+/).every((parte) => normalizarTexto([l.numero, l.objeto, l.secretaria, l.vereador ?? "", ...l.faltas.map((c) => `${rotuloCodigo(c)} ${nomesItens.get(c) ?? ""}`)].join(" ")).includes(parte)))
   );
 }
 

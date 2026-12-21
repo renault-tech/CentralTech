@@ -1,3 +1,4 @@
+import { TabelaAdaptavel } from "@/components/modulo/tabela-adaptavel";
 import Link from "next/link";
 
 import { Barra, Cartao, SeloNivel, TituloPagina, Vazio } from "@/components/frotas/ui";
@@ -78,8 +79,8 @@ export default async function PaginaAnalise() {
             {ranking.length === 0 ? (
               <Vazio>Ainda não há manutenção liberada em veículo com valor de referência.</Vazio>
             ) : (
-              <div className="overflow-x-auto">
-                <table className="w-full min-w-[860px] text-left text-sm">
+              <TabelaAdaptavel ate="larga">
+                <table className="w-full text-left text-sm">
                   <thead className="bg-slate-50 text-xs font-semibold text-slate-600">
                     <tr>
                       {["Veículo", "Secretaria", "Valor FIPE", "Manutenção 12 m", "% do valor", "Parecer"].map((t) => (
@@ -110,7 +111,7 @@ export default async function PaginaAnalise() {
                     ))}
                   </tbody>
                 </table>
-              </div>
+              </TabelaAdaptavel>
             )}
           </Cartao>
 

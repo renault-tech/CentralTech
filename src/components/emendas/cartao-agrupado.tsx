@@ -45,7 +45,6 @@ export function LegendaSituacoes() {
           {s.nome}
         </li>
       ))}
-      <li className="text-slate-400">· cada barra soma o valor indicado: pago de fato, falta pagar e falta empenhar</li>
     </ul>
   );
 }

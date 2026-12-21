@@ -14,7 +14,7 @@ export default async function PaginaPendencias({ searchParams }: { searchParams:
   const { exercicio, linhas, docs, emendas, secretarias, vereadores } = dados;
 
   return (
-    <div className="flex flex-col gap-4">
+    <div className="flex flex-col gap-1.5">
       <TituloNoCabecalho titulo={`Pendências de ${exercicio.ano}`} />
       <Suspense>
         <ListaPendencias linhas={linhas} docs={docs} emendas={emendas} secretarias={secretarias} vereadores={vereadores} ano={exercicio.ano} />

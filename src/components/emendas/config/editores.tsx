@@ -1,5 +1,6 @@
 "use client";
 
+import { TabelaAdaptavel } from "@/components/modulo/tabela-adaptavel";
 import * as React from "react";
 import { useRouter } from "next/navigation";
 import { Check, Pencil, Plus, X } from "lucide-react";
@@ -63,8 +64,8 @@ export function EditorExercicios({ exercicios }: { exercicios: Exercicio[] }) {
       titulo="Exercícios"
       apoio="Cada ano tem sua cota por vereador e o mínimo na Saúde. A cota vale como bloqueio no cadastro; os 50% na Saúde, como alerta."
     >
-      <div className="overflow-x-auto">
-        <table className="w-full min-w-[640px] text-[0.8125rem]">
+      <TabelaAdaptavel ate="media">
+        <table className="w-full text-[0.8125rem]">
           <thead>
             <tr className="text-left text-slate-600">
               <th className="py-2 pr-3 font-medium">Ano</th>
@@ -97,7 +98,7 @@ export function EditorExercicios({ exercicios }: { exercicios: Exercicio[] }) {
             {editando === "novo" && <LinhaExercicio aoFechar={() => setEditando(null)} />}
           </tbody>
         </table>
-      </div>
+      </TabelaAdaptavel>
       {editando !== "novo" && (
         <button type="button" className={cn(BOTAO, "mt-3")} onClick={() => setEditando("novo")}>
           <Plus className="h-4 w-4" aria-hidden /> Novo exercício

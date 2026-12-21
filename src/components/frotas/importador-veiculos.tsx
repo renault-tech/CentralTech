@@ -1,5 +1,6 @@
 "use client";
 
+import { TabelaAdaptavel } from "@/components/modulo/tabela-adaptavel";
 import * as React from "react";
 import Link from "next/link";
 
@@ -77,8 +78,8 @@ export function ImportadorVeiculos() {
             <Mensagem key={a} tipo="aviso">{a}</Mensagem>
           ))}
           {previa.amostra.length > 0 && (
-            <div className="overflow-x-auto">
-              <table className="w-full min-w-[480px] text-left text-sm">
+            <TabelaAdaptavel ate="estreita">
+              <table className="w-full text-left text-sm">
                 <caption className="pb-1.5 text-left text-xs font-semibold text-slate-600">Primeiros veículos novos</caption>
                 <tbody>
                   {previa.amostra.map((v, i) => (
@@ -91,7 +92,7 @@ export function ImportadorVeiculos() {
                   ))}
                 </tbody>
               </table>
-            </div>
+            </TabelaAdaptavel>
           )}
           <p className="text-xs text-slate-600">
             A importação não corrige nada sozinha: placas e patrimônios repetidos entram como estão e ficam marcados em “Dados a revisar”.

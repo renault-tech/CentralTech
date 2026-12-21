@@ -437,7 +437,7 @@ export function AbaDocumentacao({
   const suspensa = impedimentos.some((i) => !i.resolvido_em && i.situacao !== "regularizado");
   return (
     <div className="flex flex-col gap-3">
-      {suspensa && (
+      {suspensa && !recolher && (
         <details className="group rounded-lg border border-slate-200 bg-slate-50 text-[0.8125rem] text-slate-700">
           <summary className="flex cursor-pointer list-none items-center gap-2 px-3 py-1.5 [&::-webkit-details-marker]:hidden">
             <span className="min-w-0 flex-1 truncate font-medium">Pendências suspensas enquanto a emenda está impedida</span>

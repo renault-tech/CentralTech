@@ -14,6 +14,18 @@ export type Novidade = {
 export const NOVIDADES: Novidade[] = [
   {
     data: "2026-12-21",
+    titulo: "Emendas com mais espaço útil e números iguais em todas as telas",
+    descricao:
+      "O aviso do prazo de empenho fica na metade direita da linha dos botões Consolidado, Execução direta, OSC e Entes, e abre ao passar o mouse. Busca, listas suspensas e botões têm a mesma altura em todas as telas. Nos gráficos que filtram, dá para recolher o de cima ou o de baixo. As listas mostram o vereador. No Painel, o cartão azul ganhou letras maiores, o valor dos impedimentos concluídos e em andamento e um “?” que explica cada conta; “falta empenhar” agora usa um cálculo só. As tabelas se adaptam à tela, sem rolagem para o lado.",
+  },
+  {
+    data: "2026-12-21",
+    titulo: "Portal da Transparência: boletim no topo, filtros que recolhem e tamanho da letra",
+    descricao:
+      "O cadastro para receber novidades por e-mail está no topo da página. A coluna de filtros pode ser recolhida, a tela se ajusta à altura do monitor, um botão fixo aumenta e diminui a letra e o tutorial aparece no primeiro acesso, também no celular.",
+  },
+  {
+    data: "2026-12-21",
     titulo: "Impedimento: ciência do vereador reconhecida em todas as abas",
     descricao:
       "Quando o ofício assinado com a ciência do vereador é anexado, o impedimento passa a constar como concluído no Resumo, nas Pendências e na lista (sem cobrar mais a ciência nem falar em remanejamento). Em Documentos, o processo do impedimento vem em primeiro lugar e os demais documentos ficam fechados. Os avisos de emenda impedida viraram faixas de uma linha, que abrem os detalhes ao clique.",

@@ -1,3 +1,4 @@
+import { TabelaAdaptavel } from "@/components/modulo/tabela-adaptavel";
 import Link from "next/link";
 
 import { FormularioConta, type OpcaoUnidade } from "@/components/imoveis/formulario-conta";
@@ -132,8 +133,8 @@ export async function ConsolidadoContas({ tipo, searchParams }: { tipo: TipoUnid
         {linhas.length === 0 ? (
           <Vazio>{t.unidades.some((u) => u.tipo === tipo) ? "Nenhuma conta com esses filtros." : `Nenhuma unidade de ${nome.toLowerCase()} cadastrada. Adicione a matrícula ou UC dentro de cada imóvel.`}</Vazio>
         ) : (
-          <div className="emd-rola max-h-[65dvh] overflow-auto">
-            <table className="w-full min-w-[860px] text-left text-sm">
+          <TabelaAdaptavel ate="larga" className="emd-rola max-h-[65dvh] overflow-y-auto">
+            <table className="w-full text-left text-sm">
               <thead className="sticky top-0 z-10 bg-slate-50 text-xs font-semibold text-slate-600 shadow-[0_1px_0_rgb(226_232_240)]">
                 <tr>{["Imóvel", "Secretaria", tipo === "agua" ? "Matrícula" : "UC", "Consumo", "Valor", "vs. média", "Situação"].map((h) => <th key={h} scope="col" className="px-4 py-2.5 first:sm:pl-5">{h}</th>)}</tr>
               </thead>
@@ -153,7 +154,7 @@ export async function ConsolidadoContas({ tipo, searchParams }: { tipo: TipoUnid
                 ))}
               </tbody>
             </table>
-          </div>
+          </TabelaAdaptavel>
         )}
       </Cartao>
     </>

@@ -164,17 +164,21 @@ export function CurvaPagamentos({ pontos, total, ano, mesAtual }: { pontos: Pont
   const ref = React.useRef<SVGSVGElement>(null);
   const caixa = React.useRef<HTMLDivElement>(null);
   // Desenha na largura real do cartão: os rótulos ficam sempre com 11 px, em qualquer tela.
-  const [L, setL] = React.useState(720);
+  const [{ L, A }, setMedida] = React.useState({ L: 720, A: 200 });
   React.useLayoutEffect(() => {
     const el = caixa.current;
     if (!el) return;
-    const medir = () => setL(Math.max(260, Math.round(el.clientWidth)));
+    // Largura E altura do cartão: o gráfico ocupa o que sobra, em qualquer tela, sem cortar nem deixar buraco.
+    const medir = () =>
+      setMedida((ant) => {
+        const novo = { L: Math.max(260, Math.round(el.clientWidth)), A: Math.min(420, Math.max(110, Math.round(el.clientHeight))) };
+        return novo.L === ant.L && novo.A === ant.A ? ant : novo;
+      });
     medir();
     const ro = new ResizeObserver(medir);
     ro.observe(el);
     return () => ro.disconnect();
   }, []);
-  const A = Math.round(Math.min(250, Math.max(160, L * 0.45)));
   const m = { e: 8, d: 8, t: 16, b: 28 };
   const ate = Math.max(1, Math.min(12, mesAtual));
   const usados = pontos.slice(0, ate);
@@ -195,11 +199,12 @@ export function CurvaPagamentos({ pontos, total, ano, mesAtual }: { pontos: Pont
   const p = foco !== null ? usados[foco] : null;
 
   return (
-    <div className="relative" ref={caixa}>
+    <div className="relative min-h-[7rem] flex-1 max-[899px]:min-h-[12.5rem]" ref={caixa}>
       <svg
         ref={ref}
         viewBox={`0 0 ${L} ${A}`}
-        className="h-auto w-full touch-none select-none"
+        className="absolute inset-x-0 top-0 w-full touch-none select-none"
+        height={A}
         role="img"
         aria-label={`Pagamentos acumulados em ${ano}: ${brl(usados.at(-1)?.acumulado ?? 0)} até ${MESES_LONGOS[usados.length - 1]}, de ${brl(total)} indicados.`}
         onPointerMove={(e) => mover(e.clientX)}
@@ -235,7 +240,7 @@ export function CurvaPagamentos({ pontos, total, ano, mesAtual }: { pontos: Pont
         <line x1={m.e} x2={L - m.d} y1={y(0)} y2={y(0)} stroke="var(--p-linha-forte)" />
         <path d={area} fill="url(#portal-area)" />
         <path d={caminho} fill="none" stroke="var(--s-pago)" strokeWidth="2.25" strokeLinejoin="round" strokeLinecap="round" />
-        {MESES.map((nome, i) => (L < 460 && i % 2 === 1 && i !== 11 ? null :
+        {MESES.map((nome, i) => (L < 460 && (i % 2 === 1 || i === 10) && i !== 11 ? null :
           <text key={nome} x={x(i)} y={A - 8} textAnchor={i === 0 ? "start" : i === 11 ? "end" : "middle"} fontSize="11" fill={i < ate ? "var(--p-tinta-3)" : "var(--p-linha-forte)"}>
             {nome}
           </text>

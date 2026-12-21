@@ -3,8 +3,12 @@
 import { TituloNoCabecalho } from "@/components/modulo/titulo-no-cabecalho";
 import * as React from "react";
 import Link from "next/link";
-import { ChevronRight, Download, Maximize2, Minimize2, Search, SearchX, X } from "lucide-react";
+import { ChevronRight, Download, Maximize2, Minimize2, SearchX, X } from "lucide-react";
 
+import { CabecalhoLista } from "@/components/modulo/cabecalho-lista";
+import { CLASSE_CAMPO } from "@/components/modulo/controles";
+import { DoisGraficos } from "@/components/modulo/dois-graficos";
+import { FaixaNumeros } from "@/components/modulo/faixa-numeros";
 import { EspacoTrabalho } from "@/components/modulo/espaco-trabalho";
 import { GraficoDimensao } from "@/components/modulo/grafico-dimensao";
 import { useFiltrosUrl } from "@/components/modulo/use-filtros-url";
@@ -12,11 +16,9 @@ import { PreviaExportacao, type OrigemExportacao } from "@/components/modulo/pre
 import { CLASSE_BOTAO_COMPACTO } from "@/components/modulo/ui";
 import { VoltarAoTopo } from "@/components/modulo/voltar-ao-topo";
 import { listaParaCsv, type ColunaCsv } from "@/lib/modulo/csv";
-import { agruparPorDimensao, contarFiltros, filtrarItens, type Dimensao, type Medida } from "@/lib/modulo/area-trabalho";
+import { agruparPorDimensao, filtrarItens, type Dimensao, type Medida } from "@/lib/modulo/area-trabalho";
 import { cn } from "@/lib/utils";
 
-const CAMPO =
-  "h-10 min-w-0 rounded-[0.75rem] border border-slate-300 bg-white px-3 text-sm text-cataguases-marinho outline-none transition-shadow focus:border-[color:var(--modulo)] focus:ring-2 focus:ring-[color:var(--modulo)]/25";
 
 export type Kpi = { rotulo: string; valor: string; apoio?: string };
 export type OrdemLista<T> = { chave: string; rotulo: string; comparar: (a: T, b: T) => number };
@@ -111,7 +113,6 @@ export function AreaTrabalhoLista<T>(p: PropsAreaTrabalho<T>) {
 
   const filtrados = filtrarItens(p.itens, p.dims, ler, busca);
   const ordenados = [...filtrados].sort(ordem.comparar);
-  const filtros = contarFiltros(p.dims, ler, q);
   const kpis = p.kpis(filtrados, p.itens);
 
   const chips = p.dims
@@ -150,25 +151,7 @@ export function AreaTrabalhoLista<T>(p: PropsAreaTrabalho<T>) {
 
   return (
     <div className="flex flex-col gap-2">
-      <div className="flex flex-wrap items-center gap-x-5 gap-y-1">
-        <TituloNoCabecalho titulo={p.titulo} />
-        {(p.acoes || p.exportar) && (
-          <div className="ml-auto flex flex-wrap items-center gap-2 print:hidden">
-            {p.exportar && (
-              <button
-                type="button"
-                title={`Baixa as ${ordenados.length} ${p.unidades.plural} que estão na lista, com os filtros atuais`}
-                onClick={() => definirPreviaCsv({ titulo: `Lista filtrada de ${p.titulo}`, arquivo: { nome: `${p.exportar!.arquivo}-${new Date().toISOString().slice(0, 10)}.csv`, blob: new Blob([listaParaCsv(p.exportar!.colunas, ordenados)], { type: "text/csv;charset=utf-8" }) } })}
-                className={cn(CLASSE_BOTAO_COMPACTO, "gap-1.5")}
-              >
-                <Download className="h-4 w-4" aria-hidden />
-                Lista filtrada (CSV)
-              </button>
-            )}
-            {typeof p.acoes === "function" ? p.acoes(params) : p.acoes}
-          </div>
-        )}
-      </div>
+      <TituloNoCabecalho titulo={p.titulo} />
 
       <EspacoTrabalho
         aberto={aberto}
@@ -177,66 +160,56 @@ export function AreaTrabalhoLista<T>(p: PropsAreaTrabalho<T>) {
         aoRecolher={() => setExpandidaId("")}
         aoExpandir={() => setExpandidaId(expandido ? "" : escolhidaId)}
         filtrosAtivos={chips.length}
-        aoLimpar={limparTudo}
         rotuloLista={`Lista de ${p.unidades.plural}`}
         rotuloDetalhe={`Resumo`}
         graficos={
           <>
-            {kpis.length > 0 && (
-              <div className="grid grid-cols-2 border-b border-slate-200 sm:[grid-template-columns:repeat(var(--n),minmax(0,1fr))]" style={{ ["--n" as string]: kpis.length }}>
-                {kpis.map((k) => (
-                  <div key={k.rotulo} className="min-w-0 border-slate-200 px-3 py-1.5 max-sm:[&:nth-child(even)]:border-l max-sm:[&:nth-child(n+3)]:border-t sm:border-l sm:first:border-l-0">
-                    <p className="truncate text-xs font-medium text-slate-600">{k.rotulo}</p>
-                    <p className="truncate text-base font-semibold leading-tight tabular-nums text-cataguases-marinho">{k.valor}</p>
-                    {k.apoio && <p className="truncate text-xs tabular-nums text-slate-500">{k.apoio}</p>}
-                  </div>
-                ))}
-              </div>
-            )}
-            <GraficoDimensao {...graficoProps} dimInicial={p.graficos[0]} className="border-b border-slate-200" />
-            <GraficoDimensao {...graficoProps} dimInicial={p.graficos[1]} />
+            {kpis.length > 0 && <FaixaNumeros itens={kpis} />}
+            <DoisGraficos filtros={chips.length} aoLimpar={limparTudo} cima={<GraficoDimensao {...graficoProps} dimInicial={p.graficos[0]} />} baixo={<GraficoDimensao {...graficoProps} dimInicial={p.graficos[1]} />} />
           </>
         }
         lista={
           <>
-            <div className="space-y-2.5 border-b border-slate-200 px-4 pb-3 pt-3.5">
-              <div className="flex flex-wrap items-center gap-2">
-                <label className="relative min-w-[11rem] flex-1">
-                  <span className="sr-only">Buscar</span>
-                  <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-500" aria-hidden />
-                  <input type="search" value={q} onChange={(e) => definirUrl({ q: e.target.value }, true)} placeholder={p.placeholderBusca} className={`${CAMPO} w-full pl-9`} />
-                </label>
-                {p.ordens.length > 1 && (
-                  <label className="flex items-center gap-2 text-sm text-slate-600">
-                    <span className="sr-only sm:not-sr-only">Ordem</span>
-                    <select className={`${CAMPO} w-auto`} value={ordem.chave} onChange={(e) => definir({ ordem: e.target.value === p.ordens[0].chave ? "" : e.target.value })}>
-                      {p.ordens.map((o) => (
-                        <option key={o.chave} value={o.chave}>
-                          {o.rotulo}
-                        </option>
-                      ))}
-                    </select>
-                  </label>
-                )}
-              </div>
-              <div className="flex min-h-7 flex-wrap items-center gap-x-2 gap-y-1.5" role="group" aria-label="Filtros ativos">
-                <span className="text-[0.8125rem] tabular-nums text-slate-600" aria-live="polite">
+            <CabecalhoLista
+              busca={q}
+              aoBuscar={(t) => definirUrl({ q: t }, true)}
+              placeholder={p.placeholderBusca}
+              controles={
+                p.ordens.length > 1 && (
+                  <select aria-label="Ordenar por" title="Ordenar por" className={`${CLASSE_CAMPO} w-[9.5rem] shrink`} value={ordem.chave} onChange={(e) => definir({ ordem: e.target.value === p.ordens[0].chave ? "" : e.target.value })}>
+                    {p.ordens.map((o) => (
+                      <option key={o.chave} value={o.chave}>
+                        {o.rotulo}
+                      </option>
+                    ))}
+                  </select>
+                )
+              }
+              acoes={
+                <>
+            {p.exportar && (
+              <button
+                type="button"
+                title={`Baixa as ${ordenados.length} ${p.unidades.plural} que estão na lista, com os filtros atuais`}
+                onClick={() => definirPreviaCsv({ titulo: `Lista filtrada de ${p.titulo}`, arquivo: { nome: `${p.exportar!.arquivo}-${new Date().toISOString().slice(0, 10)}.csv`, blob: new Blob([listaParaCsv(p.exportar!.colunas, ordenados)], { type: "text/csv;charset=utf-8" }) } })}
+                className={cn(CLASSE_BOTAO_COMPACTO, "gap-1.5")}
+              >
+                <Download className="h-3.5 w-3.5" aria-hidden />
+                <span className="max-2xl:sr-only">Lista filtrada (CSV)</span>
+              </button>
+            )}
+                  {typeof p.acoes === "function" ? p.acoes(params) : p.acoes}
+                </>
+              }
+              contagem={
+                <>
                   <strong className="font-semibold text-cataguases-marinho">{ordenados.length}</strong> de {p.itens.length} {p.unidades.plural}
-                </span>
-                {chips.map((c) => (
-                  <button key={c.param} type="button" onClick={() => definir({ [c.param]: "" })} title="Tirar este filtro" className="emd-chip inline-flex min-h-7 items-center gap-1 rounded-full border border-[color:var(--modulo-tinta)]/30 bg-[color-mix(in_srgb,var(--modulo)_10%,transparent)] py-0.5 pl-2.5 pr-1.5 text-xs font-medium text-[color:var(--modulo-tinta)] hover:bg-[color-mix(in_srgb,var(--modulo)_18%,transparent)]">
-                    {c.rotulo}
-                    <X className="h-3 w-3" aria-hidden />
-                    <span className="sr-only">Tirar este filtro</span>
-                  </button>
-                ))}
-                {filtros > 0 && (
-                  <button type="button" onClick={limparTudo} className="rounded-lg px-2 text-xs font-medium text-slate-600 hover:bg-slate-100 hover:text-cataguases-marinho">
-                    Limpar tudo
-                  </button>
-                )}
-              </div>
-            </div>
+                </>
+              }
+              chips={chips.map((c) => ({ chave: c.param, rotulo: c.rotulo }))}
+              aoTirar={(c) => definir({ [c]: "" })}
+              aoLimpar={limparTudo}
+            />
             <div className="relative flex min-h-0 flex-1 flex-col">
               <div ref={listaRef} role="listbox" aria-label={p.titulo} aria-activedescendant={escolhidaId ? `item-${escolhidaId}` : undefined} onKeyDown={teclasDaLista} className="emd-lista min-h-0 flex-1 overflow-y-auto overscroll-contain">
                 {ordenados.length === 0 && (

@@ -108,26 +108,27 @@ export function CabecalhoVisual({
             </Link>
             <Link href="/" aria-label="Voltar para a Central" className={`${CLASSE_LINK_CABECALHO} border border-white/20 pl-2.5`}>
               <ArrowLeft className="h-4 w-4" aria-hidden />
-              Central
+              <span className="hidden sm:inline">Central</span>
             </Link>
             <span aria-hidden className="hidden h-6 w-px bg-white/20 sm:block" />
             <p className="flex min-w-0 flex-1 items-center gap-2 text-base font-semibold leading-tight sm:flex-none">
               <span aria-hidden className="h-2.5 w-2.5 flex-none rounded-full" style={{ backgroundColor: modulo.cor }} />
-              <span className="truncate">{modulo.nome}</span>
+              <span className="truncate max-sm:sr-only">{modulo.nome}</span>
             </p>
             {contexto && (
               <>
                 <span aria-hidden className="hidden h-6 w-px bg-white/20 sm:block" />
-                {contexto}
+                {/* No celular ele vai para a linha das seções (NavModulo): aqui ficava por baixo dos ícones. */}
+                <div className="hidden sm:contents">{contexto}</div>
               </>
             )}
             {/* Título da tela (levado até aqui por <TituloNoCabecalho>), sem gastar uma faixa na página. */}
-            <div id="titulo-cabecalho" className="flex min-w-0 flex-1 items-center" />
+            <div id="titulo-cabecalho" className="max-sm:sr-only flex min-w-0 flex-1 items-center" />
           </div>
         ) : (
-          <Link href="/" className="flex items-center gap-3 rounded-lg transition-opacity duration-200 hover:opacity-85" data-tour="marca-hub">
+          <Link href="/" aria-label="Central Cataguases, início" className="flex items-center gap-3 rounded-lg transition-opacity duration-200 hover:opacity-85" data-tour="marca-hub">
             <Brasao tamanho={32} />
-            <div>
+            <div className="hidden sm:block">
               <p className="text-sm font-semibold leading-tight">Central Cataguases</p>
               <p className="text-[0.75rem] leading-tight text-slate-300">Prefeitura de Cataguases</p>
             </div>
@@ -158,7 +159,7 @@ export function CabecalhoVisual({
           {gerenciaFeedback && (
             <Link
               href="/feedback"
-              className={CLASSE_LINK_CABECALHO}
+              className={`${CLASSE_LINK_CABECALHO} hidden sm:inline-flex`}
               title={feedbackNovos > 0 ? `${feedbackNovos} feedback(s) novo(s)` : undefined}
             >
               <Inbox className="h-5 w-5 2xl:hidden" aria-hidden strokeWidth={1.8} />
@@ -175,10 +176,12 @@ export function CabecalhoVisual({
           <SinoNotificacoes usuarioId={usuario.id} />
           <BotaoFeedback appInicial={modulo?.app ?? "hub"} />
           <BotaoAjuda />
-          <AlternarTema />
-          <ControleZoom />
+          <span className="hidden sm:contents">
+            <AlternarTema />
+            <ControleZoom />
+          </span>
           <span aria-hidden className="mx-1 hidden h-6 w-px bg-white/15 sm:block" />
-          <Link href="/conta" className={`${CLASSE_LINK_CABECALHO} hidden max-w-[14rem] sm:inline-flex`} title={`Minha conta · ${usuario.nome}`}>
+          <Link href="/conta" className={`${CLASSE_LINK_CABECALHO} max-w-[14rem]`} title={`Minha conta · ${usuario.nome}`}>
             <span className="truncate 2xl:hidden" aria-hidden>{iniciais(usuario.nome)}</span>
             <span className="sr-only truncate 2xl:not-sr-only">{usuario.nome}</span>
           </Link>

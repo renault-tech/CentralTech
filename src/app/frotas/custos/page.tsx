@@ -1,3 +1,4 @@
+import { TabelaAdaptavel } from "@/components/modulo/tabela-adaptavel";
 import Link from "next/link";
 
 import { FormularioFiltros } from "@/components/modulo/formulario-filtros";
@@ -114,8 +115,8 @@ export default async function PaginaCustos({ searchParams }: { searchParams: Pro
         {visiveis.length === 0 ? (
           <Vazio>{linhas.length === 0 ? "Ainda não há manutenção liberada." : "Nenhum veículo encontrado com esses filtros."}</Vazio>
         ) : (
-          <div className="overflow-x-auto">
-            <table className="w-full min-w-[980px] text-left text-sm">
+          <TabelaAdaptavel ate="larga">
+            <table className="w-full text-left text-sm">
               <thead className="bg-slate-50 text-xs font-semibold text-slate-600">
                 <tr>
                   {["Veículo", "Secretaria", "Valor na FIPE", `Manutenção (${ROTULO_PERIODO[periodo].toLowerCase()})`, "% do valor", "Acumulado", "Situação"].map((t) => (
@@ -179,7 +180,7 @@ export default async function PaginaCustos({ searchParams }: { searchParams: Pro
                 })}
               </tbody>
             </table>
-          </div>
+          </TabelaAdaptavel>
         )}
       </Cartao>
     </>

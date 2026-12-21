@@ -1,11 +1,12 @@
 "use client";
 
 import * as React from "react";
-import { ChevronLeft, ChevronRight, FilterX, GripVertical, PanelLeftOpen } from "lucide-react";
+import { ChevronLeft, ChevronRight, GripVertical, PanelLeftOpen } from "lucide-react";
 
+import { ehDesktop, manterAlturaAteOPe } from "@/lib/modulo/altura-ate-o-pe";
 import { cn } from "@/lib/utils";
 
-export const ehDesktop = () => typeof window !== "undefined" && window.matchMedia("(min-width: 640px)").matches;
+export { ehDesktop };
 
 // Largura do detalhe = fração (0,28–0,72) do espaço que sobra para lista + detalhe. Guardada por navegador; os três encaixes são atalhos da alça.
 const CHAVE_LARGURA = "ws-largura-detalhe";
@@ -28,7 +29,6 @@ export function EspacoTrabalho({
   aoRecolher,
   aoExpandir,
   filtrosAtivos = 0,
-  aoLimpar,
   graficos,
   lista,
   rotuloLista,
@@ -43,8 +43,6 @@ export function EspacoTrabalho({
   aoExpandir?: () => void;
   /** Quantos filtros estão valendo: aparece como selo na faixa em que os gráficos se recolhem. */
   filtrosAtivos?: number;
-  /** Se informado, mostra o botão discreto "Limpar filtros" no alto da área de gráficos (apagado enquanto não há filtro). */
-  aoLimpar?: () => void;
   graficos: React.ReactNode;
   lista: React.ReactNode;
   rotuloLista: string;
@@ -79,53 +77,7 @@ export function EspacoTrabalho({
     } catch {
       /* ignora */
     }
-    // Altura = o que sobra da janela abaixo do topo da área, menos só o respiro de baixo (preenchimentos/bordas dos contêineres por onde
-    // ela passa). Medir isso, em vez de usar um número fixo, faz a área ir até o pé da janela em qualquer tamanho, zoom ou altura de
-    // cabeçalho. Não soma a altura de irmãos: se algo invisível sobrasse abaixo, a área encolheria e deixaria uma faixa vazia.
-    const MINIMO = 320; // px (não rem: com zoom do texto o rem cresceria e a página passaria a rolar)
-    const html = document.documentElement;
-    const rolagemOriginal = html.style.overflowY;
-    const ajustar = () => {
-      if (!ehDesktop()) {
-        el.style.height = "";
-        html.style.overflowY = rolagemOriginal;
-        delete html.dataset.ws;
-        return;
-      }
-      html.dataset.ws = "true"; // antes de medir: o shell pode reduzir o respiro de baixo, e a medida já o considera
-      const topo = el.getBoundingClientRect().top + window.scrollY;
-      let reserva = 0;
-      for (let n: HTMLElement | null = el; n && n !== document.body; n = n.parentElement) {
-        const cs = getComputedStyle(n);
-        reserva += (parseFloat(cs.paddingBottom) || 0) + (parseFloat(cs.borderBottomWidth) || 0);
-        if (n !== el) reserva += parseFloat(cs.marginBottom) || 0;
-      }
-      const ideal = Math.floor(window.innerHeight - topo - reserva);
-      const altura = Math.max(MINIMO, ideal);
-      if (Math.abs((parseFloat(el.style.height) || 0) - altura) >= 1) el.style.height = `${altura}px`;
-      // A página não rola enquanto a área cabe na janela (é o que ela promete); numa janela minúscula (mínimo vencendo) a rolagem volta.
-      html.style.overflowY = ideal >= MINIMO ? "hidden" : rolagemOriginal;
-      if (ideal < MINIMO) delete html.dataset.ws; // janela minúscula: a página rola de novo e o respiro de baixo volta
-      if (ideal >= MINIMO && window.scrollY > 0) window.scrollTo(0, 0);
-    };
-    ajustar();
-    // Observa o corpo, o pai e tudo o que vem ANTES da área (cabeçalho, avisos, abas): se qualquer um mudar de altura, remede.
-    const ro = new ResizeObserver(ajustar);
-    ro.observe(document.body);
-    if (el.parentElement) ro.observe(el.parentElement);
-    for (let n: HTMLElement | null = el; n && n !== document.body; n = n.parentElement) {
-      for (let irmao = n.previousElementSibling as HTMLElement | null; irmao; irmao = irmao.previousElementSibling as HTMLElement | null) ro.observe(irmao);
-    }
-    window.addEventListener("resize", ajustar);
-    void document.fonts?.ready.then(ajustar);
-    const timers = [150, 400, 1000, 2500].map((ms) => setTimeout(ajustar, ms)); // depois da animação de entrada, da fonte e de avisos que chegam tarde
-    return () => {
-      ro.disconnect();
-      window.removeEventListener("resize", ajustar);
-      timers.forEach(clearTimeout);
-      html.style.overflowY = rolagemOriginal;
-      delete html.dataset.ws;
-    };
+    return manterAlturaAteOPe(el, { travarPagina: true });
   }, [aplicarLargura]);
 
   function arrastar(ev: React.PointerEvent<HTMLDivElement>) {
@@ -184,24 +136,7 @@ export function EspacoTrabalho({
       <div ref={areaRef} data-detalhe={aberto} data-expandido={expandido} className="emd-ws min-h-[320px]">
         <aside data-tour="ws-graficos" aria-label="Gráficos e filtros" inert={expandido} className="emd-painel relative overflow-hidden rounded-2xl border border-slate-200 bg-white">
           <div className="emd-conteudo-graficos flex h-full flex-col" inert={aberto} aria-hidden={aberto}>
-            <div className="flex min-h-0 flex-1 flex-col overflow-hidden [&>*:first-child]:order-[-2]">
-              {/* Limpar filtros: fica logo abaixo da faixa de indicadores (1º item de `graficos`), com altura reservada para não empurrar os gráficos. */}
-              {aoLimpar && (
-                <div className="order-[-1] flex h-6 shrink-0 items-center justify-end px-2">
-                  {filtrosAtivos > 0 && (
-                    <button
-                      type="button"
-                      onClick={aoLimpar}
-                      title="Limpar todos os filtros"
-                      className="inline-flex h-5 items-center gap-1 rounded-full border border-slate-300 bg-white/90 px-2 text-[0.75rem] font-medium text-slate-700 transition-colors hover:bg-slate-100 hover:text-cataguases-marinho"
-                    >
-                      <FilterX className="h-3 w-3" aria-hidden />
-                      Limpar
-                      <span className="tabular-nums text-[color:var(--modulo-tinta)]">{filtrosAtivos}</span>
-                    </button>
-                  )}
-                </div>
-              )}
+            <div className="flex min-h-0 flex-1 flex-col overflow-hidden">
               {graficos}
             </div>
           </div>

@@ -3,7 +3,7 @@
 import { TituloNoCabecalho } from "@/components/modulo/titulo-no-cabecalho";
 import * as React from "react";
 import Link from "next/link";
-import { Plus, Search, SearchX, X } from "lucide-react";
+import { Plus, SearchX } from "lucide-react";
 
 import { BarraFases, macrosDoResumo } from "@/components/emendas/barra-fases";
 import { useCatalogo } from "@/components/emendas/catalogo-etapas";
@@ -16,6 +16,10 @@ import { MenuExportar } from "@/components/emendas/menu-exportar";
 import { PREFERENCIA_PADRAO, comOpcoesExecutivo, type PreferenciaExportacao } from "@/lib/emendas/opcoes-exportacao";
 import { EscolherColunas, comColunas, lerColunasGuardadas } from "@/components/emendas/escolher-colunas";
 import { VoltarAoTopo } from "@/components/modulo/voltar-ao-topo";
+import { CabecalhoLista } from "@/components/modulo/cabecalho-lista";
+import { CLASSE_CAMPO } from "@/components/modulo/controles";
+import { DoisGraficos } from "@/components/modulo/dois-graficos";
+import { AbasDeTipo, TopoDaArea } from "@/components/emendas/topo-da-area";
 import { EspacoTrabalho } from "@/components/modulo/espaco-trabalho";
 import { PainelDetalheEmenda, preCarregarEmenda, type AtualizacaoEmenda } from "@/components/emendas/painel-detalhe-emenda";
 import { FaixaIndicadores, GraficoFiltro } from "@/components/emendas/grafico-filtro";
@@ -39,9 +43,6 @@ function motivoDoSelo(tipos: string[] | undefined, quantidade: number): string {
   const nome: Record<string, string> = { tecnico: "Impedimento técnico", legal: "Impedimento legal", recusa: "Recusa da entidade" };
   return (unicos[0] && nome[unicos[0]]) || "Impedimento";
 }
-
-const CAMPO =
-  "h-8 min-w-0 rounded-[0.75rem] border border-slate-300 bg-white px-2.5 text-[0.8125rem] text-cataguases-marinho outline-none transition-shadow focus:border-[color:var(--modulo)] focus:ring-2 focus:ring-[color:var(--modulo)]/25";
 
 const SEM_ATUALIZACOES: Record<string, AtualizacaoEmenda> = {};
 
@@ -160,8 +161,6 @@ const LinhaEmenda = React.memo(function LinhaEmenda({ notas, r, res, sel, primei
  *      abre à direita. Os filtros continuam valendo (chips no topo da lista); a faixa devolve os gráficos.
  * Em telas estreitas vale o empilhado de sempre e tocar numa emenda abre a página dela.
  */
-const NOME_CURTO_TIPO: Record<string, string> = { direta: "Direta", osc: "OSC", ente: "Entes" };
-
 export function AreaTrabalhoEmendas({ emendas: emendasServidor, resumos: resumosServidor, ano, podeCriar, notasPorEmenda = {}, preferenciaExportacao = PREFERENCIA_PADRAO }: { preferenciaExportacao?: PreferenciaExportacao; emendas: EmendaResumo[]; resumos: Record<string, ResumoLinha>; ano: number; podeCriar: boolean; /** Notas abertas por emenda (etiqueta âmbar). */ notasPorEmenda?: Record<string, number> }) {
   // Depois de gravar, a emenda recalculada entra aqui na hora; quando o servidor devolve a lista nova (revalidação em segundo
   // plano) as atualizações locais são descartadas, porque a lista já as traz.
@@ -204,8 +203,12 @@ export function AreaTrabalhoEmendas({ emendas: emendasServidor, resumos: resumos
   const paineisDeGraficos = (
     <>
       <FaixaIndicadores emendas={emendas} resumos={resumos} filtros={f} definir={definir} />
-      <GraficoFiltro emendas={emendas} resumos={resumos} filtros={f} definir={definir} visaoInicial="tipo" className="border-b border-slate-200" />
-      <GraficoFiltro emendas={emendas} resumos={resumos} filtros={f} definir={definir} visaoInicial="vereador" />
+      <DoisGraficos
+        filtros={chips.length}
+        aoLimpar={limparTudo}
+        cima={<GraficoFiltro emendas={emendas} resumos={resumos} filtros={f} definir={definir} visaoInicial="tipo" />}
+        baixo={<GraficoFiltro emendas={emendas} resumos={resumos} filtros={f} definir={definir} visaoInicial="vereador" />}
+      />
     </>
   );
 
@@ -257,26 +260,10 @@ export function AreaTrabalhoEmendas({ emendas: emendasServidor, resumos: resumos
 
   return (
     <div className="flex flex-col gap-1.5">
-      <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-        <TituloNoCabecalho titulo={`Emendas de ${ano}`} />
-        <div role="tablist" aria-label="Tipo de execução" className="emd-segmento flex min-w-0 flex-wrap items-center gap-0.5 rounded-xl bg-slate-200/60 p-0.5">
-          {[{ chave: "", nome: "Consolidado", cor: "#0C1D33", qtd: semTipo.length }, ...ORDEM_TIPOS.map((t) => ({ chave: t as string, nome: TIPOS_EXECUCAO[t].nome, cor: TIPOS_EXECUCAO[t].cor, qtd: semTipo.filter((r) => tipoDaEmenda(r) === t).length }))].map((t) => (
-            <button
-              key={t.chave || "todos"}
-              type="button"
-              role="tab"
-              aria-selected={f.t === t.chave}
-              onClick={() => definir({ t: t.chave })}
-              className={cn("inline-flex min-h-7 items-center gap-1.5 rounded-lg px-2.5 py-0.5 text-sm transition-all duration-200 xl:px-3", f.t === t.chave ? "bg-white font-semibold text-cataguases-marinho shadow-sm" : "font-medium text-slate-600 hover:text-cataguases-marinho")}
-            >
-              {t.chave && <span className="h-2 w-2 rounded-full" style={{ backgroundColor: t.cor }} aria-hidden />}
-              <span className={t.chave ? "hidden xl:inline" : undefined}>{t.nome}</span>
-              {t.chave && <span className="xl:hidden">{NOME_CURTO_TIPO[t.chave] ?? t.nome}</span>}
-              <span className="tabular-nums text-slate-500">{t.qtd}</span>
-            </button>
-          ))}
-        </div>
-      </div>
+      <TituloNoCabecalho titulo={`Emendas de ${ano}`} />
+      <TopoDaArea>
+        <AbasDeTipo valor={f.t} aoMudar={(t) => definir({ t })} contagens={{ "": semTipo.length, ...Object.fromEntries(ORDEM_TIPOS.map((t) => [t, semTipo.filter((r) => tipoDaEmenda(r) === t).length])) }} />
+      </TopoDaArea>
 
       <EspacoTrabalho
         aberto={aberto}
@@ -285,49 +272,28 @@ export function AreaTrabalhoEmendas({ emendas: emendasServidor, resumos: resumos
         aoRecolher={() => setExpandidaId("")}
         aoExpandir={() => setExpandidaId(expandido ? "" : escolhidaId)}
         filtrosAtivos={chips.length}
-        aoLimpar={limparTudo}
         rotuloLista="Lista de emendas"
         rotuloDetalhe="Resumo da emenda"
         graficos={paineisDeGraficos}
         lista={
           <>
-          <div className="space-y-1.5 border-b border-slate-200 px-3 pb-2 pt-2.5">
-            <div className="flex flex-wrap items-center gap-2">
-              <label className="relative min-w-[11rem] flex-1">
-                <span className="sr-only">Buscar emendas</span>
-                <Search className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-500" aria-hidden />
-                <input type="search" value={busca} onChange={(e) => definirUrl({ q: e.target.value }, true)} placeholder="Buscar objeto, beneficiário ou vereador" className={`${CAMPO} w-full pl-8`} />
-              </label>
-              <label className="flex items-center gap-2 text-sm text-slate-600">
-                <span className="sr-only sm:not-sr-only">Ordem</span>
-                <select className={`${CAMPO} w-auto`} value={f.ordem} onChange={(e) => definir({ ordem: e.target.value === "numero" ? "" : e.target.value })}>
-                  <option value="numero">Número</option>
-                  <option value="valor">Maior valor</option>
-                  <option value="vereador">Vereador</option>
-                  <option value="etapa">Etapa (mais adiantadas)</option>
-                  <option value="andamento">Maior % de andamento</option>
-                  <option value="atrasadas">Menor % de andamento</option>
-                  <option value="parada">Mais tempo sem mudança</option>
-                </select>
-              </label>
-            </div>
-            <div className="flex min-h-7 flex-wrap items-center gap-x-2 gap-y-1" role="group" aria-label="Filtros ativos">
-              <span className="text-[0.8125rem] tabular-nums text-slate-600" aria-live="polite">
-                <strong className="font-semibold text-cataguases-marinho">{ordenadas.length}</strong> de {emendas.length} emendas · <Valor v={total} rotulo="Valor indicado" />
-              </span>
-              {chips.map((c) => (
-                <button key={c.chave} type="button" onClick={() => definir({ [c.chave]: "" })} title="Tirar este filtro" className="emd-chip inline-flex min-h-7 items-center gap-1 rounded-full border border-[color:var(--modulo-tinta)]/30 bg-[color-mix(in_srgb,var(--modulo)_10%,transparent)] py-0.5 pl-2.5 pr-1.5 text-xs font-medium text-[color:var(--modulo-tinta)] hover:bg-[color-mix(in_srgb,var(--modulo)_18%,transparent)]">
-                  {c.rotulo}
-                  <X className="h-3 w-3" aria-hidden />
-                  <span className="sr-only">Tirar este filtro</span>
-                </button>
-              ))}
-              {chips.length > 0 && (
-                <button type="button" onClick={limparTudo} className="rounded-lg px-2 text-xs font-medium text-slate-600 hover:bg-slate-100 hover:text-cataguases-marinho">
-                  Limpar tudo
-                </button>
-              )}
-              <div className="ml-auto flex shrink-0 items-center gap-1.5 print:hidden">
+          <CabecalhoLista
+            busca={busca}
+            aoBuscar={(t) => definirUrl({ q: t }, true)}
+            placeholder="Buscar objeto, beneficiário ou vereador"
+            controles={
+              <select aria-label="Ordenar por" title="Ordenar por" className={`${CLASSE_CAMPO} w-[9.5rem] shrink`} value={f.ordem} onChange={(e) => definir({ ordem: e.target.value === "numero" ? "" : e.target.value })}>
+                <option value="numero">Ordem: número</option>
+                <option value="valor">Maior valor</option>
+                <option value="vereador">Vereador</option>
+                <option value="etapa">Etapa (mais adiantadas)</option>
+                <option value="andamento">Maior % de andamento</option>
+                <option value="atrasadas">Menor % de andamento</option>
+                <option value="parada">Mais tempo sem mudança</option>
+              </select>
+            }
+            acoes={
+              <>
                 <MenuExportar
                   compacto
                   opcoes={[
@@ -340,14 +306,22 @@ export function AreaTrabalhoEmendas({ emendas: emendasServidor, resumos: resumos
                 />
                 {escolhendoColunas && <EscolherColunas inicial={pref} aoSalvar={(p) => { setPref(p); setEscolhendoColunas(false); }} aoFechar={() => setEscolhendoColunas(false)} />}
                 {podeCriar && (
-                  <Link href="/emendas/nova" title="Nova emenda" className="inline-flex h-7 items-center gap-1 rounded-lg bg-[color:var(--modulo-texto)] px-2 text-[0.75rem] font-semibold text-white no-underline transition-colors hover:opacity-90">
+                  <Link href="/emendas/nova" title="Nova emenda" className="inline-flex min-h-10 items-center sm:min-h-7 gap-1 rounded-lg bg-[color:var(--modulo-texto)] px-2 text-[0.75rem] font-semibold text-white no-underline transition-colors hover:opacity-90">
                     <Plus className="h-3.5 w-3.5" aria-hidden />
                     <span className="max-2xl:sr-only">Nova emenda</span>
                   </Link>
                 )}
-              </div>
-            </div>
-          </div>
+              </>
+            }
+            contagem={
+              <>
+                <strong className="font-semibold text-cataguases-marinho">{ordenadas.length}</strong> de {emendas.length} emendas · <Valor v={total} rotulo="Valor indicado" />
+              </>
+            }
+            chips={chips}
+            aoTirar={(c) => definir({ [c]: "" })}
+            aoLimpar={limparTudo}
+          />
 
           <div className="relative flex min-h-0 flex-1 flex-col">
           <div ref={listaRef} role="listbox" aria-label="Emendas" aria-activedescendant={escolhidaId ? `emenda-${escolhidaId}` : undefined} onKeyDown={teclasDaLista} className="emd-lista min-h-0 flex-1 overflow-y-auto overscroll-contain">

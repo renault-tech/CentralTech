@@ -1,5 +1,6 @@
 "use client";
 
+import { TabelaAdaptavel } from "@/components/modulo/tabela-adaptavel";
 import * as React from "react";
 import Link from "next/link";
 import { FileSpreadsheet } from "lucide-react";
@@ -163,8 +164,8 @@ export function Importador({ anos }: { anos: number[] }) {
             </div>
           )}
 
-          <div className="overflow-x-auto rounded-lg border border-slate-200">
-            <table className="w-full min-w-[860px] text-[0.8125rem]">
+          <TabelaAdaptavel ate="larga" className="rounded-lg border border-slate-200">
+            <table className="w-full text-[0.8125rem]">
               <thead>
                 <tr className="bg-slate-50 text-left text-slate-600">
                   <th className="px-3 py-2 font-medium">Nº</th>
@@ -197,7 +198,7 @@ export function Importador({ anos }: { anos: number[] }) {
                 ))}
               </tbody>
             </table>
-          </div>
+          </TabelaAdaptavel>
           {!verTodas && previa.linhas.length > 20 && (
             <button type="button" onClick={() => setVerTodas(true)} className="self-start text-sm text-cataguases-azul hover:underline">
               Ver as {previa.linhas.length} linhas

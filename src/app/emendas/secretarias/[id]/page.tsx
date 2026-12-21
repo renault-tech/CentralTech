@@ -1,3 +1,4 @@
+import { TabelaAdaptavel } from "@/components/modulo/tabela-adaptavel";
 import { BotaoExportarPrevia } from "@/components/modulo/previa-exportacao";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -116,9 +117,9 @@ export default async function PaginaSecretaria({ params, searchParams }: { param
         </ul>
       </section>
 
-      <section className="overflow-x-auto rounded-xl border border-slate-200 bg-white">
+      <TabelaAdaptavel ate="larga" className="rounded-xl border border-slate-200 bg-white">
         <h2 className="px-5 pb-2 pt-4 text-[0.9375rem] font-semibold text-cataguases-marinho">Emendas da secretaria</h2>
-        <table className="w-full min-w-[820px] border-collapse text-[0.8125rem]">
+        <table className="w-full border-collapse text-[0.8125rem]">
           <thead>
             <tr className="bg-slate-50 text-left text-slate-600">
               <th scope="col" className="px-4 py-2 font-medium">Nº</th>
@@ -153,7 +154,7 @@ export default async function PaginaSecretaria({ params, searchParams }: { param
             ))}
           </tbody>
         </table>
-      </section>
+      </TabelaAdaptavel>
     </div>
   );
 }

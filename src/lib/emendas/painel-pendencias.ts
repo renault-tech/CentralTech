@@ -39,6 +39,7 @@ export type LinhaDocFaltando = {
   secretariaId: string;
   secretaria: string;
   vereadorId?: string;
+  vereador?: string;
   /** Tipo do documento (`termo`, `plano_trabalho`, `extrato`, `anuencia_sus`). */
   doc: string;
   rotulo: string;

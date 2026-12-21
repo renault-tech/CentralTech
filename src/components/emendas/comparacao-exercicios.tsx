@@ -1,3 +1,4 @@
+import { TabelaAdaptavel } from "@/components/modulo/tabela-adaptavel";
 import Link from "next/link";
 import { ArrowDownRight, ArrowUpRight, CalendarClock, Minus } from "lucide-react";
 
@@ -172,8 +173,8 @@ export function ComparacaoExercicios({
         )}
       </header>
       <div className="grid gap-5 p-5 lg:grid-cols-[1fr_minmax(0,26rem)]">
-        <div className="min-w-0 overflow-x-auto">
-          <table className="w-full min-w-[26rem] border-collapse text-[0.8125rem]">
+        <TabelaAdaptavel ate="estreita" className="min-w-0">
+          <table className="w-full border-collapse text-[0.8125rem]">
             <thead>
               <tr className="text-left text-slate-600">
                 <th scope="col" className="py-1.5 pr-3 font-medium">Indicador</th>
@@ -199,7 +200,7 @@ export function ComparacaoExercicios({
               </tr>
             </tbody>
           </table>
-        </div>
+        </TabelaAdaptavel>
         <Curvas anoAtual={dados.atual.ano} anoAnterior={dados.anterior.ano} atual={dados.curvaAtual} anterior={dados.curvaAnterior} mesAtual={dados.mesAtual} />
       </div>
     </section>

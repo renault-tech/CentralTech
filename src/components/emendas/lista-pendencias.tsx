@@ -3,8 +3,10 @@
 import { baseCurta } from "@/lib/emendas/base-legal";
 import { CaixaInfo, CaixaNota, CaixaTitulo } from "@/components/modulo/caixa-info";
 import * as React from "react";
-import { Search, X } from "lucide-react";
 
+import { CabecalhoLista } from "@/components/modulo/cabecalho-lista";
+import { CLASSE_CAMPO } from "@/components/modulo/controles";
+import { AbasDeTipo, TopoDaArea } from "@/components/emendas/topo-da-area";
 import { EspacoTrabalho } from "@/components/modulo/espaco-trabalho";
 import { MenuExportar } from "@/components/emendas/menu-exportar";
 import { DialogoColunas } from "@/components/modulo/dialogo-colunas";
@@ -17,6 +19,7 @@ import { TipoSelo } from "@/components/emendas/tipo-selo";
 import { useFiltrosUrl } from "@/components/modulo/use-filtros-url";
 import { normalizarTexto, pontuarBusca } from "@/lib/emendas/painel-lista";
 import { abaDaRegra, docsDoFiltro, filtrarPendencias, lerFiltros, textoDaLinha, type EmendaPainel, type LinhaDocFaltando, type LinhaPendencia } from "@/lib/emendas/painel-pendencias";
+import { ORDEM_TIPOS } from "@/lib/emendas/fases";
 import { NOME_GRAVIDADE, type Gravidade } from "@/lib/emendas/pendencias";
 import { brl, dataBr } from "@/lib/emendas/regras";
 import { cn } from "@/lib/utils";
@@ -24,8 +27,6 @@ import { cn } from "@/lib/utils";
 export type { LinhaPendencia };
 
 const COR: Record<Gravidade, string> = { alta: "#B91C1C", media: "#B45309", baixa: "#64748B" };
-const CAMPO =
-  "h-10 min-w-0 rounded-[0.75rem] border border-slate-300 bg-white px-3 text-sm text-cataguases-marinho outline-none transition-shadow focus:border-[color:var(--modulo)] focus:ring-2 focus:ring-[color:var(--modulo)]/25";
 const POR_PAGINA = 40;
 
 /**
@@ -57,7 +58,7 @@ export function ListaPendencias({ linhas, docs, emendas, secretarias, vereadores
   const textoBusca = normalizarTexto(busca.trim());
   const filtradas = textoBusca
     ? achadas
-        .map((l, i) => ({ l, i, p: pontuarBusca({ numero: l.numero, objeto: l.objeto, outros: [l.secretaria, textoDaLinha(l)] }, textoBusca) }))
+        .map((l, i) => ({ l, i, p: pontuarBusca({ numero: l.numero, objeto: l.objeto, outros: [l.secretaria, l.vereador ?? "", textoDaLinha(l)] }, textoBusca) }))
         .sort((a, b) => b.p - a.p || a.i - b.i)
         .map((x) => x.l)
     : achadas;
@@ -79,7 +80,13 @@ export function ListaPendencias({ linhas, docs, emendas, secretarias, vereadores
   const rotuloDoc = docs.find((x) => x.doc === f.d)?.rotulo ?? f.d;
   const total = modoDoc ? semDoc.length : filtradas.length;
 
+  const semTipo = modoDoc ? docsDoFiltro(docs, { ...f, t: "", q: busca }) : filtrarPendencias(linhas, { ...f, q: busca }, ["t"]);
+
   return (
+    <div className="flex flex-col gap-1.5">
+    <TopoDaArea>
+      <AbasDeTipo valor={f.t} aoMudar={(t) => definir({ t })} contagens={{ "": semTipo.length, ...Object.fromEntries(ORDEM_TIPOS.map((t) => [t, semTipo.filter((l) => l.tipo === t).length])) }} />
+    </TopoDaArea>
     <EspacoTrabalho
       aberto={aberto}
       expandido={expandido}
@@ -87,39 +94,30 @@ export function ListaPendencias({ linhas, docs, emendas, secretarias, vereadores
       aoRecolher={() => setExpandidaId("")}
       aoExpandir={() => setExpandidaId(expandido ? "" : escolhidaId)}
       filtrosAtivos={chips.length}
-      aoLimpar={limparTudo}
       rotuloLista="Lista de pendências"
       rotuloDetalhe="Emenda escolhida"
-      graficos={<PainelPendencias linhas={linhas} docs={docs} emendas={emendas} secretarias={secretarias} filtros={{ ...f, q: busca }} definir={definir} ano={ano} />}
+      graficos={<PainelPendencias linhas={linhas} docs={docs} emendas={emendas} secretarias={secretarias} filtros={{ ...f, q: busca }} definir={definir} ano={ano} qtdFiltros={chips.length} aoLimpar={limparTudo} />}
       lista={
         <>
-          <div className="space-y-2.5 border-b border-slate-200 px-4 pb-3 pt-3.5 print:hidden">
-            <div className="flex flex-wrap items-center gap-2">
-              <label className="relative min-w-[11rem] flex-1">
-                <span className="sr-only">Buscar pendências</span>
-                <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-500" aria-hidden />
-                <input
-                  type="search"
-                  value={busca}
-                  placeholder="Buscar nº, objeto ou secretaria"
-                  className={`${CAMPO} w-full pl-9`}
-                  onChange={(e) => {
-                    setLimite(POR_PAGINA);
-                    definirUrl({ q: e.target.value }, true);
-                  }}
-                />
-              </label>
-              {vereadores.length > 0 && (
-                <label className="min-w-[11rem] max-w-full flex-1 sm:flex-none">
-                  <span className="sr-only">Filtrar por vereador</span>
-                  <select value={f.v ?? ""} onChange={(e) => definir({ v: e.target.value })} className={`${CAMPO} w-full`}>
-                    <option value="">Todos os vereadores</option>
-                    {vereadores.map((v) => (
-                      <option key={v.id} value={v.id}>{v.nome}</option>
-                    ))}
-                  </select>
-                </label>
-              )}
+          <CabecalhoLista
+            busca={busca}
+            aoBuscar={(t) => {
+              setLimite(POR_PAGINA);
+              definirUrl({ q: t }, true);
+            }}
+            placeholder="Buscar nº, objeto, vereador ou secretaria"
+            controles={
+              vereadores.length > 0 && (
+                <select aria-label="Filtrar por vereador" value={f.v ?? ""} onChange={(e) => definir({ v: e.target.value })} className={`${CLASSE_CAMPO} w-[10.5rem] shrink`}>
+                  <option value="">Todos os vereadores</option>
+                  {vereadores.map((v) => (
+                    <option key={v.id} value={v.id}>{v.nome}</option>
+                  ))}
+                </select>
+              )
+            }
+            acoes={
+              <>
               <MenuExportar
                 opcoes={[
                   { rotulo: "Excel (.xlsx)", detalhe: modoDoc ? "Totais por corte e as emendas sem o documento" : "Totais por corte e a lista, com os filtros atuais", href: `/emendas/pendencias/exportar?${consultaExcel}${semCol}` },
@@ -138,31 +136,23 @@ export function ListaPendencias({ linhas, docs, emendas, secretarias, vereadores
                   guardadoEm="neste navegador"
                 />
               )}
-            </div>
-            <div className="flex min-h-7 flex-wrap items-center gap-x-2 gap-y-1.5" role="group" aria-label="Filtros ativos">
-              <span className="text-[0.8125rem] tabular-nums text-slate-600" aria-live="polite">
+              </>
+            }
+            contagem={
+              <>
                 <strong className="font-semibold text-cataguases-marinho">{total}</strong> {modoDoc ? `emendas sem ${rotuloDoc.toLowerCase()}` : "pendências"}
-              </span>
-              {!modoDoc && totalJustificadas > 0 && (
-                <label className="inline-flex min-h-7 cursor-pointer items-center gap-1.5 text-[0.8125rem] text-slate-700">
-                  <input type="checkbox" className="h-4 w-4 accent-[color:var(--modulo)]" checked={f.j === "1"} onChange={(e) => definir({ j: e.target.checked ? "1" : "" })} />
-                  Incluir justificadas ({totalJustificadas})
-                </label>
-              )}
-              {chips.map((c) => (
-                <button key={c.chave} type="button" onClick={() => definir(removerFiltroPendencia(c.chave))} title="Tirar este filtro" className="emd-chip inline-flex min-h-7 items-center gap-1 rounded-full border border-[color:var(--modulo-tinta)]/30 bg-[color-mix(in_srgb,var(--modulo)_10%,transparent)] py-0.5 pl-2.5 pr-1.5 text-xs font-medium text-[color:var(--modulo-tinta)] hover:bg-[color-mix(in_srgb,var(--modulo)_18%,transparent)]">
-                  {c.rotulo}
-                  <X className="h-3 w-3" aria-hidden />
-                  <span className="sr-only">Tirar este filtro</span>
-                </button>
-              ))}
-              {chips.length > 0 && (
-                <button type="button" onClick={limparTudo} className="rounded-lg px-2 text-xs font-medium text-slate-600 hover:bg-slate-100 hover:text-cataguases-marinho">
-                  Limpar tudo
-                </button>
-              )}
-            </div>
-          </div>
+                {!modoDoc && totalJustificadas > 0 && (
+                  <label className="ml-2 inline-flex cursor-pointer items-center gap-1" title="Mostrar também as pendências já justificadas">
+                    <input type="checkbox" className="h-3.5 w-3.5 accent-[color:var(--modulo)]" checked={f.j === "1"} onChange={(e) => definir({ j: e.target.checked ? "1" : "" })} />
+                    com justificadas ({totalJustificadas})
+                  </label>
+                )}
+              </>
+            }
+            chips={chips.filter((c) => c.chave !== "j")}
+            aoTirar={(c) => definir(removerFiltroPendencia(c))}
+            aoLimpar={limparTudo}
+          />
 
           <div className="relative flex min-h-0 flex-1 flex-col">
           <ul ref={listaRef} className="emd-lista min-h-0 flex-1 overflow-y-auto overscroll-contain print:hidden" aria-label="Pendências">
@@ -188,6 +178,7 @@ export function ListaPendencias({ linhas, docs, emendas, secretarias, vereadores
                       <span className="mt-1 flex flex-wrap items-center gap-x-2 text-xs text-slate-600">
                         <TipoSelo tipo={d.tipo} />
                         <span>{d.secretaria}</span>
+                        {d.vereador && <span>· {d.vereador}</span>}
                       </span>
                     </button>
                   </li>
@@ -238,6 +229,7 @@ export function ListaPendencias({ linhas, docs, emendas, secretarias, vereadores
                       <span className="font-mono">nº {l.numero}</span>
                       <TipoSelo tipo={l.tipo} />
                       <span>{l.secretaria}</span>
+                      {l.vereador && <span>· {l.vereador}</span>}
                       <span className="min-w-0 max-w-full truncate">{l.objeto}</span>
                       {l.base && (
                         <CaixaInfo as="span" conteudo={<><CaixaTitulo rotulo="Base legal" /><CaixaNota>{l.base}</CaixaNota></>}>
@@ -275,5 +267,6 @@ export function ListaPendencias({ linhas, docs, emendas, secretarias, vereadores
         )
       }
     />
+    </div>
   );
 }

@@ -27,7 +27,7 @@ export async function carregarConformidade(ano?: string | null) {
       }
       resumo.set(i.codigo, r);
     }
-    linhas.push({ id: e.id, numero: e.numero, objeto: e.objeto, secretaria: e.secretaria_nome, tipo: tipoDaEmenda(e), executada: e.empenhado > 0 || e.pago > 0, faltas });
+    linhas.push({ id: e.id, numero: e.numero, objeto: e.objeto, secretaria: e.secretaria_nome, vereador: e.vereador_nome, tipo: tipoDaEmenda(e), executada: e.empenhado > 0 || e.pago > 0, faltas });
   }
   const pendenciasRelatorio = [...calculos.values()].reduce((t, c) => t + c.pendencias.filter((p) => p.regra.startsWith("relatorio_gestao") && !p.justificativa).length, 0);
   const contas = [...calculos.values()].reduce((t, c) => t + c.pendencias.filter((p) => (p.regra === "conta_repetida" || p.regra === "conta_banco_nao_oficial") && !p.justificativa).length, 0);

@@ -20,7 +20,7 @@ export default async function PaginaPanorama({ searchParams }: { searchParams: P
   const [{ linhas }, restos] = await Promise.all([carregarPanorama(exercicio.ano), carregarRestosAnteriores(exercicio.ano)]);
 
   return (
-    <div className="flex flex-col gap-4">
+    <div className="flex flex-col gap-1.5">
       <TituloNoCabecalho titulo={`Panorama da execução · ${exercicio.ano}`} />
       <Suspense>
         <AreaTrabalhoPanorama linhas={linhas} restos={restos} ano={exercicio.ano} />

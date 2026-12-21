@@ -1,3 +1,4 @@
+import { TabelaAdaptavel } from "@/components/modulo/tabela-adaptavel";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 
@@ -156,8 +157,8 @@ export default async function DetalheImovel({ params, searchParams }: { params: 
                 {cs.length === 0 ? <Vazio>Nenhuma conta lançada.</Vazio> : (
                   <>
                     <GraficoColunas rotulos={meses.map((m) => rotuloMes(m).slice(0, 3))} valores={valores} cor={u.tipo === "agua" ? "#2B7BC0" : "#D98E04"} media={med} alerta={anom.some((a) => a.tipo === "acima")} />
-                    <div className="mt-3 overflow-x-auto">
-                      <table className="w-full min-w-[520px] text-left text-sm">
+                    <TabelaAdaptavel ate="estreita" className="mt-3">
+                      <table className="w-full text-left text-sm">
                         <thead className="text-xs font-semibold text-slate-600"><tr><th className="py-1.5 pr-3">Mês</th><th className="py-1.5 pr-3">Consumo</th><th className="py-1.5 pr-3">Valor</th><th className="py-1.5 pr-3">Vencimento</th><th className="py-1.5">Pago em</th></tr></thead>
                         <tbody className="divide-y divide-slate-100">
                           {cs.slice(0, 6).map((c) => (
@@ -165,7 +166,7 @@ export default async function DetalheImovel({ params, searchParams }: { params: 
                           ))}
                         </tbody>
                       </table>
-                    </div>
+                    </TabelaAdaptavel>
                   </>
                 )}
               </Cartao>

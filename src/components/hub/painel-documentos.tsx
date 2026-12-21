@@ -1,5 +1,6 @@
 "use client";
 
+import { TabelaAdaptavel } from "@/components/modulo/tabela-adaptavel";
 import * as React from "react";
 import { CheckCircle2, FolderOpen, HardDrive, Plug, ShieldCheck } from "lucide-react";
 
@@ -181,8 +182,8 @@ export function PainelDocumentos({
       <section className={CARTAO}>
         <h2 className="text-sm font-semibold text-cataguases-marinho">3. Quem pode enviar, analisar e excluir</h2>
         <p className="mt-0.5 text-xs text-slate-500">“Padrão” segue o perfil. Quem não edita a emenda não envia, mesmo com “Sim”. Excluir só vale para quem é gestor do módulo.</p>
-        <div className="mt-3 overflow-x-auto rounded-lg border border-slate-200">
-          <table className="w-full min-w-[40rem] text-sm">
+        <TabelaAdaptavel ate="media" className="mt-3 rounded-lg border border-slate-200">
+          <table className="w-full text-sm">
             <thead className="bg-slate-50 text-left text-xs uppercase tracking-wide text-slate-500">
               <tr>
                 <th className="px-3 py-2 font-medium">Pessoa</th>
@@ -210,7 +211,7 @@ export function PainelDocumentos({
               )}
             </tbody>
           </table>
-        </div>
+        </TabelaAdaptavel>
       </section>
     </div>
   );

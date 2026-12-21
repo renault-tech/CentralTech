@@ -3,11 +3,15 @@
 import * as React from "react";
 
 import { CaixaInfo, CaixaLinhas, CaixaNota, CaixaTitulo } from "@/components/modulo/caixa-info";
+import { CabecalhoLista } from "@/components/modulo/cabecalho-lista";
+import { ALTURA_CONTROLE, CLASSE_CAMPO } from "@/components/modulo/controles";
+import { TopoDaArea } from "@/components/emendas/topo-da-area";
 import { EspacoTrabalho } from "@/components/modulo/espaco-trabalho";
 import { PainelDetalheEmenda } from "@/components/emendas/painel-detalhe-emenda";
 import { VoltarAoTopo } from "@/components/modulo/voltar-ao-topo";
 import { useFiltrosUrl } from "@/components/modulo/use-filtros-url";
 import { ORDEM_FASES, ehNovaNoAcompanhamento, ROTULO_FASE, ROTULO_PRESTACAO, contarContaIrregular, contarPorFase, type FaseAcompanhamento, type LinhaAcompanhamento } from "@/lib/emendas/acompanhamento";
+import { normalizarTexto } from "@/lib/emendas/painel-lista";
 import { brl, dataBr } from "@/lib/emendas/regras";
 import { cn } from "@/lib/utils";
 import { Valor } from "@/components/modulo/valor-exato";
@@ -32,7 +36,6 @@ const APOIO_FASE: Record<FaseAcompanhamento, string> = {
   em_analise: "a Prefeitura está analisando",
   sem_datas: "faltam as datas: elas vêm com o termo e o plano de trabalho",
 };
-const CAMPO = "h-10 min-w-0 rounded-[0.75rem] border border-slate-300 bg-white px-3 text-sm text-cataguases-marinho outline-none transition-shadow focus:border-[color:var(--modulo)] focus:ring-2 focus:ring-[color:var(--modulo)]/25";
 
 function textoPrazo(l: LinhaAcompanhamento): string {
   if (!l.proximo) return "Sem prazo calculado";
@@ -63,11 +66,40 @@ export function AreaTrabalhoAcompanhamento({ linhas }: { linhas: LinhaAcompanham
   const irregulares = React.useMemo(() => contarContaIrregular(linhas.filter((l) => (!s || l.secretaria_id === s) && (!a || String(l.ano) === a))), [linhas, s, a]);
   const totais = React.useMemo(() => contarPorFase(recorte), [recorte]);
   const fase = (ORDEM_FASES as string[]).includes(f) ? (f as FaseAcompanhamento) : null;
-  const lista = React.useMemo(() => (fase ? recorte.filter((l) => l.fase === fase) : recorte), [recorte, fase]);
+  const busca = params.get("q") ?? "";
+  const palavras = normalizarTexto(busca.trim()).split(/\s+/).filter(Boolean);
+  const lista = recorte.filter((l) => {
+    if (fase && l.fase !== fase) return false;
+    if (!palavras.length) return true;
+    const texto = normalizarTexto([l.numero, l.ano, l.objeto, l.beneficiario_nome ?? "", l.secretaria_nome, l.vereador_nome, ROTULO_FASE[l.fase]].join(" "));
+    return palavras.every((w) => texto.includes(w));
+  });
   const filtrosAtivos = (s ? 1 : 0) + (a ? 1 : 0) + (fase ? 1 : 0) + (x ? 1 : 0);
   const fechar = () => definir({ e: "" });
 
   return (
+    <div className="flex flex-col gap-1.5">
+      <TopoDaArea>
+        <label className="sr-only" htmlFor="ac-sec">Secretaria</label>
+        <select id="ac-sec" value={s} onChange={(e) => definir({ s: e.target.value })} className={cn(CLASSE_CAMPO, "min-w-0 flex-1")}>
+          <option value="">Todas as secretarias</option>
+          {secretarias.map(([id, nome]) => (
+            <option key={id} value={id}>{nome}</option>
+          ))}
+        </select>
+        <label className="sr-only" htmlFor="ac-ano">Exercício de origem</label>
+        <select id="ac-ano" value={a} onChange={(e) => definir({ a: e.target.value })} className={cn(CLASSE_CAMPO, "min-w-0 flex-1")}>
+          <option value="">Todos os exercícios</option>
+          {anos.map((y) => (
+            <option key={y} value={String(y)}>{y}</option>
+          ))}
+        </select>
+        {filtrosAtivos > 0 && (
+          <button type="button" onClick={() => definir({ f: "", s: "", a: "", x: "" })} className={cn(ALTURA_CONTROLE, "flex-none rounded-lg px-2 text-xs font-medium text-slate-700 hover:bg-white/70 hover:text-cataguases-marinho")}>
+            Limpar ({filtrosAtivos})
+          </button>
+        )}
+      </TopoDaArea>
     <EspacoTrabalho
       aberto={aberto}
       expandido={expandido}
@@ -75,42 +107,25 @@ export function AreaTrabalhoAcompanhamento({ linhas }: { linhas: LinhaAcompanham
       aoRecolher={() => setExpandidaId("")}
       aoExpandir={() => setExpandidaId(expandido ? "" : escolhidaId)}
       filtrosAtivos={filtrosAtivos}
-      aoLimpar={() => definir({ f: "", s: "", a: "", x: "" })}
       rotuloLista="Parcerias em acompanhamento"
       rotuloDetalhe="Emenda escolhida"
       graficos={
         <>
-          <div className="flex flex-none flex-wrap items-center gap-2 border-b border-slate-200 px-4 py-3">
-            <label className="sr-only" htmlFor="ac-sec">Secretaria</label>
-            <select id="ac-sec" value={s} onChange={(e) => definir({ s: e.target.value })} className={cn(CAMPO, "flex-1")}>
-              <option value="">Todas as secretarias</option>
-              {secretarias.map(([id, nome]) => (
-                <option key={id} value={id}>{nome}</option>
-              ))}
-            </select>
-            <label className="sr-only" htmlFor="ac-ano">Exercício de origem</label>
-            <select id="ac-ano" value={a} onChange={(e) => definir({ a: e.target.value })} className={cn(CAMPO, "flex-1")}>
-              <option value="">Todos os exercícios</option>
-              {anos.map((y) => (
-                <option key={y} value={String(y)}>{y}</option>
-              ))}
-            </select>
-          </div>
-          <div className="emd-rola min-h-0 flex-1 overflow-y-auto overscroll-contain p-4">
+          <div className="emd-rola min-h-0 flex-1 overflow-y-auto overscroll-contain p-2.5">
             {(irregulares > 0 || x) && (
               <button
                 type="button"
                 aria-pressed={x}
                 onClick={() => definir({ x: x ? "" : "1" })}
-                className={cn("mb-3 flex min-h-12 w-full items-center gap-2.5 rounded-xl border border-amber-300 bg-amber-50 px-3 py-2 text-left transition-colors hover:bg-amber-100", x && "ring-2 ring-amber-500")}
+                className={cn("mb-2 flex min-h-9 w-full items-center gap-2 rounded-xl border border-amber-300 bg-amber-50 px-3 py-1 text-left transition-colors hover:bg-amber-100", x && "ring-2 ring-amber-500")}
                 title="Conta em banco não oficial com o repasse já pago: prestação de contas reforçada (extratos integrais e glosa)"
               >
-                <span aria-hidden className="grid h-6 w-6 flex-none place-items-center rounded-full bg-amber-600 text-xs font-bold text-white">!</span>
-                <span className="min-w-0 flex-1 text-[0.8125rem] font-medium leading-snug text-amber-950">Atenção: conta irregular<span className="block text-xs font-normal text-amber-900">prestação reforçada: extratos integrais e glosa</span></span>
+                <span aria-hidden className="grid h-5 w-5 flex-none place-items-center rounded-full bg-amber-600 text-xs font-bold text-white">!</span>
+                <span className="min-w-0 flex-1 text-[0.8125rem] font-medium leading-snug text-amber-950">Atenção: conta irregular <span className="text-xs font-normal text-amber-900">· extratos integrais e glosa</span></span>
                 <span className="w-9 flex-none text-right text-[1.0625rem] font-semibold tabular-nums text-amber-900">{irregulares}</span>
               </button>
             )}
-            <h2 className="mb-2 text-[0.75rem] font-semibold uppercase tracking-[0.08em] text-slate-600">Onde cada parceria está</h2>
+            <h2 className="mb-1 text-[0.75rem] font-semibold uppercase tracking-[0.08em] text-slate-600">Onde cada parceria está</h2>
             {(() => {
               const maxQtd = Math.max(1, ...ORDEM_FASES.map((k) => totais[k]));
               const comItens = ORDEM_FASES.filter((k) => totais[k] > 0 || fase === k);
@@ -145,7 +160,7 @@ export function AreaTrabalhoAcompanhamento({ linhas }: { linhas: LinhaAcompanham
                           type="button"
                           aria-pressed={ativo}
                           onClick={() => definir({ f: ativo ? "" : k })}
-                          className={cn("flex min-h-12 w-full items-center gap-2.5 px-3 py-2 text-left transition-colors duration-200 hover:bg-[color-mix(in_srgb,var(--modulo)_6%,transparent)]", ativo && "bg-[color-mix(in_srgb,var(--modulo)_10%,transparent)] shadow-[inset_3px_0_0_var(--modulo)]")}
+                          className={cn("flex min-h-9 w-full items-center gap-2.5 px-3 py-1 text-left transition-colors duration-200 hover:bg-[color-mix(in_srgb,var(--modulo)_6%,transparent)]", ativo && "bg-[color-mix(in_srgb,var(--modulo)_10%,transparent)] shadow-[inset_3px_0_0_var(--modulo)]")}
                         >
                           <span aria-hidden className="h-2.5 w-2.5 flex-none rounded-full" style={{ backgroundColor: COR_FASE[k] }} />
                           <span className="min-w-0 flex-1 text-[0.8125rem] font-medium leading-snug text-slate-800">{ROTULO_FASE[k]}</span>
@@ -171,7 +186,7 @@ export function AreaTrabalhoAcompanhamento({ linhas }: { linhas: LinhaAcompanham
                     const maxN = ordem[0][1].n;
                     return (
                       <>
-                        <h2 className="mb-2 mt-5 text-[0.75rem] font-semibold uppercase tracking-[0.08em] text-slate-600">Por secretaria</h2>
+                        <h2 className="mb-1 mt-3 text-[0.75rem] font-semibold uppercase tracking-[0.08em] text-slate-600">Por secretaria</h2>
                         <ul className="divide-y divide-slate-100 rounded-xl border border-slate-200 bg-slate-50/50">
                           {ordem.map(([id, x]) => (
                             <li key={id}>
@@ -179,7 +194,7 @@ export function AreaTrabalhoAcompanhamento({ linhas }: { linhas: LinhaAcompanham
                                 type="button"
                                 aria-pressed={s === id}
                                 onClick={() => definir({ s: s === id ? "" : id })}
-                                className={cn("flex min-h-11 w-full items-center gap-2.5 px-3 py-1.5 text-left transition-colors hover:bg-[color-mix(in_srgb,var(--modulo)_6%,transparent)]", s === id && "bg-[color-mix(in_srgb,var(--modulo)_10%,transparent)] shadow-[inset_3px_0_0_var(--modulo)]")}
+                                className={cn("flex min-h-9 w-full items-center gap-2.5 px-3 py-1 text-left transition-colors hover:bg-[color-mix(in_srgb,var(--modulo)_6%,transparent)]", s === id && "bg-[color-mix(in_srgb,var(--modulo)_10%,transparent)] shadow-[inset_3px_0_0_var(--modulo)]")}
                               >
                                 <span className="min-w-0 flex-1 text-[0.8125rem] text-slate-800">{x.nome}</span>
                                 <span aria-hidden className="hidden h-1.5 w-14 flex-none overflow-hidden rounded-full bg-slate-200 sm:block">
@@ -214,14 +229,18 @@ export function AreaTrabalhoAcompanhamento({ linhas }: { linhas: LinhaAcompanham
       }
       lista={
         <>
-          <div className="flex-none border-b border-slate-200 px-4 pb-2 pt-3">
-            <p className="min-h-7 text-[0.8125rem] text-slate-600" aria-live="polite">
-              <strong className="font-semibold text-cataguases-marinho">{lista.length}</strong> parceria(s){fase ? ` · ${ROTULO_FASE[fase]}` : ""}{x ? " · conta irregular" : ""}
-              {fase && (
-                <button type="button" onClick={() => definir({ f: "" })} className="ml-2 font-medium text-[color:var(--modulo-tinta)] hover:underline">limpar seleção</button>
-              )}
-            </p>
-          </div>
+          <CabecalhoLista
+            busca={busca}
+            aoBuscar={(t) => definir({ q: t }, true)}
+            placeholder="Buscar nº, entidade, vereador ou secretaria"
+            contagem={
+              <>
+                <strong className="font-semibold text-cataguases-marinho">{lista.length}</strong> parceria(s)
+              </>
+            }
+            chips={[...(fase ? [{ chave: "f", rotulo: ROTULO_FASE[fase] }] : []), ...(x ? [{ chave: "x", rotulo: "Conta irregular" }] : [])]}
+            aoTirar={(c) => definir({ [c]: "" })}
+          />
           <div className="relative flex min-h-0 flex-1 flex-col">
             <ul ref={listaRef} className="emd-lista min-h-0 flex-1 overflow-y-auto overscroll-contain" aria-label="Parcerias em acompanhamento">
               {lista.length === 0 && <li className="p-6 text-sm text-slate-600">Nenhuma parceria em acompanhamento neste recorte.</li>}
@@ -261,5 +280,6 @@ export function AreaTrabalhoAcompanhamento({ linhas }: { linhas: LinhaAcompanham
       }
       detalhe={aberto && <PainelDetalheEmenda emendaId={escolhidaId} abaInicial="parceria" aoFechar={fechar} expandido={expandido} aoExpandir={() => setExpandidaId(expandido ? "" : escolhidaId)} />}
     />
+    </div>
   );
 }

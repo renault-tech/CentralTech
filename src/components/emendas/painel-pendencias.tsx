@@ -3,6 +3,7 @@
 import * as React from "react";
 
 import { type FiltroAtivo } from "@/components/emendas/filtros-ativos";
+import { DoisGraficos } from "@/components/modulo/dois-graficos";
 import { FaixaPendencias, GraficoPendencias } from "@/components/emendas/grafico-pendencias";
 import { TIPOS_EXECUCAO } from "@/lib/emendas/fases";
 import { NOME_GRAVIDADE, type Gravidade } from "@/lib/emendas/pendencias";
@@ -41,6 +42,8 @@ export function PainelPendencias({
   filtros,
   definir,
   ano,
+  qtdFiltros,
+  aoLimpar,
 }: {
   linhas: LinhaPendencia[];
   docs: LinhaDocFaltando[];
@@ -49,6 +52,8 @@ export function PainelPendencias({
   filtros: FiltrosPainel;
   definir: (m: Record<string, string>) => void;
   ano: number;
+  qtdFiltros: number;
+  aoLimpar: () => void;
 }) {
   const descricao = descreverFiltros(filtros, {
     tipo: filtros.t ? TIPOS_EXECUCAO[filtros.t as keyof typeof TIPOS_EXECUCAO]?.nome : undefined,
@@ -63,8 +68,12 @@ export function PainelPendencias({
       <p className="hidden border-b border-slate-200 px-4 py-2 text-xs text-slate-600 print:block">
         Exercício {ano} · Filtros: {descricao} · Gerado em {new Date().toLocaleDateString("pt-BR")}
       </p>
-      <GraficoPendencias linhas={linhas} docs={docs} filtros={filtros} definir={definir} visaoInicial="area" className="border-b border-slate-200" />
-      <GraficoPendencias linhas={linhas} docs={docs} filtros={filtros} definir={definir} visaoInicial="assunto" />
+      <DoisGraficos
+        filtros={qtdFiltros}
+        aoLimpar={aoLimpar}
+        cima={<GraficoPendencias linhas={linhas} docs={docs} filtros={filtros} definir={definir} visaoInicial="area" />}
+        baixo={<GraficoPendencias linhas={linhas} docs={docs} filtros={filtros} definir={definir} visaoInicial="assunto" />}
+      />
     </section>
   );
 }
