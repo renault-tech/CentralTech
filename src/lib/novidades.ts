@@ -16,7 +16,7 @@ export const NOVIDADES: Novidade[] = [
     data: "2026-12-21",
     titulo: "Faixa de aviso do prazo de empenho",
     descricao:
-      "Nos últimos 60 dias do exercício, uma faixa discreta sob o cabeçalho de Emendas mostra quantos dias faltam para o prazo de empenho (31/12) e quantas emendas ainda estão sem empenho ou com empenho parcial, com atalho para as pendências. É um aviso, não uma pendência: pode ser dispensada até o dia seguinte. A gravidade de \"Sem empenho\" e \"Empenho parcial\" não depende mais do prazo (média; alta só depois de 31/12).",
+      "Nos últimos 60 dias do exercício, uma faixa sobreposta à borda do conteúdo (sem tirar espaço da tela) mostra quantos dias faltam para o prazo de empenho (31/12) e quantas emendas ainda estão sem empenho ou com empenho parcial, com atalho para as pendências. Ela abre larga por alguns segundos e recolhe para um fio fino; passe o mouse para abri-la de novo. É um aviso, não uma pendência. A gravidade de \"Sem empenho\" e \"Empenho parcial\" não depende mais do prazo (média; alta só depois de 31/12).",
   },
   {
     data: "2026-12-21",
