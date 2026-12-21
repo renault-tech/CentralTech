@@ -14,6 +14,12 @@ export type Novidade = {
 export const NOVIDADES: Novidade[] = [
   {
     data: "2026-12-21",
+    titulo: "Impedimento concluído não mostra mais próxima etapa",
+    descricao:
+      "Nas emendas com o impedimento concluído, a lista e o Resumo deixam de indicar uma próxima etapa, e o passo do ofício informa que ele já foi assinado, em vez de pedir as assinaturas.",
+  },
+  {
+    data: "2026-12-21",
     titulo: "Emendas com mais espaço útil e números iguais em todas as telas",
     descricao:
       "O aviso do prazo de empenho fica na metade direita da linha dos botões Consolidado, Execução direta, OSC e Entes, e abre ao passar o mouse. Busca, listas suspensas e botões têm a mesma altura em todas as telas. Nos gráficos que filtram, dá para recolher o de cima ou o de baixo. As listas mostram o vereador. No Painel, o cartão azul ganhou letras maiores, o valor dos impedimentos concluídos e em andamento e um “?” que explica cada conta; “falta empenhar” agora usa um cálculo só. As tabelas se adaptam à tela, sem rolagem para o lado.",

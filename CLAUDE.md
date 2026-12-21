@@ -3014,3 +3014,4 @@ Decisão do dono: pendência que depende da prestação de contas (hoje, os extr
 - **Portal**: "Receber novidades" no topo, coluna de filtros recolhível, `TamanhoDaLetra` em px (não se move ao mudar a letra), curva de pagamentos pela altura do cartão, tour também no celular.
 - **Celular**: o seletor de exercício fica na linha "Seções" (`NavModulo contexto`); tema e zoom ficam em Minha conta (iniciais no cabeçalho).
 - Verificado em Chromium com a conta de teste e dados reais (1366, 1440, 1920 e 390 px; claro e escuro). **Não verificado**: a aba Documentos com a faixa verde (o detalhe não abre fora de produção por falta da chave de serviço) e telas de gestor. Compras e Requerimentos (cópias do kit) não receberam.
+- **Impedimento concluído não tem próxima etapa (21/12/2026)**: `ResumoLinha.impedimentoConcluido` zera a "próxima" em `BarraFases`, `HoverAndamento` e no fluxo do Resumo. Tela nova que mostre a próxima etapa = respeitar esse campo.

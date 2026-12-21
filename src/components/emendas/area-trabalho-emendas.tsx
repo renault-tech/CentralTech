@@ -118,7 +118,7 @@ const LinhaEmenda = React.memo(function LinhaEmenda({ notas, r, res, sel, primei
             </p>
             {res && res.total > 0 && (
               <HoverAndamento emenda={r} resumo={res} className="block max-w-full min-w-0">
-                <BarraFases macros={macrosDoResumo(res)} cancelada={r.situacao === "cancelada"} className="mt-1.5" />
+                <BarraFases macros={macrosDoResumo(res)} cancelada={r.situacao === "cancelada"} encerrada={res.impedimentoConcluido} className="mt-1.5" />
               </HoverAndamento>
             )}
             <div className="mt-1.5 flex flex-wrap items-center gap-1.5">

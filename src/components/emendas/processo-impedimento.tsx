@@ -173,7 +173,7 @@ export function ProcessoImpedimento(p: PropsProcessoImpedimento) {
             <p className="text-xs text-slate-500">Passo 4 · {PASSOS_IMPEDIMENTO[3].quem} · gerado pela plataforma a partir do parecer</p>
             {emitido && (
               <p className="mt-1 text-xs text-slate-700">
-                Ofício nº {i.oficio_numero}/{i.oficio_ano} gerado em {dataBr(i.oficio_emitido_em)}. Imprima, colha a assinatura do Prefeito e a ciência do vereador e anexe abaixo (passo 5).
+                Ofício nº {i.oficio_numero}/{i.oficio_ano} gerado em {dataBr(i.oficio_emitido_em)}.{anexados.has(5) ? " Assinado pelo Prefeito e com a ciência do vereador (passo 5)." : " Imprima, colha a assinatura do Prefeito e a ciência do vereador e anexe abaixo (passo 5)."}
               </p>
             )}
             {st4.situacao === "bloqueado" && st4.motivo && <p className="mt-1 text-xs text-slate-600">{st4.motivo}</p>}
