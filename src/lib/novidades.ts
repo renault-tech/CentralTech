@@ -14,6 +14,12 @@ export type Novidade = {
 export const NOVIDADES: Novidade[] = [
   {
     data: "2026-12-21",
+    titulo: "Pendências: falta empenhar",
+    descricao:
+      "Emenda com valor ainda sem empenho agora é pendência (\"Nada empenhado\" ou \"Falta empenhar\"), porque o empenho deve ser feito até 31/12 do exercício. A gravidade sobe conforme o prazo se aproxima e é alta depois dele. Registrar o saldo como não executado ou encerrar a emenda tira a pendência. Prazo de vigência terminando continua sendo só aviso, não pendência.",
+  },
+  {
+    data: "2026-12-21",
     titulo: "Pendências: filtro por vereador",
     descricao:
       "A lista de pendências ganhou um seletor de vereador, que combina com os demais filtros e entra no Excel e no PDF. Na execução direta, a vigência passa a ir até 31/12 do exercício e é cumprida quando o valor está empenhado (o pagamento não entra nessa conta).",

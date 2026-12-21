@@ -10,6 +10,7 @@ import { glosaAguardaDevolucao, type GlosaDaPrestacao, type RegistroContaIrregul
 import { baseDaPendencia } from "@/lib/emendas/base-legal";
 import { conflitoInstrumento, INFO_CATEGORIA } from "@/lib/emendas/categorias";
 import { bancoOficial, faltas, type ItemConformidade, type SituacaoRelatorio } from "@/lib/emendas/conformidade";
+import { estadoFinanceiro } from "@/lib/emendas/estado-financeiro";
 import { datasForaDeOrdem, tipoDaEmenda, type FaseCalculada } from "@/lib/emendas/fases";
 import { brl, dataBr, diasAteFimDoAno, quitadaDentroDaVigencia, situacaoVigencia, ultimoPagamento } from "@/lib/emendas/regras";
 import type { SituacaoConciliacao } from "@/lib/emendas/conciliacao";
@@ -58,6 +59,7 @@ export const ASSUNTO_DA_REGRA: Record<string, { area: (typeof AREAS_PENDENCIA)[n
   pago_sem_empenho: { area: "Financeiro", nome: "Pago sem empenho" },
   paga_sem_pagamento: { area: "Financeiro", nome: "Paga sem pagamento lançado" },
   empenho_maior: { area: "Financeiro", nome: "Empenhado acima do valor" },
+  falta_empenhar: { area: "Financeiro", nome: "Falta empenhar" },
   pago_maior: { area: "Financeiro", nome: "Pago acima do empenhado" },
   vigencia: { area: "Prazos e vigência", nome: "Vigência (terminando ou encerrada)" },
   exequibilidade_vencida: { area: "Prazos e vigência", nome: "Exequibilidade vencida sem parecer" },
@@ -239,6 +241,24 @@ export function pendencias(e: EntradaPendencias): Pendencia[] {
       aba: "financeiro",
     });
   }
+  // A emenda precisa estar empenhada até 31/12 do exercício: o que falta empenhar é pendência desde já
+  // (a gravidade sobe com a proximidade do prazo; passado o prazo é alta). Saldo registrado e encerramento descontam.
+  const falta = estadoFinanceiro(emenda).faltaEmpenhar;
+  if (falta > 0.005) {
+    const fimExercicio = `${emenda.ano}-12-31`;
+    const vencido = e.hoje > fimExercicio;
+    const dias = vencido ? 0 : diasAteFimDoAno(new Date(`${e.hoje}T00:00:00`), emenda.ano);
+    const nada = emenda.empenhado <= 0.005;
+    add({
+      regra: "falta_empenhar",
+      gravidade: vencido || dias <= 60 ? "alta" : dias <= 120 ? "media" : "baixa",
+      titulo: nada ? "Nada empenhado" : "Falta empenhar",
+      detalhe: `${nada ? "Nenhum valor empenhado" : `Empenhado ${brl(emenda.empenhado)} de ${brl(emenda.valor)}`}: faltam ${brl(falta)}. O empenho deve ser feito até ${dataBr(fimExercicio)}${vencido ? " (prazo vencido)" : dias === 1 ? " (falta 1 dia)" : ` (faltam ${dias} dias)`}. Se o saldo não será executado, registre-o em Financeiro.`,
+      assinatura: `falta_empenhar|${falta.toFixed(2)}`,
+      motivos: [nada ? { chave: "falta_empenhar:nada", rotulo: "Nada empenhado" } : { chave: "falta_empenhar:parcial", rotulo: "Empenhado em parte" }],
+      aba: "financeiro",
+    });
+  }
   if (emenda.pago > emenda.empenhado + 0.005) {
     add({
       regra: "pago_maior",
@@ -409,7 +429,8 @@ export function pendencias(e: EntradaPendencias): Pendencia[] {
     tipo === "direta"
       ? !!vigFim && emenda.valor > 0 && emenda.empenhado + 0.005 >= emenda.valor && (!ultimoEmpenho || ultimoEmpenho.slice(0, 10) <= vigFim)
       : quitadaDentroDaVigencia(vigFim, e.hoje, { empenhado: emenda.empenhado, pago: emenda.pago, ultimoPagamento: ultimoPagamento(movsDaEmenda) });
-  if (vig?.alerta && !concluiuTudo && !quitada) {
+  // Só a vigência já encerrada é pendência. Prazo que está acabando é aviso (aparece na aba Parceria), não pendência.
+  if (vig?.alerta && !concluiuTudo && !quitada && (vigFim ?? "") < e.hoje) {
     const venceu = (vigFim ?? "") < e.hoje;
     const depoisDeVencer = venceu && vigFim ? diasEntre(vigFim, e.hoje) : 0;
     const prestacao = tipo !== "direta" && !convenio && venceu && emenda.etapa !== "prestacao_contas";

@@ -115,6 +115,7 @@ function agrupar<T>(itens: T[], chave: (t: T) => string): Map<string, T[]> {
 /** Pendência (sem as já justificadas) → fase que ela afeta, pela chave da regra. */
 const FASE_DA_REGRA: Record<string, { derivacao?: string; chave?: string }> = {
   empenho_maior: { derivacao: "empenho" },
+  falta_empenhar: { derivacao: "empenho" },
   empenho_sem_data: { derivacao: "empenho" },
   empenho_sem_numero: { derivacao: "empenho" },
   empenho_sem_tipo_compra: { derivacao: "empenho" },

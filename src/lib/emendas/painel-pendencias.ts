@@ -62,6 +62,7 @@ const ABA_DA_REGRA: Record<string, AbaDaPendencia> = {
   empenho_sem_tipo_compra: "financeiro",
   compra_direta_a_confirmar: "financeiro",
   empenho_maior: "financeiro",
+  falta_empenhar: "financeiro",
   excesso_sem_fonte: "financeiro",
   pago_maior: "financeiro",
   pago_sem_empenho: "financeiro",
