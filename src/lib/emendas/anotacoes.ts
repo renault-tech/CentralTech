@@ -83,11 +83,13 @@ export function cienciaVale(n: { criadaEm: string; complementos: { criadoEm: str
 }
 
 /**
- * Um complemento está lido para a pessoa quando ela mesma o escreveu, quando marcou a leitura dele ou quando deu ciência
+ * Um complemento está lido para a pessoa quando marcou a leitura dele ou quando deu ciência
  * da nota depois de ele existir (a ciência cobre tudo o que havia até então).
  */
 export function complementoLido(c: { autorId: string; criadoEm: string }, usuarioId: string, marcado: boolean, cienciaEm: string | null | undefined): boolean {
-  return c.autorId === usuarioId || marcado || (!!cienciaEm && cienciaEm >= c.criadoEm);
+  // A mensagem escrita pela própria pessoa só conta como lida se ela mesma marcar: serve de checklist.
+  if (c.autorId === usuarioId) return marcado;
+  return marcado || (!!cienciaEm && cienciaEm >= c.criadoEm);
 }
 
 /** A nota está em dia para a pessoa: ciência da nota dada e nenhuma mensagem de outra pessoa ainda por ler. */

@@ -95,7 +95,9 @@ describe("nota ligada a várias emendas", () => {
 describe("leitura individual das mensagens", () => {
   const c = { autorId: "outro", criadoEm: "2026-12-11T10:00:00Z" };
   it("lida quando é minha, quando marquei ou quando a ciência da nota veio depois dela", () => {
-    expect(complementoLido({ ...c, autorId: "eu" }, "eu", false, null)).toBe(true);
+    // mensagem própria: só vale marcada (checklist), mesmo com ciência posterior
+    expect(complementoLido({ ...c, autorId: "eu" }, "eu", false, "2026-12-12T00:00:00Z")).toBe(false);
+    expect(complementoLido({ ...c, autorId: "eu" }, "eu", true, null)).toBe(true);
     expect(complementoLido(c, "eu", true, null)).toBe(true);
     expect(complementoLido(c, "eu", false, "2026-12-12T00:00:00Z")).toBe(true);
     expect(complementoLido(c, "eu", false, "2026-12-10T00:00:00Z")).toBe(false);

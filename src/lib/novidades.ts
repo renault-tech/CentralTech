@@ -14,6 +14,12 @@ export type Novidade = {
 export const NOVIDADES: Novidade[] = [
   {
     data: "2026-12-21",
+    titulo: "Emendas: objeto resumido nos relatórios e notas com checklist",
+    descricao:
+      "Os relatórios de Emendas, Pendências e Conformidade agora trazem o objeto em poucas palavras (a lista também oferece o texto integral como coluna à parte), e o relatório de Pendências deixou de repetir Assunto e Pendência: ficou só a pendência específica (o resumo por assunto continua numa aba). Nas Notas, as suas próprias mensagens também têm a caixinha, para servir de checklist.",
+  },
+  {
+    data: "2026-12-21",
     titulo: "Notas: todas as mensagens, inclusive a primeira, com caixinha de leitura",
     descricao: "O texto da nota agora aparece em caixa própria, igual aos complementos, e toda mensagem tem uma caixinha de leitura à direita (as suas ficam marcadas). Marcar a primeira mensagem equivale a dar ciência da nota.",
   },

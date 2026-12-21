@@ -10,7 +10,6 @@ import {
   filtrarPendencias,
   indicadores,
   lerFiltros,
-  nomeDaRegra,
   areaDaLinha,
   porArea,
   porAssunto,
@@ -21,6 +20,7 @@ import {
 } from "@/lib/emendas/painel-pendencias";
 import { carregarPendencias } from "@/lib/emendas/pendencias-dados";
 import { aplicarColunasOcultas, lerColunasOcultas } from "@/lib/frotas/colunas";
+import { objetoResumido } from "@/lib/emendas/objeto-resumido";
 import { montarPdfTabelas } from "@/lib/emendas/pdf";
 import { tabelasParaXlsx } from "@/lib/frotas/xlsx-saida";
 
@@ -52,15 +52,16 @@ export async function GET(request: NextRequest) {
   // Com um documento faltando escolhido na tela, a lista é das emendas que ainda não o têm.
   const semDoc = docsDoFiltro(docs, f);
   const rotuloDoc = docs.find((x) => x.doc === f.d)?.rotulo ?? f.d ?? "";
-  const colunasPend = ["Emenda", "Secretaria", "Tipo", "Valor (R$)", "Gravidade", "Área", "Assunto", "Motivo", "Pendência", "Detalhe", "Justificada"];
-  const linhasPend = lista.map((l) => [l.numero, l.secretaria, nomeTipo(l.tipo), l.valor, NOME_GRAVIDADE[l.gravidade], areaDaLinha(l), nomeDaRegra(l), (l.motivos ?? []).map((m) => m.rotulo).join("; "), l.titulo, l.detalhe, l.justificativa ? "Sim" : ""]);
-  const colunasDoc = ["Emenda", "Secretaria", "Tipo", "Valor (R$)", "Objeto"];
-  const linhasDoc = semDoc.map((d) => [d.numero, d.secretaria, nomeTipo(d.tipo), d.valor, d.objeto]);
+  // "Assunto" (família da regra) repetia a "Pendência": fica só nas abas de resumo ("Por assunto"). O objeto vai resumido.
+  const colunasPend = ["Emenda", "Objeto", "Secretaria", "Tipo", "Valor (R$)", "Gravidade", "Área", "Pendência", "Motivo", "Detalhe", "Justificada"];
+  const linhasPend = lista.map((l) => [l.numero, objetoResumido(l.objeto), l.secretaria, nomeTipo(l.tipo), l.valor, NOME_GRAVIDADE[l.gravidade], areaDaLinha(l), l.titulo, (l.motivos ?? []).map((m) => m.rotulo).join("; "), l.detalhe, l.justificativa ? "Sim" : ""]);
+  const colunasDoc = ["Emenda", "Objeto", "Secretaria", "Tipo", "Valor (R$)"];
+  const linhasDoc = semDoc.map((d) => [d.numero, objetoResumido(d.objeto), d.secretaria, nomeTipo(d.tipo), d.valor]);
 
   const ocultas = lerColunasOcultas(p.get("sem"));
   const listaPend = (comDetalhe: boolean) =>
-    aplicarColunasOcultas([{ titulo: "Pendências", colunas: comDetalhe ? colunasPend : colunasPend.filter((c) => c !== "Detalhe"), monetarias: [3], linhas: comDetalhe ? linhasPend : linhasPend.map((l) => l.filter((_, i) => i !== 9)) }], ocultas)[0];
-  const listaDoc = (titulo: string) => aplicarColunasOcultas([{ titulo, colunas: colunasDoc, monetarias: [3], linhas: linhasDoc }], ocultas)[0];
+    aplicarColunasOcultas([{ titulo: "Pendências", colunas: comDetalhe ? colunasPend : colunasPend.filter((c) => c !== "Detalhe"), monetarias: [4], linhas: comDetalhe ? linhasPend : linhasPend.map((l) => l.filter((_, i) => i !== 9)) }], ocultas)[0];
+  const listaDoc = (titulo: string) => aplicarColunasOcultas([{ titulo, colunas: colunasDoc, monetarias: [4], linhas: linhasDoc }], ocultas)[0];
 
   if (p.get("formato") === "pdf") {
     const pdf = montarPdfTabelas({

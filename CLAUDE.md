@@ -2983,3 +2983,9 @@ Decisão do dono: pendência que depende da prestação de contas (hoje, os extr
 ## Leitura individual das mensagens das notas (21/12/2026)
 
 - Tabela `emendas.anotacao_leituras` (`20261221010000`; `complemento_id`+`usuario_id`; RLS: cada pessoa só lê, grava e apaga as próprias). `complementoLido` (`anotacoes.ts`, testada): lida se for minha, se marquei ou se a ciência da nota veio depois dela; `notaEmDia`: ciência dada e nenhuma mensagem de outra pessoa por ler (substitui `cienciaVale` no `euLi`, então marcar as mensagens uma a uma também baixa o aviso na entrada). UI: círculo discreto em `Complementos` (`aoMarcar`), filete na lateral da mensagem não lida; `marcarComplementoLido` (actions) alterna. O aviso na entrada continua só com "Li". Migration **a aplicar** (aditiva). Esta branch parte da das "várias emendas" (mesmos arquivos): mesclar nessa ordem.
+
+## Relatórios com objeto resumido e checklist nas próprias mensagens (21/12/2026)
+
+- `lib/emendas/objeto-resumido.ts` (`objetoResumido`, testado) é o objeto curto para colunas de relatório (corta em CNPJ/finalidade/ponto, ≤ 90 caracteres). Usado nos relatórios de Pendências (lista e "documentos faltando"), Conformidade e na coluna "Objeto (resumido)" da lista de Emendas (`objeto_integral` = texto completo, fora do PDF por padrão). Pendências: a coluna "Assunto" saiu da lista (repetia "Pendência"; continua na aba "Por assunto"). Colunas novas da lista = entrada em `colunas-lista.ts` + valor na rota.
+- Notas: a mensagem escrita por quem olha também tem caixinha e só conta como lida se marcada (`complementoLido`); não deixa a nota "em aberto" para o aviso de entrada (`euLi` ignora as próprias). **A mensagem principal do autor continua sem caixinha desmarcável**: a ciência não tem DELETE (e um gatilho recria a ciência do autor a cada complemento); precisaria de migration.
+
