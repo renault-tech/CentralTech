@@ -62,6 +62,8 @@ export type AnotacaoVista = {
   ciencias: CienciaVista[];
   /** A ciência da pessoa que está olhando ainda vale (não há complemento depois dela). */
   euLi: boolean;
+  /** A mensagem principal (o texto da própria nota) já foi lida por quem olha: ciência dada desde a criação. */
+  principalLida: boolean;
   souAutor: boolean;
   podeConcluir: boolean;
   /** Pode ver quem deu ciência (autor, gestor, administrador). */

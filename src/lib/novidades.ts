@@ -14,6 +14,11 @@ export type Novidade = {
 export const NOVIDADES: Novidade[] = [
   {
     data: "2026-12-21",
+    titulo: "Notas: todas as mensagens, inclusive a primeira, com caixinha de leitura",
+    descricao: "O texto da nota agora aparece em caixa própria, igual aos complementos, e toda mensagem tem uma caixinha de leitura à direita (as suas ficam marcadas). Marcar a primeira mensagem equivale a dar ciência da nota.",
+  },
+  {
+    data: "2026-12-21",
     titulo: "Notas: marque cada mensagem como lida",
     descricao: "Nas notas com várias mensagens, cada mensagem de outra pessoa ganha um círculo discreto, como um item de checklist: clique para marcar como lida (ou desmarcar). A mensagem ainda não lida fica com um filete na lateral. \"Li\" na nota continua valendo para tudo o que havia até aquele momento.",
   },

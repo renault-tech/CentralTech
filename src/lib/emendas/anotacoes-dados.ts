@@ -55,6 +55,7 @@ async function montar(linhas: AnotacaoRow[]): Promise<AnotacaoVista[]> {
       texto: l.texto, cor: l.cor, visibilidade: l.visibilidade, fixada: l.fixada, avisoEntrada: l.aviso_entrada, validade: l.validade,
       criadaEm: l.criada_em, concluidaEm: l.concluida_em, concluidaPorNome: l.concluida_por_nome, complementos,
       ciencias: podeVerCiencias(l.autor_id, ctx.usuario.id, gestor) ? ciencias : ciencias.filter((c) => c.usuarioId === ctx.usuario.id),
+      principalLida: !!minha && minha.em >= l.criada_em,
       euLi: notaEmDia({ criadaEm: l.criada_em, complementos }, minha?.em),
       souAutor: l.autor_id === ctx.usuario.id,
       podeConcluir: podeConcluirNota(l.autor_id, ctx.usuario.id, ctx.usuario.admin_hub),
