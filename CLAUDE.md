@@ -2994,3 +2994,8 @@ Decisão do dono: pendência que depende da prestação de contas (hoje, os extr
 - Filtro `v` (vereador, id) em `painel-pendencias.ts` (`combinaEmenda`, `lerFiltros`, `descreverFiltros`): mesmo caminho do filtro de secretaria. Seletor na barra da lista de Pendências, chip e exportação (`/emendas/pendencias/exportar`). `carregarPendencias` devolve também `vereadores`.
 - Execução direta: o cronograma vai de 26/02 (LOA + 60 dias) até 31/12 do exercício (`cronograma_fora_do_exercicio`). A vigência da direta termina em 31/12 e é cumprida quando o valor está empenhado até essa data; o pagamento não entra nessa conta. Para repasse, a vigência segue o termo assinado.
 - Verificação legal: o prazo de 60 dias encontrado na base federal (Lei 15.321/2025, art. 82) é para o Executivo federal, não para o início da execução direta municipal. A regra de 26/02 segue a decisão interna; conferir a LOM e a LDO 2026 de Cataguases antes de citar base legal.
+
+## Pendências: falta empenhar e prazo acabando é aviso (21/12/2026)
+
+- Regra `falta_empenhar` (`pendencias.ts`): emenda com valor sem empenho é pendência (todos os tipos), porque o empenho deve ocorrer até 31/12 do exercício. Usa `estadoFinanceiro(...).faltaEmpenhar`, então saldo registrado na conciliação e encerramento descontam. Gravidade: baixa (> 120 dias), média (≤ 120), alta (≤ 60 dias ou prazo vencido). Motivos: "Nada empenhado" × "Empenhado em parte". Em 21/12 havia ~100 emendas de 2026 nessa condição (R$ 1,3 mi sem empenho).
+- Vigência "terminando" deixou de ser pendência (só vigência já encerrada conta; o aviso segue na aba Parceria). O filtro por vereador também vale no seletor de gráficos das Pendências (dimensão "Vereador").

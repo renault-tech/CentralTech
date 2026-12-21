@@ -46,6 +46,19 @@ describe("pendencias", () => {
     expect(pendencias(entrada({ hoje: "2026-05-01" })).find((x) => x.regra === "nao_iniciada")!.gravidade).toBe("baixa");
   });
 
+  it("falta empenhar até 31/12 é pendência; gravidade sobe com o prazo; saldo registrado e encerramento descontam", () => {
+    const achar = (o: Partial<EntradaPendencias>) => pendencias(entrada(o)).find((x) => x.regra === "falta_empenhar");
+    expect(achar({})?.titulo).toBe("Nada empenhado");
+    expect(achar({ emenda: { ...emenda, empenhado: 400 } })?.titulo).toBe("Falta empenhar");
+    expect(achar({ hoje: "2026-05-01" })?.gravidade).toBe("baixa");
+    expect(achar({ hoje: "2026-10-27" })?.gravidade).toBe("media");
+    expect(achar({ hoje: "2026-12-21" })?.gravidade).toBe("alta");
+    expect(achar({ hoje: "2027-01-05" })?.gravidade).toBe("alta");
+    expect(achar({ emenda: { ...emenda, empenhado: 1000 } })).toBeUndefined();
+    const encerrada = { ...emenda, empenhado: 400, situacao_encerramento: "cumprida_economia" } as unknown as EmendaResumo;
+    expect(achar({ emenda: encerrada })).toBeUndefined();
+  });
+
   it("fase da LOA concluída não conta como andamento da emenda", () => {
     const loa = { fase: { chave: "loa", nome: "LOA", derivacao: "loa", etapa: "indicada" }, situacao: "concluida", origem: "derivada", data: "2025-12-23", documento: null, observacao: null, resumo: "", alertas: [] };
     const fases = [loa] as unknown as EntradaPendencias["fases"];
