@@ -84,38 +84,76 @@ export function TextoComEmendas({ texto }: { texto: string }) {
   );
 }
 
+/** Caixinha de leitura de uma mensagem: discreta, como um item de checklist. */
+function Caixinha({ lido, travada, rotulo, aoClicar }: { lido: boolean; travada?: boolean; rotulo: string; aoClicar?: () => void }) {
+  return (
+    <button
+      type="button"
+      role="checkbox"
+      aria-checked={lido}
+      aria-label={rotulo}
+      title={rotulo}
+      disabled={travada || !aoClicar}
+      onClick={aoClicar}
+      className="mt-0.5 grid h-4 w-4 shrink-0 place-items-center rounded-full border border-black/40 text-[0.625rem] leading-none disabled:cursor-default"
+      style={{ background: lido ? "rgba(28,36,49,.8)" : "transparent", color: lido ? "#fff" : "transparent", opacity: lido ? 0.55 : 0.9 }}
+    >
+      ✓
+    </button>
+  );
+}
+
 /**
- * Mensagens da nota. Cada mensagem de outra pessoa tem um círculo discreto à direita (como um item de checklist):
- * vazio = ainda não lida, marcado = lida; clicar alterna. Mensagem não lida ganha só um filete à esquerda. Sem `aoMarcar` (somente leitura)
- * o círculo não aparece.
+ * Mensagens da nota, cada uma na sua caixa de texto com uma caixinha de leitura à direita (como um checklist): vazia = não lida,
+ * marcada = lida; clicar alterna. Mensagem de outra pessoa ainda não lida ganha um filete na lateral. Com `comPrincipal` o
+ * texto da própria nota abre a lista, igual às demais; marcá-la dá a ciência da nota (a mesma do botão "Li"). As mensagens
+ * escritas por quem olha aparecem sempre como lidas (caixinha travada).
  */
-export function Complementos({ nota, aoMarcar, ocupado }: { nota: AnotacaoVista; aoMarcar?: (complementoId: string, lido: boolean) => void; ocupado?: boolean }) {
-  if (nota.complementos.length === 0) return null;
+export function Complementos({
+  nota,
+  aoMarcar,
+  aoMarcarPrincipal,
+  comPrincipal = false,
+  ocupado,
+}: {
+  nota: AnotacaoVista;
+  aoMarcar?: (complementoId: string, lido: boolean) => void;
+  aoMarcarPrincipal?: () => void;
+  comPrincipal?: boolean;
+  ocupado?: boolean;
+}) {
+  if (!comPrincipal && nota.complementos.length === 0) return null;
+  const caixa = "flex items-start gap-1.5 rounded-md px-2 py-1 text-[0.8125rem]";
   return (
     <div className="mt-2 flex flex-col gap-1.5">
+      {comPrincipal && (
+        <div className={caixa} style={{ background: "rgba(255,255,255,.55)", color: TEXTO_NOTA, boxShadow: !nota.principalLida ? "inset 2px 0 0 rgba(28,36,49,.55)" : undefined }}>
+          <div className="min-w-0 flex-1">
+            <b>{nota.autorNome}</b> <span className="text-[0.75rem] opacity-70">{dataHoraCurta(nota.criadaEm)}</span>
+            <div className="whitespace-pre-line"><TextoComEmendas texto={nota.texto} /></div>
+          </div>
+          <Caixinha
+            lido={nota.principalLida}
+            travada={ocupado || nota.principalLida}
+            rotulo={nota.principalLida ? (nota.souAutor ? "Sua mensagem" : "Mensagem lida") : "Marcar mensagem como lida"}
+            aoClicar={!nota.principalLida && aoMarcarPrincipal ? aoMarcarPrincipal : undefined}
+          />
+        </div>
+      )}
       {nota.complementos.map((c) => {
         const naoLida = c.marcavel && !c.lido;
         return (
-          <div key={c.id} className="flex items-start gap-1.5 rounded-md px-2 py-1 text-[0.8125rem]" style={{ background: "rgba(255,255,255,.55)", color: TEXTO_NOTA, boxShadow: naoLida ? "inset 2px 0 0 rgba(28,36,49,.55)" : undefined }}>
+          <div key={c.id} className={caixa} style={{ background: "rgba(255,255,255,.55)", color: TEXTO_NOTA, boxShadow: naoLida ? "inset 2px 0 0 rgba(28,36,49,.55)" : undefined }}>
             <div className="min-w-0 flex-1">
               <b>{c.autorNome}</b> <span className="text-[0.75rem] opacity-70">{dataHoraCurta(c.criadoEm)}</span>
               <div className="whitespace-pre-line"><TextoComEmendas texto={c.texto} /></div>
             </div>
-            {aoMarcar && c.marcavel && (
-              <button
-                type="button"
-                role="checkbox"
-                aria-checked={c.lido}
-                aria-label={c.lido ? "Mensagem lida (clique para desmarcar)" : "Marcar mensagem como lida"}
-                title={c.lido ? "Lida — clique para desmarcar" : "Marcar como lida"}
-                disabled={ocupado}
-                onClick={() => aoMarcar(c.id, !c.lido)}
-                className="mt-0.5 grid h-4 w-4 shrink-0 place-items-center rounded-full border border-black/40 text-[0.625rem] leading-none disabled:opacity-50"
-                style={{ background: c.lido ? "rgba(28,36,49,.8)" : "transparent", color: c.lido ? "#fff" : "transparent", opacity: c.lido ? 0.55 : 0.85 }}
-              >
-                ✓
-              </button>
-            )}
+            <Caixinha
+              lido={c.lido}
+              travada={ocupado || !c.marcavel}
+              rotulo={!c.marcavel ? "Sua mensagem" : c.lido ? "Lida — clique para desmarcar" : "Marcar como lida"}
+              aoClicar={c.marcavel && aoMarcar ? () => aoMarcar(c.id, !c.lido) : undefined}
+            />
           </div>
         );
       })}

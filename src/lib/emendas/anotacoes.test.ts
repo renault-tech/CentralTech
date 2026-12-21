@@ -6,7 +6,7 @@ function nota(p: Partial<AnotacaoVista> = {}): AnotacaoVista {
   return {
     id: "n1", autorId: "eu", autorNome: "Eu", emendaId: null, emendaNumero: null, extras: [], texto: "t", cor: "amarelo", visibilidade: "todos",
     fixada: false, avisoEntrada: false, validade: null, criadaEm: "2026-12-10T10:00:00Z", concluidaEm: null, concluidaPorNome: null,
-    complementos: [], ciencias: [], euLi: false, souAutor: true, podeConcluir: true, veCiencias: true, ...p,
+    complementos: [], ciencias: [], euLi: false, principalLida: false, souAutor: true, podeConcluir: true, veCiencias: true, ...p,
   };
 }
 
