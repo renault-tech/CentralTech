@@ -59,7 +59,8 @@ export const ASSUNTO_DA_REGRA: Record<string, { area: (typeof AREAS_PENDENCIA)[n
   pago_sem_empenho: { area: "Financeiro", nome: "Pago sem empenho" },
   paga_sem_pagamento: { area: "Financeiro", nome: "Paga sem pagamento lançado" },
   empenho_maior: { area: "Financeiro", nome: "Empenhado acima do valor" },
-  falta_empenhar: { area: "Financeiro", nome: "Falta empenhar" },
+  sem_empenho: { area: "Financeiro", nome: "Sem empenho" },
+  empenho_parcial: { area: "Financeiro", nome: "Empenho parcial" },
   pago_maior: { area: "Financeiro", nome: "Pago acima do empenhado" },
   vigencia: { area: "Prazos e vigência", nome: "Vigência (terminando ou encerrada)" },
   exequibilidade_vencida: { area: "Prazos e vigência", nome: "Exequibilidade vencida sem parecer" },
@@ -250,12 +251,11 @@ export function pendencias(e: EntradaPendencias): Pendencia[] {
     const dias = vencido ? 0 : diasAteFimDoAno(new Date(`${e.hoje}T00:00:00`), emenda.ano);
     const nada = emenda.empenhado <= 0.005;
     add({
-      regra: "falta_empenhar",
+      regra: nada ? "sem_empenho" : "empenho_parcial",
       gravidade: vencido || dias <= 60 ? "alta" : dias <= 120 ? "media" : "baixa",
-      titulo: nada ? "Nada empenhado" : "Falta empenhar",
+      titulo: nada ? "Sem empenho" : "Empenho parcial",
       detalhe: `${nada ? "Nenhum valor empenhado" : `Empenhado ${brl(emenda.empenhado)} de ${brl(emenda.valor)}`}: faltam ${brl(falta)}. O empenho deve ser feito até ${dataBr(fimExercicio)}${vencido ? " (prazo vencido)" : dias === 1 ? " (falta 1 dia)" : ` (faltam ${dias} dias)`}. Se o saldo não será executado, registre-o em Financeiro.`,
-      assinatura: `falta_empenhar|${falta.toFixed(2)}`,
-      motivos: [nada ? { chave: "falta_empenhar:nada", rotulo: "Nada empenhado" } : { chave: "falta_empenhar:parcial", rotulo: "Empenhado em parte" }],
+      assinatura: `${nada ? "sem_empenho" : "empenho_parcial"}|${falta.toFixed(2)}`,
       aba: "financeiro",
     });
   }
@@ -454,7 +454,8 @@ export function pendencias(e: EntradaPendencias): Pendencia[] {
     });
   }
 
-  if (!jaIniciou && !concluiuTudo) {
+  // "Sem empenho" já cobre a emenda parada sem nenhum empenho: não repetir como "Sem andamento".
+  if (!jaIniciou && !concluiuTudo && !out.some((p) => p.regra === "sem_empenho")) {
     const dias = diasAteFimDoAno(new Date(`${e.hoje}T00:00:00`), emenda.ano);
     add({
       regra: "nao_iniciada",
