@@ -9,6 +9,7 @@ import { linhasPanorama, rotuloSituacao, type LinhaPanorama } from "@/lib/emenda
 import { carregarListaParaExportar } from "@/lib/emendas/exportar-lista";
 import { montarPdfExecutivo } from "@/lib/emendas/pdf-executivo";
 import { relatorioDaLista } from "@/lib/emendas/relatorio-executivo";
+import { objetoResumido } from "@/lib/emendas/objeto-resumido";
 import { montarPdfTabelas } from "@/lib/emendas/pdf";
 import { resumoDaLinha } from "@/lib/emendas/resumo";
 import { NOME_MODALIDADE, infoEtapa } from "@/lib/emendas/regras";
@@ -126,7 +127,8 @@ export async function GET(request: NextRequest) {
       numero: e.numero,
       id: e.numero_vereador,
       vereador: `${String(e.vereador_numero).padStart(2, "0")} - ${e.vereador_nome}`,
-      objeto: e.objeto,
+      objeto: objetoResumido(e.objeto),
+      objeto_integral: e.objeto,
       descricao: e.descricao,
       valor: e.valor,
       beneficiario: e.beneficiario_nome ?? "",
@@ -227,7 +229,7 @@ export async function GET(request: NextRequest) {
   cabecalho.height = 22;
   for (const k of somaveis) ws.getColumn(k).numFmt = '"R$" #,##0.00';
   for (const c of colsX.filter((c) => c.tipo === "data")) ws.getColumn(c.chave).numFmt = "dd/mm/yyyy";
-  for (const k of ["descricao", "objeto"].filter((k) => colsX.some((c) => c.chave === k))) ws.getColumn(k).alignment = { wrapText: true, vertical: "top" };
+  for (const k of ["descricao", "objeto", "objeto_integral"].filter((k) => colsX.some((c) => c.chave === k))) ws.getColumn(k).alignment = { wrapText: true, vertical: "top" };
   ws.autoFilter = { from: "A1", to: `${ws.getColumn(ws.columnCount).letter}1` };
 
   const buffer = await wb.xlsx.writeBuffer();

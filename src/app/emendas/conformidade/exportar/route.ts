@@ -5,6 +5,7 @@ import { descreverFiltrosConformidade, filtrarConformidade, rotuloCodigo, type F
 import { obterContextoEmendas } from "@/lib/emendas/dados";
 import { TIPOS_EXECUCAO } from "@/lib/emendas/fases";
 import { aplicarColunasOcultas, lerColunasOcultas } from "@/lib/frotas/colunas";
+import { objetoResumido } from "@/lib/emendas/objeto-resumido";
 import { montarPdfTabelas } from "@/lib/emendas/pdf";
 import { tabelasParaXlsx } from "@/lib/frotas/xlsx-saida";
 
@@ -28,8 +29,8 @@ export async function GET(request: NextRequest) {
   const lista = filtrarConformidade(linhas, f, nomes);
   const filtros = descreverFiltrosConformidade(f, nomes, nomeTipo);
   const itensFaltando = (faltas: string[]) => faltas.map((c) => `${rotuloCodigo(c)} · ${nomes.get(c) ?? ""}`).join("; ");
-  const colunas = ["Emenda", "Secretaria", "Tipo", "Execução", "Itens faltando", "Objeto"];
-  const linhasTabela = lista.map((l) => [l.numero, l.secretaria, nomeTipo(l.tipo), l.executada ? "Já empenhada ou paga" : "Ainda não executada", itensFaltando(l.faltas), l.objeto]);
+  const colunas = ["Emenda", "Objeto", "Secretaria", "Tipo", "Execução", "Itens faltando"];
+  const linhasTabela = lista.map((l) => [l.numero, objetoResumido(l.objeto), l.secretaria, nomeTipo(l.tipo), l.executada ? "Já empenhada ou paga" : "Ainda não executada", itensFaltando(l.faltas)]);
   const tabelaLista = aplicarColunasOcultas([{ titulo: "Emendas com itens a completar", aba: "Emendas", colunas, monetarias: [], linhas: linhasTabela }], lerColunasOcultas(p.get("sem")))[0];
   const comItemFaltando = linhas.filter((l) => l.faltas.length > 0).length;
 

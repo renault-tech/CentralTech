@@ -47,7 +47,7 @@ async function montar(linhas: AnotacaoRow[]): Promise<AnotacaoVista[]> {
       .map((c) => ({
         id: c.id, autorId: c.autor_id, autorNome: c.autor_nome, texto: c.texto, criadoEm: c.criado_em,
         lido: complementoLido({ autorId: c.autor_id, criadoEm: c.criado_em }, ctx.usuario.id, marcados.has(c.id), minha?.em),
-        marcavel: c.autor_id !== ctx.usuario.id,
+        marcavel: true,
       }));
     return {
       id: l.id, autorId: l.autor_id, autorNome: l.autor_nome, emendaId: l.emenda_id, emendaNumero: l.emenda_id ? (numeros.get(l.emenda_id) ?? null) : null,
@@ -56,7 +56,8 @@ async function montar(linhas: AnotacaoRow[]): Promise<AnotacaoVista[]> {
       criadaEm: l.criada_em, concluidaEm: l.concluida_em, concluidaPorNome: l.concluida_por_nome, complementos,
       ciencias: podeVerCiencias(l.autor_id, ctx.usuario.id, gestor) ? ciencias : ciencias.filter((c) => c.usuarioId === ctx.usuario.id),
       principalLida: !!minha && minha.em >= l.criada_em,
-      euLi: notaEmDia({ criadaEm: l.criada_em, complementos }, minha?.em),
+      // Mensagem própria é só checklist: não deixa a nota "em aberto" para o aviso.
+      euLi: notaEmDia({ criadaEm: l.criada_em, complementos: complementos.map((c) => ({ lido: c.lido || c.autorId === ctx.usuario.id })) }, minha?.em),
       souAutor: l.autor_id === ctx.usuario.id,
       podeConcluir: podeConcluirNota(l.autor_id, ctx.usuario.id, ctx.usuario.admin_hub),
       veCiencias: podeVerCiencias(l.autor_id, ctx.usuario.id, gestor),

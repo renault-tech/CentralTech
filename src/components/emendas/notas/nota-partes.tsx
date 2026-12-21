@@ -107,7 +107,7 @@ function Caixinha({ lido, travada, rotulo, aoClicar }: { lido: boolean; travada?
  * Mensagens da nota, cada uma na sua caixa de texto com uma caixinha de leitura à direita (como um checklist): vazia = não lida,
  * marcada = lida; clicar alterna. Mensagem de outra pessoa ainda não lida ganha um filete na lateral. Com `comPrincipal` o
  * texto da própria nota abre a lista, igual às demais; marcá-la dá a ciência da nota (a mesma do botão "Li"). As mensagens
- * escritas por quem olha aparecem sempre como lidas (caixinha travada).
+ * escritas por quem olha também têm a caixinha (servem de checklist pessoal).
  */
 export function Complementos({
   nota,
@@ -151,7 +151,7 @@ export function Complementos({
             <Caixinha
               lido={c.lido}
               travada={ocupado || !c.marcavel}
-              rotulo={!c.marcavel ? "Sua mensagem" : c.lido ? "Lida — clique para desmarcar" : "Marcar como lida"}
+              rotulo={c.lido ? "Marcada — clique para desmarcar" : "Marcar como lida"}
               aoClicar={c.marcavel && aoMarcar ? () => aoMarcar(c.id, !c.lido) : undefined}
             />
           </div>
