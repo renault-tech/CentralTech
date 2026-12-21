@@ -13,7 +13,7 @@ export const dynamic = "force-dynamic";
 export default async function PaginaAcompanhamento() {
   const linhas = await carregarAcompanhamento();
   return (
-    <div className="flex flex-col gap-4">
+    <div className="flex flex-col gap-1.5">
       <TituloNoCabecalho titulo="Acompanhamento das parcerias" />
       <Suspense>
         <AreaTrabalhoAcompanhamento linhas={linhas} />

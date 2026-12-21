@@ -1,5 +1,6 @@
 "use client";
 
+import { TabelaAdaptavel } from "@/components/modulo/tabela-adaptavel";
 import { registroDaLinha } from "@/lib/emendas/conta-irregular";
 import { DicaImpedimentos } from "@/components/emendas/dica-impedimentos";
 import { enviarParaGoogle } from "@/lib/documentos/enviar-navegador";
@@ -30,7 +31,7 @@ import {
 import { AbaDocumentacao, AbaFases, AbaPendencias, type AtalhosCompras } from "@/components/emendas/abas-gestao";
 import { BaseLegalLinha } from "@/components/emendas/base-legal";
 import { PainelImpedimentos } from "@/components/emendas/impedimentos-emenda";
-import { ROTULO_IMPEDIMENTO, TIPOS_IMPEDIMENTO, DESCRICAO_IMPEDIMENTO, DOCUMENTO_IMPEDIMENTO } from "@/lib/emendas/impedimentos";
+import { ROTULO_IMPEDIMENTO, cienciaDoVereadorAnexada, TIPOS_IMPEDIMENTO, DESCRICAO_IMPEDIMENTO, DOCUMENTO_IMPEDIMENTO } from "@/lib/emendas/impedimentos";
 import { CartoesFinanceiros } from "@/components/emendas/painel-conciliacao";
 import { useCatalogo } from "@/components/emendas/catalogo-etapas";
 import { ROTULO_DRIVE, documentosExigidos } from "@/lib/emendas/documentos-drive";
@@ -333,7 +334,7 @@ export function DetalheEmendaCliente({
 
       {erroGeral && <p className="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-800" role="alert">{erroGeral}</p>}
 
-      {avisoGeral && <p className="rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-900" role="status">{avisoGeral}</p>}
+      {avisoGeral && !(abertos.length > 0 && abertos.every((i) => cienciaDoVereadorAnexada(i.id, detalhe.docsDrive))) && <p className="rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-900" role="status">{avisoGeral}</p>}
 
       <PainelImpedimentos
         impedimentos={abertos}
@@ -484,8 +485,8 @@ export function DetalheEmendaCliente({
             <div className="flex flex-col gap-4">
               <CartoesFinanceiros emendaId={emenda.id} valor={emenda.valor} empenhado={emenda.empenhado} pago={emenda.pago} etapa={emenda.etapa} conciliacao={detalhe.conciliacao} encerramento={detalhe.encerramento} tipo={tipoDaEmenda(emenda)} ano={emenda.ano} provasLigadas={detalhe.docsDrive.map((d) => d.tipo as string)} gestor={gestor} executar={executar} />
               {tipoDaEmenda(emenda) === "direta" && <BarraPorCompra movimentos={movimentos} catalogo={detalhe.tiposCompra} />}
-              <div className="overflow-x-auto">
-                <table className="w-full min-w-[480px] border-collapse text-[0.8125rem]">
+              <TabelaAdaptavel ate="estreita">
+                <table className="w-full border-collapse text-[0.8125rem]">
                   <thead>
                     <tr className="bg-slate-50 text-left text-slate-600">
                       <th scope="col" className="px-3 py-2 font-medium">Movimento</th>
@@ -523,7 +524,7 @@ export function DetalheEmendaCliente({
                   </tbody>
                 </table>
                 {movimentos.length === 0 && <p className="py-4 text-sm text-slate-500">Nenhum empenho, liquidação ou pagamento registrado ainda.</p>}
-              </div>
+              </TabelaAdaptavel>
               {podeEditar && !modoPainel && (
                 <div className="flex flex-wrap items-center gap-2">
                   <button type="button" className={BOTAO_SECUNDARIO} onClick={() => setDialogo("movimento")}>

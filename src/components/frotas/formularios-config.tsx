@@ -1,5 +1,6 @@
 "use client";
 
+import { TabelaAdaptavel } from "@/components/modulo/tabela-adaptavel";
 import * as React from "react";
 
 import { salvarFornecedor, salvarParametros, salvarSecretaria } from "@/lib/frotas/actions";
@@ -114,8 +115,8 @@ export function ListaSecretarias({ secretarias }: { secretarias: SecretariaFrota
 
   return (
     <div className="flex flex-col gap-3">
-      <div className="overflow-x-auto">
-        <table className="w-full min-w-[420px] text-left text-sm">
+      <TabelaAdaptavel ate="estreita">
+        <table className="w-full text-left text-sm">
           <thead className="text-xs font-semibold text-slate-600">
             <tr>
               <th scope="col" className="py-2 pr-3">Secretaria</th>
@@ -137,7 +138,7 @@ export function ListaSecretarias({ secretarias }: { secretarias: SecretariaFrota
             ))}
           </tbody>
         </table>
-      </div>
+      </TabelaAdaptavel>
       <form onSubmit={criar} className="flex flex-wrap items-end gap-2">
         <Campo rotulo="Nova secretaria" htmlFor="s-nova" className="min-w-[220px] flex-1">
           <input id="s-nova" value={nova} onChange={(e) => setNova(e.target.value)} className={ESTILO_CAMPO_PADRAO} minLength={2} maxLength={120} required />

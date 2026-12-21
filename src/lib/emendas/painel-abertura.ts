@@ -52,7 +52,7 @@ export type EntradaPainel = {
 
 export type Gravidade = "alta" | "media" | "info";
 export type ItemAtencao = { chave: string; titulo: string; detalhe: string; quantidade: number; gravidade: Gravidade; href: string; rotuloQuantidade?: string };
-export type SituacaoFinanceira = { chave: "paga" | "paga_parcial" | "empenhada_sem_pagamento" | "sem_empenho"; nome: string; quantidade: number; valor: number; pago: number; aPagar: number; faltaEmpenhar: number };
+export type SituacaoFinanceira = { chave: "paga" | "paga_parcial" | "empenhada_sem_pagamento" | "sem_empenho"; nome: string; quantidade: number; valor: number; pago: number; aPagar: number; faltaEmpenhar: number; /** Quantas do grupo estão impedidas. */ impedidas: number };
 export type CartaoTipo = { tipo: "direta" | "osc" | "ente"; quantidade: number; valor: number; empenhado: number; pago: number; comPendencia: number; altas: number };
 export type PontoCurva = { mes: number; fracao: number };
 export type LinhaVereadorPainel = { id: string; numero: number; nome: string; cota: number; pago: number; empenhadoAPagar: number; semEmpenhar: number; saudeOk: boolean };
@@ -71,6 +71,10 @@ export type MetaExercicio = {
   restosAPagar: number;
   /** Ainda sem empenho: é o que falta para estar dentro da lei. */
   semEmpenho: number;
+  /** Saldo que não será empenhado porque já foi registrado como economia ou a emenda foi encerrada. */
+  economia: number;
+  /** Quanto precisa estar PAGO até 31/12 para o resto caber no limite de restos (aprovado − limite); nulo sem o limite. */
+  metaDePagamento: number | null;
   /** Quanto falta PAGAR do aprovado (restos + sem empenho). */
   faltaPagar: number;
   /** Pago + restos (o que já está dentro da lei). */
@@ -100,6 +104,8 @@ export type MetaExercicio = {
   vereadoresTotal: number;
 };
 
+export type GrupoImpedido = { quantidade: number; valor: number; numeros: number[] };
+
 export type Painel = {
   meta: MetaExercicio;
   quantidade: number;
@@ -111,6 +117,10 @@ export type Painel = {
   situacoes: SituacaoFinanceira[];
   comPendencia: number;
   impedidas: number;
+  /** Emendas impedidas: com o processo cumprido até a ciência do vereador × ainda em andamento. */
+  impedimentos: { concluidos: GrupoImpedido; emAndamento: GrupoImpedido };
+  /** Parte de `semEmpenhar` que está em emendas impedidas. */
+  faltaImpedida: number;
   remanejadas: number;
   tipos: CartaoTipo[];
   atencao: ItemAtencao[];
@@ -177,6 +187,7 @@ export function montarPainel(e: EntradaPainel): Painel {
     return {
       ...c,
       quantidade: doGrupo.length,
+      impedidas: doGrupo.filter((r) => r.situacao === "impedida").length,
       valor: doGrupo.reduce((s, r) => s + r.valor, 0),
       // dinheiro real de cada grupo: o que foi pago, o que falta pagar e o que falta empenhar (uma emenda só entra num grupo)
       pago: f.reduce((s, x) => s + x.pago, 0),
@@ -186,7 +197,15 @@ export function montarPainel(e: EntradaPainel): Painel {
   });
 
   const comPendencia = ativas.filter((r) => (e.resumos[r.id]?.abertas ?? 0) > 0).length;
-  const impedidas = ativas.filter((r) => r.situacao === "impedida").length;
+  const listaImpedidas = ativas.filter((r) => r.situacao === "impedida");
+  const impedidas = listaImpedidas.length;
+  const grupoImpedido = (concluido: boolean): GrupoImpedido => {
+    const g = listaImpedidas.filter((r) => !!e.resumos[r.id]?.impedimentoConcluido === concluido);
+    return { quantidade: g.length, valor: g.reduce((s, r) => s + r.valor, 0), numeros: g.map((r) => r.numero) };
+  };
+  const impedimentos = { concluidos: grupoImpedido(true), emAndamento: grupoImpedido(false) };
+  // Do que falta empenhar, a parte presa em emendas impedidas (não pode ser empenhada agora); o resto é o que a faixa do prazo mostra.
+  const faltaImpedida = listaImpedidas.reduce((s, r) => s + estadoFinanceiro(r).faltaEmpenhar, 0);
   const remanejadas = ativas.filter((r) => r.remanejada).length;
 
   // ---- tipos
@@ -349,12 +368,16 @@ export function montarPainel(e: EntradaPainel): Painel {
 
   const centavo = 0.005;
   const aprovadoBase = e.aprovadoInformado != null && e.aprovadoInformado > 0 ? e.aprovadoInformado : total;
-  const semEmp = Math.max(0, aprovadoBase - empenhado);
+  // "Falta empenhar" é um número só na plataforma inteira (`estadoFinanceiro`), mais o valor aprovado que ainda não tem emenda.
+  const semEmendaCadastrada = Math.max(0, aprovadoBase - total);
+  const semEmp = semEmpenhar + semEmendaCadastrada;
   const meta: MetaExercicio = {
     aprovado: aprovadoBase,
     pago,
     restosAPagar: aPagar,
     semEmpenho: semEmp,
+    economia: Math.max(0, aprovadoBase - empenhado - semEmp),
+    metaDePagamento: e.tetoRestos == null ? null : Math.max(0, aprovadoBase - e.tetoRestos),
     faltaPagar: Math.max(0, aprovadoBase - pago),
     dentroDaLei: Math.min(aprovadoBase, pago + aPagar),
     fracaoPago: aprovadoBase > 0 ? Math.min(1, pago / aprovadoBase) : 0,
@@ -366,7 +389,7 @@ export function montarPainel(e: EntradaPainel): Painel {
     tetoDescricao: e.tetoDescricao ?? null,
     aprovadoAcimaDoTeto: e.tetoValor == null ? null : Math.max(0, aprovadoBase - e.tetoValor),
     diferencaParaObrigacao: e.tetoValor == null ? null : Math.round((aprovadoBase - e.tetoValor) * 100) / 100,
-    semEmendaCadastrada: Math.max(0, aprovadoBase - total),
+    semEmendaCadastrada,
     aprovadoOrigem: aprovadoBase === total && !(e.aprovadoInformado != null && e.aprovadoInformado > 0) ? "emendas" : "informado",
     escopo: e.escopo ?? null,
     minimoAPagar: e.tetoRestos == null ? null : Math.max(0, Math.max(0, aprovadoBase - pago) - e.tetoRestos),
@@ -386,6 +409,8 @@ export function montarPainel(e: EntradaPainel): Painel {
     situacoes,
     comPendencia,
     impedidas,
+    impedimentos,
+    faltaImpedida,
     remanejadas,
     tipos,
     atencao,

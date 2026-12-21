@@ -1,6 +1,7 @@
 import { TituloTela } from "@/components/modulo/titulo-tela";
 import { CartaoAgrupado, LegendaSituacoes } from "@/components/emendas/cartao-agrupado";
 import { Vazio } from "@/components/emendas/ui";
+import { TopoDaArea } from "@/components/emendas/topo-da-area";
 import { MenuExportar } from "@/components/emendas/menu-exportar";
 import { listarEmendasEmCache, listarVereadores, obterCatalogoEtapas, resolverExercicio } from "@/lib/emendas/dados";
 import { classesDoGrupo } from "@/lib/emendas/painel-lista";
@@ -22,11 +23,15 @@ export default async function PaginaVereadores({ searchParams }: { searchParams:
   );
 
   return (
-    <div className="flex flex-col gap-5">
+    <div className="flex flex-col gap-2.5">
       <TituloTela
         titulo="Vereadores"
         subtitulo={`Exercício ${exercicio.ano} · cota de ${brl(exercicio.cota_por_vereador)} por vereador · mínimo de ${exercicio.percentual_saude_min}% na Saúde`}
-        acao={
+      />
+      <TopoDaArea>
+        <div className="flex min-w-0 flex-1 flex-wrap items-center gap-2">
+          <LegendaSituacoes />
+          <span className="ml-auto">
           <MenuExportar
             opcoes={[
               { rotulo: "PDF para apresentação", detalhe: "Só os gráficos e indicadores, para projetar ou mostrar", href: `/emendas/vereadores/exportar?ano=${exercicio.ano}&formato=pdf&tabela=0` },
@@ -34,9 +39,9 @@ export default async function PaginaVereadores({ searchParams }: { searchParams:
               { rotulo: "Excel (.xlsx)", detalhe: "Tabela comparativa para trabalhar", href: `/emendas/vereadores/exportar?ano=${exercicio.ano}&formato=xlsx` },
             ]}
           />
-        }
-      />
-      <LegendaSituacoes />
+          </span>
+        </div>
+      </TopoDaArea>
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
         {linhas.map((l) => {
           const ok = cumpreSaude(l.saude, exercicio.cota_por_vereador, exercicio.percentual_saude_min);

@@ -2,7 +2,7 @@
 
 import * as React from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import { ArrowLeft, ArrowRight, BookOpen, Download, Eye, Mail, PlayCircle, Search, SlidersHorizontal, X } from "lucide-react";
+import { ArrowLeft, ArrowRight, CircleHelp, Download, Eye, Mail, PanelLeftClose, PanelLeftOpen, PlayCircle, Search, SlidersHorizontal, X } from "lucide-react";
 
 import { Brasao } from "@/components/brasao";
 import { AlternarTema } from "@/components/layout/alternar-tema";
@@ -17,6 +17,7 @@ import { CadastroBoletim } from "./boletim";
 import { ABAS_DETALHE, DetalheEmenda, type AbaDetalhe } from "./detalhe-emenda";
 import { ProvedorDica } from "./dica";
 import { Folha } from "./folha";
+import { TamanhoDaLetra } from "./tamanho-letra";
 import { GuiaPortal } from "./guia";
 import { COR_SITUACAO } from "./selos";
 import { ListaEmendas, POR_PAGINA, VereadoresSecretarias, VisaoGeral, type Agrupamento } from "./vistas";
@@ -50,6 +51,36 @@ const ABAS: { chave: Aba; nome: string; curto: string }[] = [
 ];
 const ROTULO_FILTRO: Record<keyof Filtros, string> = { busca: "Busca", vereador: "Vereador", secretaria: "Secretaria", tipo: "Tipo", situacao: "Situação", area: "Área" };
 const CHAVE_TOUR = "portal-emendas-tour-visto";
+const CHAVE_FILTROS = "portal-filtros-recolhidos";
+const EVENTO_FILTROS = "portal-filtros-mudou";
+/** Coluna de filtros recolhida (só no computador): lembrada neste navegador. */
+function useFiltrosRecolhidos(): [boolean, (v: boolean) => void] {
+  const valor = React.useSyncExternalStore(
+    (cb) => {
+      window.addEventListener(EVENTO_FILTROS, cb);
+      return () => window.removeEventListener(EVENTO_FILTROS, cb);
+    },
+    () => {
+      try {
+        return localStorage.getItem(CHAVE_FILTROS) === "1";
+      } catch {
+        return false;
+      }
+    },
+    () => false
+  );
+  return [
+    valor,
+    (v) => {
+      try {
+        localStorage.setItem(CHAVE_FILTROS, v ? "1" : "0");
+      } catch {
+        /* sem armazenamento: não recolhe */
+      }
+      window.dispatchEvent(new Event(EVENTO_FILTROS));
+    },
+  ];
+}
 const dataHora = (iso: string) =>
   new Date(iso).toLocaleString("pt-BR", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit", timeZone: "America/Sao_Paulo" }).replace(",", " às");
 
@@ -104,6 +135,8 @@ function Portal({ linhas, versao, geradoEm, etapas, ano, anos, meta, previa }: P
   const [filtrosAbertos, setFiltrosAbertos] = React.useState(false);
   const [guia, setGuia] = React.useState(false);
   const [info, setInfo] = React.useState(false);
+  const [boletim, setBoletim] = React.useState(false);
+  const [recolhidos, recolher] = useFiltrosRecolhidos();
   const [aviso, setAviso] = React.useState<string | null>(null);
   const [consultadoEm, setConsultadoEm] = React.useState<string | null>(null);
   const geradoAgora = consultadoEm && consultadoEm > geradoEm ? consultadoEm : geradoEm;
@@ -171,6 +204,7 @@ function Portal({ linhas, versao, geradoEm, etapas, ano, anos, meta, previa }: P
   const iniciarTour = React.useCallback(async () => {
     setGuia(false);
     setInfo(false);
+    setBoletim(false);
     const tour = tourPorId("portal-emendas");
     if (!tour) return;
     const { executarTour } = await import("@/components/ajuda/executar-tour");
@@ -188,7 +222,7 @@ function Portal({ linhas, versao, geradoEm, etapas, ano, anos, meta, previa }: P
       } catch {
         /* sem armazenamento: o tour volta a aparecer, sem prejuízo */
       }
-      if (window.innerWidth >= 900) iniciarTour();
+      iniciarTour(); // no celular os passos sem elemento na tela são pulados
     }, 1400);
     return () => window.clearTimeout(t);
     // só na montagem
@@ -322,24 +356,40 @@ function Portal({ linhas, versao, geradoEm, etapas, ano, anos, meta, previa }: P
             <span className="pt-carimbo" title="Os dados se atualizam sozinhos, sem recarregar a página">
               <span className="portal-pulso" aria-hidden /> Atualizado em {dataHora(geradoAgora)}
             </span>
-            <button type="button" className="pt-pilula ouro" onClick={() => setInfo(true)} data-tour="portal-boletim">
-              <Download className="h-4 w-4" aria-hidden />
-              <span className="pt-esconde-celular">Dados abertos</span>
-              <span className="sr-only">Dados abertos e boletim</span>
+            <button type="button" className="pt-pilula ouro" onClick={() => setBoletim(true)} data-tour="portal-boletim">
+              <Mail className="h-4 w-4" aria-hidden />
+              <span className="pt-esconde-celular">Receber novidades</span>
+              <span className="sr-only">Receber novidades por e-mail</span>
             </button>
-            <button type="button" className="pt-pilula pt-esconde-celular" onClick={() => setGuia(true)} data-tour="portal-ajuda">
-              <BookOpen className="h-4 w-4" aria-hidden /> Guia de uso
+            <button type="button" className="pt-pilula" onClick={() => setInfo(true)} data-tour="portal-dados" title="Baixar os dados e saber mais">
+              <Download className="h-4 w-4" aria-hidden />
+              <span className="pt-esconde-medio">Dados abertos</span>
+              <span className="sr-only">Dados abertos</span>
+            </button>
+            <button type="button" className="pt-pilula so-icone" onClick={() => setGuia(true)} data-tour="portal-ajuda" aria-label="Guia de uso" title="Guia de uso">
+              <CircleHelp className="h-4 w-4" aria-hidden />
             </button>
             <AlternarTema />
           </div>
         </div>
+        <TamanhoDaLetra />
       </header>
 
-      <div className="pt-corpo" data-detalhe={detalheAoLado ? "1" : "0"}>
+      <div className="pt-corpo" data-detalhe={detalheAoLado ? "1" : "0"} data-recolhido={recolhidos ? "1" : "0"}>
+        {recolhidos && (
+          <button type="button" className="pt-filtros-faixa" onClick={() => recolher(false)} aria-label="Mostrar os filtros" title="Mostrar os filtros">
+            <PanelLeftOpen className="h-5 w-5" aria-hidden />
+            {ativos.length > 0 && <b>{ativos.length}</b>}
+            <span>Filtrar</span>
+          </button>
+        )}
         {/* ——— Filtros ——— */}
         <aside className="pt-filtros" data-aberto={filtrosAbertos ? "1" : "0"} aria-label="Filtros" data-tour="portal-filtros">
           <div className="flex items-center">
             <h2>Filtrar</h2>
+            <button type="button" className="pt-recolher" onClick={() => recolher(true)} aria-label="Recolher os filtros" title="Recolher os filtros">
+              <PanelLeftClose className="h-4 w-4" aria-hidden />
+            </button>
             <button type="button" className="pt-icone pt-so-celular ml-auto" onClick={() => setFiltrosAbertos(false)} aria-label="Fechar filtros">
               <X className="h-4 w-4" aria-hidden />
             </button>
@@ -377,9 +427,6 @@ function Portal({ linhas, versao, geradoEm, etapas, ano, anos, meta, previa }: P
                 Limpar todos os filtros
               </button>
             )}
-            <button type="button" className="pt-link inline-flex items-center gap-1.5" onClick={() => setInfo(true)}>
-              <Mail className="h-3.5 w-3.5" aria-hidden /> Receber novidades por e-mail
-            </button>
             <button type="button" className="pt-botao pt-so-celular mt-2 w-full" onClick={() => setFiltrosAbertos(false)}>
               Ver {filtradas.length} resultado{filtradas.length === 1 ? "" : "s"}
             </button>
@@ -455,7 +502,6 @@ function Portal({ linhas, versao, geradoEm, etapas, ano, anos, meta, previa }: P
                   aoVereador={(v) => mudar("vereador", v)}
                   aoSecretaria={(v) => mudar("secretaria", v)}
                   aoVerEmendas={() => irPara("emendas")}
-                  aoLimpar={limpar}
                   ladoCelular={ladoCelular}
                   aoLadoCelular={setLadoCelular}
                 />
@@ -529,6 +575,10 @@ function Portal({ linhas, versao, geradoEm, etapas, ano, anos, meta, previa }: P
         <GuiaPortal aoIniciarTour={iniciarTour} />
       </Folha>
 
+      <Folha aberta={boletim} aoFechar={() => setBoletim(false)} rotulo="Receber novidades por e-mail" titulo="Receber novidades" subtitulo={<span className="portal-rotulo">Boletim por e-mail</span>}>
+        <CadastroBoletim vereadores={vereadores} vereadorAtual={f.vereador} />
+      </Folha>
+
       <Folha aberta={info} aoFechar={() => setInfo(false)} rotulo="Dados abertos e informações" titulo="Dados abertos e informações" subtitulo={<span className="portal-rotulo">Exercício {ano}</span>}>
         <div className="flex flex-col gap-6 text-[0.875rem] leading-relaxed text-[var(--p-tinta-2)]">
           <section>
@@ -543,7 +593,6 @@ function Portal({ linhas, versao, geradoEm, etapas, ano, anos, meta, previa }: P
               </a>
             </div>
           </section>
-          <CadastroBoletim vereadores={vereadores} vereadorAtual={f.vereador} />
           <section>
             <h3 className="mb-2 text-[1rem] font-semibold text-[var(--p-tinta)]">Sobre estas informações</h3>
             <p>

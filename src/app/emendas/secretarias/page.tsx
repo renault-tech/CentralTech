@@ -1,4 +1,5 @@
 import { TituloTela } from "@/components/modulo/titulo-tela";
+import { TopoDaArea } from "@/components/emendas/topo-da-area";
 import { MenuExportar } from "@/components/emendas/menu-exportar";
 import { CartaoAgrupado, LegendaSituacoes } from "@/components/emendas/cartao-agrupado";
 import { Vazio } from "@/components/emendas/ui";
@@ -18,11 +19,15 @@ export default async function PaginaSecretarias({ searchParams }: { searchParams
   const linhas = porSecretaria(emendas);
 
   return (
-    <div className="flex flex-col gap-5">
+    <div className="flex flex-col gap-2.5">
       <TituloTela
         titulo="Secretarias"
         subtitulo={`Exercício ${exercicio.ano}`}
-        acao={
+      />
+      <TopoDaArea>
+        <div className="flex min-w-0 flex-1 flex-wrap items-center gap-2">
+          <LegendaSituacoes />
+          <span className="ml-auto">
           <MenuExportar
             opcoes={[
               { rotulo: "PDF para apresentação", detalhe: "Só os gráficos e indicadores, para projetar ou mostrar", href: `/emendas/secretarias/exportar?ano=${exercicio.ano}&formato=pdf&tabela=0` },
@@ -30,10 +35,10 @@ export default async function PaginaSecretarias({ searchParams }: { searchParams
               { rotulo: "Excel (.xlsx)", detalhe: "Tabela comparativa para trabalhar", href: `/emendas/secretarias/exportar?ano=${exercicio.ano}&formato=xlsx` },
             ]}
           />
-        }
-      />
+          </span>
+        </div>
+      </TopoDaArea>
       {linhas.length === 0 && <Vazio>Nenhuma emenda visível para você neste exercício.</Vazio>}
-      <LegendaSituacoes />
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
         {linhas.map((l) => {
           const daSec = emendas.filter((e) => e.secretaria_id === l.secretariaId);

@@ -22,7 +22,7 @@ export const CLASSE_BOTAO_SECUNDARIO = `${BOTAO_BASE} border border-slate-300 bg
 export const CLASSE_BOTAO_PERIGO = `${BOTAO_BASE} border border-red-200 bg-white text-red-700 hover:bg-red-50`;
 /** Botão de uma linha de tabela ou barra de filtros (mesma forma, sem o alvo de 44 px). */
 export const CLASSE_BOTAO_COMPACTO =
-  "inline-flex min-h-8 items-center justify-center rounded-md border border-slate-300 bg-white px-2.5 py-1 text-center text-xs font-medium text-cataguases-marinho transition-colors duration-200 hover:bg-slate-50 disabled:opacity-50";
+  "inline-flex min-h-10 items-center justify-center rounded-lg border border-slate-300 bg-white px-2 py-0.5 text-center text-xs sm:min-h-7 font-medium text-cataguases-marinho transition-colors duration-200 hover:bg-slate-50 disabled:opacity-50";
 
 export function Cartao({
   titulo,

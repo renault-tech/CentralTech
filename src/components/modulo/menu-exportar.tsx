@@ -60,10 +60,10 @@ export function MenuExportar({ opcoes, compacto = false, rotulo = "Exportar" }: 
         onClick={() => setAberto((v) => !v)}
         className={cn(
           "inline-flex items-center gap-1.5 rounded-lg border border-slate-300 bg-white text-cataguases-marinho transition-colors duration-200 hover:bg-slate-50",
-          compacto ? "h-7 px-1.5 text-[0.75rem] font-medium" : "h-11 px-3 text-sm sm:h-9"
+          "min-h-10 px-2 text-xs font-medium sm:min-h-7"
         )}
       >
-        <Download className={compacto ? "h-3.5 w-3.5" : "h-4 w-4"} aria-hidden />
+        <Download className="h-3.5 w-3.5" aria-hidden />
         <span className={compacto ? "max-2xl:sr-only" : undefined}>{rotulo}</span>
         <ChevronDown className={cn("h-3.5 w-3.5 transition-transform duration-200", aberto && "rotate-180")} aria-hidden />
       </button>

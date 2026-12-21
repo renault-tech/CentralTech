@@ -31,6 +31,7 @@ export function NavModulo({
   rotuloAria,
   tour,
   acao,
+  contexto,
   ocultarAcaoEm,
   largura = LARGURA_MODULO,
 }: {
@@ -38,6 +39,8 @@ export function NavModulo({
   rotuloAria: string;
   tour?: string;
   acao?: ReactNode;
+  /** Seletor do módulo (ex.: exercício), mostrado na linha do celular; no computador ele fica no cabeçalho. */
+  contexto?: ReactNode;
   /** Prefixo de rota onde a ação sai da faixa (a própria tela a mostra junto do título). */
   ocultarAcaoEm?: string;
   /** Largura máxima do conteúdo da faixa; deve ser a mesma do `<main>` do módulo. */
@@ -59,6 +62,7 @@ export function NavModulo({
       {/* Celular: uma linha só (a seção atual + "Seções"); a faixa inteira quebrava em 4 linhas e empurrava a tela. */}
       <div className="flex items-center justify-between gap-2 px-3 py-1 sm:hidden">
         <span className="min-w-0 truncate text-sm font-semibold text-[color:var(--modulo-tinta)]">{atual?.rotulo ?? ""}</span>
+        {contexto && <div className="ml-auto">{contexto}</div>}
         <button
           type="button"
           aria-expanded={aberto}

@@ -36,7 +36,14 @@ export function RitmoPendencias({ retratos, ano }: { retratos: Retrato[]; ano: n
         : `${t.sentido === "diminuindo" ? "Diminuindo" : "Aumentando"}: ${num(Math.abs(t.porSemana), 1)} por semana desde ${fmtDataLonga(primeiro.data)} (${num(primeiro.total)} → ${num(ultimo.total)}).`;
 
   return (
-    <details className="group rounded-2xl border border-slate-200 bg-white">
+    <details
+      className="group scroll-mb-4 rounded-2xl border border-slate-200 bg-white"
+      onToggle={(ev) => {
+        // Fica no pé da página: ao abrir, a tela acompanha e o gráfico aparece inteiro, sem a pessoa precisar rolar.
+        const alvo = ev.currentTarget;
+        if (alvo.open) requestAnimationFrame(() => alvo.scrollIntoView({ block: "end", behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" }));
+      }}
+    >
       <summary className="flex min-h-11 cursor-pointer list-none items-center gap-3 px-4 py-2.5 [&::-webkit-details-marker]:hidden">
         <Icone className={cn("h-4 w-4 shrink-0", t.sentido === "diminuindo" ? "text-emerald-600" : t.sentido === "aumentando" ? "text-amber-600" : "text-slate-400")} aria-hidden />
         <span className="min-w-0 flex-1">

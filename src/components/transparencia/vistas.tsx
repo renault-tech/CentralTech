@@ -63,7 +63,7 @@ export function VisaoGeral(props: {
         <div className="min-w-0">
           <p className="pt-heroi-kick">Emendas impositivas · exercício {props.ano}</p>
           <h1 aria-live="polite">
-            <em className="tabular-nums">{brlFrase(pago)}</em> já pagos
+            <em className="tabular-nums">{brlFrase(pago)}</em> já pagos{" "}
             <br />
             de <span className="tabular-nums">{brlFrase(t.total)}</span> indicados
           </h1>
@@ -118,9 +118,14 @@ export function VisaoGeral(props: {
 
       <div className="pt-colunas">
         <section className="pt-cartao" aria-labelledby="t-situacao">
-          <h3 id="t-situacao">Situação das emendas</h3>
-          <p className="pt-sub">Clique para filtrar.</p>
-          <ul className="flex flex-col gap-0.5">
+          <div className="pt-cartao-cab">
+            <h3 id="t-situacao">Situação das emendas</h3>
+            <button type="button" className="pt-ver" onClick={props.aoVerEmendas}>
+              Ver {t.quantidade === 1 ? "a emenda" : `as ${t.quantidade}`} <ArrowRight className="h-3.5 w-3.5" aria-hidden />
+            </button>
+          </div>
+          <p className="pt-sub">Clique numa situação para filtrar.</p>
+          <ul className="pt-situacoes-lista">
             {SITUACOES_PUBLICAS.map((s) => {
               const d = tSituacao.porSituacao[s.chave];
               const Icone = ICONE_SITUACAO[s.chave];
@@ -152,16 +157,11 @@ export function VisaoGeral(props: {
               );
             })}
           </ul>
-          <div className="pt-pe-cartao">
-            <button type="button" className="pt-botao" onClick={props.aoVerEmendas}>
-              Ver as {t.quantidade} emendas <ArrowRight className="h-4 w-4" aria-hidden />
-            </button>
-          </div>
         </section>
 
         <section className="pt-cartao" aria-labelledby="t-grupos" data-tour="portal-vereadores">
           <h3 id="t-grupos">Indicado e pago, por…</h3>
-          <p className="pt-sub">Vereadores indicam; secretarias executam. O percentual é a parte já paga.</p>
+          <p className="pt-sub">O percentual é a parte já paga.</p>
           <div className="pt-seg" role="group" aria-label="Agrupar por">
             {(
               [
@@ -213,25 +213,25 @@ export function VisaoGeral(props: {
         </section>
 
         <section className="pt-cartao" aria-labelledby="t-curva" data-tour="portal-curva">
-          <h3 id="t-curva">Pagamentos em {props.ano}</h3>
-          <p className="pt-sub">Soma acumulada, mês a mês. Passe o mouse ou use as setas do teclado.</p>
+          <div className="pt-cartao-cab">
+            <h3 id="t-curva">Pagamentos em {props.ano}</h3>
+            <button type="button" className="pt-ver" onClick={props.aoDados} title="Baixar em CSV ou JSON">
+              Baixar dados <Download className="h-3.5 w-3.5" aria-hidden />
+            </button>
+          </div>
+          <p className="pt-sub">Soma acumulada, mês a mês.</p>
           <dl className="mb-3 grid grid-cols-2 gap-3">
             <div>
-              <dt className="text-[0.75rem] text-[var(--p-tinta-3)]">Pago no ano</dt>
+              <dt className="text-[0.75rem] text-[var(--p-tinta-3)]">Pago com data em {props.ano}</dt>
               <dd className="pt-serif text-[1.375rem] font-semibold tabular-nums">{brlCurto(props.curva.pontos.at(-1)?.acumulado ?? 0)}</dd>
             </div>
             <div>
-              <dt className="text-[0.75rem] text-[var(--p-tinta-3)]">Falta pagar</dt>
+              <dt className="text-[0.75rem] text-[var(--p-tinta-3)]">Ainda não pago</dt>
               <dd className="pt-serif text-[1.375rem] font-semibold tabular-nums">{brlCurto(t.total - t.pago)}</dd>
             </div>
           </dl>
           <CurvaPagamentos pontos={props.curva.pontos} total={t.total} ano={props.ano} mesAtual={props.mesAtual} />
           {props.curva.semData > 0.005 && <p className="mt-2 text-[0.75rem] text-[var(--p-tinta-3)]">{brl(props.curva.semData)} em pagamentos sem data informada ou de outro ano entram no total pago, mas não na curva.</p>}
-          <div className="pt-pe-cartao">
-            <button type="button" className="pt-botao sec" onClick={props.aoDados}>
-              <Download className="h-4 w-4" aria-hidden /> Dados abertos (CSV, JSON)
-            </button>
-          </div>
         </section>
       </div>
     </>
@@ -347,7 +347,6 @@ export function VereadoresSecretarias({
   aoVereador,
   aoSecretaria,
   aoVerEmendas,
-  aoLimpar,
   ladoCelular,
   aoLadoCelular,
 }: {
@@ -359,7 +358,6 @@ export function VereadoresSecretarias({
   aoVereador: (v: string) => void;
   aoSecretaria: (v: string) => void;
   aoVerEmendas: () => void;
-  aoLimpar: () => void;
   ladoCelular: "vereador" | "secretaria";
   aoLadoCelular: (l: "vereador" | "secretaria") => void;
 }) {
@@ -367,28 +365,10 @@ export function VereadoresSecretarias({
   const secretarias = React.useMemo(() => agrupar(linhasSemSecretaria, (l) => l.secretaria).sort((a, b) => pctPago(b) - pctPago(a) || b.total - a.total), [linhasSemSecretaria]);
   const total = filtradas.reduce((s, l) => s + l.valor, 0);
   const pago = filtradas.reduce((s, l) => s + l.pago, 0);
-  const sel = [vereador && `Vereador(a): ${vereador}`, secretaria && `Secretaria: ${secretaria}`].filter(Boolean);
+  const resumo = `${filtradas.length} emenda${filtradas.length === 1 ? "" : "s"} · ${brlCurto(total)} · ${pct(total ? pago / total : 0, 0)} já pago`;
 
   return (
     <>
-      {sel.length ? (
-        <div className="pt-selecao" role="status">
-          <div className="txt">
-            <b>{sel.join(" · ")}</b>
-            <span>
-              {filtradas.length} emenda{filtradas.length === 1 ? "" : "s"} · {brlCurto(total)} indicados · {pct(total ? pago / total : 0, 0)} já pagos
-            </span>
-          </div>
-          <button type="button" className="pt-botao" onClick={aoVerEmendas}>
-            Ver as {filtradas.length} emendas <ArrowRight className="h-4 w-4" aria-hidden />
-          </button>
-          <button type="button" className="pt-botao sec" onClick={aoLimpar}>
-            Limpar seleção
-          </button>
-        </div>
-      ) : (
-        <div className="pt-selecao ocioso">Clique num vereador ou numa secretaria: o outro lado mostra só a parte correspondente.</div>
-      )}
       <div className="pt-seg pt-so-celular" role="group" aria-label="Mostrar">
         <button type="button" aria-pressed={ladoCelular === "vereador"} onClick={() => aoLadoCelular("vereador")}>
           Vereadores
@@ -398,8 +378,8 @@ export function VereadoresSecretarias({
         </button>
       </div>
       <div className="pt-duo">
-        <Lado titulo="Vereadores" papel="QUEM INDICA" grupos={vereadores} selecionado={vereador} aoEscolher={aoVereador} filtroOutro={secretaria} aoTirarOutro={() => aoSecretaria("")} visivel={ladoCelular === "vereador"} />
-        <Lado titulo="Secretarias" papel="QUEM EXECUTA" grupos={secretarias} selecionado={secretaria} aoEscolher={aoSecretaria} filtroOutro={vereador} aoTirarOutro={() => aoVereador("")} visivel={ladoCelular === "secretaria"} />
+        <Lado titulo="Vereadores" papel="QUEM INDICA" grupos={vereadores} selecionado={vereador} aoEscolher={aoVereador} filtroOutro={secretaria} aoTirarOutro={() => aoSecretaria("")} visivel={ladoCelular === "vereador"} resumo={vereador ? resumo : null} aoVerEmendas={aoVerEmendas} />
+        <Lado titulo="Secretarias" papel="QUEM EXECUTA" grupos={secretarias} selecionado={secretaria} aoEscolher={aoSecretaria} filtroOutro={vereador} aoTirarOutro={() => aoVereador("")} visivel={ladoCelular === "secretaria"} resumo={secretaria && !vereador ? resumo : null} aoVerEmendas={aoVerEmendas} />
       </div>
     </>
   );
@@ -414,6 +394,8 @@ function Lado({
   filtroOutro,
   aoTirarOutro,
   visivel,
+  resumo,
+  aoVerEmendas,
 }: {
   titulo: string;
   papel: string;
@@ -423,21 +405,32 @@ function Lado({
   filtroOutro: string;
   aoTirarOutro: () => void;
   visivel: boolean;
+  /** Totais da combinação escolhida (só no lado em que a pessoa clicou). */
+  resumo: string | null;
+  aoVerEmendas: () => void;
 }) {
   return (
     <section className="pt-lado" data-visivel={visivel ? "1" : "0"} aria-label={titulo}>
       <div className="pt-lado-cab">
         <h2>{titulo}</h2>
         <small>{papel}</small>
-        {/* mesma linha do título e sempre presente (invisível quando vazio): aparecer o aviso não empurra os cartões */}
-        <div className={`pt-aviso-lado${filtroOutro ? "" : " vazio"}`} aria-hidden={!filtroOutro}>
-          <span>
-            Só emendas de <strong>{filtroOutro || "—"}</strong>
-          </span>
-          <button type="button" onClick={aoTirarOutro} aria-label="Remover este filtro" tabIndex={filtroOutro ? 0 : -1}>
-            <X className="h-3.5 w-3.5" aria-hidden />
+        {/* tudo na linha do título, de altura fixa: escolher ou limpar não empurra os cartões */}
+        {filtroOutro && (
+          <div className="pt-aviso-lado">
+            <span>
+              Só emendas de <strong>{filtroOutro}</strong>
+            </span>
+            <button type="button" onClick={aoTirarOutro} aria-label="Remover este filtro">
+              <X className="h-3.5 w-3.5" aria-hidden />
+            </button>
+          </div>
+        )}
+        {resumo && (
+          <button type="button" className="pt-ver pt-ver-forte" onClick={aoVerEmendas} title="Abrir estas emendas na lista">
+            <span>{resumo}</span> <ArrowRight className="h-3.5 w-3.5" aria-hidden />
           </button>
-        </div>
+        )}
+        {!resumo && !filtroOutro && <span className="pt-dica-lado">Clique para cruzar com o outro lado</span>}
       </div>
       <div className="pt-lado-rola">
         <div className="pt-grade">

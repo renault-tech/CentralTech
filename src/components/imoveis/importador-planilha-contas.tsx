@@ -1,5 +1,6 @@
 "use client";
 
+import { TabelaAdaptavel } from "@/components/modulo/tabela-adaptavel";
 import * as React from "react";
 
 import { Campo, Cartao, CLASSE_BOTAO, CLASSE_BOTAO_SECUNDARIO, Mensagem, Selo } from "@/components/imoveis/ui";
@@ -137,8 +138,8 @@ export function ImportadorPlanilhaContas() {
                     </div>
                     <details open={a.linhas.length <= 8 && !naoImporta} className="border-t border-slate-100">
                       <summary className="cursor-pointer select-none px-3 py-2 text-xs font-medium text-[color:var(--modulo-tinta)] sm:px-4">Ver as unidades desta aba</summary>
-                      <div className="overflow-x-auto">
-                        <table className={`w-full min-w-[820px] text-left text-sm ${naoImporta ? "opacity-50" : ""}`}>
+                      <TabelaAdaptavel ate="larga">
+                        <table className={`w-full text-left text-sm ${naoImporta ? "opacity-50" : ""}`}>
                           <thead className="bg-slate-50 text-xs font-semibold text-slate-600"><tr><th className="px-3 py-2">Importar</th><th className="px-3 py-2">Setor e endereço</th><th className="px-3 py-2">Código</th><th className="px-3 py-2">Situação</th><th className="px-3 py-2">Meses</th><th className="px-3 py-2">Imóvel</th></tr></thead>
                           <tbody className="divide-y divide-slate-100">
                             {a.linhas.map((l) => {
@@ -163,7 +164,7 @@ export function ImportadorPlanilhaContas() {
                             })}
                           </tbody>
                         </table>
-                      </div>
+                      </TabelaAdaptavel>
                       {secId && secId !== "novo" && <p className="px-3 pb-2 text-xs text-slate-500 sm:px-4">Secretaria: {nomeSecretaria(secId)}</p>}
                     </details>
                   </li>

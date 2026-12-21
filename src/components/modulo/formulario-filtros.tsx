@@ -123,6 +123,7 @@ export function FormularioFiltros({
     <form
       ref={formRef}
       method="get"
+      data-filtros=""
       className={className}
       aria-busy={carregando}
       onChange={aoMudar}

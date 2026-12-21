@@ -7,6 +7,8 @@ import { X } from "lucide-react";
 
 import { AnelAndamento } from "@/components/emendas/anel-andamento";
 import { CaixaInfo, CaixaLinhas, CaixaNota, CaixaTitulo } from "@/components/modulo/caixa-info";
+import { FaixaNumeros } from "@/components/modulo/faixa-numeros";
+import { CLASSE_SELECT_GRAFICO } from "@/components/modulo/controles";
 import { useCatalogo } from "@/components/emendas/catalogo-etapas";
 import { COR_FINANCEIRA, itensDaVisao, VISOES, type Medida, type Visao } from "@/components/emendas/painel-lista";
 import { Pizza, CINZA } from "@/components/modulo/pizza";
@@ -60,7 +62,7 @@ export function FaixaIndicadores({ emendas, resumos, filtros: f, definir }: Base
     Empenhado: (
       <>
         <CaixaTitulo rotulo="Empenhado" valor={brl(tot.empenhado)} lado={pc(tot.empenhado, tot.valor)} ladoApoio="do indicado" />
-        <CaixaLinhas linhas={[{ rotulo: "Falta empenhar", valor: brl(Math.max(0, tot.valor - tot.empenhado)), cor: COR_DINHEIRO.semEmpenhar }, { rotulo: "Emendas com empenho", valor: String(comEmpenho), apoio: `de ${tot.n}` }]} />
+        <CaixaLinhas linhas={[{ rotulo: "Falta empenhar", valor: brl(faixa.semEmpenho), cor: COR_DINHEIRO.semEmpenhar }, { rotulo: "Emendas com empenho", valor: String(comEmpenho), apoio: `de ${tot.n}` }]} />
         <CaixaNota>Empenho lançado no IPM e registrado na aba Financeiro de cada emenda.</CaixaNota>
       </>
     ),
@@ -79,59 +81,52 @@ export function FaixaIndicadores({ emendas, resumos, filtros: f, definir }: Base
       </>
     ),
   };
-  const celulas: [string, React.ReactNode, React.ReactNode][] = [
-    ["Indicado", <Valor key="v" v={tot.valor} />, todas.valor ? `${pct(tot.valor / todas.valor, 0)} do exercício` : ""],
-    ["Empenhado", <Valor key="e" v={tot.empenhado} />, tot.valor ? `${pct(tot.empenhado / tot.valor, 0)} do indicado` : ""],
-    ["Pago", <Valor key="p" v={tot.pago} />, tot.valor ? `${pct(tot.pago / tot.valor, 0)} do indicado` : ""],
-  ];
+  const pcTexto = (v: number, base: number) => (base ? pct(v / base, 0) : "");
   return (
-    <div className="emd-cd border-b border-slate-200">
-      <div className="emd-kpi grid grid-cols-[repeat(4,minmax(0,1fr))_auto] items-stretch divide-x divide-slate-200">
-        <CaixaInfo
-          as="div"
-          className="min-w-0 px-3 py-1.5"
-          conteudo={
-            <>
-              <CaixaTitulo rotulo="Emendas no recorte" valor={`${tot.n} de ${todas.n}`} />
-              <CaixaLinhas linhas={[...porTipo.map((x) => ({ rotulo: TIPOS_EXECUCAO[x.t].nome, valor: String(x.n), cor: TIPOS_EXECUCAO[x.t].cor })), { rotulo: "Na Saúde", valor: String(saude.length) }, { rotulo: "Com pendência", valor: String(tot.comPendencia), forte: true }]} />
-            </>
-          }
-        >
-          <p className="text-xs font-medium text-slate-600">Emendas</p>
-          <p className="text-base font-semibold leading-tight tabular-nums text-cataguases-marinho">
-            {tot.n} <span className="text-xs font-normal text-slate-500">de {todas.n}</span>
-          </p>
-          <button
-            type="button"
-            aria-pressed={f.p === "1"}
-            onClick={() => definir({ p: f.p === "1" ? "" : "1" })}
-            className={cn("-ml-1 max-w-full rounded-md px-1 text-left text-xs font-medium leading-tight tabular-nums text-[color:var(--modulo-tinta)] hover:bg-[color-mix(in_srgb,var(--modulo)_10%,transparent)]", f.p === "1" && "bg-[color-mix(in_srgb,var(--modulo)_16%,transparent)]")}
+    <div className="flex-none">
+      <FaixaNumeros
+        itens={[
+          {
+            rotulo: "Com pendência",
+            valor: (
+              <button
+                type="button"
+                aria-pressed={f.p === "1"}
+                title={f.p === "1" ? "Mostrar todas" : "Mostrar só as que têm pendência"}
+                onClick={() => definir({ p: f.p === "1" ? "" : "1" })}
+                className={cn("-mx-0.5 rounded px-0.5 text-[color:var(--modulo-tinta)] underline decoration-dotted underline-offset-2 hover:bg-[color-mix(in_srgb,var(--modulo)_10%,transparent)]", f.p === "1" && "bg-[color-mix(in_srgb,var(--modulo)_16%,transparent)]")}
+              >
+                {tot.comPendencia}
+              </button>
+            ),
+            apoio: `de ${tot.n}`,
+            info: (
+              <>
+                <CaixaTitulo rotulo="Emendas no recorte" valor={`${tot.n} de ${todas.n}`} />
+                <CaixaLinhas linhas={[...porTipo.map((x) => ({ rotulo: TIPOS_EXECUCAO[x.t].nome, valor: String(x.n), cor: TIPOS_EXECUCAO[x.t].cor })), { rotulo: "Na Saúde", valor: String(saude.length) }, { rotulo: "Com pendência", valor: String(tot.comPendencia), forte: true }]} />
+              </>
+            ),
+          },
+          { rotulo: "Indicado", valor: <Valor v={tot.valor} />, apoio: tot.n < todas.n ? pcTexto(tot.valor, todas.valor) : undefined, info: infos.Indicado },
+          { rotulo: "Empenhado", valor: <Valor v={tot.empenhado} />, apoio: pcTexto(tot.empenhado, tot.valor), info: infos.Empenhado },
+          { rotulo: "Pago", valor: <Valor v={tot.pago} />, apoio: pcTexto(tot.pago, tot.valor), info: infos.Pago },
+        ]}
+        fim={
+          <CaixaInfo
+            as="div"
+            className="flex items-center px-2"
+            conteudo={
+              <>
+                <CaixaTitulo rotulo="Andamento médio" lado={`${andamentoMedio}%`} ladoApoio="das fases" />
+                <CaixaLinhas linhas={[{ rotulo: "Com todas as fases concluídas", valor: String(concluidas), cor: COR_DINHEIRO.pago }, { rotulo: "Sem nenhuma fase concluída", valor: String(semAvanco) }, { rotulo: "Emendas com fluxo calculado", valor: String(comFases.length) }]} />
+                <CaixaNota>Média, entre as emendas do recorte, das fases cumpridas sobre as fases do fluxo de cada uma.</CaixaNota>
+              </>
+            }
           >
-            {tot.comPendencia} com pendência
-          </button>
-          <span className="sr-only">{f.p === "1" ? " (clique para mostrar todas)" : " (clique para mostrar só as que têm pendência)"}</span>
-        </CaixaInfo>
-        {celulas.map(([rotulo, valor, apoio]) => (
-          <CaixaInfo key={rotulo} as="div" className="min-w-0 px-3 py-1.5" conteudo={infos[rotulo]}>
-            <p className="text-xs font-medium text-slate-600">{rotulo}</p>
-            <p className="text-base font-semibold leading-tight tabular-nums text-cataguases-marinho">{valor}</p>
-            <p className="text-xs leading-tight tabular-nums text-slate-500">{apoio}</p>
+            <AnelAndamento concluidas={andamentoMedio} total={100} tamanho={34} espessura={3.5} />
           </CaixaInfo>
-        ))}
-        <CaixaInfo
-          as="div"
-          className="flex items-center px-2.5"
-          conteudo={
-            <>
-              <CaixaTitulo rotulo="Andamento médio" lado={`${andamentoMedio}%`} ladoApoio="das fases" />
-              <CaixaLinhas linhas={[{ rotulo: "Com todas as fases concluídas", valor: String(concluidas), cor: COR_DINHEIRO.pago }, { rotulo: "Sem nenhuma fase concluída", valor: String(semAvanco) }, { rotulo: "Emendas com fluxo calculado", valor: String(comFases.length) }]} />
-              <CaixaNota>Média, entre as emendas do recorte, das fases cumpridas sobre as fases do fluxo de cada uma.</CaixaNota>
-            </>
-          }
-        >
-          <AnelAndamento concluidas={andamentoMedio} total={100} tamanho={44} espessura={4.5} />
-        </CaixaInfo>
-      </div>
+        }
+      />
       <CaixaInfo
         as="div"
         conteudo={
@@ -205,15 +200,15 @@ export function GraficoFiltro({ emendas, resumos, filtros: f, definir, visaoInic
       aria-label={`Gráfico por ${def.rotulo.toLowerCase()}`}
       // A altura acompanha a quantidade de linhas: quem tem poucas opções não sobra em branco e quem tem muitas ganha espaço.
       style={{ flex: `${pesoDoGrafico(itens.length)} 1 0%` }}
-      className={cn("emd-grafico flex min-h-[9rem] flex-col overflow-hidden", className)}
+      className={cn("emd-grafico flex min-h-0 flex-col overflow-hidden", className)}
     >
-      <header className="flex flex-wrap items-center gap-x-2 gap-y-1.5 px-3 pb-1.5 pt-2.5">
+      <header className="flex flex-wrap items-center gap-x-2 gap-y-1 px-2.5 pb-1 pt-1.5">
         <label className="relative">
           <span className="sr-only">Dimensão do gráfico</span>
           <select
             value={visao}
             onChange={(e) => setVisao(e.target.value as Visao)}
-            className="h-9 cursor-pointer appearance-none rounded-[0.75rem] border border-slate-300 bg-white py-0 pl-3 pr-8 text-sm font-semibold text-cataguases-marinho outline-none transition-shadow focus:border-[color:var(--modulo)] focus:ring-2 focus:ring-[color:var(--modulo)]/25"
+            className={CLASSE_SELECT_GRAFICO}
           >
             {VISOES.map((v) => (
               <option key={v.chave} value={v.chave}>
@@ -224,7 +219,7 @@ export function GraficoFiltro({ emendas, resumos, filtros: f, definir, visaoInic
           <span aria-hidden className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-[0.75rem] text-slate-500">▾</span>
         </label>
         {marcadas.length > 0 && (
-          <button type="button" onClick={() => escolher("")} title={marcadas.length > 1 ? "Tirar os filtros deste gráfico" : "Tirar o filtro deste gráfico"} className="inline-flex h-7 items-center gap-1 rounded-full bg-[color-mix(in_srgb,var(--modulo)_14%,transparent)] pl-2.5 pr-1.5 text-xs font-semibold text-[color:var(--modulo-tinta)] hover:bg-[color-mix(in_srgb,var(--modulo)_22%,transparent)]">
+          <button type="button" onClick={() => escolher("")} title={marcadas.length > 1 ? "Tirar os filtros deste gráfico" : "Tirar o filtro deste gráfico"} className="inline-flex h-6 items-center gap-1 rounded-full bg-[color-mix(in_srgb,var(--modulo)_14%,transparent)] pl-2.5 pr-1.5 text-xs font-semibold text-[color:var(--modulo-tinta)] hover:bg-[color-mix(in_srgb,var(--modulo)_22%,transparent)]">
             {marcadas.length > 1 ? `somando ${marcadas.length}` : "filtrando"}
             <X className="h-3 w-3" aria-hidden />
             <span className="sr-only">Tirar o filtro deste gráfico</span>
@@ -232,7 +227,7 @@ export function GraficoFiltro({ emendas, resumos, filtros: f, definir, visaoInic
         )}
         <div role="group" aria-label="Medida" className="ml-auto inline-flex rounded-lg bg-slate-100 p-0.5 text-xs">
           {MEDIDAS.map(([m, rotulo, titulo]) => (
-            <button key={m} type="button" title={titulo} aria-pressed={medida === m} onClick={() => setMedida(m)} className={cn("h-7 rounded-md px-2.5 font-medium transition-colors", medida === m ? "bg-white text-cataguases-marinho shadow-sm" : "text-slate-600 hover:text-cataguases-marinho")}>
+            <button key={m} type="button" title={titulo} aria-pressed={medida === m} onClick={() => setMedida(m)} className={cn("h-6 rounded-md px-2 font-medium transition-colors", medida === m ? "bg-white text-cataguases-marinho shadow-sm" : "text-slate-600 hover:text-cataguases-marinho")}>
               {rotulo}
             </button>
           ))}
@@ -241,9 +236,9 @@ export function GraficoFiltro({ emendas, resumos, filtros: f, definir, visaoInic
 
       <div className="grid min-h-0 flex-1 grid-cols-[minmax(9.5rem,34%)_minmax(0,1fr)]">
         <div className="flex min-h-0 items-center justify-center py-1 pl-2 pr-1">
-          <Pizza fatias={fatias} destaque={sobre} selecionada={selecionada} selecionadas={marcadas} aoEscolher={escolher} dinheiro={dinheiro} className="aspect-square h-full max-h-[14.5rem] min-h-[4.5rem] w-auto max-w-full" rotuloTotal={medida === "valor" ? "indicados" : medida === "pago" ? "pagos" : visao === "pendencia" ? "pendências" : "emendas"} />
+          <Pizza fatias={fatias} destaque={sobre} selecionada={selecionada} selecionadas={marcadas} aoEscolher={escolher} dinheiro={dinheiro} className="aspect-square h-full max-h-[14.5rem] min-h-0 w-auto max-w-full" rotuloTotal={medida === "valor" ? "indicados" : medida === "pago" ? "pagos" : visao === "pendencia" ? "pendências" : "emendas"} />
         </div>
-        <ul id={id} className="emd-foco flex min-h-0 flex-col overflow-y-auto overscroll-contain py-0.5 pr-1 [&>li:first-child]:mt-auto [&>li:last-child]:mb-auto" aria-label={`Por ${def.rotulo.toLowerCase()}`}>
+        <ul id={id} className="emd-foco flex min-h-0 flex-col overflow-y-auto overscroll-contain pb-2 pt-0.5 pr-1 [&>li:first-child]:mt-auto [&>li:last-child]:mb-auto" aria-label={`Por ${def.rotulo.toLowerCase()}`}>
           {itens.length === 0 && <li className="p-6 text-center text-sm text-slate-500">Nada a mostrar com esses filtros.</li>}
           {itens.map((i) => {
             const v = valorDe(i);
@@ -270,7 +265,7 @@ export function GraficoFiltro({ emendas, resumos, filtros: f, definir, visaoInic
               </>
             );
             return (
-              <CaixaInfo key={i.chave} as="li" conteudo={conteudo} style={{ flex: "1 0 2.25rem", maxHeight: "2.75rem" }} className="flex">
+              <CaixaInfo key={i.chave} as="li" conteudo={conteudo} style={{ flex: "1 0 1.875rem", maxHeight: "2.75rem" }} className="flex">
                 <button
                   type="button"
                   aria-pressed={ativo}
@@ -280,7 +275,7 @@ export function GraficoFiltro({ emendas, resumos, filtros: f, definir, visaoInic
                   onMouseLeave={() => setSobre(null)}
                   onFocus={() => setSobre(i.chave)}
                   onBlur={() => setSobre(null)}
-                  className={cn("grid h-full min-h-9 w-full grid-cols-[0.625rem_minmax(4.5rem,1fr)_minmax(1.5rem,3.5rem)_auto_2.25rem] items-center gap-x-2 rounded-lg px-2.5 py-0.5 text-left transition-colors", ativo ? "bg-[color-mix(in_srgb,var(--modulo)_12%,transparent)]" : "hover:bg-slate-50")}
+                  className={cn("grid h-full min-h-[1.875rem] w-full grid-cols-[0.625rem_minmax(4.5rem,1fr)_minmax(1.5rem,3.5rem)_auto_2.25rem] items-center gap-x-2 rounded-lg px-2.5 py-0.5 text-left transition-colors", ativo ? "bg-[color-mix(in_srgb,var(--modulo)_12%,transparent)]" : "hover:bg-slate-50")}
                 >
                   <span className="h-2.5 w-2.5 rounded-full" style={{ backgroundColor: i.cor }} aria-hidden />
                   <span className="min-w-0 truncate text-[0.8125rem] leading-tight text-cataguases-marinho">

@@ -282,10 +282,11 @@ export function ProcessoImpedimento(p: PropsProcessoImpedimento) {
         )}
       </div>
 
-      <div className={cn("mx-3 mb-3 rounded-lg px-3 py-2 text-sm", concluido ? "bg-emerald-800 text-white" : "bg-slate-200 text-slate-600")}>
-        <strong>Vereador ciente</strong>
-        <span className="ml-2 text-xs opacity-90">{concluido ? "O ofício com a ciência do vereador foi anexado: processo concluído." : "Conclui o processo quando o ofício, assinado e com a ciência do vereador, é anexado."}</span>
-      </div>
+      {!concluido && (
+        <p className="mx-3 mb-3 rounded-lg bg-slate-200 px-3 py-1.5 text-xs text-slate-700">
+          <strong>Falta a ciência do vereador.</strong> O processo conclui quando o ofício assinado, com a ciência, é anexado.
+        </p>
+      )}
     </details>
   );
 }

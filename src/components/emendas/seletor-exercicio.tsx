@@ -43,12 +43,12 @@ function useExercicio(exercicios: Item[], atual: number) {
  * Seletor de exercício do módulo, no cabeçalho escuro, ao lado do nome do módulo (antes ocupava uma linha inteira
  * só para ele). Vale para TODAS as telas (Painel, Emendas, Pendências, Panorama, Relatórios, Portal, Configurações).
  */
-export function SeletorExercicio({ exercicios, atual }: { exercicios: Item[]; atual: number }) {
+export function SeletorExercicio({ exercicios, atual, claro = false }: { exercicios: Item[]; atual: number; /** Sobre fundo claro (linha das seções no celular). */ claro?: boolean }) {
   const { ano, item, trocar } = useExercicio(exercicios, atual);
   if (exercicios.length === 0) return null;
 
   return (
-    <label className="inline-flex flex-none items-center gap-1.5 text-sm text-slate-200 print:hidden">
+    <label className={`inline-flex flex-none items-center gap-1.5 text-sm print:hidden ${claro ? "text-slate-600" : "text-slate-200"}`}>
       <CalendarRange className="h-4 w-4 flex-none" aria-hidden />
       <span className="hidden sm:inline">Exercício</span>
       <select
@@ -56,7 +56,7 @@ export function SeletorExercicio({ exercicios, atual }: { exercicios: Item[]; at
         value={ano}
         onChange={(e) => trocar(Number(e.target.value))}
         title={item?.situacao === "encerrado" ? "Exercício encerrado: só consulta e restos a pagar" : undefined}
-        className="h-11 cursor-pointer rounded-lg border border-white/25 bg-white/10 px-2.5 text-sm font-semibold text-white outline-none transition-colors hover:bg-white/15 focus-visible:border-[#E9A63B] sm:h-10 [&>option]:text-slate-900"
+        className={claro ? "h-11 cursor-pointer rounded-[0.625rem] border border-slate-300 bg-white px-2 text-sm font-semibold text-cataguases-marinho" : "h-9 cursor-pointer rounded-lg border border-white/25 bg-white/10 px-2.5 text-sm font-semibold text-white outline-none transition-colors hover:bg-white/15 focus-visible:border-[#E9A63B] [&>option]:text-slate-900"}
       >
         {exercicios.map((e) => (
           <option key={e.ano} value={e.ano}>

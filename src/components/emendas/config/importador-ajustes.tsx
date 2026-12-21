@@ -1,5 +1,6 @@
 "use client";
 
+import { TabelaAdaptavel } from "@/components/modulo/tabela-adaptavel";
 import * as React from "react";
 import { useRouter } from "next/navigation";
 import { FileDiff } from "lucide-react";
@@ -115,8 +116,8 @@ export function ImportadorAjustes({ anos }: { anos: number[] }) {
             </p>
 
             {c.alteradas.length > 0 && (
-              <div className="overflow-x-auto rounded-lg border border-slate-200">
-                <table className="w-full min-w-[640px] border-collapse text-[0.8125rem]">
+              <TabelaAdaptavel ate="media" className="rounded-lg border border-slate-200">
+                <table className="w-full border-collapse text-[0.8125rem]">
                   <caption className="bg-slate-50 px-3 py-2 text-left text-xs font-semibold text-slate-700">Emendas alteradas</caption>
                   <tbody>
                     {c.alteradas.map((a) => (
@@ -138,7 +139,7 @@ export function ImportadorAjustes({ anos }: { anos: number[] }) {
                     ))}
                   </tbody>
                 </table>
-              </div>
+              </TabelaAdaptavel>
             )}
 
             {c.novas.length > 0 && (

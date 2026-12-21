@@ -1,7 +1,7 @@
 "use client";
 
 import * as React from "react";
-import { AlertTriangle, ChevronDown } from "lucide-react";
+import { AlertTriangle, CheckCircle2, ChevronDown } from "lucide-react";
 
 import { DicaImpedimentos } from "@/components/emendas/dica-impedimentos";
 import { editarImpedimento, marcarNaoRegularizado, registrarDiligencia } from "@/lib/emendas/actions-impedimentos";
@@ -55,12 +55,26 @@ export function PainelImpedimentos({
     return { i, ciente, feitos, texto: ciente ? "processo cumprido até a ciência do vereador" : regularizando ? "aguardando documentação (prazo de regularização)" : atual ? `passo ${atual.n}: ${atual.titulo}` : "aguardando a aprovação do último documento" };
   });
   const tudoCiente = linhas.every((l) => l.ciente);
+  // Vereador ciente: uma faixa verde só, no alto, no lugar de todos os outros avisos.
+  if (tudoCiente)
+    return (
+      <div role="status" className="flex items-center gap-2 rounded-lg bg-emerald-800 px-3 py-1.5 text-[0.8125rem] text-white">
+        <CheckCircle2 className="h-4 w-4 shrink-0" aria-hidden />
+        <p className="min-w-0 flex-1">
+          <strong>Vereador ciente</strong>
+          <span className="ml-2 text-xs opacity-90">O ofício com a ciência do vereador foi anexado: processo concluído.</span>
+        </p>
+        <button type="button" className="shrink-0 text-xs font-medium underline underline-offset-2" onClick={irParaDocumentos}>
+          Ver documentos
+        </button>
+      </div>
+    );
   // Faixa de uma linha só: o detalhe abre sob demanda (nada de bloco grande repetido em todas as abas).
   return (
-    <details className={cn("group rounded-lg border text-[0.8125rem]", tudoCiente ? "border-slate-200 bg-slate-50 text-slate-700" : "border-amber-300 bg-amber-50 text-amber-950")}>
+    <details className={cn("group rounded-lg border border-amber-300 bg-amber-50 text-[0.8125rem] text-amber-950")}>
       <summary className="flex cursor-pointer list-none items-center gap-2 px-3 py-1.5 [&::-webkit-details-marker]:hidden">
         <AlertTriangle className="h-3.5 w-3.5 shrink-0" aria-hidden />
-        <span className="min-w-0 flex-1 truncate font-medium">{tudoCiente ? "Emenda impedida · processo concluído, vereador ciente" : "Emenda impedida · processo em andamento"}</span>
+        <span className="min-w-0 flex-1 truncate font-medium">Emenda impedida · processo em andamento</span>
         <span className="text-xs text-current/70 group-open:hidden">detalhes</span>
         <ChevronDown className="h-4 w-4 shrink-0 transition-transform group-open:rotate-180" aria-hidden />
       </summary>

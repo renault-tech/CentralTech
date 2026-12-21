@@ -14,8 +14,8 @@ import { ProvedorCatalogo } from "@/components/emendas/catalogo-etapas";
 import { medir } from "@/lib/emendas/tempo";
 import { AjusteDeRolagem } from "@/components/modulo/ajuste-de-rolagem";
 import { VoltarAoTopo } from "@/components/modulo/voltar-ao-topo";
-import { FaixaPrazoEmpenho } from "@/components/emendas/faixa-prazo-empenho";
-import { diasParaPrazoEmpenho, nivelDoPrazo, resumoDoPrazoEmpenho } from "@/lib/emendas/prazo-empenho";
+import { ProvedorPrazo } from "@/components/emendas/prazo-contexto";
+import { diasParaPrazoEmpenho, nivelDoPrazo, resumoDoPrazoEmpenho, type ResumoPrazoEmpenho } from "@/lib/emendas/prazo-empenho";
 import { listarEmendasEmCache } from "@/lib/emendas/dados";
 import { AvisoConexao } from "@/components/modulo/estados-tela";
 import { AvisoExercicioEncerrado, SeletorExercicio } from "@/components/emendas/seletor-exercicio";
@@ -93,13 +93,12 @@ async function criticosDoPortal(): Promise<number> {
   return meta ? contarPorGravidade(verificarPortal(pacote.linhas, meta)).critico : 0;
 }
 
-/** Faixa do prazo de empenho (31/12): só busca as emendas quando o prazo está na janela de alerta. */
-async function FaixaDoPrazo({ ano }: { ano: number }) {
+/** Conta do prazo de empenho (31/12): só busca as emendas quando o prazo está na janela de alerta. */
+async function prazoDeEmpenho(ano: number): Promise<ResumoPrazoEmpenho | null> {
   const hoje = new Date().toLocaleDateString("sv-SE", { timeZone: "America/Sao_Paulo" }); // AAAA-MM-DD, dia em Brasília
   if (!nivelDoPrazo(diasParaPrazoEmpenho(hoje, ano))) return null;
   const emendas = await listarEmendasEmCache(ano).catch(() => []);
-  const resumo = resumoDoPrazoEmpenho(hoje, ano, emendas);
-  return resumo ? <FaixaPrazoEmpenho resumo={resumo} ano={ano} hoje={hoje} /> : null;
+  return resumoDoPrazoEmpenho(hoje, ano, emendas);
 }
 
 export default async function LayoutEmendas({ children }: { children: React.ReactNode }) {
@@ -175,14 +174,9 @@ export default async function LayoutEmendas({ children }: { children: React.Reac
       modulo={modulo}
       contexto={
         exercicioAtual && (
-          <>
-            <React.Suspense fallback={null}>
-              <SeletorExercicio exercicios={exercicios.map((e) => ({ ano: e.ano, situacao: e.situacao }))} atual={exercicioAtual.ano} />
-            </React.Suspense>
-            <React.Suspense fallback={null}>
-              <FaixaDoPrazo ano={exercicioAtual.ano} />
-            </React.Suspense>
-          </>
+          <React.Suspense fallback={null}>
+            <SeletorExercicio exercicios={exercicios.map((e) => ({ ano: e.ano, situacao: e.situacao }))} atual={exercicioAtual.ano} />
+          </React.Suspense>
         )
       }
     />
@@ -198,7 +192,7 @@ export default async function LayoutEmendas({ children }: { children: React.Reac
       {cabecalho}
       {/* Telas estreitas: a faixa de abas de sempre. Telas largas: barra lateral (mesmos itens, agrupados). */}
       <div className="lg:hidden">
-        <NavModulo itens={itens} rotuloAria="Seções do módulo Emendas" largura={LARGURA_MODULO} />
+        <NavModulo contexto={exercicioAtual && <SeletorExercicio exercicios={exercicios.map((e) => ({ ano: e.ano, situacao: e.situacao }))} atual={exercicioAtual.ano} claro />} itens={itens} rotuloAria="Seções do módulo Emendas" largura={LARGURA_MODULO} />
       </div>
       <div className="mx-auto flex max-w-[110rem] gap-4 px-3 py-2 sm:px-5 sm:py-2.5 print:block print:max-w-none print:p-0">
         <BarraLateral
@@ -214,7 +208,10 @@ export default async function LayoutEmendas({ children }: { children: React.Reac
           <VoltarAoTopo />
           <AvisoConexao />
           {aviso}
-          <ProvedorCatalogo catalogo={catalogo}>{children}</ProvedorCatalogo>
+          <ProvedorCatalogo catalogo={catalogo}>
+            {/* A faixa do prazo aparece na linha dos filtros de cada tela (TopoDaArea); no Painel, na faixa da meta legal. */}
+            {exercicioAtual ? <ProvedorPrazo promessa={prazoDeEmpenho(exercicioAtual.ano)} ano={exercicioAtual.ano}>{children}</ProvedorPrazo> : children}
+          </ProvedorCatalogo>
         </main>
       </div>
       {/* Notas sobre a tela e aviso na entrada: camadas fixas, fora da grade (nunca empurram o conteúdo). */}

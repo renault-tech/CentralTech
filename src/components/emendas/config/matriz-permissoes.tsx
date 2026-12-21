@@ -1,5 +1,6 @@
 "use client";
 
+import { TabelaAdaptavel } from "@/components/modulo/tabela-adaptavel";
 import * as React from "react";
 import { useRouter } from "next/navigation";
 
@@ -221,8 +222,8 @@ function Editor({ usuario, secretarias, aoSalvar, master, haMasters, souAdmin, m
               </button>
             ))}
           </div>
-          <div className="mt-3 overflow-x-auto rounded-lg border border-slate-200">
-            <table className="w-full min-w-[520px] border-collapse text-sm">
+          <TabelaAdaptavel ate="estreita" className="mt-3 rounded-lg border border-slate-200">
+            <table className="w-full border-collapse text-sm">
               <thead>
                 <tr className="bg-slate-50 text-left text-slate-600">
                   <th scope="col" className="px-3.5 py-2.5 font-medium">Secretaria</th>
@@ -254,7 +255,7 @@ function Editor({ usuario, secretarias, aoSalvar, master, haMasters, souAdmin, m
                 })}
               </tbody>
             </table>
-          </div>
+          </TabelaAdaptavel>
         </>
       )}
 

@@ -4,10 +4,15 @@ import { TituloNoCabecalho } from "@/components/modulo/titulo-no-cabecalho";
 import * as React from "react";
 
 import { pesoDoGrafico } from "@/lib/modulo/area-trabalho";
-import { Search, X } from "lucide-react";
+import { X } from "lucide-react";
 
 import { BaseLegalLinha } from "@/components/emendas/base-legal";
+import { CLASSE_SELECT_GRAFICO } from "@/components/modulo/controles";
 import { CaixaInfo, CaixaLinhas, CaixaNota, CaixaTitulo } from "@/components/modulo/caixa-info";
+import { CabecalhoLista } from "@/components/modulo/cabecalho-lista";
+import { AbasDeTipo, TopoDaArea } from "@/components/emendas/topo-da-area";
+import { DoisGraficos } from "@/components/modulo/dois-graficos";
+import { FaixaNumeros } from "@/components/modulo/faixa-numeros";
 import { EspacoTrabalho } from "@/components/modulo/espaco-trabalho";
 import { MenuExportar } from "@/components/emendas/menu-exportar";
 import { DialogoColunas } from "@/components/modulo/dialogo-colunas";
@@ -26,8 +31,6 @@ import type { TipoExecucao } from "@/types/emendas";
 
 export type { LinhaConformidade, ResumoItem };
 
-const CAMPO =
-  "h-10 min-w-0 rounded-[0.75rem] border border-slate-300 bg-white px-3 text-sm text-cataguases-marinho outline-none transition-shadow focus:border-[color:var(--modulo)] focus:ring-2 focus:ring-[color:var(--modulo)]/25";
 const POR_PAGINA = 40;
 
 type Dim = "item" | "secretaria" | "tipo" | "situacao";
@@ -74,11 +77,11 @@ function GraficoConformidade({ linhas, resumo, filtros: f, definir, visaoInicial
   const escolher = (chave: string) => definir({ [def.param]: chave });
 
   return (
-    <section aria-label={`Gráfico por ${def.rotulo.toLowerCase()}`} style={{ flex: `${pesoDoGrafico(itens.length)} 1 0%` }} className={cn("emd-grafico flex min-h-[9rem] flex-col overflow-hidden", className)}>
-      <header className="flex flex-wrap items-center gap-x-2 gap-y-1.5 px-3 pb-1.5 pt-2.5">
+    <section aria-label={`Gráfico por ${def.rotulo.toLowerCase()}`} style={{ flex: `${pesoDoGrafico(itens.length)} 1 0%` }} className={cn("emd-grafico flex min-h-0 flex-col overflow-hidden", className)}>
+      <header className="flex flex-wrap items-center gap-x-2 gap-y-1 px-2.5 pb-1 pt-1.5">
         <label className="relative">
           <span className="sr-only">Dimensão do gráfico</span>
-          <select value={dim} onChange={(e) => setDim(e.target.value as Dim)} className="h-9 cursor-pointer appearance-none rounded-[0.75rem] border border-slate-300 bg-white py-0 pl-3 pr-8 text-sm font-semibold text-cataguases-marinho outline-none transition-shadow focus:border-[color:var(--modulo)] focus:ring-2 focus:ring-[color:var(--modulo)]/25">
+          <select value={dim} onChange={(e) => setDim(e.target.value as Dim)} className={CLASSE_SELECT_GRAFICO}>
             {DIMENSOES.map((d) => (
               <option key={d.chave} value={d.chave}>{d.rotulo}</option>
             ))}
@@ -86,7 +89,7 @@ function GraficoConformidade({ linhas, resumo, filtros: f, definir, visaoInicial
           <span aria-hidden className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-[0.75rem] text-slate-500">▾</span>
         </label>
         {selecionada && (
-          <button type="button" onClick={() => escolher("")} title="Tirar o filtro deste gráfico" className="inline-flex h-7 items-center gap-1 rounded-full bg-[color-mix(in_srgb,var(--modulo)_14%,transparent)] pl-2.5 pr-1.5 text-xs font-semibold text-[color:var(--modulo-tinta)] hover:bg-[color-mix(in_srgb,var(--modulo)_22%,transparent)]">
+          <button type="button" onClick={() => escolher("")} title="Tirar o filtro deste gráfico" className="inline-flex h-6 items-center gap-1 rounded-full bg-[color-mix(in_srgb,var(--modulo)_14%,transparent)] pl-2.5 pr-1.5 text-xs font-semibold text-[color:var(--modulo-tinta)] hover:bg-[color-mix(in_srgb,var(--modulo)_22%,transparent)]">
             filtrando
             <X className="h-3 w-3" aria-hidden />
             <span className="sr-only">Tirar o filtro deste gráfico</span>
@@ -96,9 +99,9 @@ function GraficoConformidade({ linhas, resumo, filtros: f, definir, visaoInicial
       </header>
       <div className="grid min-h-0 flex-1 grid-cols-[minmax(9.5rem,34%)_minmax(0,1fr)]">
         <div className="flex min-h-0 items-center justify-center py-1 pl-2 pr-1">
-          <Pizza fatias={fatias} destaque={sobre} selecionada={selecionada} aoEscolher={escolher} dinheiro={false} className="aspect-square h-full max-h-[14.5rem] min-h-[4.5rem] w-auto max-w-full" rotuloTotal={dim === "item" ? "itens faltando" : "emendas"} />
+          <Pizza fatias={fatias} destaque={sobre} selecionada={selecionada} aoEscolher={escolher} dinheiro={false} className="aspect-square h-full max-h-[14.5rem] min-h-0 w-auto max-w-full" rotuloTotal={dim === "item" ? "itens faltando" : "emendas"} />
         </div>
-        <ul id={id} className="emd-foco flex min-h-0 flex-col overflow-y-auto overscroll-contain py-0.5 pr-1 [&>li:first-child]:mt-auto [&>li:last-child]:mb-auto" aria-label={`Por ${def.rotulo.toLowerCase()}`}>
+        <ul id={id} className="emd-foco flex min-h-0 flex-col overflow-y-auto overscroll-contain pb-2 pt-0.5 pr-1 [&>li:first-child]:mt-auto [&>li:last-child]:mb-auto" aria-label={`Por ${def.rotulo.toLowerCase()}`}>
           {itens.length === 0 && <li className="p-6 text-center text-sm text-slate-600">Nada a mostrar com esses filtros.</li>}
           {itens.map((i) => {
             const ativo = selecionada === i.chave;
@@ -106,7 +109,7 @@ function GraficoConformidade({ linhas, resumo, filtros: f, definir, visaoInicial
               <CaixaInfo
                 key={i.chave}
                 as="li"
-                style={{ flex: "1 0 2.25rem", maxHeight: "2.75rem" }}
+                style={{ flex: "1 0 1.875rem", maxHeight: "2.75rem" }}
                 className="flex"
                 conteudo={
                   <>
@@ -125,7 +128,7 @@ function GraficoConformidade({ linhas, resumo, filtros: f, definir, visaoInicial
                   onMouseLeave={() => setSobre(null)}
                   onFocus={() => setSobre(i.chave)}
                   onBlur={() => setSobre(null)}
-                  className={cn("grid h-full min-h-9 w-full grid-cols-[0.625rem_minmax(4.5rem,1fr)_minmax(1.5rem,3.5rem)_auto_2.25rem] items-center gap-x-2 rounded-lg px-2.5 py-0.5 text-left transition-colors", ativo ? "bg-[color-mix(in_srgb,var(--modulo)_12%,transparent)]" : "hover:bg-slate-50")}
+                  className={cn("grid h-full min-h-[1.875rem] w-full grid-cols-[0.625rem_minmax(4.5rem,1fr)_minmax(1.5rem,3.5rem)_auto_2.25rem] items-center gap-x-2 rounded-lg px-2.5 py-0.5 text-left transition-colors", ativo ? "bg-[color-mix(in_srgb,var(--modulo)_12%,transparent)]" : "hover:bg-slate-50")}
                 >
                   <span className="h-2.5 w-2.5 rounded-full" style={{ backgroundColor: i.cor }} aria-hidden />
                   <span className="line-clamp-2 text-[0.8125rem] leading-tight text-cataguases-marinho">{i.rotulo}</span>
@@ -168,6 +171,7 @@ export function ListaConformidade({ ano, resumo, linhas, relatoriosPendentes, co
   const completas = linhas.filter((l) => l.faltas.length === 0).length;
   const execIncompletas = linhas.filter((l) => l.executada && l.faltas.length > 0).length;
   const filtradas = filtrarConformidade(linhas, f, new Map(resumo.map((r) => [r.codigo, r.nome])));
+  const semTipo = filtrarConformidade(linhas, f, new Map(resumo.map((r) => [r.codigo, r.nome])), "t");
   const { ocultas: ocultasCol, guardar: guardarCol, sem: semCol } = useColunasLocais(CHAVE_COLUNAS_CONFORMIDADE, COLUNAS_CONFORMIDADE);
   const [escolhendo, setEscolhendo] = React.useState(false);
   const consultaExportar = (formato: string) => {
@@ -182,15 +186,35 @@ export function ListaConformidade({ ano, resumo, linhas, relatoriosPendentes, co
     f.t && { chave: "t", rotulo: `Tipo: ${TIPOS_EXECUCAO[f.t as TipoExecucao]?.nome ?? f.t}` },
     f.x && { chave: "x", rotulo: f.x === "1" ? "Já executadas" : "Ainda não executadas" },
   ].filter(Boolean) as { chave: string; rotulo: string }[];
-  const kpis: [string, string, string, string][] = [
-    ["Emendas completas", `${completas} de ${linhas.length}`, completas === linhas.length ? "#166534" : "#0C1D33", "todas as informações exigidas"],
-    ["Executadas incompletas", String(execIncompletas), execIncompletas ? "#B91C1C" : "#166534", "já empenhadas ou pagas: prioridade"],
-    ["Relatórios de gestão", String(relatoriosPendentes), relatoriosPendentes ? "#B45309" : "#166534", "pendentes após o pagamento"],
-    ["Contas irregulares", String(contasIrregulares), contasIrregulares ? "#B45309" : "#166534", "art. 6º: repetida ou fora de banco oficial"],
+  const limparTudo = () => definir({ i: "", s: "", t: "", x: "", q: "" });
+  const linhasInfo = [
+    { rotulo: "Emendas no exercício", valor: String(linhas.length) },
+    { rotulo: "Com item faltando", valor: String(linhas.length - completas), forte: true },
+    { rotulo: "Já executadas e incompletas", valor: String(execIncompletas), cor: "#B91C1C" },
+  ];
+  const numero = (rotulo: string, valor: string, apoio: string, nota: string, cor: string | undefined, comLinhas = false) => ({
+    rotulo,
+    valor,
+    apoio,
+    cor,
+    info: (
+      <>
+        <CaixaTitulo rotulo={rotulo} valor={`${valor} ${apoio}`.trim()} />
+        {comLinhas && <CaixaLinhas linhas={linhasInfo} />}
+        <CaixaNota>{nota}</CaixaNota>
+      </>
+    ),
+  });
+  const verde = "#166534";
+  const kpis = [
+    numero("Completas", String(completas), `de ${linhas.length}`, "Emendas com todas as informações exigidas já preenchidas.", completas === linhas.length ? verde : undefined, true),
+    numero("Executadas incompletas", String(execIncompletas), "", "Já empenhadas ou pagas e com item faltando: são a prioridade.", execIncompletas ? "#B91C1C" : verde, true),
+    numero("Relatórios de gestão", String(relatoriosPendentes), "", "Pendentes depois do pagamento.", relatoriosPendentes ? "#B45309" : verde),
+    numero("Contas irregulares", String(contasIrregulares), "", "Art. 6º: conta repetida ou fora de banco oficial.", contasIrregulares ? "#B45309" : verde),
   ];
 
   return (
-    <div className="flex flex-col gap-3">
+    <div className="flex flex-col gap-1.5">
       <TituloNoCabecalho
         titulo={`Conformidade · ${ano}`}
         info={
@@ -202,6 +226,9 @@ export function ListaConformidade({ ano, resumo, linhas, relatoriosPendentes, co
           </div>
         }
       />
+      <TopoDaArea>
+        <AbasDeTipo valor={f.t} aoMudar={(t) => definir({ t })} contagens={{ "": semTipo.length, ...Object.fromEntries(ORDEM_TIPOS.map((t) => [t, semTipo.filter((l) => l.tipo === t).length])) }} />
+      </TopoDaArea>
 
       <EspacoTrabalho
         aberto={aberto}
@@ -210,44 +237,27 @@ export function ListaConformidade({ ano, resumo, linhas, relatoriosPendentes, co
         aoRecolher={() => setExpandidaId("")}
         aoExpandir={() => setExpandidaId(expandido ? "" : escolhidaId)}
         filtrosAtivos={chips.length}
-        aoLimpar={() => definir({ i: "", s: "", t: "", x: "", q: "" })}
         rotuloLista="Emendas com itens a completar"
         rotuloDetalhe="Emenda escolhida"
         graficos={
           <>
-            <dl className="grid flex-none grid-cols-2 divide-slate-200 border-b border-slate-200 lg:grid-cols-4 lg:divide-x">
-              {kpis.map(([k, v, cor, apoio]) => (
-                <CaixaInfo
-                  key={k}
-                  as="div"
-                  className="min-w-0 px-3 py-2.5"
-                  conteudo={
-                    <>
-                      <CaixaTitulo rotulo={k} valor={v} />
-                      {(k === "Emendas completas" || k === "Executadas incompletas") && <CaixaLinhas linhas={[{ rotulo: "Emendas no exercício", valor: String(linhas.length) }, { rotulo: "Com item faltando", valor: String(linhas.length - completas), forte: true }, { rotulo: "Já executadas e incompletas", valor: String(execIncompletas), cor: "#B91C1C" }]} />}
-                      <CaixaNota>{apoio}.</CaixaNota>
-                    </>
-                  }
-                >
-                  <dt className="text-xs font-medium text-slate-600">{k}</dt>
-                  <dd className="text-lg font-semibold leading-tight tabular-nums" style={{ color: cor }}>{v}</dd>
-                  <dd className="text-[0.75rem] leading-snug text-slate-600">{apoio}</dd>
-                </CaixaInfo>
-              ))}
-            </dl>
-            <GraficoConformidade linhas={linhas} resumo={resumo} filtros={f} definir={definir} visaoInicial="item" className="border-b border-slate-200" />
-            <GraficoConformidade linhas={linhas} resumo={resumo} filtros={f} definir={definir} visaoInicial="secretaria" />
+            <FaixaNumeros itens={kpis} />
+            <DoisGraficos
+              filtros={chips.length}
+              aoLimpar={limparTudo}
+              cima={<GraficoConformidade linhas={linhas} resumo={resumo} filtros={f} definir={definir} visaoInicial="item" />}
+              baixo={<GraficoConformidade linhas={linhas} resumo={resumo} filtros={f} definir={definir} visaoInicial="secretaria" />}
+            />
           </>
         }
         lista={
           <>
-            <div className="space-y-2.5 border-b border-slate-200 px-4 pb-3 pt-3.5 print:hidden">
-              <div className="flex flex-wrap items-center gap-2">
-                <label className="relative min-w-[11rem] flex-1">
-                  <span className="sr-only">Buscar emendas</span>
-                  <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-500" aria-hidden />
-                  <input type="search" value={f.q} placeholder="Buscar nº, objeto ou secretaria" className={`${CAMPO} w-full pl-9`} onChange={(e) => definirUrl({ q: e.target.value }, true)} />
-                </label>
+            <CabecalhoLista
+              busca={f.q}
+              aoBuscar={(t) => definirUrl({ q: t }, true)}
+              placeholder="Buscar nº, objeto, vereador ou secretaria"
+              acoes={
+                <>
                 <MenuExportar
                   opcoes={[
                     { rotulo: "Excel (.xlsx)", detalhe: `A lista filtrada (${filtradas.length}) e o resumo por item`, href: `/emendas/conformidade/exportar?${consultaExportar("xlsx")}${semCol}` },
@@ -265,25 +275,17 @@ export function ListaConformidade({ ano, resumo, linhas, relatoriosPendentes, co
                     guardadoEm="neste navegador"
                   />
                 )}
-              </div>
-              <div className="flex min-h-7 flex-wrap items-center gap-x-2 gap-y-1.5" role="group" aria-label="Filtros ativos">
-                <span className="text-[0.8125rem] tabular-nums text-slate-600" aria-live="polite">
+                </>
+              }
+              contagem={
+                <>
                   <strong className="font-semibold text-cataguases-marinho">{filtradas.length}</strong> emendas com itens a completar
-                </span>
-                {chips.map((c) => (
-                  <button key={c.chave} type="button" onClick={() => definir({ [c.chave]: "" })} title="Tirar este filtro" className="emd-chip inline-flex min-h-7 items-center gap-1 rounded-full border border-[color:var(--modulo-tinta)]/30 bg-[color-mix(in_srgb,var(--modulo)_10%,transparent)] py-0.5 pl-2.5 pr-1.5 text-xs font-medium text-[color:var(--modulo-tinta)] hover:bg-[color-mix(in_srgb,var(--modulo)_18%,transparent)]">
-                    {c.rotulo}
-                    <X className="h-3 w-3" aria-hidden />
-                    <span className="sr-only">Tirar este filtro</span>
-                  </button>
-                ))}
-                {chips.length > 0 && (
-                  <button type="button" onClick={() => definir({ i: "", s: "", t: "", x: "", q: "" })} className="rounded-lg px-2 text-xs font-medium text-slate-600 hover:bg-slate-100 hover:text-cataguases-marinho">
-                    Limpar tudo
-                  </button>
-                )}
-              </div>
-            </div>
+                </>
+              }
+              chips={chips}
+              aoTirar={(c) => definir({ [c]: "" })}
+              aoLimpar={limparTudo}
+            />
             <div className="relative flex min-h-0 flex-1 flex-col">
             <ul ref={listaRef} className="emd-lista min-h-0 flex-1 overflow-y-auto overscroll-contain print:hidden" aria-label="Emendas com itens a completar">
               {filtradas.slice(0, limite).map((l) => {
@@ -301,6 +303,7 @@ export function ListaConformidade({ ano, resumo, linhas, relatoriosPendentes, co
                       <span className="mt-1 flex flex-wrap items-center gap-x-2 text-xs text-slate-600">
                         <TipoSelo tipo={l.tipo} />
                         <span>{l.secretaria}</span>
+                        {l.vereador && <span>· {l.vereador}</span>}
                       </span>
                       <span className="mt-1.5 flex flex-wrap items-center gap-1.5 text-xs">
                         <span className="text-slate-600">Falta preencher:</span>

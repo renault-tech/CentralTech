@@ -14,9 +14,15 @@ export type Novidade = {
 export const NOVIDADES: Novidade[] = [
   {
     data: "2026-12-21",
-    titulo: "Prazo de empenho agora é um selo no cabeçalho",
+    titulo: "Emendas com mais espaço útil e números iguais em todas as telas",
     descricao:
-      "O aviso dos dias que faltam para empenhar (31/12) deixou de ser uma faixa sobre a tela: virou um selo pequeno ao lado do exercício. Passe o mouse para ver os números; clique para abrir as pendências.",
+      "O aviso do prazo de empenho fica na metade direita da linha dos botões Consolidado, Execução direta, OSC e Entes, e abre ao passar o mouse. Busca, listas suspensas e botões têm a mesma altura em todas as telas. Nos gráficos que filtram, dá para recolher o de cima ou o de baixo. As listas mostram o vereador. No Painel, o cartão azul ganhou letras maiores, o valor dos impedimentos concluídos e em andamento e um “?” que explica cada conta; “falta empenhar” agora usa um cálculo só. As tabelas se adaptam à tela, sem rolagem para o lado.",
+  },
+  {
+    data: "2026-12-21",
+    titulo: "Portal da Transparência: boletim no topo, filtros que recolhem e tamanho da letra",
+    descricao:
+      "O cadastro para receber novidades por e-mail está no topo da página. A coluna de filtros pode ser recolhida, a tela se ajusta à altura do monitor, um botão fixo aumenta e diminui a letra e o tutorial aparece no primeiro acesso, também no celular.",
   },
   {
     data: "2026-12-21",
