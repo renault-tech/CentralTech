@@ -5,6 +5,7 @@
  * justificativa só vale enquanto a assinatura é a mesma.
  */
 
+import { faseDeAcompanhamento, type SituacaoPrestacao } from "@/lib/emendas/acompanhamento";
 import { glosaAguardaDevolucao, type GlosaDaPrestacao, type RegistroContaIrregular } from "@/lib/emendas/conta-irregular";
 import { baseDaPendencia } from "@/lib/emendas/base-legal";
 import { conflitoInstrumento, INFO_CATEGORIA } from "@/lib/emendas/categorias";
@@ -120,6 +121,8 @@ export type EntradaPendencias = {
   impedimentos?: ImpedimentoBase[];
   /** Saída B da conta em banco não oficial: repasse já pago, prestação de contas reforçada (sem termo novo). */
   contaIrregular?: RegistroContaIrregular | null;
+  /** Situação da prestação de contas (pendente, entregue, em_analise, aprovada, rejeitada). */
+  prestacaoSituacao?: string | null;
   /** Glosa apurada na prestação de contas (valor sem nexo comprovado) e sua devolução. */
   glosa?: GlosaDaPrestacao;
   /** AAAA-MM-DD */
@@ -135,6 +138,20 @@ export function emendaSuspensa(emenda: { situacao: string }): boolean {
 }
 
 export const ANO_EXIGE_PARECER_SECRETARIA = 2027;
+
+/** Pendências que dependem da prestação de contas só valem quando a emenda está nesse período (entregar, atrasada, entregue ou em análise). */
+export function noPeriodoDaPrestacao(e: Pick<EntradaPendencias, "execucao" | "prestacaoSituacao" | "hoje">): boolean {
+  const prestacao = (e.prestacaoSituacao ?? "pendente") as SituacaoPrestacao;
+  if (prestacao === "aprovada" || prestacao === "rejeitada") return false;
+  const x = e.execucao;
+  const fase = faseDeAcompanhamento({
+    hoje: e.hoje,
+    inicio: x?.vigencia_inicio ?? x?.inicio_previsto ?? null,
+    fim: x?.vigencia_fim ?? x?.termino_previsto ?? null,
+    prestacao,
+  });
+  return fase === "prestacao_a_entregar" || fase === "prestacao_atrasada" || fase === "prestacao_entregue" || fase === "em_analise";
+}
 
 export function pendencias(e: EntradaPendencias): Pendencia[] {
   const { emenda, execucao } = e;
@@ -566,7 +583,9 @@ export function pendencias(e: EntradaPendencias): Pendencia[] {
     }
     if (e.contaIrregular) {
       // Tratada pela prestação de contas reforçada: não pede termo novo nem conta nova. O que falta é a prova (extratos integrais).
-      if (!e.docsLigados?.includes("extratos_integrais")) {
+      // Só conta como pendência no período da prestação de contas (depois do fim da vigência). Antes disso a marca já aparece no
+      // Acompanhamento e na aba Documentos, mas não é pendência: a prestação ainda não está aberta para a entidade.
+      if (!e.docsLigados?.includes("extratos_integrais") && noPeriodoDaPrestacao(e)) {
         add({
           regra: "conta_irregular_extratos",
           gravidade: "media",

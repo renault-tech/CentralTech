@@ -13,6 +13,12 @@ export type Novidade = {
 
 export const NOVIDADES: Novidade[] = [
   {
+    data: "2026-12-20",
+    titulo: "Emendas: extratos integrais só viram pendência no período da prestação de contas",
+    descricao:
+      "Nas parcerias com conta fora de banco público (prestação de contas reforçada), a falta dos extratos bancários integrais agora só conta como pendência a partir do fim da vigência, enquanto a prestação está a entregar, atrasada, entregue ou em análise. Antes disso a marca \"conta irregular\" continua visível no Acompanhamento, com o aviso de que os extratos serão exigidos na prestação. O aviso de prazo da prestação, enviado a todas as parcerias, passa a trazer o destaque da conta irregular para quem precisa dos extratos completos nesta fase.",
+  },
+  {
     data: "2026-12-17",
     titulo: "Ofício do impedimento: leitura dos documentos corrigida",
     descricao:

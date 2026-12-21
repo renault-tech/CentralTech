@@ -38,6 +38,8 @@ export type AcompanhamentoConta = {
   valor_glosado: number | string | null;
   glosa_observacao: string | null;
   glosa_devolvida_em: string | null;
+  /** Situação da prestação de contas (pendente, entregue, em_analise, aprovada, rejeitada). */
+  prestacao_situacao?: string | null;
 };
 
 export const MOTIVO_MINIMO = 10;
