@@ -3,7 +3,7 @@
 import * as React from "react";
 import { createPortal } from "react-dom";
 
-import { CORES_NOTA, LIMITE_TEXTO, ROTULO_VISIBILIDADE, type AnotacaoVista, type CorNota } from "@/lib/emendas/anotacoes";
+import { CORES_NOTA, LIMITE_TEXTO, partirCitacoesDeEmenda, ROTULO_VISIBILIDADE, type AnotacaoVista, type CorNota } from "@/lib/emendas/anotacoes";
 
 /** Peças comuns ao cartão da aba "Notas e avisos" e à nota flutuante sobre a tela. */
 
@@ -67,16 +67,58 @@ export function InfoCiencia({ nota, escuro = false }: { nota: AnotacaoVista; esc
   );
 }
 
-export function Complementos({ nota }: { nota: AnotacaoVista }) {
+/** Texto da nota com as citações de emenda ("emenda 18", "E18") viradas em link para a emenda. */
+export function TextoComEmendas({ texto }: { texto: string }) {
+  return (
+    <>
+      {partirCitacoesDeEmenda(texto).map((p, i) =>
+        p.numero ? (
+          <a key={i} href={`/emendas/ir/${p.numero}`} title={`Abrir a emenda ${p.numero}`} className="font-medium underline underline-offset-2" onClick={(e) => e.stopPropagation()}>
+            {p.texto}
+          </a>
+        ) : (
+          <React.Fragment key={i}>{p.texto}</React.Fragment>
+        )
+      )}
+    </>
+  );
+}
+
+/**
+ * Mensagens da nota. Cada mensagem de outra pessoa tem um círculo discreto à direita (como um item de checklist):
+ * vazio = ainda não lida, marcado = lida; clicar alterna. Mensagem não lida ganha só um filete à esquerda. Sem `aoMarcar` (somente leitura)
+ * o círculo não aparece.
+ */
+export function Complementos({ nota, aoMarcar, ocupado }: { nota: AnotacaoVista; aoMarcar?: (complementoId: string, lido: boolean) => void; ocupado?: boolean }) {
   if (nota.complementos.length === 0) return null;
   return (
     <div className="mt-2 flex flex-col gap-1.5">
-      {nota.complementos.map((c) => (
-        <div key={c.id} className="rounded-md px-2 py-1 text-[0.8125rem]" style={{ background: "rgba(255,255,255,.55)", color: TEXTO_NOTA }}>
-          <b>{c.autorNome}</b> <span className="text-[0.75rem] opacity-70">{dataHoraCurta(c.criadoEm)}</span>
-          <div className="whitespace-pre-line">{c.texto}</div>
-        </div>
-      ))}
+      {nota.complementos.map((c) => {
+        const naoLida = c.marcavel && !c.lido;
+        return (
+          <div key={c.id} className="flex items-start gap-1.5 rounded-md px-2 py-1 text-[0.8125rem]" style={{ background: "rgba(255,255,255,.55)", color: TEXTO_NOTA, boxShadow: naoLida ? "inset 2px 0 0 rgba(28,36,49,.55)" : undefined }}>
+            <div className="min-w-0 flex-1">
+              <b>{c.autorNome}</b> <span className="text-[0.75rem] opacity-70">{dataHoraCurta(c.criadoEm)}</span>
+              <div className="whitespace-pre-line"><TextoComEmendas texto={c.texto} /></div>
+            </div>
+            {aoMarcar && c.marcavel && (
+              <button
+                type="button"
+                role="checkbox"
+                aria-checked={c.lido}
+                aria-label={c.lido ? "Mensagem lida (clique para desmarcar)" : "Marcar mensagem como lida"}
+                title={c.lido ? "Lida — clique para desmarcar" : "Marcar como lida"}
+                disabled={ocupado}
+                onClick={() => aoMarcar(c.id, !c.lido)}
+                className="mt-0.5 grid h-4 w-4 shrink-0 place-items-center rounded-full border border-black/40 text-[0.625rem] leading-none disabled:opacity-50"
+                style={{ background: c.lido ? "rgba(28,36,49,.8)" : "transparent", color: c.lido ? "#fff" : "transparent", opacity: c.lido ? 0.55 : 0.85 }}
+              >
+                ✓
+              </button>
+            )}
+          </div>
+        );
+      })}
     </div>
   );
 }
@@ -121,10 +163,12 @@ export function EtiquetasNota({ nota, comLink = false }: { nota: AnotacaoVista; 
     <div className="flex flex-wrap gap-1">
       <span className={chip}>{ROTULO_VISIBILIDADE[nota.visibilidade]}</span>
       {nota.emendaId ? (
-        comLink ? (
-          <a href={`/emendas/${nota.emendaId}`} className={`${chip} underline`}>Emenda {nota.emendaNumero ?? ""}</a>
-        ) : (
-          <span className={chip}>Emenda {nota.emendaNumero ?? ""}</span>
+        [{ id: nota.emendaId, numero: nota.emendaNumero }, ...nota.extras].map((e) =>
+          comLink ? (
+            <a key={e.id} href={`/emendas/${e.id}`} className={`${chip} underline`}>Emenda {e.numero ?? ""}</a>
+          ) : (
+            <span key={e.id} className={chip}>Emenda {e.numero ?? ""}</span>
+          )
         )
       ) : (
         <span className={chip}>Geral</span>

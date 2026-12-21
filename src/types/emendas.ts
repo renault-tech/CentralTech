@@ -558,6 +558,7 @@ export type DatabaseEmendas = {
       documentos_enviados: Tabela<DocumentoEnviadoRow, "emenda_id" | "tipo" | "nome" | "drive_file_id" | "pasta", "id" | "enviado_em">;
       anotacoes: Tabela<AnotacaoRow, "autor_id" | "autor_nome" | "texto" | "visibilidade", "id" | "criada_em" | "concluida_por">;
       anotacao_complementos: Tabela<AnotacaoComplementoRow, "anotacao_id" | "autor_id" | "autor_nome" | "texto", "id" | "criado_em">;
+      anotacao_leituras: Tabela<AnotacaoLeituraRow, "complemento_id" | "usuario_id", "em">;
       anotacao_ciencias: Tabela<AnotacaoCienciaRow, "anotacao_id" | "usuario_id" | "usuario_nome", "id" | "em">;
       preferencias_exportacao: Tabela<PreferenciaExportacaoRow, "usuario_id", never>;
     };
@@ -668,6 +669,8 @@ export type AnotacaoRow = {
   autor_id: string;
   autor_nome: string;
   emenda_id: string | null;
+  /** Até 2 emendas além da principal (a nota vale para até 3). */
+  emendas_extras: string[];
   texto: string;
   cor: "amarelo" | "azul" | "rosa" | "verde" | "lilas" | "laranja";
   visibilidade: "eu" | "gestores" | "todos";
@@ -681,6 +684,7 @@ export type AnotacaoRow = {
 };
 export type AnotacaoComplementoRow = { id: string; anotacao_id: string; autor_id: string; autor_nome: string; texto: string; criado_em: string };
 export type PreferenciaExportacaoRow = { usuario_id: string; config: unknown };
+export type AnotacaoLeituraRow = { complemento_id: string; usuario_id: string; em: string };
 export type AnotacaoCienciaRow = { id: string; anotacao_id: string; usuario_id: string; usuario_nome: string; em: string };
 
 /** Dados conferidos de uma nota fiscal ligada à emenda (`emendas.notas_fiscais`): o atesto lê daqui. */

@@ -2973,3 +2973,13 @@ Decisão do dono: pendência que depende da prestação de contas (hoje, os extr
 - **Aviso**: `emendas.avisar_prazos_parcerias()` (migration `20261220000000`, **a aplicar**; `create or replace function` pode expirar no MCP: rodar no SQL Editor) continua avisando todas as parcerias de repasse 30 dias antes do prazo; as de conta irregular levam no título e no texto o destaque de que os extratos integrais são exigidos nesta fase.
 - Testado: `conta-irregular.test.ts` cobre cada fase. **Não testado ao vivo** (sandbox sem Supabase).
 
+
+## Notas ligadas a até 3 emendas e citações como link (21/12/2026)
+
+- **Banco** (`20261221000000_emendas_anotacoes_varias_emendas.sql`): `emendas.anotacoes.emendas_extras uuid[]` (máx. 2; só com `emenda_id` e sem repetir a principal). A principal segue em `emenda_id` (RLS de visibilidade, contagem do selo e aviso continuam nela); as extras são referência: a nota aparece na camada de cada emenda ligada (`notasDaTela`) e conta na etiqueta de cada uma (`contarPorEmenda`). **Limite conhecido**: quem só vê uma emenda extra e não a principal pode não ter permissão para ler a nota (a RLS olha só a principal). `criarAnotacao` confere que a pessoa enxerga as extras.
+- **Citações**: `partirCitacoesDeEmenda` (`anotacoes.ts`, testada) reconhece "emenda 18", "Emendas nº 18", "emenda n.º 18" e "E18" (E maiúsculo colado; o "e 18" da conjunção não vira link); `TextoComEmendas` (nota-partes) aplica em nota, complementos, aviso e aba. O link vai a `/emendas/ir/<número>` (route handler: abre a emenda do exercício escolhido, sob a RLS; sem permissão cai na lista com o número na busca).
+- Migration **a aplicar** no projeto compartilhado (aditiva, coluna com default).
+
+## Leitura individual das mensagens das notas (21/12/2026)
+
+- Tabela `emendas.anotacao_leituras` (`20261221010000`; `complemento_id`+`usuario_id`; RLS: cada pessoa só lê, grava e apaga as próprias). `complementoLido` (`anotacoes.ts`, testada): lida se for minha, se marquei ou se a ciência da nota veio depois dela; `notaEmDia`: ciência dada e nenhuma mensagem de outra pessoa por ler (substitui `cienciaVale` no `euLi`, então marcar as mensagens uma a uma também baixa o aviso na entrada). UI: círculo discreto em `Complementos` (`aoMarcar`), filete na lateral da mensagem não lida; `marcarComplementoLido` (actions) alterna. O aviso na entrada continua só com "Li". Migration **a aplicar** (aditiva). Esta branch parte da das "várias emendas" (mesmos arquivos): mesclar nessa ordem.

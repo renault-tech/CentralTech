@@ -4,9 +4,9 @@ import * as React from "react";
 import { Plus } from "lucide-react";
 
 import { useDialogos } from "@/components/ui/dialogos";
-import { ajustarAnotacao, buscarEmendasParaNota, complementarAnotacao, concluirAnotacao, criarAnotacao, darCienciaAnotacao, reabrirAnotacao, type ResultadoNota, type SugestaoEmenda } from "@/lib/emendas/actions-anotacoes";
-import { CORES_NOTA, LIMITE_FIXADAS, NOMES_CORES, ROTULO_VISIBILIDADE, type AnotacaoVista, type CorNota, type VisibilidadeNota } from "@/lib/emendas/anotacoes";
-import { avisarNotasMudaram, CampoComplementar, Complementos, dataHoraCurta, EtiquetasNota, fundoDaNota, InfoCiencia, TEXTO_NOTA } from "@/components/emendas/notas/nota-partes";
+import { ajustarAnotacao, buscarEmendasParaNota, complementarAnotacao, concluirAnotacao, marcarComplementoLido, criarAnotacao, darCienciaAnotacao, reabrirAnotacao, type ResultadoNota, type SugestaoEmenda } from "@/lib/emendas/actions-anotacoes";
+import { CORES_NOTA, LIMITE_EMENDAS_NOTA, LIMITE_FIXADAS, NOMES_CORES, ROTULO_VISIBILIDADE, type AnotacaoVista, type CorNota, type VisibilidadeNota } from "@/lib/emendas/anotacoes";
+import { avisarNotasMudaram, CampoComplementar, Complementos, dataHoraCurta, EtiquetasNota, fundoDaNota, InfoCiencia, TEXTO_NOTA, TextoComEmendas } from "@/components/emendas/notas/nota-partes";
 import { cn } from "@/lib/utils";
 
 /**
@@ -179,8 +179,8 @@ function CartaoNota({ nota, aplicar }: { nota: AnotacaoVista; aplicar: (r: Resul
           ))}
         </div>
       )}
-      <div className="whitespace-pre-line leading-snug">{nota.texto}</div>
-      <Complementos nota={nota} />
+      <div className="whitespace-pre-line leading-snug"><TextoComEmendas texto={nota.texto} /></div>
+      <Complementos nota={nota} ocupado={ocupado} aoMarcar={(id, lido) => void executar(() => marcarComplementoLido(id, lido))} />
       {!nota.concluidaEm && <CampoComplementar ocupado={ocupado} aoEnviar={(t) => executar(() => complementarAnotacao(nota.id, t))} />}
       {nota.concluidaEm && nota.podeConcluir && (
         <div className="mt-auto pt-2">
@@ -204,7 +204,7 @@ function FormularioNota({ gestor, fixadasAtuais, aoCriar, aoCancelar }: { gestor
   const [validade, setValidade] = React.useState("");
   const [fixada, setFixada] = React.useState(false);
   const [aviso, setAviso] = React.useState(false);
-  const [emenda, setEmenda] = React.useState<SugestaoEmenda | null>(null);
+  const [emendas, setEmendas] = React.useState<SugestaoEmenda[]>([]);
   const [busca, setBusca] = React.useState("");
   const [sugestoes, setSugestoes] = React.useState<SugestaoEmenda[]>([]);
   const [salvando, setSalvando] = React.useState(false);
@@ -228,7 +228,7 @@ function FormularioNota({ gestor, fixadasAtuais, aoCriar, aoCancelar }: { gestor
     if (!texto.trim()) return void (await avisar({ titulo: "Falta o texto", mensagem: "Escreva o texto da nota." }));
     setSalvando(true);
     try {
-      const r = await criarAnotacao({ texto, cor, visibilidade: visib, emendaId: emenda?.id ?? null, validade: validade || null, fixada: fixada && !limiteAtingido, avisoEntrada: aviso });
+      const r = await criarAnotacao({ texto, cor, visibilidade: visib, emendaId: emendas[0]?.id ?? null, emendasExtras: emendas.slice(1).map((x) => x.id), validade: validade || null, fixada: fixada && !limiteAtingido, avisoEntrada: aviso });
       if (!r.sucesso) await avisar({ titulo: "Não foi possível criar a nota", mensagem: r.erro });
       else aoCriar(r);
     } finally {
@@ -248,19 +248,20 @@ function FormularioNota({ gestor, fixadasAtuais, aoCriar, aoCancelar }: { gestor
       </label>
 
       <div className={rotuloCampo}>
-        Vincular à emenda <span className="font-normal text-slate-500">(opcional)</span>
-        {emenda ? (
-          <div className="mt-1 inline-flex max-w-full items-center gap-2 rounded-lg bg-slate-100 px-2.5 py-1.5 text-sm font-normal">
+        Vincular a emendas <span className="font-normal text-slate-500">(opcional — até {LIMITE_EMENDAS_NOTA}; a primeira é a principal)</span>
+        {emendas.map((emenda) => (
+          <div key={emenda.id} className="mt-1 flex max-w-full items-center gap-2 rounded-lg bg-slate-100 px-2.5 py-1.5 text-sm font-normal">
             <span className="truncate">Emenda {emenda.numero} — {emenda.objeto}</span>
-            <button type="button" onClick={() => setEmenda(null)} aria-label="Remover vínculo" className="text-base leading-none text-slate-500 hover:text-slate-900">&times;</button>
+            <button type="button" onClick={() => setEmendas((v) => v.filter((x) => x.id !== emenda.id))} aria-label={`Remover o vínculo com a emenda ${emenda.numero}`} className="ml-auto text-base leading-none text-slate-500 hover:text-slate-900">&times;</button>
           </div>
-        ) : (
+        ))}
+        {emendas.length < LIMITE_EMENDAS_NOTA && (
           <>
             <input value={busca} onChange={(e) => {
                 const v = e.target.value.replace(/\D/g, "").slice(0, 4);
                 setBusca(v);
                 if (!v) setSugestoes([]);
-              }} inputMode="numeric" placeholder="Digite o número da emenda" className={cn(campo, "block w-56")} />
+              }} inputMode="numeric" placeholder={emendas.length ? "Outra emenda: digite o número" : "Digite o número da emenda"} className={cn(campo, "block w-56")} />
             {sugestoes.length > 0 && (
               <ul className="mt-1 max-w-md overflow-hidden rounded-lg border border-slate-200 bg-white text-sm font-normal shadow-sm">
                 {sugestoes.map((s) => (
@@ -268,7 +269,7 @@ function FormularioNota({ gestor, fixadasAtuais, aoCriar, aoCancelar }: { gestor
                     <button
                       type="button"
                       onClick={() => {
-                        setEmenda(s);
+                        setEmendas((v) => (v.some((x) => x.id === s.id) ? v : [...v, s]));
                         setBusca("");
                         setSugestoes([]);
                       }}
@@ -300,7 +301,7 @@ function FormularioNota({ gestor, fixadasAtuais, aoCriar, aoCancelar }: { gestor
             </button>
           ))}
         </div>
-        {visib === "todos" && !emenda && !gestor && <p className="mt-1 text-xs font-normal text-amber-700">Nota geral para todos só administradores e gestores criam. Vincule a uma emenda sua ou escolha outro público.</p>}
+        {visib === "todos" && emendas.length === 0 && !gestor && <p className="mt-1 text-xs font-normal text-amber-700">Nota geral para todos só administradores e gestores criam. Vincule a uma emenda sua ou escolha outro público.</p>}
       </div>
 
       <div className={rotuloCampo}>
