@@ -36,7 +36,7 @@ export async function GET(request: NextRequest) {
   const p = request.nextUrl.searchParams;
   const dados = await carregarPendencias(p.get("ano"));
   if (!dados) return NextResponse.redirect(new URL("/emendas", request.url));
-  const { exercicio, linhas, docs, emendas, secretarias } = dados;
+  const { exercicio, linhas, docs, emendas, secretarias, vereadores } = dados;
 
   const f = lerFiltros((k) => p.get(k));
   const lista = filtrarPendencias(linhas, f);
@@ -45,6 +45,7 @@ export async function GET(request: NextRequest) {
     tipo: f.t ? TIPOS_EXECUCAO[f.t as keyof typeof TIPOS_EXECUCAO]?.nome : undefined,
     gravidade: f.g ? NOME_GRAVIDADE[f.g as keyof typeof NOME_GRAVIDADE] : undefined,
     secretaria: secretarias.find((s) => s.id === f.s)?.nome,
+    vereador: vereadores.find((v) => v.id === f.v)?.nome,
     motivo: f.m ? linhas.flatMap((l) => l.motivos ?? []).find((m) => m.chave === f.m)?.rotulo : undefined,
   });
   const nomeTipo = (t: string) => TIPOS_EXECUCAO[t as keyof typeof TIPOS_EXECUCAO]?.nome ?? t;

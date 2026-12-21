@@ -14,6 +14,12 @@ export type Novidade = {
 export const NOVIDADES: Novidade[] = [
   {
     data: "2026-12-21",
+    titulo: "Pendências: filtro por vereador",
+    descricao:
+      "A lista de pendências ganhou um seletor de vereador, que combina com os demais filtros e entra no Excel e no PDF. Na execução direta, a vigência passa a ir até 31/12 do exercício e é cumprida quando o valor está empenhado (o pagamento não entra nessa conta).",
+  },
+  {
+    data: "2026-12-21",
     titulo: "Notas: a sua mensagem principal vira checklist",
     descricao:
       "A primeira mensagem de uma nota sua agora nasce sem ciência: a caixinha fica vazia para você marcar quando a demanda for cumprida, e pode desmarcar depois. O botão \"Li\" não aparece mais para o próprio autor.",

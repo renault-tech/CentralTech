@@ -14,6 +14,8 @@ export type LinhaPendencia = {
   tipo: TipoExecucao;
   secretariaId: string;
   secretaria: string;
+  /** Vereador autor da emenda (filtro `v`). */
+  vereadorId?: string;
   regra: string;
   gravidade: Gravidade;
   titulo: string;
@@ -35,16 +37,17 @@ export type LinhaDocFaltando = {
   tipo: TipoExecucao;
   secretariaId: string;
   secretaria: string;
+  vereadorId?: string;
   /** Tipo do documento (`termo`, `plano_trabalho`, `extrato`, `anuencia_sus`). */
   doc: string;
   rotulo: string;
 };
 
 /** Emenda do exercício (só o que o painel precisa), para dizer "X de Y emendas". */
-export type EmendaPainel = { id: string; numero: number; objeto: string; valor: number; tipo: TipoExecucao; secretariaId: string; secretaria: string };
+export type EmendaPainel = { id: string; numero: number; objeto: string; valor: number; tipo: TipoExecucao; secretariaId: string; secretaria: string; vereadorId?: string };
 
-export type FiltrosPainel = { t: string; g: string; s: string; r: string; a: string; m: string; j: string; q: string; /** Documento faltando escolhido (tipo do documento). Troca a lista para as emendas que ainda não o têm. */ d: string };
-export type ChaveFiltro = keyof Pick<FiltrosPainel, "t" | "g" | "s" | "r" | "a" | "m" | "d">;
+export type FiltrosPainel = { t: string; g: string; s: string; r: string; a: string; m: string; j: string; q: string; /** Documento faltando escolhido (tipo do documento). Troca a lista para as emendas que ainda não o têm. */ d: string; /** Vereador autor (id). Opcional: telas antigas não o passam. */ v?: string };
+export type ChaveFiltro = keyof Pick<FiltrosPainel, "t" | "g" | "s" | "r" | "a" | "m" | "d" | "v">;
 
 /**
  * Aba do painel da emenda onde a pendência se resolve. Uma regra só, usada ao abrir a emenda a partir da lista de pendências
@@ -94,7 +97,7 @@ export const nomeDaRegra = (l: { regra: string; titulo: string }) => ASSUNTO_DA_
 
 const texto = (v: string) => v.normalize("NFD").replace(/\p{M}/gu, "").trim().toLowerCase();
 
-type Base = { numero: number; objeto: string; secretaria: string; secretariaId: string; tipo: TipoExecucao; /** Outro texto da linha em que a busca por palavra também procura. */ textoBusca?: string };
+type Base = { numero: number; objeto: string; secretaria: string; secretariaId: string; vereadorId?: string; tipo: TipoExecucao; /** Outro texto da linha em que a busca por palavra também procura. */ textoBusca?: string };
 
 /** Filtros que valem para qualquer coisa ligada a uma emenda (tipo, secretaria, busca). */
 export function combinaEmenda(e: Base, f: FiltrosPainel, ignorar?: ChaveFiltro[]): boolean {
@@ -102,6 +105,7 @@ export function combinaEmenda(e: Base, f: FiltrosPainel, ignorar?: ChaveFiltro[]
   return (
     (ignorar?.includes("t") || !f.t || e.tipo === f.t) &&
     (ignorar?.includes("s") || !f.s || e.secretariaId === f.s) &&
+    (ignorar?.includes("v") || !f.v || e.vereadorId === f.v) &&
     (!q || q.split(/\s+/).every((parte) => texto(`${e.numero} ${e.objeto} ${e.secretaria} ${e.textoBusca ?? ""}`).includes(parte)))
   );
 }
@@ -241,11 +245,12 @@ export function docsDoFiltro(docs: LinhaDocFaltando[], f: FiltrosPainel): LinhaD
 }
 
 /** Texto curto dos filtros aplicados, para o cabeçalho da impressão e do Excel. */
-export function descreverFiltros(f: FiltrosPainel, nomes: { tipo?: string; secretaria?: string; gravidade?: string; assunto?: string; motivo?: string }): string {
+export function descreverFiltros(f: FiltrosPainel, nomes: { tipo?: string; secretaria?: string; vereador?: string; gravidade?: string; assunto?: string; motivo?: string }): string {
   const partes = [
     f.t && `tipo: ${nomes.tipo ?? f.t}`,
     f.g && `gravidade: ${nomes.gravidade ?? f.g}`,
     f.s && `secretaria: ${nomes.secretaria ?? f.s}`,
+    f.v && `vereador: ${nomes.vereador ?? f.v}`,
     f.a && `área: ${f.a}`,
     f.r && `assunto: ${nomes.assunto ?? f.r}`,
     f.m && `motivo: ${nomes.motivo ?? f.m}`,
@@ -257,5 +262,5 @@ export function descreverFiltros(f: FiltrosPainel, nomes: { tipo?: string; secre
 
 export function lerFiltros(get: (k: string) => string | null | undefined): FiltrosPainel {
   const v = (k: string) => get(k) ?? "";
-  return { t: v("t"), g: v("g"), s: v("s"), r: v("r"), a: v("a"), m: v("m"), j: v("j"), q: v("q"), d: v("d") };
+  return { t: v("t"), g: v("g"), s: v("s"), r: v("r"), a: v("a"), m: v("m"), j: v("j"), q: v("q"), d: v("d"), v: v("v") };
 }

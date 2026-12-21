@@ -17,7 +17,7 @@ export async function carregarPendencias(ano?: string | null) {
   const linhas: LinhaPendencia[] = [];
   const docs: LinhaDocFaltando[] = [];
   for (const e of emendas) {
-    const base = { emendaId: e.id, numero: e.numero, objeto: e.objeto, valor: e.valor, tipo: tipoDaEmenda(e), secretariaId: e.secretaria_id, secretaria: e.secretaria_nome };
+    const base = { emendaId: e.id, numero: e.numero, objeto: e.objeto, valor: e.valor, tipo: tipoDaEmenda(e), secretariaId: e.secretaria_id, secretaria: e.secretaria_nome, vereadorId: e.vereador_id };
     const c = calculos.get(e.id);
     for (const p of c?.pendencias ?? []) {
       linhas.push({ ...base, regra: p.regra, gravidade: p.gravidade, titulo: p.titulo, detalhe: p.detalhe, motivos: p.motivos, base: p.base, justificativa: p.justificativa, justificadaEm: p.justificadaEm });
@@ -25,9 +25,13 @@ export async function carregarPendencias(ano?: string | null) {
     for (const d of c?.documentosFaltando ?? []) docs.push({ ...base, doc: d.tipo, rotulo: d.rotulo });
   }
   linhas.sort((a, b) => ORDEM_GRAVIDADE[a.gravidade] - ORDEM_GRAVIDADE[b.gravidade] || a.numero - b.numero);
-  const emendasPainel: EmendaPainel[] = emendas.map((e) => ({ id: e.id, numero: e.numero, objeto: e.objeto, valor: e.valor, tipo: tipoDaEmenda(e), secretariaId: e.secretaria_id, secretaria: e.secretaria_nome }));
+  const emendasPainel: EmendaPainel[] = emendas.map((e) => ({ id: e.id, numero: e.numero, objeto: e.objeto, valor: e.valor, tipo: tipoDaEmenda(e), secretariaId: e.secretaria_id, secretaria: e.secretaria_nome, vereadorId: e.vereador_id }));
   const secretarias = Array.from(new Map(emendas.map((e) => [e.secretaria_id, e.secretaria_nome])).entries())
     .map(([id, nome]) => ({ id, nome }))
     .sort((a, b) => a.nome.localeCompare(b.nome));
-  return { exercicio, linhas, docs, emendas: emendasPainel, secretarias };
+  const vereadores = Array.from(new Map(emendas.map((e) => [e.vereador_id, e.vereador_nome])).entries())
+    .filter(([id]) => !!id)
+    .map(([id, nome]) => ({ id, nome }))
+    .sort((a, b) => a.nome.localeCompare(b.nome));
+  return { exercicio, linhas, docs, emendas: emendasPainel, secretarias, vereadores };
 }

@@ -195,7 +195,7 @@ export function GraficoPendencias({ linhas, docs, filtros: f, definir, visaoInic
 
   const def = VISOES.find((v) => v.chave === visao)!;
   const param = def.param;
-  const selecionada = param ? f[param] : "";
+  const selecionada = param ? (f[param] ?? "") : "";
   const valorDe = (i: Item) => (medida === "n" ? i.n : i.valor);
   const total = itens.reduce((s, i) => s + valorDe(i), 0);
   const maximo = Math.max(1, ...itens.map(valorDe));

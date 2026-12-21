@@ -32,7 +32,7 @@ const POR_PAGINA = 40;
  * Pendências no padrão da área de trabalho: o painel de gráficos filtra, a lista responde ao lado e, ao escolher uma pendência,
  * a emenda abre à direita (na aba Pendências) sem sair da lista.
  */
-export function ListaPendencias({ linhas, docs, emendas, secretarias, ano }: { linhas: LinhaPendencia[]; docs: LinhaDocFaltando[]; emendas: EmendaPainel[]; secretarias: { id: string; nome: string }[]; ano: number }) {
+export function ListaPendencias({ linhas, docs, emendas, secretarias, vereadores = [], ano }: { linhas: LinhaPendencia[]; docs: LinhaDocFaltando[]; emendas: EmendaPainel[]; secretarias: { id: string; nome: string }[]; vereadores?: { id: string; nome: string }[]; ano: number }) {
   const { params, definir: definirUrl } = useFiltrosUrl("emendas-pendencias", String(ano));
   const [limite, setLimite] = React.useState(POR_PAGINA);
   const [expandidaId, setExpandidaId] = React.useState("");
@@ -70,8 +70,8 @@ export function ListaPendencias({ linhas, docs, emendas, secretarias, ano }: { l
     if (busca.trim()) p.set("q", busca.trim());
     return p.toString();
   })();
-  const chips = chipsDePendencias({ ...f, q: busca }, linhas, secretarias, docs);
-  const limparTudo = () => definir({ t: "", g: "", s: "", r: "", a: "", m: "", j: "", q: "", d: "" });
+  const chips = chipsDePendencias({ ...f, q: busca }, linhas, secretarias, docs, vereadores);
+  const limparTudo = () => definir({ t: "", g: "", s: "", r: "", a: "", m: "", j: "", q: "", d: "", v: "" });
   // Com um documento faltando escolhido, a lista passa a ser das emendas que ainda não o têm (uma linha por emenda).
   const modoDoc = !!f.d;
   const abaInicial = modoDoc ? "documentacao" : regraEscolhida ? abaDaRegra(regraEscolhida) : "pendencias";
@@ -109,6 +109,17 @@ export function ListaPendencias({ linhas, docs, emendas, secretarias, ano }: { l
                   }}
                 />
               </label>
+              {vereadores.length > 0 && (
+                <label className="min-w-[11rem] max-w-full flex-1 sm:flex-none">
+                  <span className="sr-only">Filtrar por vereador</span>
+                  <select value={f.v ?? ""} onChange={(e) => definir({ v: e.target.value })} className={`${CAMPO} w-full`}>
+                    <option value="">Todos os vereadores</option>
+                    {vereadores.map((v) => (
+                      <option key={v.id} value={v.id}>{v.nome}</option>
+                    ))}
+                  </select>
+                </label>
+              )}
               <MenuExportar
                 opcoes={[
                   { rotulo: "Excel (.xlsx)", detalhe: modoDoc ? "Totais por corte e as emendas sem o documento" : "Totais por corte e a lista, com os filtros atuais", href: `/emendas/pendencias/exportar?${consultaExcel}${semCol}` },
