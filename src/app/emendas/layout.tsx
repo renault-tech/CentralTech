@@ -175,9 +175,14 @@ export default async function LayoutEmendas({ children }: { children: React.Reac
       modulo={modulo}
       contexto={
         exercicioAtual && (
-          <React.Suspense fallback={null}>
-            <SeletorExercicio exercicios={exercicios.map((e) => ({ ano: e.ano, situacao: e.situacao }))} atual={exercicioAtual.ano} />
-          </React.Suspense>
+          <>
+            <React.Suspense fallback={null}>
+              <SeletorExercicio exercicios={exercicios.map((e) => ({ ano: e.ano, situacao: e.situacao }))} atual={exercicioAtual.ano} />
+            </React.Suspense>
+            <React.Suspense fallback={null}>
+              <FaixaDoPrazo ano={exercicioAtual.ano} />
+            </React.Suspense>
+          </>
         )
       }
     />
@@ -191,11 +196,6 @@ export default async function LayoutEmendas({ children }: { children: React.Reac
   return (
     <div className="emd min-h-dvh bg-slate-50 print:bg-white" style={estiloModulo(MODULOS.emendas)}>
       {cabecalho}
-      {exercicioAtual && (
-        <React.Suspense fallback={null}>
-          <FaixaDoPrazo ano={exercicioAtual.ano} />
-        </React.Suspense>
-      )}
       {/* Telas estreitas: a faixa de abas de sempre. Telas largas: barra lateral (mesmos itens, agrupados). */}
       <div className="lg:hidden">
         <NavModulo itens={itens} rotuloAria="Seções do módulo Emendas" largura={LARGURA_MODULO} />

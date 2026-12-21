@@ -14,6 +14,12 @@ export type Novidade = {
 export const NOVIDADES: Novidade[] = [
   {
     data: "2026-12-21",
+    titulo: "Prazo de empenho agora é um selo no cabeçalho",
+    descricao:
+      "O aviso dos dias que faltam para empenhar (31/12) deixou de ser uma faixa sobre a tela: virou um selo pequeno ao lado do exercício. Passe o mouse para ver os números; clique para abrir as pendências.",
+  },
+  {
+    data: "2026-12-21",
     titulo: "Impedimento: ciência do vereador reconhecida em todas as abas",
     descricao:
       "Quando o ofício assinado com a ciência do vereador é anexado, o impedimento passa a constar como concluído no Resumo, nas Pendências e na lista (sem cobrar mais a ciência nem falar em remanejamento). Em Documentos, o processo do impedimento vem em primeiro lugar e os demais documentos ficam fechados. Os avisos de emenda impedida viraram faixas de uma linha, que abrem os detalhes ao clique.",
