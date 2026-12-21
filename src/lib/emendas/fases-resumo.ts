@@ -1,5 +1,6 @@
 import { estadoFinanceiro, type EntradaEstadoFinanceiro } from "@/lib/emendas/estado-financeiro";
 import { brl } from "@/lib/emendas/regras";
+import { faseDoImpedimento, type ImpedimentoBase } from "@/lib/emendas/impedimentos";
 
 /**
  * Leitura rápida do andamento: as fases do fluxo (8 a 12, com nomes que variam por tipo e pelo catálogo editável) viram no
@@ -87,12 +88,19 @@ const CENTAVO = 0.005;
 /** O que fazer agora com a emenda, a partir do dinheiro e das macro-etapas. Só orienta; quem decide é a pessoa. */
 export function proximoPasso(
   e: EntradaEstadoFinanceiro & { situacao: string; impedimentos_abertos: number; tipo_execucao?: string | null },
-  macros: MacroEtapa[]
+  macros: MacroEtapa[],
+  impedimentos?: ImpedimentoBase[],
+  hoje?: string
 ): PassoSeguinte {
   // Mesma regra de todas as telas (estado-financeiro.ts): saldo registrado e situação de encerramento já valem aqui.
   const f = estadoFinanceiro(e);
   if (e.situacao === "cancelada") return { titulo: "Emenda cancelada", texto: "Não há próximo passo.", acao: null };
   if (e.impedimentos_abertos > 0) {
+    const aberto = (impedimentos ?? []).find((i) => !i.resolvido_em && i.situacao !== "regularizado");
+    if (aberto) {
+      const f = faseDoImpedimento(aberto, hoje ?? new Date().toISOString().slice(0, 10));
+      return { titulo: f.titulo, texto: f.detalhe, acao: null, atalho: { rotulo: "Abrir documentos", aba: "documentacao" } };
+    }
     return { titulo: "Emenda impedida", texto: "Há impedimento aberto (aviso acima). Resolva-o ou remaneje a emenda em Configurações.", acao: null };
   }
   if (f.situacao === "nao_cumprida") return { titulo: "Emenda não cumprida", texto: "A situação de encerramento foi registrada como não cumprida.", acao: null, atalho: { rotulo: "Ver financeiro", aba: "financeiro" } };

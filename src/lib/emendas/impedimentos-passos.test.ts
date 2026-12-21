@@ -43,3 +43,19 @@ describe("passos do impedimento", () => {
     expect(impedimentoConcluido(s(1, 2))).toBe(false);
   });
 });
+
+import { faseDoImpedimento } from "./impedimentos";
+describe("faseDoImpedimento", () => {
+  const base = { resolvido_em: null, prazo_regularizacao: null, oficio_numero: null, oficio_prazo_resposta: null, protocolo_camara: null } as const;
+  it("não regularizado sem ofício: falta o ofício ao vereador", () => {
+    expect(faseDoImpedimento({ ...base, situacao: "nao_regularizado" }, "2026-12-21").titulo).toMatch(/falta o ofício/);
+  });
+  it("ofício emitido: falta a ciência, decisão já tomada", () => {
+    const f = faseDoImpedimento({ ...base, situacao: "nao_regularizado", oficio_numero: 5, oficio_prazo_resposta: "2027-01-30" }, "2026-12-21");
+    expect(f.titulo).toMatch(/falta a ciência/);
+    expect(f.detalhe).toMatch(/Decisão tomada/);
+  });
+  it("em regularização: aguardando documentação", () => {
+    expect(faseDoImpedimento({ ...base, situacao: "em_regularizacao", prazo_regularizacao: "2027-01-13" }, "2026-12-21").titulo).toMatch(/em regularização/);
+  });
+});
