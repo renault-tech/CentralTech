@@ -14,6 +14,12 @@ export type Novidade = {
 export const NOVIDADES: Novidade[] = [
   {
     data: "2026-12-21",
+    titulo: "Notas: a sua mensagem principal vira checklist",
+    descricao:
+      "A primeira mensagem de uma nota sua agora nasce sem ciência: a caixinha fica vazia para você marcar quando a demanda for cumprida, e pode desmarcar depois. O botão \"Li\" não aparece mais para o próprio autor.",
+  },
+  {
+    data: "2026-12-21",
     titulo: "Emendas: objeto resumido nos relatórios e notas com checklist",
     descricao:
       "Os relatórios de Emendas, Pendências e Conformidade agora trazem o objeto em poucas palavras (a lista também oferece o texto integral como coluna à parte), e o relatório de Pendências deixou de repetir Assunto e Pendência: ficou só a pendência específica (o resumo por assunto continua numa aba). Nas Notas, as suas próprias mensagens também têm a caixinha, para servir de checklist.",

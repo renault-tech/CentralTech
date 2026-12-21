@@ -113,12 +113,14 @@ export function Complementos({
   nota,
   aoMarcar,
   aoMarcarPrincipal,
+  aoDesmarcarPrincipal,
   comPrincipal = false,
   ocupado,
 }: {
   nota: AnotacaoVista;
   aoMarcar?: (complementoId: string, lido: boolean) => void;
   aoMarcarPrincipal?: () => void;
+  aoDesmarcarPrincipal?: () => void;
   comPrincipal?: boolean;
   ocupado?: boolean;
 }) {
@@ -134,9 +136,9 @@ export function Complementos({
           </div>
           <Caixinha
             lido={nota.principalLida}
-            travada={ocupado || nota.principalLida}
-            rotulo={nota.principalLida ? (nota.souAutor ? "Sua mensagem" : "Mensagem lida") : "Marcar mensagem como lida"}
-            aoClicar={!nota.principalLida && aoMarcarPrincipal ? aoMarcarPrincipal : undefined}
+            travada={ocupado || (nota.principalLida && !nota.souAutor)}
+            rotulo={nota.principalLida ? (nota.souAutor ? "Marcada — clique para desmarcar" : "Mensagem lida") : nota.souAutor ? "Marcar como cumprida" : "Marcar mensagem como lida"}
+            aoClicar={nota.principalLida ? (nota.souAutor ? aoDesmarcarPrincipal : undefined) : aoMarcarPrincipal}
           />
         </div>
       )}

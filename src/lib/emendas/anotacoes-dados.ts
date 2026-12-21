@@ -56,8 +56,8 @@ async function montar(linhas: AnotacaoRow[]): Promise<AnotacaoVista[]> {
       criadaEm: l.criada_em, concluidaEm: l.concluida_em, concluidaPorNome: l.concluida_por_nome, complementos,
       ciencias: podeVerCiencias(l.autor_id, ctx.usuario.id, gestor) ? ciencias : ciencias.filter((c) => c.usuarioId === ctx.usuario.id),
       principalLida: !!minha && minha.em >= l.criada_em,
-      // Mensagem própria é só checklist: não deixa a nota "em aberto" para o aviso.
-      euLi: notaEmDia({ criadaEm: l.criada_em, complementos: complementos.map((c) => ({ lido: c.lido || c.autorId === ctx.usuario.id })) }, minha?.em),
+      // Mensagem própria é só checklist: não deixa a nota "em aberto" para o aviso, nem pede "Li" ao autor.
+      euLi: l.autor_id === ctx.usuario.id || notaEmDia({ criadaEm: l.criada_em, complementos: complementos.map((c) => ({ lido: c.lido || c.autorId === ctx.usuario.id })) }, minha?.em),
       souAutor: l.autor_id === ctx.usuario.id,
       podeConcluir: podeConcluirNota(l.autor_id, ctx.usuario.id, ctx.usuario.admin_hub),
       veCiencias: podeVerCiencias(l.autor_id, ctx.usuario.id, gestor),
