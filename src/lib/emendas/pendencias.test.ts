@@ -251,8 +251,8 @@ describe("motivos das pendências", () => {
   const motivos = (regra: string, o?: Partial<EntradaPendencias>) => pendencias(entrada(o)).find((p) => p.regra.split(":")[0] === regra)?.motivos?.map((m) => m.chave);
   const exec = (vigencia_fim: string | null) => ({ numero_termo: "1/2026", vigencia_fim, data_publicacao_extrato: "2026-02-01", conta_bancaria: "BB" });
 
-  it("vigência: terminando, encerrada e encerrada sem prestação há mais de 90 dias são motivos diferentes", () => {
-    expect(motivos("vigencia", { execucao: exec("2026-11-10") })).toEqual(["vigencia:terminando"]);
+  it("vigência: prazo acabando é alerta, não pendência; encerrada e encerrada sem prestação há mais de 90 dias são motivos diferentes", () => {
+    expect(motivos("vigencia", { execucao: exec("2026-11-10") })).toBeUndefined();
     expect(motivos("vigencia", { execucao: exec("2026-10-20") })).toEqual(["vigencia:prestacao_no_prazo"]);
     expect(motivos("vigencia", { execucao: exec("2026-06-01") })).toEqual(["vigencia:prestacao_atrasada"]);
   });

@@ -409,7 +409,8 @@ export function pendencias(e: EntradaPendencias): Pendencia[] {
     tipo === "direta"
       ? !!vigFim && emenda.valor > 0 && emenda.empenhado + 0.005 >= emenda.valor && (!ultimoEmpenho || ultimoEmpenho.slice(0, 10) <= vigFim)
       : quitadaDentroDaVigencia(vigFim, e.hoje, { empenhado: emenda.empenhado, pago: emenda.pago, ultimoPagamento: ultimoPagamento(movsDaEmenda) });
-  if (vig?.alerta && !concluiuTudo && !quitada) {
+  // Só a vigência já encerrada é pendência. Prazo que está acabando é aviso (aparece na aba Parceria), não pendência.
+  if (vig?.alerta && !concluiuTudo && !quitada && (vigFim ?? "") < e.hoje) {
     const venceu = (vigFim ?? "") < e.hoje;
     const depoisDeVencer = venceu && vigFim ? diasEntre(vigFim, e.hoje) : 0;
     const prestacao = tipo !== "direta" && !convenio && venceu && emenda.etapa !== "prestacao_contas";
