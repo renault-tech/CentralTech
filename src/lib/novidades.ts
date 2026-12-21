@@ -14,6 +14,12 @@ export type Novidade = {
 export const NOVIDADES: Novidade[] = [
   {
     data: "2026-12-21",
+    titulo: "Faixa de aviso do prazo de empenho",
+    descricao:
+      "Nos últimos 60 dias do exercício, uma faixa discreta sob o cabeçalho de Emendas mostra quantos dias faltam para o prazo de empenho (31/12) e quantas emendas ainda estão sem empenho ou com empenho parcial, com atalho para as pendências. É um aviso, não uma pendência: pode ser dispensada até o dia seguinte. A gravidade de \"Sem empenho\" e \"Empenho parcial\" não depende mais do prazo (média; alta só depois de 31/12).",
+  },
+  {
+    data: "2026-12-21",
     titulo: "Pendências: Sem empenho e Empenho parcial",
     descricao:
       "Emenda com valor ainda sem empenho agora é pendência (\"Sem empenho\" ou \"Empenho parcial\"), porque o empenho deve ser feito até 31/12 do exercício. A gravidade sobe conforme o prazo se aproxima e é alta depois dele. Registrar o saldo como não executado ou encerrar a emenda tira a pendência. \"Sem empenho\" substitui \"Sem andamento\" quando não há nenhum empenho (não repete). Prazo de vigência terminando continua sendo só aviso, não pendência.",

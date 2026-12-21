@@ -53,9 +53,10 @@ describe("pendencias", () => {
     const achar = (o: Partial<EntradaPendencias>) => pendencias(entrada({ emenda, ...o })).find((x) => x.regra === "sem_empenho" || x.regra === "empenho_parcial");
     expect(achar({})?.titulo).toBe("Sem empenho");
     expect(achar({ emenda: { ...emenda, empenhado: 400 } })?.titulo).toBe("Empenho parcial");
-    expect(achar({ hoje: "2026-05-01" })?.gravidade).toBe("baixa");
-    expect(achar({ hoje: "2026-10-27" })?.gravidade).toBe("media");
-    expect(achar({ hoje: "2026-12-21" })?.gravidade).toBe("alta");
+    // prazo chegando é alerta (faixa do cabeçalho), não pendência: a gravidade só sobe depois de vencido
+    expect(achar({ hoje: "2026-05-01" })?.gravidade).toBe("media");
+    expect(achar({ hoje: "2026-12-21" })?.gravidade).toBe("media");
+    expect(achar({ hoje: "2027-01-05" })?.gravidade).toBe("alta");
     expect(achar({ hoje: "2027-01-05" })?.gravidade).toBe("alta");
     expect(achar({ emenda: { ...emenda, empenhado: 1000 } })).toBeUndefined();
     const encerrada = { ...emenda, empenhado: 400, situacao_encerramento: "cumprida_economia" } as unknown as EmendaResumo;

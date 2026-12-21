@@ -252,7 +252,7 @@ export function pendencias(e: EntradaPendencias): Pendencia[] {
     const nada = emenda.empenhado <= 0.005;
     add({
       regra: nada ? "sem_empenho" : "empenho_parcial",
-      gravidade: vencido || dias <= 60 ? "alta" : dias <= 120 ? "media" : "baixa",
+      gravidade: vencido ? "alta" : "media",
       titulo: nada ? "Sem empenho" : "Empenho parcial",
       detalhe: `${nada ? "Nenhum valor empenhado" : `Empenhado ${brl(emenda.empenhado)} de ${brl(emenda.valor)}`}: faltam ${brl(falta)}. O empenho deve ser feito até ${dataBr(fimExercicio)}${vencido ? " (prazo vencido)" : dias === 1 ? " (falta 1 dia)" : ` (faltam ${dias} dias)`}. Se o saldo não será executado, registre-o em Financeiro.`,
       assinatura: `${nada ? "sem_empenho" : "empenho_parcial"}|${falta.toFixed(2)}`,
