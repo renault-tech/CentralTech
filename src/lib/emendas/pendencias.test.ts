@@ -13,9 +13,12 @@ const emenda: EmendaResumo = {
   unidade_id: "u", unidade_codigo: "1", unidade_nome: "U", secretaria_id: "s1", secretaria_nome: "Saúde", empenhado: 0,
   liquidado: 0, pago: 0, ultimo_pagamento: null, remanejada: false, impedimentos_abertos: 0,
 };
+const SEM_FALTA = { ...emenda, saldo_registrado: 1000 } as unknown as EmendaResumo;
 const entrada = (o: Partial<EntradaPendencias> = {}): EntradaPendencias => ({
   emenda, fases: situacaoFases({ emenda, fases: [], manuais: new Map(), movimentos: [], execucao: null, exercicio: null, parecer: null }),
+  // saldo registrado = valor: sem "Sem empenho", para isolar as demais regras (o teste de "sem empenho" usa emenda própria)
   execucao: null, exercicio: { prazo_exequibilidade: null }, temParecer: false, hoje: "2026-10-27", ...o,
+  ...(o.emenda ? {} : { emenda: SEM_FALTA }),
 });
 const regras = (o?: Partial<EntradaPendencias>) => pendencias(entrada(o)).map((p) => p.regra);
 
@@ -27,7 +30,7 @@ describe("pendencias", () => {
     expect(r).toContain("impedimento");
     expect(r).toContain("impedimento_oficio");
     expect(r).not.toContain("nao_iniciada");
-    expect(regras({ emenda: { ...emenda, impedimentos_abertos: 0 } })).toContain("nao_iniciada");
+    expect(regras({ emenda: { ...SEM_FALTA, impedimentos_abertos: 0 } })).toContain("nao_iniciada");
   });
 
   it("execução direta: início a partir de 26/02; término até 31/12 do exercício", () => {
@@ -47,9 +50,9 @@ describe("pendencias", () => {
   });
 
   it("falta empenhar até 31/12 é pendência; gravidade sobe com o prazo; saldo registrado e encerramento descontam", () => {
-    const achar = (o: Partial<EntradaPendencias>) => pendencias(entrada(o)).find((x) => x.regra === "falta_empenhar");
-    expect(achar({})?.titulo).toBe("Nada empenhado");
-    expect(achar({ emenda: { ...emenda, empenhado: 400 } })?.titulo).toBe("Falta empenhar");
+    const achar = (o: Partial<EntradaPendencias>) => pendencias(entrada({ emenda, ...o })).find((x) => x.regra === "sem_empenho" || x.regra === "empenho_parcial");
+    expect(achar({})?.titulo).toBe("Sem empenho");
+    expect(achar({ emenda: { ...emenda, empenhado: 400 } })?.titulo).toBe("Empenho parcial");
     expect(achar({ hoje: "2026-05-01" })?.gravidade).toBe("baixa");
     expect(achar({ hoje: "2026-10-27" })?.gravidade).toBe("media");
     expect(achar({ hoje: "2026-12-21" })?.gravidade).toBe("alta");
@@ -57,6 +60,9 @@ describe("pendencias", () => {
     expect(achar({ emenda: { ...emenda, empenhado: 1000 } })).toBeUndefined();
     const encerrada = { ...emenda, empenhado: 400, situacao_encerramento: "cumprida_economia" } as unknown as EmendaResumo;
     expect(achar({ emenda: encerrada })).toBeUndefined();
+    // sem empenho substitui "Sem andamento" (não repete)
+    expect(regras({ emenda })).toContain("sem_empenho");
+    expect(regras({ emenda })).not.toContain("nao_iniciada");
   });
 
   it("fase da LOA concluída não conta como andamento da emenda", () => {
@@ -80,7 +86,7 @@ describe("pendencias", () => {
   });
 
   it("etapa 'análise' sozinha não é andamento; plano/processo/termo/empenho são", () => {
-    expect(regras({ emenda: { ...emenda, etapa: "analise" } })).toContain("nao_iniciada");
+    expect(regras({ emenda: { ...SEM_FALTA, etapa: "analise" } })).toContain("nao_iniciada");
     expect(regras({ emenda: { ...emenda, etapa: "plano_trabalho" } })).not.toContain("nao_iniciada");
     expect(regras({ emenda: { ...emenda, etapa: "processo_compra" } })).not.toContain("nao_iniciada");
   });
