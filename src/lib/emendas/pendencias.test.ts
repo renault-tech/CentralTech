@@ -33,6 +33,17 @@ describe("pendencias", () => {
     expect(regras({ emenda: { ...SEM_FALTA, impedimentos_abertos: 0 } })).toContain("nao_iniciada");
   });
 
+  it("ciência do vereador anexada: o impedimento deixa de cobrar ofício, ciência e pendência genérica", () => {
+    const imp = { tipo: "recusa", situacao: "nao_regularizado" as const, resolvido_em: null, prazo_regularizacao: null, oficio_numero: 831, oficio_prazo_resposta: "2026-10-01" };
+    const impedida = { ...emenda, situacao: "impedida", impedimentos_abertos: 1 } as EmendaResumo;
+    const sem = regras({ emenda: impedida, impedimentos: [imp] });
+    expect(sem).toContain("impedimento_vereador");
+    expect(sem).toContain("impedimento");
+    const com = regras({ emenda: impedida, impedimentos: [{ ...imp, ciencia_anexada: true }] });
+    expect(com).not.toContain("impedimento_vereador");
+    expect(com).not.toContain("impedimento");
+  });
+
   it("execução direta: início a partir de 26/02; término até 31/12 do exercício", () => {
     const direta = { ...emenda, tipo_execucao: "direta", modalidade: "direta" } as unknown as EmendaResumo;
     const ex = (a: string, b: string) => ({ numero_termo: null, vigencia_fim: null, data_publicacao_extrato: null, conta_bancaria: null, inicio_previsto: a, termino_previsto: b });

@@ -5,6 +5,7 @@ import { PainelAtesto } from "@/components/emendas/painel-atesto";
 import * as React from "react";
 import { CaixaInfo, CaixaNota, CaixaTitulo } from "@/components/modulo/caixa-info";
 import { ChevronDown, CircleDashed, Minus } from "lucide-react";
+import { cienciaDoVereadorAnexada } from "@/lib/emendas/impedimentos";
 
 import { desfazerFase, justificarPendencia, removerJustificativa, salvarFase, type Resultado } from "@/lib/emendas/actions";
 import { motivoBloqueioConclusao, type FaseCalculada } from "@/lib/emendas/fases";
@@ -430,13 +431,22 @@ export function AbaDocumentacao({
     contaAtual: envio?.contaAtual ?? null,
     executar,
   };
+  // Com o processo do impedimento cumprido (ciência do vereador), os documentos comuns começam fechados: o assunto é o impedimento.
+  const abertosImp = impedimentos.filter((i) => !i.resolvido_em && i.situacao !== "regularizado");
+  const recolher = abertosImp.length > 0 && abertosImp.every((i) => cienciaDoVereadorAnexada(i.id, docsDrive));
   const suspensa = impedimentos.some((i) => !i.resolvido_em && i.situacao !== "regularizado");
   return (
     <div className="flex flex-col gap-3">
       {suspensa && (
-        <p role="status" className="rounded-lg border border-amber-300 bg-amber-50 px-3 py-2 text-sm text-amber-900">
-          <strong>Pendências suspensas.</strong> A emenda está impedida e sem solução: a cobrança de documentos e as demais pendências ficam suspensas. Continuam valendo só as do próprio impedimento (regularização, ofício à Câmara e documentos do processo). Se o impedimento for corrigido, a cobrança volta.
-        </p>
+        <details className="group rounded-lg border border-slate-200 bg-slate-50 text-[0.8125rem] text-slate-700">
+          <summary className="flex cursor-pointer list-none items-center gap-2 px-3 py-1.5 [&::-webkit-details-marker]:hidden">
+            <span className="min-w-0 flex-1 truncate font-medium">Pendências suspensas enquanto a emenda está impedida</span>
+            <ChevronDown className="h-4 w-4 shrink-0 transition-transform group-open:rotate-180" aria-hidden />
+          </summary>
+          <p className="border-t border-slate-200 px-3 py-2">
+            A cobrança de documentos e as demais pendências ficam suspensas. Valem só as do próprio impedimento. Se ele for corrigido, a cobrança volta.
+          </p>
+        </details>
       )}
       {totalHab > 0 && (
         <div role="tablist" aria-label="Tipo de documento" className="-mt-1 flex gap-0.5 rounded-lg bg-slate-100 p-0.5 text-xs">
@@ -456,6 +466,29 @@ export function AbaDocumentacao({
         </>
       ) : (
       <>
+      {impedimentos.map((i, idx) => (
+        <ProcessoImpedimento
+          key={i.id}
+          i={i}
+          numero={idx + 1}
+          emendaId={emendaId}
+          diligencias={diligencias.filter((d) => d.impedimento_id === i.id)}
+          docsDrive={docsDrive}
+          historico={historico}
+          enviados={envio?.enviados ?? []}
+          contexto={contexto}
+          execucao={execucao}
+          gestor={gestor}
+          podeEditar={podeEditar}
+          pode={envio?.pode ?? false}
+          podeExcluir={envio?.excluir ?? false}
+          prontoParaEnviar={envio?.pronto ?? false}
+          contaAtual={envio?.contaAtual ?? null}
+          hoje={hoje}
+          aoResolver={aoResolver ?? (async () => ({ sucesso: false as const, erro: "Indisponível." }))}
+          executar={executar}
+        />
+      ))}
       {exigidos.length === 0 ? (
         <p className="text-sm text-slate-600">
           {tipoRotulo}: a lei não exige termo de fomento, plano de trabalho ou extrato para este tipo de execução. Os documentos próprios da compra ficam no processo ligado na aba Fases.
@@ -489,32 +522,10 @@ export function AbaDocumentacao({
         contaAtual={envio?.contaAtual ?? null}
         outrosTipos={TIPOS_ENVIO.filter((t) => !nasLinhas.has(t))}
         historico={historico}
+        recolhido={recolher}
         saneamentos={saneamentosDaEmenda({ emendaId, pendencias: abertas(pendencias), docs: docsDrive, linhas: linhas.map((l) => l.tipo) })}
         executar={executar}
       />
-      {impedimentos.map((i, idx) => (
-        <ProcessoImpedimento
-          key={i.id}
-          i={i}
-          numero={idx + 1}
-          emendaId={emendaId}
-          diligencias={diligencias.filter((d) => d.impedimento_id === i.id)}
-          docsDrive={docsDrive}
-          historico={historico}
-          enviados={envio?.enviados ?? []}
-          contexto={contexto}
-          execucao={execucao}
-          gestor={gestor}
-          podeEditar={podeEditar}
-          pode={envio?.pode ?? false}
-          podeExcluir={envio?.excluir ?? false}
-          prontoParaEnviar={envio?.pronto ?? false}
-          contaAtual={envio?.contaAtual ?? null}
-          hoje={hoje}
-          aoResolver={aoResolver ?? (async () => ({ sucesso: false as const, erro: "Indisponível." }))}
-          executar={executar}
-        />
-      ))}
       <PainelAtesto emendaId={emendaId} versao={docsDrive.length} />
       </>
       )}

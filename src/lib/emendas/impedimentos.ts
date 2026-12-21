@@ -77,6 +77,8 @@ export type ImpedimentoBase = {
   oficio_prazo_resposta: string | null;
   /** Protocolo do ofício na Câmara: com ele, a ciência do vereador está registrada e o prazo deixa de cobrar. */
   protocolo_camara?: string | null;
+  /** O ofício assinado com a ciência do vereador (passo 5) está anexado e aprovado: o processo foi cumprido até o fim. */
+  ciencia_anexada?: boolean;
 };
 
 export type EstadoImpedimento =
@@ -86,11 +88,13 @@ export type EstadoImpedimento =
   | "aguardando_oficio"
   | "oficio_no_prazo"
   | "oficio_vencido"
+  | "ciencia_registrada"
   | "encerrado";
 
 /** Estado exibido: junta a situação gravada, os prazos e se já saiu o ofício. */
 export function estadoDoImpedimento(i: ImpedimentoBase, hoje: string): EstadoImpedimento {
   if (i.situacao === "regularizado") return "regularizado";
+  if (i.ciencia_anexada) return "ciencia_registrada"; // processo cumprido até a ciência do vereador: nada mais a cobrar
   if (i.resolvido_em) return "encerrado"; // fechado por remanejamento depois de não regularizado
   if (i.situacao === "em_regularizacao") return i.prazo_regularizacao && i.prazo_regularizacao < hoje ? "regularizacao_vencida" : "regularizacao_no_prazo";
   if (i.oficio_numero == null) return "aguardando_oficio";
@@ -104,6 +108,7 @@ export const ROTULO_ESTADO: Record<EstadoImpedimento, string> = {
   aguardando_oficio: "Não regularizado — falta o ofício à Câmara",
   oficio_no_prazo: "Ofício emitido — falta a ciência do vereador",
   oficio_vencido: "Ofício emitido — ciência do vereador atrasada",
+  ciencia_registrada: "Concluído — vereador ciente",
   encerrado: "Encerrado",
 };
 
@@ -121,9 +126,11 @@ export function faseDoImpedimento(i: ImpedimentoBase, hoje: string): { titulo: s
     case "aguardando_oficio":
       return { titulo: "Impedimento não regularizado: falta o ofício ao vereador", detalhe: "Decisão tomada (não regularizado). Falta emitir o ofício à Câmara e ao vereador autor (aba Documentação, depois do parecer da Procuradoria)." };
     case "oficio_no_prazo":
-      return { titulo: "Impedimento: ofício emitido, falta a ciência do vereador", detalhe: "Decisão tomada e ofício emitido. Falta anexar o ofício assinado pelo Prefeito com a ciência do vereador e o protocolo da Câmara; depois, remanejar a emenda." };
+      return { titulo: "Impedimento: ofício emitido, falta a ciência do vereador", detalhe: "Decisão tomada e ofício emitido. Falta anexar o ofício assinado pelo Prefeito com a ciência do vereador e o protocolo da Câmara." };
     case "oficio_vencido":
       return { titulo: "Impedimento: ciência do vereador atrasada", detalhe: "O prazo do ofício terminou: colha a ciência do vereador e anexe o ofício assinado, com o protocolo da Câmara." };
+    case "ciencia_registrada":
+      return { titulo: "Impedimento concluído: vereador ciente", detalhe: "O processo foi cumprido até a ciência do vereador. Não há mais providência neste impedimento." };
     default:
       return { titulo: "Impedimento encerrado", detalhe: "" };
   }
@@ -224,3 +231,7 @@ export function anexadosDoImpedimento(
   for (const e of enviados) if (e.status === "aguardando" || e.status === "aprovado") olha(e.tipo, e.item_chave);
   return out;
 }
+
+/** A ciência do vereador está registrada quando o ofício assinado (passo 5) é um documento LIGADO (aprovado) do impedimento. Fonte única para todas as abas. */
+export const cienciaDoVereadorAnexada = (impedimentoId: string, ligados: { tipo: string; item_chave?: string | null }[]): boolean =>
+  anexadosDoImpedimento(impedimentoId, ligados, []).has(5);

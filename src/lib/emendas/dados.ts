@@ -217,12 +217,12 @@ export async function listarConciliacoes(idsEmendas: string[]): Promise<Concilia
 }
 
 /** Impedimentos ainda abertos das emendas (prazos de regularização e do ofício ao vereador). */
-export async function listarImpedimentosAbertos(idsEmendas: string[]): Promise<(Pick<Impedimento, "emenda_id" | "tipo" | "situacao" | "prazo_regularizacao" | "oficio_numero" | "oficio_prazo_resposta" | "protocolo_camara" | "resolvido_em">)[]> {
+export async function listarImpedimentosAbertos(idsEmendas: string[]): Promise<(Pick<Impedimento, "id" | "emenda_id" | "tipo" | "situacao" | "prazo_regularizacao" | "oficio_numero" | "oficio_prazo_resposta" | "protocolo_camara" | "resolvido_em">)[]> {
   if (idsEmendas.length === 0) return [];
   const emendas = await criarClienteEmendas();
   const lotes = await Promise.all(
     lotesDe(idsEmendas, 150).map(async (lote) => {
-      const { data, error } = await emendas.from("impedimentos").select("emenda_id,tipo,situacao,prazo_regularizacao,oficio_numero,oficio_prazo_resposta,protocolo_camara,resolvido_em").in("emenda_id", lote).is("resolvido_em", null);
+      const { data, error } = await emendas.from("impedimentos").select("id,emenda_id,tipo,situacao,prazo_regularizacao,oficio_numero,oficio_prazo_resposta,protocolo_camara,resolvido_em").in("emenda_id", lote).is("resolvido_em", null);
       return error ? [] : (data ?? []);
     })
   );

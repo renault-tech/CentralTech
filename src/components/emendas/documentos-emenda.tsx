@@ -46,6 +46,7 @@ export function DocumentosEmenda({
   contaAtual,
   outrosTipos,
   modo = "documentos",
+  recolhido = false,
   historico = [],
   saneamentos = [],
   executar,
@@ -68,6 +69,8 @@ export function DocumentosEmenda({
   outrosTipos: TipoDrive[];
   /** "habilitacao": só os documentos do checklist da OSC/ente (sub-aba Habilitação). */
   modo?: "documentos" | "habilitacao" | "processo";
+  /** Grupos começam fechados (ex.: quando o impedimento é o assunto da emenda). */
+  recolhido?: boolean;
   /** Versões antigas (substituídas): aparecem riscadas no histórico de cada linha; nada é apagado. */
   historico?: DocumentoDrive[];
   /** Irregularidades que se corrigem com documento: o quadro "Para sanear" aparece dentro da própria linha. */
@@ -507,7 +510,7 @@ export function DocumentosEmenda({
     const prontas = estado.filter((e) => e !== "falta").length;
     const alertas = estado.filter((e) => e === "alerta").length;
     return (
-      <details open className="group overflow-hidden rounded-2xl border border-slate-200 bg-white" aria-label={g.titulo}>
+      <details open={!recolhido} className="group overflow-hidden rounded-2xl border border-slate-200 bg-white" aria-label={g.titulo}>
         <summary className="cursor-pointer list-none [&::-webkit-details-marker]:hidden">
           <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 px-3.5 py-3">
             <ChevronDown className="h-4 w-4 shrink-0 text-slate-500 transition-transform group-[:not([open])]:-rotate-90" aria-hidden />
