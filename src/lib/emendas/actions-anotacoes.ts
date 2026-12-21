@@ -96,6 +96,21 @@ export async function complementarAnotacao(id: string, complemento: string): Pro
   return { sucesso: true, nota: await lerAnotacao(id) };
 }
 
+/** Marca (ou desmarca) a leitura de UMA mensagem da nota, só para a própria pessoa. A RLS garante que ela vê a nota. */
+export async function marcarComplementoLido(complementoId: string, lido: boolean): Promise<ResultadoNota> {
+  if (!uuid.safeParse(complementoId).success) return { sucesso: false, erro: "Mensagem inválida." };
+  const ctx = await quem();
+  if (!ctx) return { sucesso: false, erro: "Sessão expirada. Entre de novo." };
+  const db = await criarClienteEmendas();
+  const { data: comp } = await db.from("anotacao_complementos").select("anotacao_id").eq("id", complementoId).maybeSingle();
+  if (!comp) return { sucesso: false, erro: "Mensagem não encontrada." };
+  const { error } = lido
+    ? await db.from("anotacao_leituras").upsert({ complemento_id: complementoId, usuario_id: ctx.usuario.id }, { onConflict: "complemento_id,usuario_id" })
+    : await db.from("anotacao_leituras").delete().eq("complemento_id", complementoId).eq("usuario_id", ctx.usuario.id);
+  if (error) return { sucesso: false, erro: traduzir(error) };
+  return { sucesso: true, nota: await lerAnotacao(comp.anotacao_id) };
+}
+
 export async function darCienciaAnotacao(id: string): Promise<ResultadoNota> {
   if (!uuid.safeParse(id).success) return { sucesso: false, erro: "Nota inválida." };
   const ctx = await quem();

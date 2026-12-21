@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { ativaHoje, avisosPendentes, cienciaVale, contarPorEmenda, partirCitacoesDeEmenda, notasDaTela, podeConcluirNota, podeVerCiencias, rotuloContagemNotas, ultimaAtividade, type AnotacaoVista } from "./anotacoes";
+import { ativaHoje, avisosPendentes, cienciaVale, complementoLido, contarPorEmenda, notaEmDia, partirCitacoesDeEmenda, notasDaTela, podeConcluirNota, podeVerCiencias, rotuloContagemNotas, ultimaAtividade, type AnotacaoVista } from "./anotacoes";
 
 function nota(p: Partial<AnotacaoVista> = {}): AnotacaoVista {
   return {
@@ -89,5 +89,21 @@ describe("nota ligada a várias emendas", () => {
     expect(notasDaTela([n], "eu", "b", "2026-12-21")).toHaveLength(1);
     expect(notasDaTela([n], "eu", "c", "2026-12-21")).toHaveLength(0);
     expect(contarPorEmenda([{ emendaId: "a", extras: ["b"], concluidaEm: null, validade: null }], "2026-12-21")).toEqual({ a: 1, b: 1 });
+  });
+});
+
+describe("leitura individual das mensagens", () => {
+  const c = { autorId: "outro", criadoEm: "2026-12-11T10:00:00Z" };
+  it("lida quando é minha, quando marquei ou quando a ciência da nota veio depois dela", () => {
+    expect(complementoLido({ ...c, autorId: "eu" }, "eu", false, null)).toBe(true);
+    expect(complementoLido(c, "eu", true, null)).toBe(true);
+    expect(complementoLido(c, "eu", false, "2026-12-12T00:00:00Z")).toBe(true);
+    expect(complementoLido(c, "eu", false, "2026-12-10T00:00:00Z")).toBe(false);
+  });
+  it("a nota só está em dia com a ciência dada e todas as mensagens lidas", () => {
+    const n = { criadaEm: "2026-12-10T10:00:00Z", complementos: [{ lido: true }, { lido: false }] };
+    expect(notaEmDia(n, "2026-12-10T11:00:00Z")).toBe(false);
+    expect(notaEmDia({ ...n, complementos: [{ lido: true }] }, "2026-12-10T11:00:00Z")).toBe(true);
+    expect(notaEmDia({ ...n, complementos: [] }, null)).toBe(false);
   });
 });

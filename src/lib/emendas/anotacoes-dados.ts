@@ -1,6 +1,6 @@
 import "server-only";
 
-import { ativaHoje, avisosPendentes, cienciaVale, contarPorEmenda, hojeBrasilia, notasDaTela, podeConcluirNota, podeVerCiencias, type AnotacaoVista } from "@/lib/emendas/anotacoes";
+import { ativaHoje, avisosPendentes, complementoLido, contarPorEmenda, hojeBrasilia, notaEmDia, notasDaTela, podeConcluirNota, podeVerCiencias, type AnotacaoVista } from "@/lib/emendas/anotacoes";
 import { obterContextoEmendas } from "@/lib/emendas/dados";
 import { ehGestor } from "@/lib/emendas/regras";
 import { criarClienteEmendas } from "@/lib/supabase/emendas-cliente";
@@ -26,28 +26,36 @@ async function montar(linhas: AnotacaoRow[]): Promise<AnotacaoVista[]> {
   const db = await criarClienteEmendas();
   const ids = linhas.map((l) => l.id);
   const emendaIds = [...new Set(linhas.flatMap((l) => [l.emenda_id, ...(l.emendas_extras ?? [])]).filter((x): x is string => !!x))];
-  const [comp, cien, ems] = await Promise.all([
+  const [comp, cien, leit, ems] = await Promise.all([
     db.from("anotacao_complementos").select("id,anotacao_id,autor_id,autor_nome,texto,criado_em").in("anotacao_id", ids).order("criado_em"),
     db.from("anotacao_ciencias").select("anotacao_id,usuario_id,usuario_nome,em").in("anotacao_id", ids),
+    db.from("anotacao_leituras").select("complemento_id").eq("usuario_id", ctx.usuario.id),
     emendaIds.length ? db.from("emendas").select("id,numero").in("id", emendaIds) : Promise.resolve({ data: [] as { id: string; numero: number }[], error: null }),
   ]);
-  if (comp.error || cien.error || ems.error) {
-    console.error("[anotacoes:montar]", comp.error ?? cien.error ?? ems.error);
+  if (comp.error || cien.error || leit.error || ems.error) {
+    console.error("[anotacoes:montar]", comp.error ?? cien.error ?? leit.error ?? ems.error);
     throw new Error("Não foi possível carregar as notas. Tente novamente.");
   }
+  const marcados = new Set((leit.data ?? []).map((x) => x.complemento_id));
   const numeros = new Map((ems.data ?? []).map((e) => [e.id, e.numero]));
   const gestor = ehGestor(ctx.perfil);
   return linhas.map((l) => {
-    const complementos = (comp.data ?? []).filter((c) => c.anotacao_id === l.id).map((c) => ({ id: c.id, autorId: c.autor_id, autorNome: c.autor_nome, texto: c.texto, criadoEm: c.criado_em }));
     const ciencias = (cien.data ?? []).filter((c) => c.anotacao_id === l.id).map((c) => ({ usuarioId: c.usuario_id, nome: c.usuario_nome, em: c.em }));
     const minha = ciencias.find((c) => c.usuarioId === ctx.usuario.id);
+    const complementos = (comp.data ?? [])
+      .filter((c) => c.anotacao_id === l.id)
+      .map((c) => ({
+        id: c.id, autorId: c.autor_id, autorNome: c.autor_nome, texto: c.texto, criadoEm: c.criado_em,
+        lido: complementoLido({ autorId: c.autor_id, criadoEm: c.criado_em }, ctx.usuario.id, marcados.has(c.id), minha?.em),
+        marcavel: c.autor_id !== ctx.usuario.id,
+      }));
     return {
       id: l.id, autorId: l.autor_id, autorNome: l.autor_nome, emendaId: l.emenda_id, emendaNumero: l.emenda_id ? (numeros.get(l.emenda_id) ?? null) : null,
       extras: (l.emendas_extras ?? []).map((id) => ({ id, numero: numeros.get(id) ?? null })),
       texto: l.texto, cor: l.cor, visibilidade: l.visibilidade, fixada: l.fixada, avisoEntrada: l.aviso_entrada, validade: l.validade,
       criadaEm: l.criada_em, concluidaEm: l.concluida_em, concluidaPorNome: l.concluida_por_nome, complementos,
       ciencias: podeVerCiencias(l.autor_id, ctx.usuario.id, gestor) ? ciencias : ciencias.filter((c) => c.usuarioId === ctx.usuario.id),
-      euLi: cienciaVale({ criadaEm: l.criada_em, complementos }, minha?.em),
+      euLi: notaEmDia({ criadaEm: l.criada_em, complementos }, minha?.em),
       souAutor: l.autor_id === ctx.usuario.id,
       podeConcluir: podeConcluirNota(l.autor_id, ctx.usuario.id, ctx.usuario.admin_hub),
       veCiencias: podeVerCiencias(l.autor_id, ctx.usuario.id, gestor),

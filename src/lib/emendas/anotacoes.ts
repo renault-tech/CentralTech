@@ -27,7 +27,17 @@ export const LIMITE_TEXTO = 2000;
 /** Quantas emendas uma nota pode citar (a principal mais as extras). */
 export const LIMITE_EMENDAS_NOTA = 3;
 
-export type ComplementoVisto = { id: string; autorId: string; autorNome: string; texto: string; criadoEm: string };
+export type ComplementoVisto = {
+  id: string;
+  autorId: string;
+  autorNome: string;
+  texto: string;
+  criadoEm: string;
+  /** Já foi lido por quem está olhando (marca individual, ciência posterior ou mensagem escrita por ela mesma). */
+  lido: boolean;
+  /** A marca é individual (pode ser desfeita); só vale para mensagens de outras pessoas. */
+  marcavel: boolean;
+};
 export type CienciaVista = { usuarioId: string; nome: string; em: string };
 
 export type AnotacaoVista = {
@@ -68,6 +78,19 @@ export function ultimaAtividade(n: { criadaEm: string; complementos: { criadoEm:
 /** A ciência vale enquanto nada novo foi escrito depois dela: um complemento novo faz o aviso voltar para todos. */
 export function cienciaVale(n: { criadaEm: string; complementos: { criadoEm: string }[] }, cienciaEm: string | null | undefined): boolean {
   return !!cienciaEm && cienciaEm >= ultimaAtividade(n);
+}
+
+/**
+ * Um complemento está lido para a pessoa quando ela mesma o escreveu, quando marcou a leitura dele ou quando deu ciência
+ * da nota depois de ele existir (a ciência cobre tudo o que havia até então).
+ */
+export function complementoLido(c: { autorId: string; criadoEm: string }, usuarioId: string, marcado: boolean, cienciaEm: string | null | undefined): boolean {
+  return c.autorId === usuarioId || marcado || (!!cienciaEm && cienciaEm >= c.criadoEm);
+}
+
+/** A nota está em dia para a pessoa: ciência da nota dada e nenhuma mensagem de outra pessoa ainda por ler. */
+export function notaEmDia(n: { criadaEm: string; complementos: { lido: boolean }[] }, cienciaEm: string | null | undefined): boolean {
+  return !!cienciaEm && cienciaEm >= n.criadaEm && n.complementos.every((c) => c.lido);
 }
 
 /** Data de hoje em Brasília (AAAA-MM-DD), para comparar com a validade da nota. */
