@@ -17,7 +17,7 @@ export async function carregarPendencias(ano?: string | null) {
   const linhas: LinhaPendencia[] = [];
   const docs: LinhaDocFaltando[] = [];
   for (const e of emendas) {
-    const base = { emendaId: e.id, numero: e.numero, objeto: e.objeto, valor: e.valor, tipo: tipoDaEmenda(e), secretariaId: e.secretaria_id, secretaria: e.secretaria_nome, vereadorId: e.vereador_id };
+    const base = { emendaId: e.id, numero: e.numero, objeto: e.objeto, valor: e.valor, tipo: tipoDaEmenda(e), secretariaId: e.secretaria_id, secretaria: e.secretaria_nome, vereadorId: e.vereador_id, vereador: e.vereador_nome };
     const c = calculos.get(e.id);
     for (const p of c?.pendencias ?? []) {
       linhas.push({ ...base, regra: p.regra, gravidade: p.gravidade, titulo: p.titulo, detalhe: p.detalhe, motivos: p.motivos, base: p.base, justificativa: p.justificativa, justificadaEm: p.justificadaEm });

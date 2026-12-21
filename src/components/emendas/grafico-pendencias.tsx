@@ -32,13 +32,14 @@ import { Valor } from "@/components/modulo/valor-exato";
 const COR: Record<Gravidade, string> = { alta: "#B91C1C", media: "#B45309", baixa: "#64748B" };
 const ZERO = { alta: 0, media: 0, baixa: 0, total: 0, emendas: 0, valor: 0 };
 
-export type VisaoPend = "area" | "gravidade" | "assunto" | "motivo" | "secretaria" | "tipo" | "documentos";
+export type VisaoPend = "area" | "gravidade" | "assunto" | "motivo" | "secretaria" | "vereador" | "tipo" | "documentos";
 const VISOES: { chave: VisaoPend; rotulo: string; param?: ChaveFiltro }[] = [
   { chave: "area", rotulo: "Área", param: "a" },
   { chave: "gravidade", rotulo: "Gravidade", param: "g" },
   { chave: "assunto", rotulo: "Assunto", param: "r" },
   { chave: "motivo", rotulo: "Motivo", param: "m" },
   { chave: "secretaria", rotulo: "Secretaria", param: "s" },
+  { chave: "vereador", rotulo: "Vereador", param: "v" },
   { chave: "tipo", rotulo: "Tipo", param: "t" },
   { chave: "documentos", rotulo: "Documentos faltando", param: "d" },
 ];
@@ -186,12 +187,14 @@ export function GraficoPendencias({ linhas, docs, filtros: f, definir, visaoInic
         return porMotivo(sem("m"), !f.r).map((g, i) => doGrupo(g, i < PALETA.length ? PALETA[i] : CINZA));
       case "secretaria":
         return porSecretaria(sem("s")).map((g, i) => doGrupo(g, i < PALETA.length ? PALETA[i] : CINZA));
+      case "vereador":
+        return agruparPendencias(sem("v"), (l) => ({ chave: l.vereadorId ?? "", rotulo: l.vereador ?? "Sem vereador" })).map((g, i) => doGrupo(g, i < PALETA.length ? PALETA[i] : CINZA));
       case "documentos":
         return faltando.map((g, i) => ({ chave: g.doc, rotulo: g.rotulo, n: g.emendas.length, valor: g.valor, cor: PALETA[i % PALETA.length], alta: 0, media: 0, baixa: 0, emendas: g.emendas }));
     }
     // `sem` e `faltando` derivam de linhas/docs/filtros, que já estão nas dependências
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [visao, linhas, docs, f.t, f.g, f.s, f.r, f.a, f.m, f.j, f.q]);
+  }, [visao, linhas, docs, f.t, f.g, f.s, f.r, f.a, f.m, f.j, f.q, f.v]);
 
   const def = VISOES.find((v) => v.chave === visao)!;
   const param = def.param;
