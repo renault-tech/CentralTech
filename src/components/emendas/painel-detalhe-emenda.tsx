@@ -215,7 +215,7 @@ function PainelCorpo({
   const aPagar = fin.aPagar;
   const semEmpenhar = fin.faltaEmpenhar;
   const macros = React.useMemo(() => macrosDoResumo(resumo), [resumo]);
-  const iProxima = indiceDaProxima(macros);
+  const iProxima = resumo?.impedimentoConcluido ? -1 : indiceDaProxima(macros);
   const passo = React.useMemo(() => proximoPasso(e, macros, pacote?.detalhe.impedimentos.map((i) => ({ ...i, ciencia_anexada: cienciaDoVereadorAnexada(i.id, pacote.detalhe.docsDrive) })), new Date().toISOString().slice(0, 10)), [e, macros, pacote]);
 
   const [aba, setAba] = React.useState<AbaPainel>(abaInicial ?? "resumo");

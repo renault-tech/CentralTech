@@ -21,7 +21,7 @@ import type { EmendaResumo } from "@/types/emendas";
  */
 export function HoverAndamento({ emenda: e, resumo, children, as, className }: { emenda: EmendaResumo; resumo: ResumoLinha; children: React.ReactNode; as?: "span" | "div" | "li"; className?: string }) {
   const macros = macrosDoResumo(resumo);
-  const proxima = indiceDaProxima(macros);
+  const proxima = resumo.impedimentoConcluido ? -1 : indiceDaProxima(macros);
   const p = resumo.total > 0 ? Math.round((resumo.concluidas / resumo.total) * 100) : 0;
   const fin = estadoFinanceiro(e);
   const aPagar = fin.aPagar;

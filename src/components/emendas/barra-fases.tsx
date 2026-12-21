@@ -19,11 +19,11 @@ export function macrosDoResumo(resumo?: ResumoLinha): MacroEtapa[] {
  * Barra de fases da lista: até seis segmentos (macro-etapas) e a frase "próximo: …". Substitui o anel de %, que repetia o mesmo
  * número para todas as emendas ainda na primeira etapa. O percentual e o detalhe ficam na caixa que abre ao passar o mouse.
  */
-export function BarraFases({ macros, cancelada, className }: { macros: MacroEtapa[]; cancelada?: boolean; className?: string }) {
+export function BarraFases({ macros, cancelada, encerrada, className }: { macros: MacroEtapa[]; cancelada?: boolean; /** Impedimento concluído: o fluxo parou, não há próxima etapa. */ encerrada?: boolean; className?: string }) {
   if (macros.length === 0) return null;
-  const i = indiceDaProxima(macros);
+  const i = encerrada ? -1 : indiceDaProxima(macros);
   const feitas = macros.filter((m) => m.estado === "feita").length;
-  const texto = cancelada ? "cancelada" : i < 0 ? "etapas concluídas" : `próximo: ${macros[i].nome.toLowerCase()}`;
+  const texto = cancelada ? "cancelada" : encerrada ? "sem próximas etapas" : i < 0 ? "etapas concluídas" : `próximo: ${macros[i].nome.toLowerCase()}`;
   return (
     <span className={cn("inline-flex min-w-0 max-w-full flex-wrap items-center gap-x-2 gap-y-0.5", className)} role="img" aria-label={`${feitas} de ${macros.length} etapas concluídas; ${texto}`}>
       <span className="flex flex-none gap-[3px]" aria-hidden>
