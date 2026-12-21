@@ -4,7 +4,7 @@ import * as React from "react";
 
 import { carregarAvisosDeEntrada, darCienciaAnotacao } from "@/lib/emendas/actions-anotacoes";
 import type { AnotacaoVista } from "@/lib/emendas/anotacoes";
-import { avisarNotasMudaram, dataHoraCurta, EtiquetasNota, fundoDaNota, TEXTO_NOTA } from "@/components/emendas/notas/nota-partes";
+import { avisarNotasMudaram, dataHoraCurta, EtiquetasNota, fundoDaNota, TEXTO_NOTA, TextoComEmendas } from "@/components/emendas/notas/nota-partes";
 
 /**
  * Aviso na entrada: sobre a tela, ao entrar no módulo, até a pessoa dar ciência ("Li"). "Ver depois" só adia nesta visita
@@ -78,13 +78,13 @@ export function AvisoEntrada() {
           <b className="min-w-0 flex-1 truncate">Aviso de {atual.autorNome} · {atual.emendaNumero ? `Emenda ${atual.emendaNumero}` : "Geral"}</b>
           {fila.length > 1 && <span className="rounded-full bg-black/15 px-2 py-0.5 text-[0.75rem] font-semibold">1 de {fila.length}</span>}
         </div>
-        <p className="whitespace-pre-line text-[1rem] leading-relaxed">{atual.texto}</p>
+        <p className="whitespace-pre-line text-[1rem] leading-relaxed"><TextoComEmendas texto={atual.texto} /></p>
         {atual.complementos.length > 0 && (
           <div className="mt-2 flex flex-col gap-1.5">
             {atual.complementos.map((c) => (
               <div key={c.id} className="rounded-md bg-white/55 px-2 py-1 text-[0.8125rem]">
                 <b>{c.autorNome}</b> <span className="text-[0.75rem] opacity-70">{dataHoraCurta(c.criadoEm)}</span>
-                <div className="whitespace-pre-line">{c.texto}</div>
+                <div className="whitespace-pre-line"><TextoComEmendas texto={c.texto} /></div>
               </div>
             ))}
           </div>

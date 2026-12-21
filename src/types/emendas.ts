@@ -668,6 +668,8 @@ export type AnotacaoRow = {
   autor_id: string;
   autor_nome: string;
   emenda_id: string | null;
+  /** Até 2 emendas além da principal (a nota vale para até 3). */
+  emendas_extras: string[];
   texto: string;
   cor: "amarelo" | "azul" | "rosa" | "verde" | "lilas" | "laranja";
   visibilidade: "eu" | "gestores" | "todos";

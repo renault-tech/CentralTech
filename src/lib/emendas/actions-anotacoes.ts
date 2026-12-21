@@ -3,7 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 
-import { hojeBrasilia, LIMITE_TEXTO, NOMES_CORES, type AnotacaoVista } from "@/lib/emendas/anotacoes";
+import { hojeBrasilia, LIMITE_EMENDAS_NOTA, LIMITE_TEXTO, NOMES_CORES, type AnotacaoVista } from "@/lib/emendas/anotacoes";
 import { contarNotasAbertas, lerAnotacao, lerAvisosDeEntrada, lerNotasDaAba, lerNotasDaTela } from "@/lib/emendas/anotacoes-dados";
 import { listarEmendasEmCache, obterContextoEmendas, resolverExercicio } from "@/lib/emendas/dados";
 import { ehGestor } from "@/lib/emendas/regras";
@@ -45,6 +45,8 @@ const entradaCriar = z.object({
   cor: z.enum(NOMES_CORES as [string, ...string[]]),
   visibilidade: z.enum(["eu", "gestores", "todos"]),
   emendaId: uuid.nullable(),
+  /** Outras emendas citadas (até 2, além da principal). */
+  emendasExtras: z.array(uuid).max(LIMITE_EMENDAS_NOTA - 1, `Uma nota liga até ${LIMITE_EMENDAS_NOTA} emendas.`).default([]),
   validade: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).nullable(),
   fixada: z.boolean(),
   avisoEntrada: z.boolean(),
@@ -59,11 +61,18 @@ export async function criarAnotacao(entrada: z.input<typeof entradaCriar>): Prom
   if (d.validade && d.validade < hojeBrasilia()) return { sucesso: false, erro: "A validade precisa ser hoje ou depois." };
   if (d.avisoEntrada && !ehGestor(ctx.perfil)) return { sucesso: false, erro: "Só administradores e gestores criam aviso na entrada." };
   if (d.avisoEntrada && d.visibilidade === "eu") return { sucesso: false, erro: "Aviso na entrada precisa ser para gestores ou para todos." };
+  const extras = [...new Set(d.emendasExtras)].filter((id) => id !== d.emendaId);
+  if (extras.length > 0 && !d.emendaId) return { sucesso: false, erro: "Escolha a emenda principal antes de ligar outras." };
   const db = await criarClienteEmendas();
+  if (extras.length > 0) {
+    // Só emendas que a pessoa enxerga (a RLS decide): evita ligar a nota a um número que ela não pode ver.
+    const { data: vistas } = await db.from("emendas").select("id").in("id", extras);
+    if ((vistas ?? []).length !== extras.length) return { sucesso: false, erro: "Uma das emendas escolhidas não está disponível para você." };
+  }
   const { data, error } = await db
     .from("anotacoes")
     .insert({
-      autor_id: ctx.usuario.id, autor_nome: ctx.usuario.nome, emenda_id: d.emendaId, texto: d.texto, cor: d.cor as never,
+      autor_id: ctx.usuario.id, autor_nome: ctx.usuario.nome, emenda_id: d.emendaId, emendas_extras: extras, texto: d.texto, cor: d.cor as never,
       visibilidade: d.visibilidade, fixada: d.fixada, aviso_entrada: d.avisoEntrada, validade: d.validade,
     })
     .select("id")

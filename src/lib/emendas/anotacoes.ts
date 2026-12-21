@@ -24,6 +24,8 @@ export const ROTULO_VISIBILIDADE: Record<VisibilidadeNota, string> = {
 
 export const LIMITE_FIXADAS = 3;
 export const LIMITE_TEXTO = 2000;
+/** Quantas emendas uma nota pode citar (a principal mais as extras). */
+export const LIMITE_EMENDAS_NOTA = 3;
 
 export type ComplementoVisto = { id: string; autorId: string; autorNome: string; texto: string; criadoEm: string };
 export type CienciaVista = { usuarioId: string; nome: string; em: string };
@@ -34,6 +36,8 @@ export type AnotacaoVista = {
   autorNome: string;
   emendaId: string | null;
   emendaNumero: number | null;
+  /** Outras emendas ligadas à nota (até 2, além da principal). */
+  extras: { id: string; numero: number | null }[];
   texto: string;
   cor: CorNota;
   visibilidade: VisibilidadeNota;
@@ -90,7 +94,7 @@ export function podeVerCiencias(autorId: string, usuarioId: string, gestor: bool
 export function notasDaTela(notas: AnotacaoVista[], usuarioId: string, emendaId: string | null, hoje: string): AnotacaoVista[] {
   return notas
     .filter((n) => !n.concluidaEm && ativaHoje(n.validade, hoje))
-    .filter((n) => (n.fixada && n.autorId === usuarioId) || (!!emendaId && n.emendaId === emendaId))
+    .filter((n) => (n.fixada && n.autorId === usuarioId) || (!!emendaId && (n.emendaId === emendaId || n.extras.some((x) => x.id === emendaId))))
     .sort((a, b) => (a.criadaEm < b.criadaEm ? 1 : -1));
 }
 
@@ -102,13 +106,33 @@ export function avisosPendentes(notas: AnotacaoVista[], hoje: string): AnotacaoV
 }
 
 /** Quantas notas abertas há por emenda (etiqueta da lista). */
-export function contarPorEmenda(notas: { emendaId: string | null; concluidaEm: string | null; validade: string | null }[], hoje: string): Record<string, number> {
+export function contarPorEmenda(notas: { emendaId: string | null; extras?: string[]; concluidaEm: string | null; validade: string | null }[], hoje: string): Record<string, number> {
   const r: Record<string, number> = {};
   for (const n of notas) {
     if (!n.emendaId || n.concluidaEm || !ativaHoje(n.validade, hoje)) continue;
-    r[n.emendaId] = (r[n.emendaId] ?? 0) + 1;
+    for (const id of new Set([n.emendaId, ...(n.extras ?? [])])) r[id] = (r[id] ?? 0) + 1;
   }
   return r;
+}
+
+export type PedacoTexto = { texto: string; numero?: number };
+
+/**
+ * Parte o texto da nota em pedaços, marcando as citações de emenda: "emenda 18", "Emendas nº 18", "emenda n.º 18" e "E18".
+ * Só reconhece o "E" maiúsculo colado ao número (o "e 18" da conjunção não vira link) e números de 1 a 4 dígitos.
+ */
+export function partirCitacoesDeEmenda(texto: string): PedacoTexto[] {
+  const re = /(?<![\p{L}\d])(?:[Ee]mendas?\s*(?:n(?:[ºo°]|\.º|\.|úmero)?\s*)?|E)(\d{1,4})(?!\d)/gu;
+  const out: PedacoTexto[] = [];
+  let ultimo = 0;
+  for (const m of texto.matchAll(re)) {
+    const i = m.index ?? 0;
+    if (i > ultimo) out.push({ texto: texto.slice(ultimo, i) });
+    out.push({ texto: m[0], numero: Number(m[1]) });
+    ultimo = i + m[0].length;
+  }
+  if (ultimo < texto.length) out.push({ texto: texto.slice(ultimo) });
+  return out;
 }
 
 export function rotuloContagemNotas(qtd: number): string {

@@ -7,7 +7,7 @@ import { StickyNote } from "lucide-react";
 import { useDialogos } from "@/components/ui/dialogos";
 import { carregarNotasDaTela, complementarAnotacao, concluirAnotacao, darCienciaAnotacao, ajustarAnotacao, type ResultadoNota } from "@/lib/emendas/actions-anotacoes";
 import type { AnotacaoVista } from "@/lib/emendas/anotacoes";
-import { avisarNotasMudaram, CampoComplementar, Complementos, EtiquetasNota, EVENTO_NOTAS_MUDARAM, fundoDaNota, InfoCiencia, TEXTO_NOTA } from "@/components/emendas/notas/nota-partes";
+import { avisarNotasMudaram, CampoComplementar, Complementos, EtiquetasNota, EVENTO_NOTAS_MUDARAM, fundoDaNota, InfoCiencia, TEXTO_NOTA, TextoComEmendas } from "@/components/emendas/notas/nota-partes";
 
 /**
  * Notas sobre a tela (Emendas): uma camada fixa FORA da grade da página — as notas flutuam por cima do conteúdo e nunca
@@ -276,7 +276,7 @@ function NotaFlutuante({ nota, lugar, aberta, alternar, mover, primeiroPlano, tr
           −
         </button>
       </div>
-      <div className={`mt-1 whitespace-pre-line leading-snug ${aberta ? "" : "line-clamp-2"}`}>{nota.texto}</div>
+      <div className={`mt-1 whitespace-pre-line leading-snug ${aberta ? "" : "line-clamp-2"}`}><TextoComEmendas texto={nota.texto} /></div>
       {aberta && (
         <>
           <Complementos nota={nota} />

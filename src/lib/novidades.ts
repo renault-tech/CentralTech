@@ -14,6 +14,11 @@ export type Novidade = {
 export const NOVIDADES: Novidade[] = [
   {
     data: "2026-12-21",
+    titulo: "Notas: vincule até 3 emendas e cite emendas no texto",
+    descricao: "Ao criar uma nota é possível ligar até 3 emendas (a primeira é a principal); a nota aparece em cada uma delas. No texto e nos complementos, \"emenda 18\" ou \"E18\" viram link que abre a emenda citada.",
+  },
+  {
+    data: "2026-12-21",
     titulo: "Emendas: impedimentos mostram a fase real, não \"aguardando definição\"",
     descricao: "A pendência e o próximo passo do painel de uma emenda impedida agora dizem em que ponto o processo está: em regularização, falta o ofício ao vereador ou ofício emitido aguardando a ciência (decisão já tomada).",
   },

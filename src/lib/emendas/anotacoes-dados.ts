@@ -25,7 +25,7 @@ async function montar(linhas: AnotacaoRow[]): Promise<AnotacaoVista[]> {
   if (!ctx || linhas.length === 0) return [];
   const db = await criarClienteEmendas();
   const ids = linhas.map((l) => l.id);
-  const emendaIds = [...new Set(linhas.map((l) => l.emenda_id).filter((x): x is string => !!x))];
+  const emendaIds = [...new Set(linhas.flatMap((l) => [l.emenda_id, ...(l.emendas_extras ?? [])]).filter((x): x is string => !!x))];
   const [comp, cien, ems] = await Promise.all([
     db.from("anotacao_complementos").select("id,anotacao_id,autor_id,autor_nome,texto,criado_em").in("anotacao_id", ids).order("criado_em"),
     db.from("anotacao_ciencias").select("anotacao_id,usuario_id,usuario_nome,em").in("anotacao_id", ids),
@@ -43,6 +43,7 @@ async function montar(linhas: AnotacaoRow[]): Promise<AnotacaoVista[]> {
     const minha = ciencias.find((c) => c.usuarioId === ctx.usuario.id);
     return {
       id: l.id, autorId: l.autor_id, autorNome: l.autor_nome, emendaId: l.emenda_id, emendaNumero: l.emenda_id ? (numeros.get(l.emenda_id) ?? null) : null,
+      extras: (l.emendas_extras ?? []).map((id) => ({ id, numero: numeros.get(id) ?? null })),
       texto: l.texto, cor: l.cor, visibilidade: l.visibilidade, fixada: l.fixada, avisoEntrada: l.aviso_entrada, validade: l.validade,
       criadaEm: l.criada_em, concluidaEm: l.concluida_em, concluidaPorNome: l.concluida_por_nome, complementos,
       ciencias: podeVerCiencias(l.autor_id, ctx.usuario.id, gestor) ? ciencias : ciencias.filter((c) => c.usuarioId === ctx.usuario.id),
@@ -65,7 +66,7 @@ export async function lerNotasDaTela(emendaId: string | null): Promise<{ usuario
   const ctx = await contexto();
   if (!ctx) return null;
   const db = await criarClienteEmendas();
-  const filtro = emendaId ? `and(fixada.eq.true,autor_id.eq.${ctx.usuario.id}),emenda_id.eq.${emendaId}` : `and(fixada.eq.true,autor_id.eq.${ctx.usuario.id})`;
+  const filtro = emendaId ? `and(fixada.eq.true,autor_id.eq.${ctx.usuario.id}),emenda_id.eq.${emendaId},emendas_extras.cs.{${emendaId}}` : `and(fixada.eq.true,autor_id.eq.${ctx.usuario.id})`;
   const { data, error } = await db.from("anotacoes").select("*").is("concluida_em", null).or(filtro).order("criada_em", { ascending: false }).limit(50);
   if (error) {
     console.error("[anotacoes:tela]", error);
@@ -103,9 +104,9 @@ export async function lerNotasDaAba(aba: "abertas" | "concluidas"): Promise<Anot
 export async function contarNotasPorEmenda(): Promise<Record<string, number>> {
   if (!(await contexto())) return {};
   const db = await criarClienteEmendas();
-  const { data, error } = await db.from("anotacoes").select("emenda_id,concluida_em,validade").not("emenda_id", "is", null).is("concluida_em", null).limit(1000);
+  const { data, error } = await db.from("anotacoes").select("emenda_id,emendas_extras,concluida_em,validade").not("emenda_id", "is", null).is("concluida_em", null).limit(1000);
   if (error) return {};
-  return contarPorEmenda((data ?? []).map((n) => ({ emendaId: n.emenda_id, concluidaEm: n.concluida_em, validade: n.validade })), hojeBrasilia());
+  return contarPorEmenda((data ?? []).map((n) => ({ emendaId: n.emenda_id, extras: n.emendas_extras ?? [], concluidaEm: n.concluida_em, validade: n.validade })), hojeBrasilia());
 }
 
 /** Quantas notas abertas a pessoa vê (selo do menu). */

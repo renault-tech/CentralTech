@@ -3,7 +3,7 @@
 import * as React from "react";
 import { createPortal } from "react-dom";
 
-import { CORES_NOTA, LIMITE_TEXTO, ROTULO_VISIBILIDADE, type AnotacaoVista, type CorNota } from "@/lib/emendas/anotacoes";
+import { CORES_NOTA, LIMITE_TEXTO, partirCitacoesDeEmenda, ROTULO_VISIBILIDADE, type AnotacaoVista, type CorNota } from "@/lib/emendas/anotacoes";
 
 /** Peças comuns ao cartão da aba "Notas e avisos" e à nota flutuante sobre a tela. */
 
@@ -67,6 +67,23 @@ export function InfoCiencia({ nota, escuro = false }: { nota: AnotacaoVista; esc
   );
 }
 
+/** Texto da nota com as citações de emenda ("emenda 18", "E18") viradas em link para a emenda. */
+export function TextoComEmendas({ texto }: { texto: string }) {
+  return (
+    <>
+      {partirCitacoesDeEmenda(texto).map((p, i) =>
+        p.numero ? (
+          <a key={i} href={`/emendas/ir/${p.numero}`} title={`Abrir a emenda ${p.numero}`} className="font-medium underline underline-offset-2" onClick={(e) => e.stopPropagation()}>
+            {p.texto}
+          </a>
+        ) : (
+          <React.Fragment key={i}>{p.texto}</React.Fragment>
+        )
+      )}
+    </>
+  );
+}
+
 export function Complementos({ nota }: { nota: AnotacaoVista }) {
   if (nota.complementos.length === 0) return null;
   return (
@@ -74,7 +91,7 @@ export function Complementos({ nota }: { nota: AnotacaoVista }) {
       {nota.complementos.map((c) => (
         <div key={c.id} className="rounded-md px-2 py-1 text-[0.8125rem]" style={{ background: "rgba(255,255,255,.55)", color: TEXTO_NOTA }}>
           <b>{c.autorNome}</b> <span className="text-[0.75rem] opacity-70">{dataHoraCurta(c.criadoEm)}</span>
-          <div className="whitespace-pre-line">{c.texto}</div>
+          <div className="whitespace-pre-line"><TextoComEmendas texto={c.texto} /></div>
         </div>
       ))}
     </div>
@@ -121,10 +138,12 @@ export function EtiquetasNota({ nota, comLink = false }: { nota: AnotacaoVista; 
     <div className="flex flex-wrap gap-1">
       <span className={chip}>{ROTULO_VISIBILIDADE[nota.visibilidade]}</span>
       {nota.emendaId ? (
-        comLink ? (
-          <a href={`/emendas/${nota.emendaId}`} className={`${chip} underline`}>Emenda {nota.emendaNumero ?? ""}</a>
-        ) : (
-          <span className={chip}>Emenda {nota.emendaNumero ?? ""}</span>
+        [{ id: nota.emendaId, numero: nota.emendaNumero }, ...nota.extras].map((e) =>
+          comLink ? (
+            <a key={e.id} href={`/emendas/${e.id}`} className={`${chip} underline`}>Emenda {e.numero ?? ""}</a>
+          ) : (
+            <span key={e.id} className={chip}>Emenda {e.numero ?? ""}</span>
+          )
         )
       ) : (
         <span className={chip}>Geral</span>

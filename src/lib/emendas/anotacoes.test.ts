@@ -1,10 +1,10 @@
 import { describe, expect, it } from "vitest";
 
-import { ativaHoje, avisosPendentes, cienciaVale, contarPorEmenda, notasDaTela, podeConcluirNota, podeVerCiencias, rotuloContagemNotas, ultimaAtividade, type AnotacaoVista } from "./anotacoes";
+import { ativaHoje, avisosPendentes, cienciaVale, contarPorEmenda, partirCitacoesDeEmenda, notasDaTela, podeConcluirNota, podeVerCiencias, rotuloContagemNotas, ultimaAtividade, type AnotacaoVista } from "./anotacoes";
 
 function nota(p: Partial<AnotacaoVista> = {}): AnotacaoVista {
   return {
-    id: "n1", autorId: "eu", autorNome: "Eu", emendaId: null, emendaNumero: null, texto: "t", cor: "amarelo", visibilidade: "todos",
+    id: "n1", autorId: "eu", autorNome: "Eu", emendaId: null, emendaNumero: null, extras: [], texto: "t", cor: "amarelo", visibilidade: "todos",
     fixada: false, avisoEntrada: false, validade: null, criadaEm: "2026-12-10T10:00:00Z", concluidaEm: null, concluidaPorNome: null,
     complementos: [], ciencias: [], euLi: false, souAutor: true, podeConcluir: true, veCiencias: true, ...p,
   };
@@ -67,5 +67,27 @@ describe("o que aparece sobre a tela", () => {
     expect(c).toEqual({ e1: 2 });
     expect(rotuloContagemNotas(1)).toBe("1 nota");
     expect(rotuloContagemNotas(2)).toBe("2 notas");
+  });
+});
+
+describe("citações de emenda no texto", () => {
+  const numeros = (t: string) => partirCitacoesDeEmenda(t).filter((p) => p.numero).map((p) => p.numero);
+  it("reconhece emenda 18, Emendas nº 18, emenda n.º 18 e E18", () => {
+    expect(numeros("ver emenda 18 e a E19; Emendas nº 20, emenda n.º 21")).toEqual([18, 19, 20, 21]);
+  });
+  it("não vira link: conjunção 'e 18', palavra terminada em E, número grande", () => {
+    expect(numeros("itens e 18 e PRAZE18 e emenda 12345")).toEqual([]);
+  });
+  it("preserva o texto ao redor", () => {
+    expect(partirCitacoesDeEmenda("cf. emenda 7.").map((p) => p.texto).join("")).toBe("cf. emenda 7.");
+  });
+});
+
+describe("nota ligada a várias emendas", () => {
+  it("aparece na tela e conta em cada emenda ligada", () => {
+    const n = nota({ emendaId: "a", extras: [{ id: "b", numero: 2 }], autorId: "outro" });
+    expect(notasDaTela([n], "eu", "b", "2026-12-21")).toHaveLength(1);
+    expect(notasDaTela([n], "eu", "c", "2026-12-21")).toHaveLength(0);
+    expect(contarPorEmenda([{ emendaId: "a", extras: ["b"], concluidaEm: null, validade: null }], "2026-12-21")).toEqual({ a: 1, b: 1 });
   });
 });
