@@ -16,6 +16,7 @@ export type LinhaPendencia = {
   secretaria: string;
   /** Vereador autor da emenda (filtro `v`). */
   vereadorId?: string;
+  vereador?: string;
   regra: string;
   gravidade: Gravidade;
   titulo: string;
