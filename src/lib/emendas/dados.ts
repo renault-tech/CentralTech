@@ -249,7 +249,7 @@ export async function listarAcompanhamentosConta(idsEmendas: string[]): Promise<
     lotesDe(idsEmendas, 150).map(async (lote) => {
       const { data, error } = await emendas
         .from("acompanhamentos")
-        .select("id,conta_irregular_em,conta_irregular_motivo,conta_irregular_conta,conta_irregular_valor,conta_irregular_referencia,valor_glosado,glosa_observacao,glosa_devolvida_em")
+        .select("id,conta_irregular_em,conta_irregular_motivo,conta_irregular_conta,conta_irregular_valor,conta_irregular_referencia,valor_glosado,glosa_observacao,glosa_devolvida_em,prestacao_situacao")
         .in("id", lote);
       return error ? [] : (data ?? []);
     })
@@ -419,7 +419,7 @@ export async function obterDetalheEmenda(id: string): Promise<DetalheEmenda | nu
       .order("titulo"),
     emendas.from("conciliacoes").select("*").eq("id", id).maybeSingle(),
     emendas.from("encerramentos").select("*").eq("id", id).maybeSingle(),
-    emendas.from("acompanhamentos").select("id,conta_irregular_em,conta_irregular_motivo,conta_irregular_conta,conta_irregular_valor,conta_irregular_referencia,valor_glosado,glosa_observacao,glosa_devolvida_em").eq("id", id).maybeSingle(),
+    emendas.from("acompanhamentos").select("id,conta_irregular_em,conta_irregular_motivo,conta_irregular_conta,conta_irregular_valor,conta_irregular_referencia,valor_glosado,glosa_observacao,glosa_devolvida_em,prestacao_situacao").eq("id", id).maybeSingle(),
     listarTiposCompra(),
   ]);
   if (error) falhou("detalhe", error);

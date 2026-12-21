@@ -209,6 +209,7 @@ export function calcularEmendas(e: EntradaResumos): Map<string, CalculoEmenda> {
         docsLigados: (docs.get(emenda.id) ?? []).map((d) => d.tipo),
         termoAssinadoEm,
         contaIrregular: registroDaLinha(acompanhamentos.get(emenda.id)),
+        prestacaoSituacao: acompanhamentos.get(emenda.id)?.prestacao_situacao ?? null,
         glosa: glosaDaLinha(acompanhamentos.get(emenda.id)),
         conformidade: {
           itens,

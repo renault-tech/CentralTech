@@ -238,7 +238,9 @@ export function AreaTrabalhoAcompanhamento({ linhas }: { linhas: LinhaAcompanham
                       {l.contaIrregular && (
                         <span className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs">
                           <span className="inline-block rounded-full bg-amber-200 px-2 py-0.5 font-semibold text-amber-950" title="Conta em banco não oficial com o repasse já pago: prestação de contas reforçada">Atenção: conta irregular</span>
-                          {!l.extratosIntegrais && <span className="font-medium text-red-700">faltam extratos integrais</span>}
+                          {!l.extratosIntegrais && (l.fase === "execucao" || l.fase === "aguardando_inicio" || l.fase === "sem_datas"
+                            ? <span className="text-slate-600">exigirá os extratos integrais na prestação</span>
+                            : <span className="font-medium text-red-700">faltam extratos integrais</span>)}
                           {l.glosaPendente && <span className="font-medium text-red-700">glosa a devolver</span>}
                         </span>
                       )}

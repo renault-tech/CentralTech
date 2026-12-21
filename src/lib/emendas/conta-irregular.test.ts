@@ -68,13 +68,28 @@ describe("pendências da conta irregular", () => {
   it("sem registro, a conta em banco não oficial continua pendente", () => {
     expect(regras({})).toContain("conta_banco_nao_oficial");
   });
-  it("com registro, some a pendência da conta e pede só os extratos integrais", () => {
-    const r = regras({ contaIrregular: { em: "2026-12-14", motivo: "m", conta: null, valor: 20000, referencia: null }, docsLigados: [] });
+  const reg = { em: "2026-12-14", motivo: "m", conta: null, valor: 20000, referencia: null };
+  it("com registro, some a pendência da conta; os extratos só são pendência no período da prestação", () => {
+    // vigência até 20/05/2027: em 14/12/2026 ainda é execução, a prestação não abriu
+    const r = regras({ contaIrregular: reg, docsLigados: [] });
     expect(r).not.toContain("conta_banco_nao_oficial");
-    expect(r).toContain("conta_irregular_extratos");
+    expect(r).not.toContain("conta_irregular_extratos");
+    // depois do fim da vigência (prestação a entregar)
+    expect(regras({ contaIrregular: reg, docsLigados: [], hoje: "2027-06-01" })).toContain("conta_irregular_extratos");
+    // prazo (fim + 90 dias) vencido: atrasada, continua pendência
+    expect(regras({ contaIrregular: reg, docsLigados: [], hoje: "2027-09-30" })).toContain("conta_irregular_extratos");
+    // prestação entregue ou em análise sem os extratos: ainda falta a prova
+    expect(regras({ contaIrregular: reg, docsLigados: [], hoje: "2027-06-01", prestacaoSituacao: "entregue" })).toContain("conta_irregular_extratos");
+    expect(regras({ contaIrregular: reg, docsLigados: [], hoje: "2027-06-01", prestacaoSituacao: "em_analise" })).toContain("conta_irregular_extratos");
+    // decidida: não há mais o que cobrar
+    expect(regras({ contaIrregular: reg, docsLigados: [], hoje: "2027-06-01", prestacaoSituacao: "aprovada" })).not.toContain("conta_irregular_extratos");
+    expect(regras({ contaIrregular: reg, docsLigados: [], hoje: "2027-06-01", prestacaoSituacao: "rejeitada" })).not.toContain("conta_irregular_extratos");
+  });
+  it("sem datas do cronograma não há período de prestação para cobrar", () => {
+    expect(regras({ contaIrregular: reg, docsLigados: [], hoje: "2027-06-01", execucao: { ...execucao, vigencia_fim: null } })).not.toContain("conta_irregular_extratos");
   });
   it("com extratos anexados, não sobra pendência da conta", () => {
-    const r = regras({ contaIrregular: { em: "2026-12-14", motivo: "m", conta: null, valor: 20000, referencia: null }, docsLigados: ["extratos_integrais"] });
+    const r = regras({ contaIrregular: { em: "2026-12-14", motivo: "m", conta: null, valor: 20000, referencia: null }, docsLigados: ["extratos_integrais"], hoje: "2027-06-01" });
     expect(r).not.toContain("conta_banco_nao_oficial");
     expect(r).not.toContain("conta_irregular_extratos");
   });
