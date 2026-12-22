@@ -3030,3 +3030,11 @@ Decisão do dono: pendência que depende da prestação de contas (hoje, os extr
 - **Modo escuro**: `bg-white/50` a `/90` virou superfície do tema (menos dentro de `.tema-fixo`).
 - **Celular**: os gráficos das listas abrem pelo botão "Gráficos e filtros"; cartões da Início compactos. **Teclado**: link "Ir para a lista" (`#lista`). Rosca com legenda de 7 unidades SVG (≈ 11 px).
 - **Ideias guardadas, a propor depois**: `docs/ideias-futuras.md`.
+
+## Emendas — atualização pela planilha do IPM de 21/12/2026 (gravada em 22/12/2026)
+
+Planilha "Situação por emenda" (aba nova "Por emenda" no lugar de "Por dotação"; `gerar_conferencia.py` lê as duas). Gravada por SQL depois de ensaio desfeito e com trava (assinatura md5 da carga + totais iguais aos do IPM); observação "Conforme IPM (posição 21/12/2026)". **Resultado**: as 215 emendas batem em empenhado (R$ 4.169.139,72) e pago (R$ 3.128.607,77), empenho a empenho.
+- **Gravado**: 108 empenhos (106 novos + 13628 e 13636, que substituem o 5677 da emenda 17 e o 5602 da 78, com a anulação dos antigos), 59 pagamentos por empenho em 33 emendas (sem data: a planilha não traz), processos licitatórios em 17 emendas (só acrescentados), etapa das que avançaram (126 e 162 voltaram a "Empenhada" por terem empenho novo ainda não pago), termo da 171 = "180/2026" e gestor da 165 (estava com um endereço).
+- **A que empenho pertence cada pagamento**: a equipe troca o "nº do empenho" pelo da ordem bancária depois de lançado; o número original está em `emendas.auditoria`. **Pagamento novo do IPM = pago do empenho − o que já foi lançado para ele**, nunca só o total da emenda.
+- **CPF de credor MEI** vem junto do nome na planilha: retirar antes de gravar na observação.
+- **Pendente (decisão do dono)**: termo da emenda 199 (190/2026 no IPM; 180/2026 na plataforma, igual ao da 171); 5 compras "Sem licitação" novas como `compra_direta_a_confirmar` (13336, 13416, 13546, 13547, 13548); gestor das diretas 4, 53, 65, 63, 155 e 212; Contrato de Programa 04/2026 nas emendas 93, 126 e 162; emenda 62 impedida com R$ 10.000,00 empenhados. As vigências do IPM são genéricas e não são usadas.
