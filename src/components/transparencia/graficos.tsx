@@ -7,7 +7,7 @@ import { brl, brlCurto, pct } from "@/lib/emendas/regras";
 
 import { LinhaDica, useDica } from "./dica";
 
-/** As três partes do valor indicado, sempre com a mesma cor e a mesma ordem em todo o portal. */
+/** As três partes do valor a executar, sempre com a mesma cor e a mesma ordem em todo o portal. */
 export const SERIES = [
   { chave: "pago", nome: "Pago", cor: "var(--s-pago)", classe: "portal-seg-pago", explica: "Dinheiro que já saiu do caixa para o beneficiário ou o fornecedor." },
   { chave: "aPagar", nome: "Empenhado, a pagar", cor: "var(--s-apagar)", classe: "portal-seg-apagar", explica: "Valor já reservado (empenhado), que será pago após a entrega ou a prestação." },
@@ -39,7 +39,8 @@ function conteudoPartes(titulo: string, p: Partes, extra?: React.ReactNode) {
   return (
     <div>
       <p className="mb-1 font-semibold text-[var(--p-tinta)]">{titulo}</p>
-      <LinhaDica rotulo="Valor indicado" valor={brl(p.total)} forte />
+      <LinhaDica rotulo={p.impedido > 0 ? "A executar" : "Valor"} valor={brl(p.total)} forte />
+      {p.impedido > 0 && <LinhaDica rotulo="Com impedimento (fora da conta)" valor={brl(p.impedido)} />}
       {SERIES.map((s) => (
         <LinhaDica key={s.chave} cor={s.cor} rotulo={s.nome} valor={`${brl(p[s.chave])} · ${pct(p[s.chave] / (p.total || 1))}`} />
       ))}
@@ -206,7 +207,7 @@ export function CurvaPagamentos({ pontos, total, ano, mesAtual }: { pontos: Pont
         className="absolute inset-x-0 top-0 w-full touch-none select-none"
         height={A}
         role="img"
-        aria-label={`Pagamentos acumulados em ${ano}: ${brl(usados.at(-1)?.acumulado ?? 0)} até ${MESES_LONGOS[usados.length - 1]}, de ${brl(total)} indicados.`}
+        aria-label={`Pagamentos acumulados em ${ano}: ${brl(usados.at(-1)?.acumulado ?? 0)} até ${MESES_LONGOS[usados.length - 1]}, de ${brl(total)} a executar.`}
         onPointerMove={(e) => mover(e.clientX)}
         onPointerDown={(e) => mover(e.clientX)}
         onPointerLeave={() => setFoco(null)}
@@ -233,7 +234,7 @@ export function CurvaPagamentos({ pontos, total, ano, mesAtual }: { pontos: Pont
           <>
             <line x1={m.e} x2={L - m.d} y1={y(total)} y2={y(total)} stroke="var(--p-tinta-3)" strokeOpacity="0.5" />
             <text x={L - m.d} y={y(total) - 6} textAnchor="end" fontSize="11" fill="var(--p-tinta-3)">
-              Total indicado · {brlCurto(total)}
+              Total a executar · {brlCurto(total)}
             </text>
           </>
         )}
@@ -265,7 +266,7 @@ export function CurvaPagamentos({ pontos, total, ano, mesAtual }: { pontos: Pont
           <LinhaDica cor="var(--s-pago)" rotulo="Acumulado" valor={brl(p.acumulado)} forte />
           <LinhaDica rotulo="Pago no mês" valor={brl(p.pago)} />
           <LinhaDica rotulo="Pagamentos" valor={String(p.quantidade)} />
-          <LinhaDica rotulo="Do total indicado" valor={pct(p.acumulado / (total || 1))} />
+          <LinhaDica rotulo="Do total a executar" valor={pct(p.acumulado / (total || 1))} />
         </div>
       )}
     </div>

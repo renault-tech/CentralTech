@@ -3,6 +3,7 @@
  * Puro e testado: nenhum filtro acontece aqui, então o que sai no PDF é exatamente o que o chamador filtrou.
  */
 
+import { baseDeExecucao } from "@/lib/emendas/estado-financeiro";
 import { INFO_CATEGORIA } from "@/lib/emendas/categorias";
 import {
   COR_SITUACAO,
@@ -38,6 +39,7 @@ const COR_FINANCEIRA: Record<string, string> = {
   paga_parcial: "#9479DD",
   empenhada_sem_pagamento: "#C4B5F0",
   sem_empenho: "#94A3B8",
+  impedida: "#B45309",
 };
 const PAGO = "#563A9E";
 const A_PAGAR = "#9479DD";
@@ -48,6 +50,8 @@ const CATEGORIAS_FINANCEIRAS = [
   { rotulo: "Sem empenho", cor: SEM_EMPENHO },
 ];
 
+/** Valor a executar do grupo (indicado menos as impedidas): a referência dos gráficos e percentuais. */
+const somaBase = (es: EmendaResumo[]) => baseDeExecucao(es).valor;
 export const somaValor = (es: EmendaResumo[]) =>
   es.reduce((t, e) => t + e.valor, 0);
 const somaCampo = (es: EmendaResumo[], k: "empenhado" | "pago") =>
@@ -79,6 +83,7 @@ export function indicadoresFinanceiros(
 ): Kpi[] {
   const valor = somaValor(es);
   const f = faixaFinanceira(es);
+  const b = baseDeExecucao(es);
   const empenhado = somaCampo(es, "empenhado");
   const pago = somaCampo(es, "pago");
   const k = (rotulo: string, v: number, apoio?: string): Kpi => ({
@@ -95,13 +100,13 @@ export function indicadoresFinanceiros(
           ? `de ${totalDoExercicio} no exercício`
           : "no recorte",
     },
-    k("Valor indicado", valor, brl(valor)),
+    k("A executar", b.valor, b.impedidas ? `indicado ${brlCurtoPdf(valor)} - ${b.impedidas} impedidas` : brl(b.valor)),
     k(
       "Empenhado",
       empenhado,
-      `${pct(valor ? empenhado / valor : 0, 0)} do indicado`,
+      `${pct(b.pctEmpenhado, 0)} do valor a executar`,
     ),
-    k("Pago", pago, `${pct(valor ? pago / valor : 0, 0)} do indicado`),
+    k("Pago", pago, `${pct(b.pctPago, 0)} do valor a executar`),
     k("Falta pagar", f.aPagar, "empenhado e não pago"),
     k("Sem empenho", f.semEmpenho, "ainda sem empenho"),
   ];
@@ -138,7 +143,7 @@ export function graficoSituacaoFinanceira(es: EmendaResumo[]): Grafico {
   return {
     tipo: "rosca",
     titulo: "Situação financeira (valor indicado)",
-    subtitulo: "cada emenda em uma só situação",
+    subtitulo: "cada emenda em uma só situação; as impedidas ficam fora do valor a executar",
     formato: "moeda",
     itens: gs.map((g) => ({
       rotulo: `${g.nome} (${g.es.length})`,
@@ -180,11 +185,11 @@ export function graficoPorTipo(es: EmendaResumo[]): Grafico {
   }));
   return {
     tipo: "rosca",
-    titulo: "Valor por tipo de execução",
+    titulo: "Valor a executar por tipo de execução",
     formato: "moeda",
     itens: gs.map((g) => ({
       rotulo: `${g.nome} (${g.es.length})`,
-      valor: somaValor(g.es),
+      valor: somaBase(g.es),
       cor: TIPOS_EXECUCAO[tipoDaEmenda(g.es[0])].cor,
     })),
   };
@@ -200,10 +205,10 @@ export function graficoPorCategoria(es: EmendaResumo[]): Grafico {
   }));
   return {
     tipo: "barras",
-    titulo: "Valor por tipo de beneficiário",
+    titulo: "Valor a executar por tipo de beneficiário",
     formato: "moeda",
     limite: 8,
-    itens: itensDe(gs, somaValor),
+    itens: itensDe(gs, somaBase),
   };
 }
 
@@ -216,7 +221,7 @@ function empilhadaPor(
   limite = 12,
 ): Grafico {
   const gs = agrupar(es, chave).sort(
-    (a, b) => somaValor(b.es) - somaValor(a.es),
+    (a, b) => somaBase(b.es) - somaBase(a.es),
   );
   return {
     tipo: "empilhada",
@@ -240,7 +245,7 @@ export const graficoPorVereador = (
 ) =>
   empilhadaPor(
     "Execução por vereador",
-    "valor indicado, dividido em pago, empenhado e sem empenho",
+    "valor a executar (sem as impedidas): pago, empenhado e sem empenho",
     es,
     (e) => ({
       id: e.vereador_id,
@@ -257,7 +262,7 @@ export const graficoPorSecretaria = (
 ) =>
   empilhadaPor(
     "Execução por secretaria",
-    "valor indicado, dividido em pago, empenhado e sem empenho",
+    "valor a executar (sem as impedidas): pago, empenhado e sem empenho",
     es,
     (e) => ({ id: e.secretaria_id, nome: e.secretaria_nome }),
     cheio,
@@ -386,6 +391,7 @@ export function relatorioDosVereadores(a: {
         es,
         valor,
         saude,
+        base: baseDeExecucao(es),
         empenhado: somaCampo(es, "empenhado"),
         pago: somaCampo(es, "pago"),
         pilha: pilhaFinanceira(es),
@@ -394,6 +400,7 @@ export function relatorioDosVereadores(a: {
     .filter((l) => l.es.length > 0 || a.vereadores.length <= 30);
   const totalValor = linhas.reduce((t, l) => t + l.valor, 0);
   const totalPago = linhas.reduce((t, l) => t + l.pago, 0);
+  const geral = baseDeExecucao(linhas.flatMap((l) => l.es));
   const totalSaude = linhas.reduce((t, l) => t + l.saude, 0);
   const cumprem = linhas.filter(
     (l) =>
@@ -418,9 +425,14 @@ export function relatorioDosVereadores(a: {
         apoio: brl(totalValor),
       },
       {
+        rotulo: "A executar",
+        valor: brlCurtoPdf(geral.valor),
+        apoio: geral.impedidas ? `indicado menos ${geral.impedidas} impedidas` : "todo o valor indicado",
+      },
+      {
         rotulo: "Pago",
         valor: brlCurtoPdf(totalPago),
-        apoio: `${pct(totalValor ? totalPago / totalValor : 0, 0)} do indicado`,
+        apoio: `${pct(geral.pctPago, 0)} do valor a executar`,
       },
       {
         rotulo: "Na Saúde",
@@ -436,9 +448,9 @@ export function relatorioDosVereadores(a: {
     graficos: [
       {
         tipo: "empilhada",
-        titulo: "Execução da cota por vereador",
+        titulo: "Execução por vereador",
         subtitulo:
-          "valor indicado de cada vereador: pago, empenhado e sem empenho",
+          "valor a executar de cada vereador (sem as impedidas): pago, empenhado e sem empenho",
         formato: "moeda",
         categorias: CATEGORIAS_FINANCEIRAS,
         limite: 20,
@@ -486,24 +498,26 @@ export function relatorioDosVereadores(a: {
               "Emendas",
               "Indicado",
               "% da cota",
+              "A executar",
               "Saúde",
               "% Saúde",
               "Empenhado",
               "Pago",
               "% pago",
             ],
-            monetarias: [3, 5, 7, 8],
+            monetarias: [3, 5, 6, 8, 9],
             linhas: linhas.map((l) => [
               numeroVereador(l.v.numero),
               l.v.nome,
               l.es.length,
               l.valor,
               pct(a.cota ? l.valor / a.cota : 0, 0),
+              l.base.valor,
               l.saude,
               pct(a.cota ? l.saude / a.cota : 0, 0),
               l.empenhado,
               l.pago,
-              pct(l.valor ? l.pago / l.valor : 0, 0),
+              pct(l.base.pctPago, 0),
             ]),
             total: [
               "",
@@ -511,11 +525,12 @@ export function relatorioDosVereadores(a: {
               linhas.reduce((t, l) => t + l.es.length, 0),
               totalValor,
               "",
+              geral.valor,
               totalSaude,
               "",
               linhas.reduce((t, l) => t + l.empenhado, 0),
               totalPago,
-              pct(totalValor ? totalPago / totalValor : 0, 0),
+              pct(geral.pctPago, 0),
             ],
           },
         ]
@@ -534,7 +549,7 @@ export function relatorioDasSecretarias(a: {
   const gs = agrupar(ativas, (e) => ({
     id: e.secretaria_id,
     nome: e.secretaria_nome,
-  })).sort((x, y) => somaValor(y.es) - somaValor(x.es));
+  })).sort((x, y) => somaBase(y.es) - somaBase(x.es));
   const emExecucao = (es: EmendaResumo[]) =>
     es.filter(
       (e) =>
@@ -551,7 +566,7 @@ export function relatorioDasSecretarias(a: {
     graficos: [
       empilhadaPor(
         "Execução por secretaria",
-        "valor indicado: pago, empenhado e sem empenho",
+        "valor a executar (sem as impedidas): pago, empenhado e sem empenho",
         ativas,
         (e) => ({ id: e.secretaria_id, nome: e.secretaria_nome }),
         true,
@@ -559,20 +574,20 @@ export function relatorioDasSecretarias(a: {
       ),
       {
         tipo: "rosca",
-        titulo: "Participação no valor indicado",
+        titulo: "Participação no valor a executar",
         formato: "moeda",
-        itens: gs.map((g) => ({ rotulo: g.nome, valor: somaValor(g.es) })),
+        itens: gs.map((g) => ({ rotulo: g.nome, valor: somaBase(g.es) })),
       },
       {
         tipo: "barras",
         titulo: "Percentual pago",
-        subtitulo: "pago sobre o valor indicado, por secretaria",
+        subtitulo: "pago sobre o valor a executar, por secretaria",
         formato: "percentual",
         limite: 14,
         itens: gs.map((g) => ({
           rotulo: g.nome,
           valor: Math.round(
-            (somaCampo(g.es, "pago") / Math.max(somaValor(g.es), 0.01)) * 100,
+            baseDeExecucao(g.es).pctPago * 100,
           ),
         })),
       },
@@ -585,6 +600,7 @@ export function relatorioDasSecretarias(a: {
               "Secretaria",
               "Emendas",
               "Indicado",
+              "A executar",
               "Empenhado",
               "Pago",
               "% pago",
@@ -592,17 +608,15 @@ export function relatorioDasSecretarias(a: {
               "Em execução",
               "Impedidas",
             ],
-            monetarias: [2, 3, 4],
+            monetarias: [2, 3, 4, 5],
             linhas: gs.map((g) => [
               g.nome,
               g.es.length,
               somaValor(g.es),
+              somaBase(g.es),
               somaCampo(g.es, "empenhado"),
               somaCampo(g.es, "pago"),
-              pct(
-                somaValor(g.es) ? somaCampo(g.es, "pago") / somaValor(g.es) : 0,
-                0,
-              ),
+              pct(baseDeExecucao(g.es).pctPago, 0),
               g.es.filter((e) => e.etapa === "indicada").length,
               emExecucao(g.es),
               g.es.filter((e) => e.situacao === "impedida").length,
@@ -611,14 +625,10 @@ export function relatorioDasSecretarias(a: {
               "Total",
               ativas.length,
               somaValor(ativas),
+              somaBase(ativas),
               somaCampo(ativas, "empenhado"),
               somaCampo(ativas, "pago"),
-              pct(
-                somaValor(ativas)
-                  ? somaCampo(ativas, "pago") / somaValor(ativas)
-                  : 0,
-                0,
-              ),
+              pct(baseDeExecucao(ativas).pctPago, 0),
               "",
               "",
               "",
@@ -644,6 +654,7 @@ export function relatorioDoPanorama(a: {
   const soma = (k: "valor" | "empenhado" | "pago" | "aPagar" | "semEmpenhar") =>
     ls.reduce((t, l) => t + l[k], 0);
   const valor = soma("valor");
+  const b = baseDeExecucao(ls);
   const t = totaisPorCartao(ls);
   const SITUACOES = [
     "cumprida",
@@ -661,11 +672,14 @@ export function relatorioDoPanorama(a: {
       };
     }),
     {
-      rotulo: `Sem situação definida (${ls.filter((l) => !l.encerramento).length})`,
-      valor: ls
-        .filter((l) => !l.encerramento)
-        .reduce((tt, l) => tt + l.valor, 0),
+      rotulo: `Sem situação definida (${t.sem_situacao.quantidade})`,
+      valor: t.sem_situacao.valor,
       cor: "#94A3B8",
+    },
+    {
+      rotulo: `Impedidas, fora da conta (${ls.filter((l) => l.situacao === "impedida" && !l.encerramento).length})`,
+      valor: ls.filter((l) => l.situacao === "impedida" && !l.encerramento).reduce((tt, l) => tt + l.valor, 0),
+      cor: "#B45309",
     },
   ];
   const faltaExecutar: ItemGrafico[] = [
@@ -718,16 +732,16 @@ export function relatorioDoPanorama(a: {
         : por === "vereador"
           ? "Execução por vereador"
           : "Execução por tipo de execução",
-    subtitulo: "valor indicado: pago, empenhado e sem empenho",
+    subtitulo: "valor a executar (sem as impedidas): pago, empenhado e sem empenho",
     formato: "moeda",
     categorias: CATEGORIAS_FINANCEIRAS,
     limite,
     cheio,
     linhas: agruparPanorama(ls, por)
-      .sort((x, y) => y.valor - x.valor)
+      .sort((x, y) => y.aExecutar - x.aExecutar)
       .map((g) => ({
         rotulo: `${g.nome} (${g.emendas})`,
-        valores: [Math.min(g.pago, g.valor), g.aPagar, g.semEmpenhar],
+        valores: [Math.min(g.pagoBase, g.aExecutar), g.aPagarBase, g.semEmpenhar],
       })),
   });
   const nomeTipo = (x: LinhaPanorama) =>
@@ -751,19 +765,19 @@ export function relatorioDoPanorama(a: {
         apoio: filtrado ? `de ${a.totalDoRecorte} no recorte` : "no recorte",
       },
       {
-        rotulo: "Valor indicado",
-        valor: brlCurtoPdf(valor),
-        apoio: brl(valor),
+        rotulo: "A executar",
+        valor: brlCurtoPdf(b.valor),
+        apoio: b.impedidas ? `indicado ${brlCurtoPdf(valor)} - ${b.impedidas} impedidas` : brl(b.valor),
       },
       {
         rotulo: "Empenhado",
         valor: brlCurtoPdf(soma("empenhado")),
-        apoio: `${pct(valor ? soma("empenhado") / valor : 0, 0)} do indicado`,
+        apoio: `${pct(b.pctEmpenhado, 0)} do valor a executar`,
       },
       {
         rotulo: "Pago",
         valor: brlCurtoPdf(soma("pago")),
-        apoio: `${pct(valor ? soma("pago") / valor : 0, 0)} do indicado`,
+        apoio: `${pct(b.pctPago, 0)} do valor a executar`,
       },
       {
         rotulo: "Empenho não pago",
@@ -797,11 +811,11 @@ export function relatorioDoPanorama(a: {
           pilhaGrupo("vereador", 17, true),
           {
             tipo: "rosca",
-            titulo: "Valor por tipo de execução",
+            titulo: "Valor a executar por tipo de execução",
             formato: "moeda",
             itens: agruparPanorama(ls, "tipo").map((g) => ({
               rotulo: `${g.nome} (${g.emendas})`,
-              valor: g.valor,
+              valor: g.aExecutar,
             })),
           },
         ]
@@ -829,7 +843,8 @@ export function relatorioDoPanorama(a: {
               colunas: [
                 "Nome",
                 "Emendas",
-                "Valor",
+                "Indicado",
+                "A executar",
                 "Empenhado",
                 "Pago",
                 "Sem empenhar",
@@ -837,11 +852,12 @@ export function relatorioDoPanorama(a: {
                 "Cumpridas",
                 "Sem situação",
               ],
-              monetarias: [2, 3, 4, 5, 6],
+              monetarias: [2, 3, 4, 5, 6, 7],
               linhas: agruparPanorama(ls, por).map((g) => [
                 g.nome,
                 g.emendas,
                 g.valor,
+                g.aExecutar,
                 g.empenhado,
                 g.pago,
                 g.semEmpenhar,
@@ -875,7 +891,9 @@ export function relatorioDoPanorama(a: {
                 l.aPagar,
                 l.encerramento
                   ? rotuloSituacao(l.encerramento, l.tipo_execucao)
-                  : "Sem situação definida",
+                  : l.situacao === "impedida"
+                    ? "Impedida (fora da conta)"
+                    : "Sem situação definida",
               ]),
             },
           ]

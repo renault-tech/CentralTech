@@ -6,6 +6,7 @@
  * - Restos a pagar: só vale para empenho (Lei 4.320, art. 36); valor NÃO empenhado nunca vira restos.
  * - Comprovação: execução direta = nota fiscal com o atesto; repasse = prestação de contas. Ficam na Documentação (Drive).
  */
+import { estadoFinanceiro, estaImpedida, valorAExecutar } from "@/lib/emendas/estado-financeiro";
 
 export const SITUACOES_ENCERRAMENTO = ["cumprida", "cumprida_economia", "nao_cumprida", "restos_a_pagar"] as const;
 export type SituacaoEncerramento = (typeof SITUACOES_ENCERRAMENTO)[number];
@@ -128,11 +129,19 @@ export type EmendaPanorama = {
   pago: number;
   etapa: string;
   situacao: string;
+  /** Saldo registrado na conciliação (economia), da view. */
+  saldo_registrado?: number | string | null;
 };
 
 export type LinhaPanorama = EmendaPanorama & {
+  /** Valor − empenhado (0 na impedida); inclui o que já virou economia. */
   semEmpenhar: number;
+  /** O que ainda precisa ser empenhado: o MESMO número do Painel e da lista (`estadoFinanceiro`). */
+  faltaEmpenhar: number;
   aPagar: number;
+  /** Valor que entra na conta: 0 se impedida. */
+  aExecutar: number;
+  impedido: number;
   encerramento: SituacaoEncerramento | null;
   encerradaEm: string | null;
   devolucao: number;
@@ -148,6 +157,8 @@ export type LinhaPanorama = EmendaPanorama & {
 /** Chave de cada cartão do Panorama (cada cartão é um filtro da lista). */
 export const CARTOES = [
   "todas",
+  "impedidas",
+  "a_executar",
   "empenhadas",
   "pagas",
   "a_pagar",
@@ -172,7 +183,8 @@ export function linhasPanorama(emendas: EmendaPanorama[], encerramentos: Encerra
     .map((e) => {
       const x = enc.get(e.id) ?? null;
       const c = con.get(e.id) ?? null;
-      const semEmpenhar = Math.max(0, r2(e.valor - e.empenhado));
+      const impedida = estaImpedida(e);
+      const semEmpenhar = impedida ? 0 : Math.max(0, r2(e.valor - e.empenhado));
       const aPagar = Math.max(0, r2(e.empenhado - e.pago));
       const restosQuitados = x?.situacao === "restos_a_pagar" && e.empenhado > 0.005 && aPagar <= 0.005;
       const situacaoEfetiva: SituacaoEncerramento | null = restosQuitados ? (semEmpenhar > 0.005 ? "cumprida_economia" : "cumprida") : (x?.situacao ?? null);
@@ -180,7 +192,10 @@ export function linhasPanorama(emendas: EmendaPanorama[], encerramentos: Encerra
       return {
         ...e,
         semEmpenhar,
+        faltaEmpenhar: estadoFinanceiro({ ...e, situacao_encerramento: situacaoEfetiva }).faltaEmpenhar,
         aPagar,
+        aExecutar: valorAExecutar(e),
+        impedido: impedida ? e.valor : 0,
         encerramento: situacaoEfetiva,
         restosQuitados,
         encerradaEm: x?.definida_em ?? null,
@@ -199,16 +214,18 @@ export function linhasPanorama(emendas: EmendaPanorama[], encerramentos: Encerra
 export function pertenceAoCartao(l: LinhaPanorama, c: Cartao): boolean {
   switch (c) {
     case "todas": return true;
+    case "impedidas": return l.situacao === "impedida";
+    case "a_executar": return l.situacao !== "impedida";
     case "empenhadas": return l.empenhado > 0.005;
     case "pagas": return l.pago > 0.005;
     case "a_pagar": return l.aPagar > 0.005;
-    case "sem_empenho_andamento": return l.semEmpenhar > 0.005 && !l.encerramento;
-    case "sem_empenho_encerrada": return l.semEmpenhar > 0.005 && !!l.encerramento && l.encerramento !== "restos_a_pagar";
+    case "sem_empenho_andamento": return l.faltaEmpenhar > 0.005;
+    case "sem_empenho_encerrada": return l.semEmpenhar - l.faltaEmpenhar > 0.005;
     case "cumprida": return l.encerramento === "cumprida";
     case "cumprida_economia": return l.encerramento === "cumprida_economia";
     case "nao_cumprida": return l.encerramento === "nao_cumprida";
     case "restos_a_pagar": return l.encerramento === "restos_a_pagar";
-    case "sem_situacao": return !l.encerramento;
+    case "sem_situacao": return !l.encerramento && l.situacao !== "impedida";
     case "anular": return l.anular > 0.005;
     case "devolucao": return l.devolucao > 0.005;
     case "excesso": return l.excesso > 0.005;
@@ -221,11 +238,13 @@ export type TotalCartao = { quantidade: number; valor: number };
 export function valorDoCartao(l: LinhaPanorama, c: Cartao): number {
   switch (c) {
     case "todas": return l.valor;
+    case "impedidas": return l.impedido;
+    case "a_executar": return l.aExecutar;
     case "empenhadas": return l.empenhado;
     case "pagas": return l.pago;
     case "a_pagar": return l.aPagar;
-    case "sem_empenho_andamento":
-    case "sem_empenho_encerrada": return l.semEmpenhar;
+    case "sem_empenho_andamento": return l.faltaEmpenhar;
+    case "sem_empenho_encerrada": return l.semEmpenhar - l.faltaEmpenhar;
     case "cumprida":
     case "cumprida_economia":
     case "nao_cumprida":
@@ -246,26 +265,32 @@ export function totaisPorCartao(linhas: LinhaPanorama[]): Record<Cartao, TotalCa
   return out;
 }
 
-export type LinhaAgrupada = { chave: string; nome: string; emendas: number; valor: number; empenhado: number; pago: number; semEmpenhar: number; aPagar: number; cumpridas: number; semSituacao: number; restos: number; devolucao: number };
+export type LinhaAgrupada = { chave: string; nome: string; emendas: number; valor: number; impedido: number; aExecutar: number; empenhado: number; pago: number; pagoBase: number; aPagarBase: number; semEmpenhar: number; aPagar: number; cumpridas: number; semSituacao: number; restos: number; devolucao: number };
 
 export function agrupar(linhas: LinhaPanorama[], por: "secretaria" | "vereador" | "tipo"): LinhaAgrupada[] {
   const m = new Map<string, LinhaAgrupada>();
   for (const l of linhas) {
     const nome = por === "secretaria" ? l.secretaria_nome : por === "vereador" ? l.vereador_nome : l.tipo_execucao === "direta" ? "Execução direta" : l.tipo_execucao === "osc" ? "Repasse a OSC" : "Repasse a ente";
-    const g = m.get(nome) ?? { chave: nome, nome, emendas: 0, valor: 0, empenhado: 0, pago: 0, semEmpenhar: 0, aPagar: 0, cumpridas: 0, semSituacao: 0, restos: 0, devolucao: 0 };
+    const g = m.get(nome) ?? { chave: nome, nome, emendas: 0, valor: 0, impedido: 0, aExecutar: 0, empenhado: 0, pago: 0, pagoBase: 0, aPagarBase: 0, semEmpenhar: 0, aPagar: 0, cumpridas: 0, semSituacao: 0, restos: 0, devolucao: 0 };
     g.emendas++;
     g.valor += l.valor;
+    g.impedido += l.impedido;
+    g.aExecutar += l.aExecutar;
     g.empenhado += l.empenhado;
     g.pago += l.pago;
+    if (l.situacao !== "impedida") {
+      g.pagoBase += l.pago;
+      g.aPagarBase += l.aPagar;
+    }
     g.semEmpenhar += l.semEmpenhar;
     g.aPagar += l.aPagar;
     g.restos += l.restos;
     g.devolucao += l.devolucao;
     if (l.encerramento === "cumprida" || l.encerramento === "cumprida_economia") g.cumpridas++;
-    if (!l.encerramento) g.semSituacao++;
+    if (pertenceAoCartao(l, "sem_situacao")) g.semSituacao++;
     m.set(nome, g);
   }
   return [...m.values()]
-    .map((g) => ({ ...g, valor: r2(g.valor), empenhado: r2(g.empenhado), pago: r2(g.pago), semEmpenhar: r2(g.semEmpenhar), aPagar: r2(g.aPagar), restos: r2(g.restos), devolucao: r2(g.devolucao) }))
+    .map((g) => ({ ...g, valor: r2(g.valor), impedido: r2(g.impedido), aExecutar: r2(g.aExecutar), pagoBase: r2(g.pagoBase), aPagarBase: r2(g.aPagarBase), empenhado: r2(g.empenhado), pago: r2(g.pago), semEmpenhar: r2(g.semEmpenhar), aPagar: r2(g.aPagar), restos: r2(g.restos), devolucao: r2(g.devolucao) }))
     .sort((a, b) => a.nome.localeCompare(b.nome, "pt-BR"));
 }

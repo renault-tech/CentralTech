@@ -29,6 +29,7 @@ export const COLUNAS_LISTA: ColunaLista[] = [
   { chave: "impedimentos", rotulo: "Impedimentos abertos", grupo: "Identificação", tipo: "texto", largura: 12, pdf: false },
 
   { chave: "valor", rotulo: "Valor", grupo: "Financeiro", tipo: "dinheiro", largura: 15, pdf: true },
+  { chave: "aExecutar", rotulo: "A executar", grupo: "Financeiro", tipo: "dinheiro", largura: 15, pdf: true },
   { chave: "empenhado", rotulo: "Empenhado", grupo: "Financeiro", tipo: "dinheiro", largura: 15, pdf: true },
   { chave: "pago", rotulo: "Pago", grupo: "Financeiro", tipo: "dinheiro", largura: 15, pdf: true },
   { chave: "semEmpenhar", rotulo: "Sem empenhar (saldo)", grupo: "Financeiro", tipo: "dinheiro", largura: 16, pdf: true },

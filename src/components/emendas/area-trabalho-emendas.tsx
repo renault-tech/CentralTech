@@ -2,6 +2,7 @@
 
 import { TituloNoCabecalho } from "@/components/modulo/titulo-no-cabecalho";
 import * as React from "react";
+import { baseDeExecucao } from "@/lib/emendas/estado-financeiro";
 import Link from "next/link";
 import { Plus, SearchX } from "lucide-react";
 
@@ -198,7 +199,7 @@ export function AreaTrabalhoEmendas({ emendas: emendasServidor, resumos: resumos
   const semTipo = filtrarEmendasLista(emendas, resumos, f, ["t"]);
   const todasEtapas = etapasEmOrdem(catalogo, new Set(emendas.map((r) => r.etapa)));
   const ordenadas = ordenarEmendasLista(filtradas, f.ordem, f.q, resumos, todasEtapas.map((e) => e.chave));
-  const total = filtradas.reduce((t, r) => t + r.valor, 0);
+  const total = baseDeExecucao(filtradas);
   const chips = chipsDosFiltros(f, emendas, catalogo);
   const paineisDeGraficos = (
     <>
@@ -315,7 +316,7 @@ export function AreaTrabalhoEmendas({ emendas: emendasServidor, resumos: resumos
             }
             contagem={
               <>
-                <strong className="font-semibold text-cataguases-marinho">{ordenadas.length}</strong> de {emendas.length} emendas · <Valor v={total} rotulo="Valor indicado" />
+                <strong className="font-semibold text-cataguases-marinho">{ordenadas.length}</strong> de {emendas.length} emendas · <Valor v={total.valor} rotulo="Valor a executar" /> a executar{total.impedido > 0 && <span className="text-slate-500"> · {total.impedidas} impedida{total.impedidas > 1 ? "s" : ""} (<Valor v={total.impedido} rotulo="Fora da conta" />)</span>}
               </>
             }
             chips={chips}

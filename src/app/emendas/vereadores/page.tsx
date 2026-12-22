@@ -55,12 +55,10 @@ export default async function PaginaVereadores({ searchParams }: { searchParams:
                 sobretitulo: `nº ${numeroVereador(l.numero)}`,
                 titulo: l.nome,
                 selo: { texto: `Saúde ${pct(l.saude / exercicio.cota_por_vereador, 0)}`, tom: ok ? "ok" : "alerta" },
-                total: l.total,
-                pago: l.pago,
-                empenhado: dele.reduce((t, e) => t + e.empenhado, 0),
+                base: l.base,
                 quantidade: l.quantidade,
                 classes: classesDoGrupo(dele),
-                base: exercicio.cota_por_vereador,
+                rodapeExtra: l.base.impedidas ? `${l.base.impedidas} impedida${l.base.impedidas > 1 ? "s" : ""}` : undefined,
               }}
             />
           );

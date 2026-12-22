@@ -28,17 +28,19 @@ const GRUPOS: Grupo[] = [
   {
     titulo: "Visão geral",
     itens: [
-      { c: "todas", nome: "Emendas do exercício", apoio: "valor total indicado" },
+      { c: "a_executar", nome: "A executar", apoio: "indicado menos as impedidas: a obrigação do exercício" },
       { c: "empenhadas", nome: "Empenhado", apoio: "emendas com empenho" },
       { c: "pagas", nome: "Pago", apoio: "emendas com pagamento" },
+      { c: "todas", nome: "Indicado", apoio: "todas as emendas, com as impedidas" },
+      { c: "impedidas", nome: "Impedidas", apoio: "fora da conta; se o impedimento for resolvido, a emenda volta" },
     ],
   },
   {
     titulo: "O que falta executar",
     itens: [
       { c: "a_pagar", nome: "Empenho não pago", apoio: "empenhado − pago", tom: "alerta" },
-      { c: "sem_empenho_andamento", nome: "Falta empenhar", apoio: "nada ou só parte empenhada, incluindo as impedidas", tom: "alerta" },
-      { c: "sem_empenho_encerrada", nome: "Saldo não empenhado, emenda encerrada", apoio: "economia que volta ao caixa" },
+      { c: "sem_empenho_andamento", nome: "Falta empenhar", apoio: "nada ou só parte empenhada; impedidas não entram", tom: "alerta" },
+      { c: "sem_empenho_encerrada", nome: "Saldo não empenhado (economia)", apoio: "saldo registrado ou emenda encerrada; volta ao caixa" },
     ],
   },
   {
@@ -72,8 +74,8 @@ type Visao = (typeof VISOES)[number]["chave"];
 
 const NOME_CARTAO = Object.fromEntries(GRUPOS.flatMap((g) => g.itens.map((i) => [i.c, i.nome]))) as Record<Cartao, string>;
 const COR_TOM = { alerta: "#B45309", ok: "#15803D", info: "#1D4ED8", neutro: "#0C1D33" } as const;
-const COR_CLASSE = { paga: COR_DINHEIRO.pago, paga_parcial: COR_DINHEIRO.aPagar, empenhada_sem_pagamento: COR_DINHEIRO.empenhado, sem_empenho: COR_DINHEIRO.semEmpenhar } as const;
-const NOME_CLASSE = { paga: "Paga", paga_parcial: "Paga em parte", empenhada_sem_pagamento: "Empenhada, sem pagamento", sem_empenho: "Sem empenho" } as const;
+const COR_CLASSE = { paga: COR_DINHEIRO.pago, paga_parcial: COR_DINHEIRO.aPagar, empenhada_sem_pagamento: COR_DINHEIRO.empenhado, sem_empenho: COR_DINHEIRO.semEmpenhar, impedida: "#B45309" } as const;
+const NOME_CLASSE = { paga: "Paga", paga_parcial: "Paga em parte", empenhada_sem_pagamento: "Empenhada, sem pagamento", sem_empenho: "Sem empenho", impedida: "Impedida, fora da conta" } as const;
 const NOME_TIPO: Record<string, string> = { "Execução direta": "direta", "Repasse a OSC": "osc", "Repasse a ente": "ente" };
 
 /**
@@ -142,7 +144,7 @@ export function AreaTrabalhoPanorama({ linhas, restos, ano }: { linhas: LinhaPan
                   const geral = g.titulo === "Visão geral";
                   const maxValor = Math.max(1, ...g.itens.map((x) => totais[x.c].valor));
                   return (
-                <ul className={geral ? "grid grid-cols-3 gap-2" : "divide-y divide-slate-100 rounded-xl border border-slate-200 bg-slate-50/50"}>
+                <ul className={geral ? "grid grid-cols-6 gap-2" : "divide-y divide-slate-100 rounded-xl border border-slate-200 bg-slate-50/50"}>
                   {g.itens.map((i) => {
                     const tot = totais[i.c];
                     const ativo = cartao === i.c;
@@ -151,7 +153,7 @@ export function AreaTrabalhoPanorama({ linhas, restos, ano }: { linhas: LinhaPan
                       <CaixaInfo
                         key={i.c}
                         as="li"
-                        className={geral ? "" : "first:rounded-t-xl last:rounded-b-xl"}
+                        className={geral ? (i.c === "todas" || i.c === "impedidas" ? "col-span-3" : "col-span-2") : "first:rounded-t-xl last:rounded-b-xl"}
                         conteudo={
                           <>
                             <CaixaTitulo rotulo={g.titulo} valor={brl(tot.valor)} lado={String(tot.quantidade)} ladoApoio="emenda(s)" corLado={cor} />
@@ -167,7 +169,7 @@ export function AreaTrabalhoPanorama({ linhas, restos, ano }: { linhas: LinhaPan
                             onClick={() => definir({ c: ativo ? "" : i.c, q: visao === "restos" ? "" : q })}
                             className={cn("block h-full w-full rounded-xl border px-2.5 py-1.5 text-left transition-colors duration-200 hover:border-[color:var(--modulo)]/60", ativo ? "border-[color:var(--modulo)] bg-[color-mix(in_srgb,var(--modulo)_8%,transparent)] ring-1 ring-[color:var(--modulo)]" : "border-slate-200 bg-slate-50/60")}
                           >
-                            <span className="text-[0.8125rem] text-slate-700">{i.c === "todas" ? "Indicado" : i.nome}</span>
+                            <span className="text-[0.8125rem] text-slate-700">{i.nome}</span>
                             <span className="block text-[1.0625rem] font-semibold leading-tight tabular-nums text-cataguases-marinho"><Valor v={tot.valor} /></span>
                             <span className="block text-[0.75rem] leading-snug text-slate-600">{tot.quantidade} emenda(s)</span>
                           </button>
@@ -301,7 +303,7 @@ export function AreaTrabalhoPanorama({ linhas, restos, ano }: { linhas: LinhaPan
                     <tr>
                       <th scope="col" className="px-3 py-1.5 font-medium">Nome</th>
                       <th scope="col" className="px-1.5 py-1.5 text-right font-medium">Emendas</th>
-                      <th scope="col" className="px-1.5 py-1.5 text-right font-medium">Valor</th>
+                      <th scope="col" className="px-1.5 py-1.5 text-right font-medium">A executar</th>
                       <th scope="col" className="px-1.5 py-1.5 text-right font-medium">Empenhado</th>
                       <th scope="col" className="px-1.5 py-1.5 text-right font-medium">Pago</th>
                       <th scope="col" className="px-1.5 py-1.5 text-right font-medium">Sem empenhar</th>
@@ -325,7 +327,7 @@ export function AreaTrabalhoPanorama({ linhas, restos, ano }: { linhas: LinhaPan
                             )}
                           </th>
                           <td className="px-1.5 py-1.5 text-right tabular-nums">{r.emendas}</td>
-                          <td className="px-1.5 py-1.5 text-right tabular-nums"><Valor v={r.valor} /></td>
+                          <td className="px-1.5 py-1.5 text-right tabular-nums"><Valor v={r.aExecutar} rotulo={r.impedido ? `Indicado ${brl(r.valor)}, impedido ${brl(r.impedido)}` : undefined} /></td>
                           <td className="px-1.5 py-1.5 text-right tabular-nums"><Valor v={r.empenhado} /></td>
                           <td className="px-1.5 py-1.5 text-right tabular-nums"><Valor v={r.pago} /></td>
                           <td className="px-1.5 py-1.5 text-right tabular-nums">{r.semEmpenhar ? <Valor v={r.semEmpenhar} /> : "—"}</td>

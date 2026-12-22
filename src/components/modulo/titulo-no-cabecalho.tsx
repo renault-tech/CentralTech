@@ -46,12 +46,13 @@ export function EspacoDoTitulo() {
   }, []);
   return (
     <div ref={registrarAlvo} id="titulo-cabecalho" className="max-sm:sr-only flex min-w-0 flex-1 items-center">
-      {provisorio && (
-        <span aria-hidden className="flex min-w-0 items-center gap-2 text-base font-medium text-slate-100">
+      {/* Nunca `provisorio && …`: o texto vazio viraria o conteúdo da div e o React apagaria o título de verdade, que chega por portal. */}
+      {provisorio ? (
+        <span aria-hidden className="flex min-w-0 items-center gap-2 text-base font-medium text-slate-100 [&:not(:only-child)]:hidden">
           <span className="text-slate-400">›</span>
           <span className="truncate">{provisorio}</span>
         </span>
-      )}
+      ) : null}
     </div>
   );
 }

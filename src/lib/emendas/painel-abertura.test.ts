@@ -125,10 +125,10 @@ describe("painel de abertura", () => {
     expect(sem.alvo).toMatchObject({ valor: 1000, legal: false });
     expect(sem.necessarioSemanal).toBeCloseTo(700 / (39 / 7), 5);
     const com = montarPainel(base({ emendas, tetoRestos: 400 })).curva;
-    expect(com.alvo).toMatchObject({ valor: 800, legal: true });
-    expect(com.necessarioSemanal).toBeCloseTo(500 / (39 / 7), 5);
+    expect(com.alvo).toMatchObject({ valor: 600, legal: true });
+    expect(com.necessarioSemanal).toBeCloseTo(300 / (39 / 7), 5);
     // na última semana o ritmo é o próprio valor que falta, não um múltiplo dele
-    expect(montarPainel(base({ emendas, tetoRestos: 400, hoje: "2026-12-29" })).curva.necessarioSemanal).toBeCloseTo(500);
+    expect(montarPainel(base({ emendas, tetoRestos: 400, hoje: "2026-12-29" })).curva.necessarioSemanal).toBeCloseTo(300);
     expect(montarPainel(base({ emendas, tetoRestos: 5000 })).curva.necessarioSemanal).toBe(0);
   });
 
@@ -139,9 +139,22 @@ describe("painel de abertura", () => {
     expect(c.pontos[10].fracao).toBeCloseTo(c.fracaoHoje);
   });
 
-  it("sem empenho: separa as que podem ser empenhadas das impedidas", () => {
-    const s = montarPainel(base({ emendas: [em("a", 1, 100, 0, 0), em("b", 2, 100, 0, 0, { situacao: "impedida" })] })).situacoes[3];
-    expect([s.quantidade, s.aEmpenhar, s.impedidas]).toEqual([2, 1, 1]);
+  it("impedidas ficam fora das situações, da meta e de todos os percentuais: a referência é o valor a executar", () => {
+    const p = montarPainel(
+      base({
+        emendas: [em("a", 1, 600, 600, 400), em("b", 2, 200, 0, 0), em("c", 3, 200, 50, 0, { situacao: "impedida" })],
+        tetoRestos: 100,
+        aprovadoInformado: 1000,
+      })
+    );
+    expect(p.aExecutar).toMatchObject({ valor: 800, quantidade: 2, impedido: 200, pct: 0.5 });
+    expect(p.situacoes.map((s) => s.quantidade)).toEqual([0, 1, 0, 1]);
+    expect(p.situacoes.reduce((s, x) => s + x.valor, 0)).toBe(p.aExecutar.valor);
+    expect(p.meta).toMatchObject({ aprovado: 1000, base: 800, pago: 400, restosAPagar: 200, semEmpenho: 200, economia: 0, metaDePagamento: 700, minimoAPagar: 300, faltaPagar: 400 });
+    expect(p.meta.pago + p.meta.restosAPagar + p.meta.semEmpenho + p.meta.economia).toBe(p.meta.base);
+    expect(p.curva.fracaoHoje).toBeCloseTo(0.5);
+    expect(p.tipos.reduce((s, t) => s + t.valor, 0)).toBe(800);
+    expect(p.secretarias.reduce((s, x) => s + x.total, 0)).toBe(800);
   });
 
   it("não projeta o ano que já acabou", () => {

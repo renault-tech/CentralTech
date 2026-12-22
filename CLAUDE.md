@@ -3015,7 +3015,7 @@ Decisão do dono: pendência que depende da prestação de contas (hoje, os extr
 - **Celular**: o seletor de exercício fica na linha "Seções" (`NavModulo contexto`); tema e zoom ficam em Minha conta (iniciais no cabeçalho).
 - Verificado em Chromium com a conta de teste e dados reais (1366, 1440, 1920 e 390 px; claro e escuro). **Não verificado**: a aba Documentos com a faixa verde (o detalhe não abre fora de produção por falta da chave de serviço) e telas de gestor. Compras e Requerimentos (cópias do kit) não receberam.
 - **Impedimento concluído não tem próxima etapa (21/12/2026)**: `ResumoLinha.impedimentoConcluido` zera a "próxima" em `BarraFases`, `HoverAndamento` e no fluxo do Resumo. Tela nova que mostre a próxima etapa = respeitar esse campo.
-- **Valor a executar no Painel (22/12/2026)**: `Painel.aExecutar` (`painel-abertura.ts`, testado) = aprovado − TODAS as impedidas (concluídas + em andamento), com a quantidade e o percentual pago sobre essa base; o topo do cartão azul mostra a conta (sem impedidas, volta ao título simples). Decisão do dono: os seis cartões e a meta legal não mudam, e **a meta legal continua sobre o aprovado** (mudar a base depende do Controle Interno). Tela que precise do valor sem as impedidas = usar `aExecutar`, nunca recalcular.
+- **Valor a executar no Painel (22/12/2026)**: `Painel.aExecutar` (`painel-abertura.ts`, testado) = aprovado − TODAS as impedidas (concluídas + em andamento), com a quantidade e o percentual pago sobre essa base; o topo do cartão azul mostra a conta (sem impedidas, volta ao título simples). Decisão do dono: os seis cartões e a meta legal não mudam, e a meta legal continuava sobre o aprovado (**SUBSTITUÍDO no mesmo dia: ver "Valor a executar é a base de tudo", no fim**). Tela que precise do valor sem as impedidas = usar `aExecutar`, nunca recalcular.
 
 ## Correções da crítica de design (22/12/2026)
 
@@ -3051,3 +3051,13 @@ O término do cronograma da execução direta é livre (obra pode atravessar o a
 26/02, depois de 31/12 ou posterior ao término. Substitui o "término até 31/12" citado em notas anteriores (havia regredido no
 código). Emendas 96, 111 e 115 (término em 2027) deixam de ser acusadas.
 
+
+## Emendas — valor a executar é a base de tudo; barra de rolagem discreta (22/12/2026, decisão do dono)
+
+- **Valor a executar = indicado − impedidas** (concluídas e em andamento; canceladas também fora). É a base de percentual, meta de pagamento (a executar − limite de restos), ritmo, situação financeira e totais em TODO o módulo, exportações e portal. Fonte única em `estado-financeiro.ts`: `baseDeExecucao(emendas)` (indicado, impedido, valor, empenhado, pago, aPagar, faltaEmpenhar, pct), `valorAExecutar(e)`, `estaImpedida(e)`. **Total, meta ou percentual novo = `baseDeExecucao`; nunca somar `e.valor` direto.** Empenhado e pago da base não incluem os das impedidas (o IPM inclui: a emenda 62 tem R$ 10.000,00 empenhados). Impedimento resolvido → a emenda volta sozinha.
+- Situação financeira ganhou a classe exclusiva `impedida` (filtro `fin=impedida`); as outras quatro somam o valor a executar.
+- **Continuam sobre o indicado**: mínimo da Saúde e cota do vereador (regras da indicação). O Painel mostra ao lado a parte da Saúde no a executar.
+- Panorama: "Falta empenhar" usa `LinhaPanorama.faltaEmpenhar` (= `estadoFinanceiro`), o mesmo número do Painel; o saldo registrado conta como economia mesmo sem encerramento.
+- **Barra de rolagem**: `BarraDiscreta` (`components/layout/barra-discreta.tsx`, no layout raiz) marca `data-barra`/`data-rolando`; regras no fim de `globals.css`. Área nova que rola não precisa de nada. Compras, Requerimentos e Numera não receberam.
+- **Armadilha do React**: elemento que recebe portal não pode ter filho `texto && <x/>`: a string vazia vira o conteúdo e apaga o portal (era o título que sumia do cabeçalho). Usar `? … : null`.
+- Verificado em Chromium com dados reais (Painel, lista, Panorama, vereadores, secretarias, relatórios; 1440 e 390 px, claro e escuro) e conferido com o banco. **O portal público só foi conferido por testes** (precisa da chave de serviço).

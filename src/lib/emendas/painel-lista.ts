@@ -3,7 +3,7 @@
  * o MESMO filtro (`filtrarEmendasLista`), então o que o gráfico mostra é exatamente o que a lista exibe.
  */
 
-import { estadoFinanceiro } from "@/lib/emendas/estado-financeiro";
+import { estadoFinanceiro, estaImpedida, estaNaBase, valorAExecutar } from "@/lib/emendas/estado-financeiro";
 import { tipoDaEmenda } from "@/lib/emendas/fases";
 import { combinaSituacaoFinanceira } from "@/lib/emendas/regras";
 import type { EmendaResumo } from "@/types/emendas";
@@ -160,46 +160,61 @@ export const CLASSES_FINANCEIRAS = [
   ["paga_parcial", "Paga em parte"],
   ["empenhada_sem_pagamento", "Empenhada, sem pagamento"],
   ["sem_empenho", "Sem empenho"],
+  ["impedida", "Impedida (fora da conta)"],
 ] as const;
 
-export function classeFinanceira(r: Pick<EmendaResumo, "valor" | "empenhado" | "pago">): (typeof CLASSES_FINANCEIRAS)[number][0] {
+export function classeFinanceira(r: Pick<EmendaResumo, "valor" | "empenhado" | "pago"> & { situacao?: string | null }): (typeof CLASSES_FINANCEIRAS)[number][0] {
+  if (estaImpedida(r)) return "impedida";
   if (r.valor > 0 && r.pago >= r.valor - 0.005) return "paga";
   if (r.pago > 0.005) return "paga_parcial";
   if (r.empenhado > 0.005) return "empenhada_sem_pagamento";
   return "sem_empenho";
 }
 
-/** Faixas por DINHEIRO: o que foi pago, o que está empenhado e não pago, o que ainda não foi empenhado. Somam o valor indicado. */
+/** Faixas por DINHEIRO: o que foi pago, o que está empenhado e não pago, o que ainda não foi empenhado. Somam o valor a executar (impedida não entra). */
 export const FAIXAS_DINHEIRO = [
   ["din_pago", "Pago"],
   ["din_apagar", "Falta pagar"],
   ["din_sem", "Falta empenhar"],
 ] as const;
 
-export function faixasDeDinheiro(r: Pick<EmendaResumo, "valor" | "empenhado" | "pago"> & Partial<Pick<EmendaResumo, "situacao_encerramento" | "saldo_registrado" | "anulacao_solicitada">>): Record<(typeof FAIXAS_DINHEIRO)[number][0], number> {
+export function faixasDeDinheiro(r: Pick<EmendaResumo, "valor" | "empenhado" | "pago"> & Partial<Pick<EmendaResumo, "situacao" | "situacao_encerramento" | "saldo_registrado" | "anulacao_solicitada">>): Record<(typeof FAIXAS_DINHEIRO)[number][0], number> {
   // Mesma regra de todas as telas (saldo registrado e emenda encerrada não contam como "falta empenhar").
+  if (!estaNaBase(r)) return { din_pago: 0, din_apagar: 0, din_sem: 0 };
   const f = estadoFinanceiro(r as Parameters<typeof estadoFinanceiro>[0]);
   return { din_pago: Math.max(f.pago, 0), din_apagar: f.aPagar, din_sem: f.faltaEmpenhar };
 }
 
-export type Totais = { n: number; valor: number; empenhado: number; pago: number; comPendencia: number };
+/** `aExecutar` = indicado − impedidas: a base de todo percentual (`pagoBase` e `empenhadoBase` são só os das emendas dela). */
+export type Totais = { n: number; valor: number; empenhado: number; pago: number; comPendencia: number; aExecutar: number; impedido: number; empenhadoBase: number; pagoBase: number };
+
+const TOTAIS_ZERO: Totais = { n: 0, valor: 0, empenhado: 0, pago: 0, comPendencia: 0, aExecutar: 0, impedido: 0, empenhadoBase: 0, pagoBase: 0 };
+
+function acumular(t: Totais, e: EmendaResumo, pendencias: Record<string, PendenciasDaLinha | undefined>) {
+  t.n += 1;
+  t.valor += e.valor;
+  t.empenhado += e.empenhado;
+  t.pago += e.pago;
+  t.aExecutar += valorAExecutar(e);
+  if (estaImpedida(e)) t.impedido += e.valor;
+  if (estaNaBase(e)) {
+    t.empenhadoBase += e.empenhado;
+    t.pagoBase += e.pago;
+  }
+  if ((pendencias[e.id]?.abertas ?? 0) > 0) t.comPendencia += 1;
+}
 
 export function somar(emendas: EmendaResumo[], pendencias: Record<string, PendenciasDaLinha | undefined>): Totais {
-  const t: Totais = { n: 0, valor: 0, empenhado: 0, pago: 0, comPendencia: 0 };
-  for (const e of emendas) {
-    t.n += 1;
-    t.valor += e.valor;
-    t.empenhado += e.empenhado;
-    t.pago += e.pago;
-    if ((pendencias[e.id]?.abertas ?? 0) > 0) t.comPendencia += 1;
-  }
+  const t: Totais = { ...TOTAIS_ZERO };
+  for (const e of emendas) acumular(t, e, pendencias);
   return t;
 }
 
-/** Quanto do valor indicado está pago, só empenhado ou ainda sem empenho (cada parte limitada ao valor da emenda). */
+/** Quanto do valor a executar (sem as impedidas) está pago, só empenhado ou ainda sem empenho (cada parte limitada ao valor da emenda). */
 export function faixaFinanceira(emendas: EmendaResumo[]): { pago: number; aPagar: number; semEmpenho: number } {
   let pago = 0, aPagar = 0, semEmpenho = 0;
   for (const e of emendas) {
+    if (!estaNaBase(e)) continue;
     const p = Math.min(Math.max(e.pago, 0), e.valor);
     const emp = Math.min(Math.max(e.empenhado, 0), e.valor);
     pago += p;
@@ -226,21 +241,17 @@ export function agruparLista(
     for (const k of chaves(e)) {
       let g = m.get(k.chave);
       if (!g) {
-        g = { chave: k.chave, rotulo: k.rotulo, n: 0, valor: 0, empenhado: 0, pago: 0, comPendencia: 0 };
+        g = { ...TOTAIS_ZERO, chave: k.chave, rotulo: k.rotulo };
         m.set(k.chave, g);
       }
-      g.n += 1;
-      g.valor += e.valor;
-      g.empenhado += e.empenhado;
-      g.pago += e.pago;
-      if ((pendencias[e.id]?.abertas ?? 0) > 0) g.comPendencia += 1;
+      acumular(g, e, pendencias);
     }
   }
   return Array.from(m.values());
 }
 
 /** Valor e quantidade de emendas por faixa de dinheiro (pago, empenhado sem pagamento, sem empenho), para as barras dos cartões de vereador e secretaria. */
-export function classesDoGrupo(emendas: Pick<EmendaResumo, "valor" | "empenhado" | "pago">[]) {
+export function classesDoGrupo(emendas: Parameters<typeof faixasDeDinheiro>[0][]) {
   return FAIXAS_DINHEIRO.map(([chave]) => {
     let n = 0;
     let valor = 0;

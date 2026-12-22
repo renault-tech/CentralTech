@@ -5,10 +5,11 @@ import Link from "next/link";
 
 import { CaixaInfo, CaixaLinhas, CaixaNota, CaixaTitulo } from "@/components/modulo/caixa-info";
 import { COR_DINHEIRO } from "@/lib/emendas/cores-financeiras";
+import type { BaseDeExecucao } from "@/lib/emendas/estado-financeiro";
 import { brl, brlCurto, pct } from "@/lib/emendas/regras";
 import { Valor } from "@/components/modulo/valor-exato";
 
-/** O valor indicado dividido pelo que foi de fato pago, empenhado e não pago, e sem empenho (mesmas cores dos gráficos). */
+/** O valor a executar (indicado menos as impedidas) dividido pelo que foi de fato pago, empenhado e não pago, e sem empenho (mesmas cores dos gráficos). */
 export const SITUACOES_CARTAO = [
   { chave: "din_pago", nome: "Pago", cor: COR_DINHEIRO.pago },
   { chave: "din_apagar", nome: "Falta pagar", cor: COR_DINHEIRO.aPagar },
@@ -23,13 +24,10 @@ export type DadosCartao = {
   sobretitulo?: string;
   titulo: string;
   selo?: { texto: string; tom: "ok" | "alerta" | "neutro" };
-  total: number;
-  pago: number;
-  empenhado: number;
+  /** Base de execução: `valor` é a barra inteira e a referência dos percentuais. */
+  base: BaseDeExecucao;
   quantidade: number;
   classes: ClasseCartao[];
-  /** Valor que representa a barra inteira (a cota, no caso do vereador). Sem isso, o próprio total. */
-  base?: number;
   rodapeExtra?: string;
 };
 
@@ -50,8 +48,8 @@ export function LegendaSituacoes() {
 }
 
 export function CartaoAgrupado({ d }: { d: DadosCartao }) {
-  const base = Math.max(d.base ?? d.total, d.total) || 1;
-  const aPagar = Math.max(0, d.empenhado - d.pago);
+  const b = d.base;
+  const base = b.valor || 1;
   return (
     <CaixaInfo
       as="div"
@@ -59,7 +57,8 @@ export function CartaoAgrupado({ d }: { d: DadosCartao }) {
       className="min-w-0"
       conteudo={
         <>
-          <CaixaTitulo rotulo={d.sobretitulo ?? "Indicado"} valor={d.titulo} lado={brl(d.total)} ladoApoio="indicados" />
+          <CaixaTitulo rotulo={d.sobretitulo ?? "A executar"} valor={d.titulo} lado={brl(b.valor)} ladoApoio="a executar" />
+          {b.impedido > 0 && <CaixaLinhas linhas={[{ rotulo: "Indicado", valor: brl(b.indicado), cor: COR_DINHEIRO.indicado }, { rotulo: "Impedidas (fora da conta)", valor: brl(b.impedido), apoio: `${b.impedidas} emenda${b.impedidas === 1 ? "" : "s"}` }]} />}
           <CaixaLinhas
             linhas={SITUACOES_CARTAO.map((s) => {
               const c = d.classes.find((x) => x.chave === s.chave);
@@ -68,9 +67,9 @@ export function CartaoAgrupado({ d }: { d: DadosCartao }) {
           />
           <CaixaLinhas
             linhas={[
-              { rotulo: "Empenhado", valor: brl(d.empenhado), cor: COR_DINHEIRO.empenhado },
-              { rotulo: "Pago", valor: brl(d.pago), cor: COR_DINHEIRO.pago, apoio: pct(d.total ? d.pago / d.total : 0, 0) },
-              { rotulo: "Empenhado a pagar", valor: brl(aPagar), cor: COR_DINHEIRO.aPagar },
+              { rotulo: "Empenhado", valor: brl(b.empenhado), apoio: pct(b.pctEmpenhado, 0), cor: COR_DINHEIRO.empenhado },
+              { rotulo: "Pago", valor: brl(b.pago), cor: COR_DINHEIRO.pago, apoio: pct(b.pctPago, 0) },
+              { rotulo: "Empenhado a pagar", valor: brl(b.aPagar), cor: COR_DINHEIRO.aPagar },
             ]}
           />
           <CaixaNota>Clique para abrir.</CaixaNota>
@@ -93,10 +92,10 @@ export function CartaoAgrupado({ d }: { d: DadosCartao }) {
         </div>
         <div className="mt-auto flex justify-between gap-2 text-xs text-slate-600">
           <span>
-            {d.quantidade} emendas · <Valor v={d.total} rotulo="Valor indicado" /> indicados
+            {d.quantidade} emendas · <Valor v={b.valor} rotulo="Valor a executar" /> a executar
             {d.rodapeExtra ? ` · ${d.rodapeExtra}` : ""}
           </span>
-          <span className="flex-none font-semibold text-cataguases-marinho">{d.total ? pct(d.pago / d.total, 0) : "0%"} pago</span>
+          <span className="flex-none font-semibold text-cataguases-marinho">{pct(b.pctPago, 0)} pago</span>
         </div>
       </Link>
     </CaixaInfo>

@@ -48,7 +48,7 @@ function Delta({ l }: { l: LinhaComparacao }) {
   );
 }
 
-/** Curva do pago acumulado (% do valor indicado de cada ano). O ano em curso para no mês de hoje. */
+/** Curva do pago acumulado (% do valor a executar de cada ano). O ano em curso para no mês de hoje. */
 function Curvas({ anoAtual, anoAnterior, atual, anterior, mesAtual }: { anoAtual: number; anoAnterior: number; atual: number[]; anterior: number[]; mesAtual: number | null }) {
   const L = 36, R = 8, T = 8, B = 22, W = 420, H = 150;
   const x = (i: number) => L + ((W - L - R) * i) / 11;
@@ -58,7 +58,7 @@ function Curvas({ anoAtual, anoAnterior, atual, anterior, mesAtual }: { anoAtual
   const ultimo = atual[nAtual - 1] ?? 0;
   return (
     <figure className="min-w-0">
-      <svg viewBox={`0 0 ${W} ${H}`} className="h-auto w-full" role="img" aria-label={`Pago acumulado em ${anoAtual} comparado a ${anoAnterior}, em percentual do valor indicado de cada ano`}>
+      <svg viewBox={`0 0 ${W} ${H}`} className="h-auto w-full" role="img" aria-label={`Pago acumulado em ${anoAtual} comparado a ${anoAnterior}, em percentual do valor a executar de cada ano`}>
         {[0, 0.25, 0.5, 0.75, 1].map((g) => (
           <g key={g}>
             <line x1={L} x2={W - R} y1={y(g)} y2={y(g)} className="stroke-slate-200" strokeWidth={1} />
@@ -83,7 +83,7 @@ function Curvas({ anoAtual, anoAnterior, atual, anterior, mesAtual }: { anoAtual
         <span className="inline-flex items-center gap-1.5">
           <span className="h-0 w-5 border-t-2 border-dashed border-slate-400" aria-hidden /> {anoAnterior}
         </span>
-        <span>Pago acumulado, em % do valor indicado de cada ano</span>
+        <span>Pago acumulado, em % do valor a executar de cada ano</span>
       </figcaption>
     </figure>
   );

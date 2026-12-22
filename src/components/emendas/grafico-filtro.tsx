@@ -12,6 +12,7 @@ import { CLASSE_SELECT_GRAFICO } from "@/components/modulo/controles";
 import { useCatalogo } from "@/components/emendas/catalogo-etapas";
 import { COR_FINANCEIRA, itensDaVisao, VISOES, type Medida, type Visao } from "@/components/emendas/painel-lista";
 import { Pizza, CINZA } from "@/components/modulo/pizza";
+import { valorAExecutar } from "@/lib/emendas/estado-financeiro";
 import { alternarValorDoFiltro, faixaFinanceira, filtrarEmendasLista, somar, valoresDoFiltro, type FiltrosLista, type GrupoLista } from "@/lib/emendas/painel-lista";
 import { COR_DINHEIRO } from "@/lib/emendas/cores-financeiras";
 import { ORDEM_TIPOS, TIPOS_EXECUCAO, tipoDaEmenda } from "@/lib/emendas/fases";
@@ -37,14 +38,16 @@ export function FaixaIndicadores({ emendas, resumos, filtros: f, definir }: Base
   const comFases = filtradas.filter((e) => (resumos[e.id]?.total ?? 0) > 0);
   const andamentoMedio = comFases.length ? Math.round((comFases.reduce((s, e) => s + resumos[e.id].concluidas / resumos[e.id].total, 0) / comFases.length) * 100) : 0;
   const parte = (v: number) => (faixaTotal ? `${(v / faixaTotal) * 100}%` : "0%");
+  // Referência dos percentuais: o valor a executar (indicado menos as impedidas).
+  const base = tot.aExecutar;
   const pc = (v: number, base: number) => (base > 0 ? pct(v / base, 0) : "—");
 
   const porTipo = ORDEM_TIPOS.map((t) => {
     const g = filtradas.filter((e) => tipoDaEmenda(e) === t);
-    return { t, n: g.length, valor: g.reduce((s, e) => s + e.valor, 0) };
+    return { t, n: g.length, valor: g.reduce((s, e) => s + valorAExecutar(e), 0) };
   });
   const saude = filtradas.filter((e) => e.saude);
-  const saudeValor = saude.reduce((s, e) => s + e.valor, 0);
+  const saudeValor = saude.reduce((s, e) => s + valorAExecutar(e), 0);
   const comEmpenho = filtradas.filter((e) => e.empenhado > 0).length;
   const pagasInteiras = filtradas.filter((e) => e.empenhado > 0 && e.pago >= e.empenhado - 0.005).length;
   const pagasEmParte = filtradas.filter((e) => e.pago > 0 && e.pago < e.empenhado - 0.005).length;
@@ -52,23 +55,24 @@ export function FaixaIndicadores({ emendas, resumos, filtros: f, definir }: Base
   const semAvanco = comFases.filter((e) => resumos[e.id].concluidas === 0).length;
 
   const infos: Record<string, React.ReactNode> = {
-    Indicado: (
+    AExecutar: (
       <>
-        <CaixaTitulo rotulo="Valor indicado" valor={brl(tot.valor)} lado={todas.valor ? pct(tot.valor / todas.valor, 0) : undefined} ladoApoio="do exercício" />
-        <CaixaLinhas linhas={[...porTipo.map((x) => ({ rotulo: TIPOS_EXECUCAO[x.t].nome, valor: brlCurto(x.valor), apoio: pc(x.valor, tot.valor), cor: TIPOS_EXECUCAO[x.t].cor })), { rotulo: "Na Saúde", valor: brlCurto(saudeValor), apoio: pc(saudeValor, tot.valor), forte: true }]} />
-        <CaixaNota>Soma do valor das emendas do recorte atual (filtros e abas aplicados).</CaixaNota>
+        <CaixaTitulo rotulo="Valor a executar" valor={brl(base)} lado={todas.aExecutar ? pct(base / todas.aExecutar, 0) : undefined} ladoApoio="do exercício" />
+        <CaixaLinhas linhas={[{ rotulo: "Indicado", valor: brl(tot.valor) }, { rotulo: "Impedidas (fora da conta)", valor: `− ${brl(tot.impedido)}` }]} />
+        <CaixaLinhas linhas={[...porTipo.map((x) => ({ rotulo: TIPOS_EXECUCAO[x.t].nome, valor: brlCurto(x.valor), apoio: pc(x.valor, base), cor: TIPOS_EXECUCAO[x.t].cor })), { rotulo: "Na Saúde", valor: brlCurto(saudeValor), apoio: pc(saudeValor, base), forte: true }]} />
+        <CaixaNota>Indicado menos as emendas impedidas, no recorte atual. É a referência dos percentuais.</CaixaNota>
       </>
     ),
     Empenhado: (
       <>
-        <CaixaTitulo rotulo="Empenhado" valor={brl(tot.empenhado)} lado={pc(tot.empenhado, tot.valor)} ladoApoio="do indicado" />
+        <CaixaTitulo rotulo="Empenhado" valor={brl(tot.empenhado)} lado={pc(tot.empenhadoBase, base)} ladoApoio="do valor a executar" />
         <CaixaLinhas linhas={[{ rotulo: "Falta empenhar", valor: brl(faixa.semEmpenho), cor: COR_DINHEIRO.semEmpenhar }, { rotulo: "Emendas com empenho", valor: String(comEmpenho), apoio: `de ${tot.n}` }]} />
         <CaixaNota>Empenho lançado no IPM e registrado na aba Financeiro de cada emenda.</CaixaNota>
       </>
     ),
     Pago: (
       <>
-        <CaixaTitulo rotulo="Pago" valor={brl(tot.pago)} lado={pc(tot.pago, tot.valor)} ladoApoio="do indicado" />
+        <CaixaTitulo rotulo="Pago" valor={brl(tot.pago)} lado={pc(tot.pagoBase, base)} ladoApoio="do valor a executar" />
         <CaixaLinhas
           linhas={[
             { rotulo: "Do empenhado", valor: pc(tot.pago, tot.empenhado) },
@@ -107,9 +111,9 @@ export function FaixaIndicadores({ emendas, resumos, filtros: f, definir }: Base
               </>
             ),
           },
-          { rotulo: "Indicado", valor: <Valor v={tot.valor} />, apoio: tot.n < todas.n ? pcTexto(tot.valor, todas.valor) : undefined, info: infos.Indicado },
-          { rotulo: "Empenhado", valor: <Valor v={tot.empenhado} />, apoio: pcTexto(tot.empenhado, tot.valor), info: infos.Empenhado },
-          { rotulo: "Pago", valor: <Valor v={tot.pago} />, apoio: pcTexto(tot.pago, tot.valor), info: infos.Pago },
+          { rotulo: "A executar", valor: <Valor v={base} rotulo="A executar" />, apoio: tot.n < todas.n ? pcTexto(base, todas.aExecutar) : undefined, info: infos.AExecutar },
+          { rotulo: "Empenhado", valor: <Valor v={tot.empenhado} />, apoio: pcTexto(tot.empenhadoBase, base), info: infos.Empenhado },
+          { rotulo: "Pago", valor: <Valor v={tot.pago} />, apoio: pcTexto(tot.pagoBase, base), info: infos.Pago },
         ]}
         fim={
           <CaixaInfo
@@ -131,12 +135,12 @@ export function FaixaIndicadores({ emendas, resumos, filtros: f, definir }: Base
         as="div"
         conteudo={
           <>
-            <CaixaTitulo rotulo="Execução do valor indicado" valor={brl(faixaTotal)} />
+            <CaixaTitulo rotulo="Execução do valor a executar" valor={brl(faixaTotal)} />
             <CaixaLinhas linhas={[{ rotulo: "Pago", valor: brlCurto(faixa.pago), apoio: pc(faixa.pago, faixaTotal), cor: COR_FINANCEIRA.paga }, { rotulo: "Empenhado a pagar", valor: brlCurto(faixa.aPagar), apoio: pc(faixa.aPagar, faixaTotal), cor: COR_FINANCEIRA.paga_parcial }, { rotulo: "Falta empenhar", valor: brlCurto(faixa.semEmpenho), apoio: pc(faixa.semEmpenho, faixaTotal), cor: COR_FINANCEIRA.sem_empenho }]} />
           </>
         }
       >
-        <div className="flex h-1.5 overflow-hidden bg-slate-100" role="img" aria-label={`Do valor indicado: ${brlCurto(faixa.pago)} pagos, ${brlCurto(faixa.aPagar)} empenhados a pagar, ${brlCurto(faixa.semEmpenho)} a empenhar`}>
+        <div className="flex h-1.5 overflow-hidden bg-slate-100" role="img" aria-label={`Do valor a executar: ${brlCurto(faixa.pago)} pagos, ${brlCurto(faixa.aPagar)} empenhados a pagar, ${brlCurto(faixa.semEmpenho)} a empenhar`}>
           <span className="emd-preenche" style={{ width: parte(faixa.pago), backgroundColor: COR_FINANCEIRA.paga }} />
           <span className="emd-preenche" style={{ width: parte(faixa.aPagar), backgroundColor: COR_FINANCEIRA.paga_parcial }} />
           <span className="emd-preenche" style={{ width: parte(faixa.semEmpenho), backgroundColor: COR_FINANCEIRA.sem_empenho }} />
@@ -148,7 +152,7 @@ export function FaixaIndicadores({ emendas, resumos, filtros: f, definir }: Base
 
 const MEDIDAS: [Medida, string, string][] = [
   ["n", "Qtd", "Quantidade de emendas"],
-  ["valor", "R$ indicado", "Valor indicado"],
+  ["aExecutar", "R$ a executar", "Valor a executar (indicado menos as impedidas)"],
   ["pago", "R$ pago", "Valor pago"],
 ];
 
@@ -236,22 +240,23 @@ export function GraficoFiltro({ emendas, resumos, filtros: f, definir, visaoInic
 
       <div className="grid min-h-0 flex-1 grid-cols-[minmax(9.5rem,34%)_minmax(0,1fr)]">
         <div className="flex min-h-0 items-center justify-center py-1 pl-2 pr-1">
-          <Pizza fatias={fatias} destaque={sobre} selecionada={selecionada} selecionadas={marcadas} aoEscolher={escolher} dinheiro={dinheiro} className="aspect-square h-full max-h-[14.5rem] min-h-0 w-auto max-w-full" rotuloTotal={medida === "valor" ? "indicados" : medida === "pago" ? "pagos" : visao === "pendencia" ? "pendências" : "emendas"} />
+          <Pizza fatias={fatias} destaque={sobre} selecionada={selecionada} selecionadas={marcadas} aoEscolher={escolher} dinheiro={dinheiro} className="aspect-square h-full max-h-[14.5rem] min-h-0 w-auto max-w-full" rotuloTotal={medida === "aExecutar" ? "a executar" : medida === "pago" ? "pagos" : visao === "pendencia" ? "pendências" : "emendas"} />
         </div>
         <ul id={id} className="emd-foco flex min-h-0 flex-col overflow-y-auto overscroll-contain pb-2 pt-0.5 pr-1 [&>li:first-child]:mt-auto [&>li:last-child]:mb-auto" aria-label={`Por ${def.rotulo.toLowerCase()}`}>
           {itens.length === 0 && <li className="p-6 text-center text-sm text-slate-500">Nada a mostrar com esses filtros.</li>}
           {itens.map((i) => {
             const v = valorDe(i);
             const ativo = marcadas.includes(i.chave);
-            const detalhe = `${i.n} emendas, ${brlCurto(i.valor)} indicados, ${brlCurto(i.pago)} pagos${i.comPendencia ? `, ${i.comPendencia} com pendência` : ""}`;
+            const detalhe = `${i.n} emendas, ${brlCurto(i.aExecutar)} a executar, ${brlCurto(i.pago)} pagos${i.comPendencia ? `, ${i.comPendencia} com pendência` : ""}`;
             const conteudo = (
               <>
                 <CaixaTitulo rotulo={def.rotulo} valor={i.rotulo} lado={`${i.n}`} ladoApoio={total ? `${pct(v / total, 0)} do gráfico` : undefined} />
                 <CaixaLinhas
                   linhas={[
-                    { rotulo: "Valor indicado", valor: brl(i.valor), cor: COR_DINHEIRO.indicado },
-                    { rotulo: "Empenhado", valor: brl(i.empenhado), apoio: i.valor ? pct(i.empenhado / i.valor, 0) : undefined, cor: COR_DINHEIRO.empenhado },
-                    { rotulo: "Pago", valor: brl(i.pago), apoio: i.valor ? pct(i.pago / i.valor, 0) : undefined, cor: COR_DINHEIRO.pago },
+                    { rotulo: "A executar", valor: brl(i.aExecutar), forte: true },
+                    ...(i.impedido > 0 ? [{ rotulo: "Indicado", valor: brl(i.valor), cor: COR_DINHEIRO.indicado }, { rotulo: "Impedidas (fora da conta)", valor: brl(i.impedido) }] : []),
+                    { rotulo: "Empenhado", valor: brl(i.empenhado), apoio: i.aExecutar ? pct(i.empenhadoBase / i.aExecutar, 0) : undefined, cor: COR_DINHEIRO.empenhado },
+                    { rotulo: "Pago", valor: brl(i.pago), apoio: i.aExecutar ? pct(i.pagoBase / i.aExecutar, 0) : undefined, cor: COR_DINHEIRO.pago },
                     ...(i.faixas
                       ? [
                           { rotulo: "Falta pagar", valor: brl(i.faixas.aPagar), cor: COR_DINHEIRO.aPagar },
@@ -280,14 +285,15 @@ export function GraficoFiltro({ emendas, resumos, filtros: f, definir, visaoInic
                   <span className="h-2.5 w-2.5 rounded-full" style={{ backgroundColor: i.cor }} aria-hidden />
                   <span className="min-w-0 truncate text-[0.8125rem] leading-tight text-cataguases-marinho">
                     {i.rotulo}
-                    {i.faixas && i.n > 0 && <span className="block truncate text-[0.6875rem] text-slate-500">pago <Valor v={i.faixas.pago} /> de <Valor v={i.valor} /></span>}
+                    {i.faixas && i.aExecutar > 0 && <span className="block truncate text-[0.6875rem] text-slate-500">pago <Valor v={i.faixas.pago} /> de <Valor v={i.aExecutar} /></span>}
+                    {(visao === "financeiro" || visao === "situacao") && i.impedido > 0 && <span className="block truncate text-[0.6875rem] text-slate-500"><Valor v={i.impedido} /> fora da conta</span>}
                   </span>
                   <span className="flex h-1.5 overflow-hidden rounded-full bg-slate-100" aria-hidden>
-                    {i.faixas && i.valor > 0 ? (
+                    {i.faixas && i.aExecutar > 0 ? (
                       <span className="emd-preenche flex h-full" style={{ width: `${(v / maximo) * 100}%` }}>
-                        <span style={{ width: `${(i.faixas.pago / i.valor) * 100}%`, backgroundColor: COR_DINHEIRO.pago }} />
-                        <span style={{ width: `${(i.faixas.aPagar / i.valor) * 100}%`, backgroundColor: COR_DINHEIRO.aPagar }} />
-                        <span style={{ width: `${(i.faixas.falta / i.valor) * 100}%`, backgroundColor: COR_DINHEIRO.semEmpenhar }} />
+                        <span style={{ width: `${(i.faixas.pago / i.aExecutar) * 100}%`, backgroundColor: COR_DINHEIRO.pago }} />
+                        <span style={{ width: `${(i.faixas.aPagar / i.aExecutar) * 100}%`, backgroundColor: COR_DINHEIRO.aPagar }} />
+                        <span style={{ width: `${(i.faixas.falta / i.aExecutar) * 100}%`, backgroundColor: COR_DINHEIRO.semEmpenhar }} />
                       </span>
                     ) : (
                       <span className="emd-preenche" style={{ width: `${(v / maximo) * 100}%`, backgroundColor: i.cor }} />

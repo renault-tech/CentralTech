@@ -9,6 +9,7 @@ import { LinhaLink } from "@/components/emendas/linha-link";
 import { BarraEtapas, Chip, LinkVoltar, SeloEtapa } from "@/components/emendas/ui";
 import { listarEmendasEmCache, obterCatalogoEtapas, resolverExercicio } from "@/lib/emendas/dados";
 import { COR_DINHEIRO } from "@/lib/emendas/cores-financeiras";
+import { baseDeExecucao } from "@/lib/emendas/estado-financeiro";
 import { brl, dataBr, pct } from "@/lib/emendas/regras";
 import { dataNoFuso } from "@/lib/fuso";
 
@@ -27,10 +28,8 @@ export default async function PaginaSecretaria({ params, searchParams }: { param
   const nome = dela[0].secretaria_nome;
   const validas = dela.filter((e) => e.situacao !== "cancelada");
   const total = validas.reduce((t, e) => t + e.valor, 0);
-  const pago = validas.reduce((t, e) => t + e.pago, 0);
-  const empenhado = validas.reduce((t, e) => t + e.empenhado, 0);
+  const b = baseDeExecucao(validas);
   const saude = validas.filter((e) => e.saude).reduce((t, e) => t + e.valor, 0);
-  const semEmpenho = Math.max(0, total - empenhado);
 
   const porVereador = new Map<string, { nome: string; total: number }>();
   for (const e of validas) {
@@ -41,10 +40,10 @@ export default async function PaginaSecretaria({ params, searchParams }: { param
   const distrib = Array.from(porVereador.entries()).map(([vid, v]) => ({ id: vid, ...v })).sort((a, b) => b.total - a.total);
 
   const medidores = [
-    { rotulo: "Valor indicado", valor: brl(total), de: "", w: 1, cor: COR_DINHEIRO.indicado, apoio: `${validas.length} emendas${saude > 0 ? ` · ${brl(saude)} em Saúde` : ""}` },
-    { rotulo: "Empenhado", valor: pct(total ? empenhado / total : 0), de: brl(empenhado), w: total ? empenhado / total : 0, cor: COR_DINHEIRO.empenhado, apoio: "do valor indicado" },
-    { rotulo: "Pago", valor: pct(total ? pago / total : 0), de: brl(pago), w: total ? pago / total : 0, cor: COR_DINHEIRO.pago, apoio: `${validas.filter((e) => e.pago > 0).length} de ${validas.length} emendas com pagamento` },
-    { rotulo: "Sem empenhar", valor: pct(total ? semEmpenho / total : 0), de: brl(semEmpenho), w: total ? semEmpenho / total : 0, cor: COR_DINHEIRO.semEmpenhar, apoio: "ainda sem empenho" },
+    { rotulo: "A executar", valor: brl(b.valor), de: "", w: total ? b.valor / total : 0, cor: COR_DINHEIRO.indicado, apoio: `${b.impedidas ? `indicado ${brl(total)} menos ${b.impedidas} impedida${b.impedidas > 1 ? "s" : ""}` : `${validas.length} emendas`}${saude > 0 ? ` · ${brl(saude)} em Saúde` : ""}` },
+    { rotulo: "Empenhado", valor: pct(b.pctEmpenhado), de: brl(b.empenhado), w: b.pctEmpenhado, cor: COR_DINHEIRO.empenhado, apoio: "do valor a executar" },
+    { rotulo: "Pago", valor: pct(b.pctPago), de: brl(b.pago), w: b.pctPago, cor: COR_DINHEIRO.pago, apoio: `${validas.filter((e) => e.pago > 0).length} de ${validas.length} emendas com pagamento` },
+    { rotulo: "Falta empenhar", valor: pct(b.valor ? b.faltaEmpenhar / b.valor : 0), de: brl(b.faltaEmpenhar), w: b.valor ? b.faltaEmpenhar / b.valor : 0, cor: COR_DINHEIRO.semEmpenhar, apoio: "sem contar as impedidas" },
   ];
 
   return (

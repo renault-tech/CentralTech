@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { estadoFinanceiro } from "./estado-financeiro";
+import { baseDeExecucao, estadoFinanceiro } from "./estado-financeiro";
 
 describe("estadoFinanceiro", () => {
   it("emenda 81: restos a pagar com saldo registrado não manda fechar empenho", () => {
@@ -23,5 +23,21 @@ describe("estadoFinanceiro", () => {
     expect(e.faltaEmpenhar).toBe(40);
     expect(e.aPagar).toBe(10);
     expect(e.emRestos).toBe(false);
+  });
+});
+
+describe("baseDeExecucao (valor a executar = indicado − impedidas)", () => {
+  const es = [
+    { valor: 100, empenhado: 100, pago: 60, situacao: "normal" },
+    { valor: 50, empenhado: 0, pago: 0, situacao: "normal" },
+    { valor: 30, empenhado: 10, pago: 0, situacao: "impedida" },
+    { valor: 99, empenhado: 0, pago: 0, situacao: "cancelada" },
+  ];
+  it("tira impedidas da base, do empenhado e do que falta empenhar; canceladas nem contam", () => {
+    expect(baseDeExecucao(es)).toEqual({ indicado: 180, impedido: 30, valor: 150, quantidade: 2, impedidas: 1, empenhado: 100, pago: 60, aPagar: 40, faltaEmpenhar: 50, pctEmpenhado: 100 / 150, pctPago: 0.4 });
+  });
+  it("impedimento resolvido devolve a emenda à conta; tudo impedido não divide por zero", () => {
+    expect(baseDeExecucao(es.map((e) => (e.situacao === "impedida" ? { ...e, situacao: "normal" } : e))).valor).toBe(180);
+    expect(baseDeExecucao([es[2]])).toMatchObject({ valor: 0, pctPago: 0, pctEmpenhado: 0 });
   });
 });
