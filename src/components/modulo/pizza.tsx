@@ -58,7 +58,7 @@ export function Pizza({
       : marcadas.length > 1
         ? { chave: "__soma", rotulo: `${marcadas.length} somados`, v: somaMarcadas }
         : undefined;
-  const corta = (t: string) => (t.length > 17 ? `${t.slice(0, 16)}…` : t);
+  const corta = (t: string) => (t.length > 13 ? `${t.slice(0, 12)}…` : t);
 
   return (
     <svg viewBox="0 0 100 100" className={`${className} shrink-0 text-cataguases-marinho`} role="group" aria-label="Gráfico de pizza">
@@ -103,14 +103,14 @@ export function Pizza({
         })
       )}
       <g textAnchor="middle" className="pointer-events-none fill-current">
-        <text x="50" y={dinheiro ? 51 : 52} fontSize={dinheiro ? 8.2 : 17} fontWeight="600" className="tabular-nums">
+        <text x="50" y={foco ? 47 : dinheiro ? 50 : 52} fontSize={dinheiro ? 8.2 : 17} fontWeight="600" className="tabular-nums">
           {foco ? fmt(foco.v) : fmt(total)}
         </text>
-        <text x="50" y="61" fontSize="4.6" opacity="0.7">
+        <text x="50" y={foco ? 58 : 62} fontSize="7" opacity="0.8">
           {foco ? corta(foco.rotulo) : rotuloTotal}
         </text>
         {foco && total > 0 && (
-          <text x="50" y="68" fontSize="4.6" opacity="0.7" className="tabular-nums">
+          <text x="50" y="68" fontSize="7" opacity="0.8" className="tabular-nums">
             {pctDe(foco.v / total, 0)}
           </text>
         )}

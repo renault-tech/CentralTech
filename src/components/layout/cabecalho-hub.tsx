@@ -14,6 +14,7 @@ import { SinoNotificacoes } from "@/components/notificacoes/sino";
 import { CLASSE_CONTADOR_CABECALHO, CLASSE_LINK_CABECALHO } from "@/components/layout/cabecalho-estilos";
 import { BoasVindasDesign } from "@/components/ajuda/boas-vindas-design";
 import { AvisoNovidade } from "@/components/ajuda/aviso-novidade";
+import { EspacoDoTitulo } from "@/components/modulo/titulo-no-cabecalho";
 import { SincronizarPreferencias } from "@/components/layout/sincronizar-preferencias";
 import { lerPreferencias } from "@/lib/dados/preferencias";
 import type { UsuarioHub } from "@/types/database";
@@ -99,6 +100,15 @@ export function CabecalhoVisual({
       >
         Pular para o conteúdo
       </a>
+      {/* Só existe nas telas com lista (CSS `.pular-lista`): vai direto a ela, sem passar pelo menu e pelos gráficos. */}
+      <div className="pular-lista">
+        <a
+          href="#lista"
+          className="sr-only focus:not-sr-only focus:absolute focus:left-3 focus:top-3 focus:z-50 focus:rounded-md focus:bg-white focus:px-3 focus:py-2 focus:text-sm focus:font-medium focus:text-cataguases-marinho"
+        >
+          Ir para a lista
+        </a>
+      </div>
       <div className="flex flex-nowrap items-center justify-between gap-x-3 px-4 py-1.5 sm:px-6 sm:py-1">
         {modulo ? (
           /* Dentro de um módulo: brasão, "← Central" (volta à Central) e o nome do módulo com a cor dele. */
@@ -123,7 +133,7 @@ export function CabecalhoVisual({
               </>
             )}
             {/* Título da tela (levado até aqui por <TituloNoCabecalho>), sem gastar uma faixa na página. */}
-            <div id="titulo-cabecalho" className="max-sm:sr-only flex min-w-0 flex-1 items-center" />
+            <EspacoDoTitulo />
           </div>
         ) : (
           <Link href="/" aria-label="Central Cataguases, início" className="flex items-center gap-3 rounded-lg transition-opacity duration-200 hover:opacity-85" data-tour="marca-hub">

@@ -20,7 +20,7 @@ import { agruparPorDimensao, filtrarItens, type Dimensao, type Medida } from "@/
 import { cn } from "@/lib/utils";
 
 
-export type Kpi = { rotulo: string; valor: string; apoio?: string };
+export type Kpi = { rotulo: string; valor: React.ReactNode; apoio?: string };
 export type OrdemLista<T> = { chave: string; rotulo: string; comparar: (a: T, b: T) => number };
 
 export type PropsAreaTrabalho<T> = {

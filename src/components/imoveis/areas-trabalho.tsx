@@ -10,7 +10,7 @@ import { MenuExportarImoveis } from "@/components/imoveis/menu-exportar-imoveis"
 import { AreaTrabalhoLista, type OrdemLista } from "@/components/modulo/area-trabalho-lista";
 import { Bloco, Campos, Numeros, Passos } from "@/components/modulo/resumo-ui";
 import { CLASSE_BOTAO, Selo, SeloDias, SeloNivel } from "@/components/modulo/ui";
-import { ROTULO_ASSUNTO, type LinhaEntrega, type LinhaImovel, type LinhaPendencia, type NivelVigencia } from "@/lib/imoveis/area-trabalho";
+import { ROTULO_ASSUNTO, type AssuntoPendencia, type LinhaEntrega, type LinhaImovel, type LinhaPendencia, type NivelVigencia } from "@/lib/imoveis/area-trabalho";
 import { brl, formatarData, rotuloMes } from "@/lib/imoveis/regras";
 import type { Dimensao, Medida } from "@/lib/modulo/area-trabalho";
 import { brlCurto } from "@/lib/moeda";
@@ -207,7 +207,9 @@ const NIVEL_ROTULO = { critico: "Crítico", atencao: "Atenção" } as const;
 
 const dimsPendencias: Dimensao<LinhaPendencia>[] = [
   { chave: "gravidade", rotulo: "Gravidade", param: "g", valores: (l) => [{ chave: l.nivel, rotulo: NIVEL_ROTULO[l.nivel], cor: COR_GRAVIDADE[l.nivel] }], ordem: ["critico", "atencao"] },
-  { chave: "assunto", rotulo: "Assunto", param: "a", valores: (l) => [{ chave: l.assunto, rotulo: ROTULO_ASSUNTO[l.assunto] }] },
+  { chave: "assunto", rotulo: "Assunto", param: "a", valores: (l) => [{ chave: l.assunto, rotulo: ROTULO_ASSUNTO[l.assunto] }],
+    // "Cadastro para revisar" é uma tarefa à parte: fica fora da visão inicial para não esconder os problemas reais.
+    aliases: { problemas: (Object.keys(ROTULO_ASSUNTO) as AssuntoPendencia[]).filter((k) => k !== "cadastro"), todos: [] }, rotulosAlias: { problemas: "Sem as de cadastro", todos: "Todos" }, padrao: "problemas" },
   { chave: "secretaria", rotulo: "Secretaria", param: "s", valores: (l) => [{ chave: l.secretariaId, rotulo: l.secretaria }] },
   {
     chave: "situacao", rotulo: "Situação", param: "j",
@@ -294,7 +296,16 @@ export function AreaPendencias({ linhas, gestor }: { linhas: LinhaPendencia[]; g
       textoBusca={(l) => `${l.imovel} ${l.titulo} ${l.detalhe} ${l.secretaria}`}
       placeholderBusca="Imóvel ou assunto"
       ordens={ordensPendencias}
-      kpis={(f) => [
+      kpis={(f, todas) => [
+        {
+          rotulo: "Cadastros a revisar",
+          valor: (
+            <Link href="/imoveis/pendencias?a=cadastro" title="Ver só os cadastros para revisar" className="text-[color:var(--modulo-tinta)] underline decoration-dotted underline-offset-2">
+              {todas.filter((l) => l.assunto === "cadastro" && !l.justificada).length}
+            </Link>
+          ),
+          apoio: "em lista à parte",
+        },
         { rotulo: "Pendências", valor: String(f.length) },
         { rotulo: "Críticas", valor: String(f.filter((l) => l.nivel === "critico" && !l.justificada).length) },
         { rotulo: "Imóveis", valor: String(new Set(f.map((l) => l.imovelId)).size), apoio: "com pendência" },

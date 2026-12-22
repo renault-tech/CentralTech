@@ -75,7 +75,7 @@ export function Anel({ fracao, cor, rotulo, texto }: { fracao: number; cor: stri
       <text x="46" y={texto ? 50 : 52} textAnchor="middle" fontSize="19" fontWeight="600" className="fill-current text-cataguases-marinho">
         {texto ?? `${Math.round(f * 100)}%`}
       </text>
-      <text x="46" y="63" textAnchor="middle" fontSize="8.5" className="fill-slate-500">
+      <text x="46" y="63" textAnchor="middle" fontSize="11" className="fill-slate-500">
         {rotulo}
       </text>
     </svg>

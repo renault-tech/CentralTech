@@ -37,8 +37,8 @@ const GRUPOS: Grupo[] = [
     titulo: "O que falta executar",
     itens: [
       { c: "a_pagar", nome: "Empenho não pago", apoio: "empenhado − pago", tom: "alerta" },
-      { c: "sem_empenho_andamento", nome: "Sem empenho, em andamento", apoio: "ainda pode ser empenhado", tom: "alerta" },
-      { c: "sem_empenho_encerrada", nome: "Sem empenho, emenda encerrada", apoio: "economia que volta ao caixa" },
+      { c: "sem_empenho_andamento", nome: "Falta empenhar", apoio: "nada ou só parte empenhada, incluindo as impedidas", tom: "alerta" },
+      { c: "sem_empenho_encerrada", nome: "Saldo não empenhado, emenda encerrada", apoio: "economia que volta ao caixa" },
     ],
   },
   {

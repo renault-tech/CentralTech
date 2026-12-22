@@ -6,6 +6,56 @@ import { Info } from "lucide-react";
 
 import { CaixaInfo } from "@/components/modulo/caixa-info";
 
+/* O cabeçalho avisa quando o lugar do título existe (ou deixa de existir). Procurar o elemento uma vez só falhava quando ele era criado,
+   ou trocado, depois do título: em parte dos carregamentos o nome da tela sumia. */
+let alvoAtual: HTMLElement | null = null;
+const ouvintes = new Set<() => void>();
+const aoAssumir = new Set<() => void>();
+function assinarAlvo(aviso: () => void) {
+  ouvintes.add(aviso);
+  aoAssumir.forEach((f) => f());
+  return () => void ouvintes.delete(aviso);
+}
+const semAssinatura = () => () => {};
+function registrarAlvo(el: HTMLDivElement | null) {
+  alvoAtual = el;
+  ouvintes.forEach((avisar) => avisar());
+}
+
+/**
+ * Lugar do título dentro do cabeçalho do módulo. Na primeira carga o conteúdo da tela chega ao navegador antes de ficar interativo (só
+ * então o título de verdade entra aqui); até lá mostra o texto do `h1` que já veio na página, para a tela nunca ficar sem nome.
+ */
+export function EspacoDoTitulo() {
+  const [provisorio, setProvisorio] = React.useState("");
+  React.useEffect(() => {
+    const procurar = () => {
+      if (ouvintes.size > 0) return true; // o título de verdade já assumiu
+      const texto = document.querySelector("#conteudo h1.sr-only")?.textContent ?? "";
+      if (texto) setProvisorio(texto);
+      return !!texto;
+    };
+    const assumir = () => setProvisorio("");
+    aoAssumir.add(assumir);
+    const vigia = new MutationObserver(() => procurar() && vigia.disconnect());
+    if (!procurar()) vigia.observe(document.body, { childList: true, subtree: true });
+    return () => {
+      vigia.disconnect();
+      aoAssumir.delete(assumir);
+    };
+  }, []);
+  return (
+    <div ref={registrarAlvo} id="titulo-cabecalho" className="max-sm:sr-only flex min-w-0 flex-1 items-center">
+      {provisorio && (
+        <span aria-hidden className="flex min-w-0 items-center gap-2 text-base font-medium text-slate-100">
+          <span className="text-slate-400">›</span>
+          <span className="truncate">{provisorio}</span>
+        </span>
+      )}
+    </div>
+  );
+}
+
 /**
  * Título da tela levado ao cabeçalho da Central ("Emendas › Conformidade · 2026"), para a página não gastar uma
  * faixa inteira só com o nome. O `h1` continua na página, só para leitor de tela (`sr-only`); se o cabeçalho não
@@ -13,8 +63,7 @@ import { CaixaInfo } from "@/components/modulo/caixa-info";
  * "Como usar") fica atrás de um ícone ⓘ que abre ao passar o mouse ou focar.
  */
 export function TituloNoCabecalho({ titulo, selo, info, grande }: { titulo: string; selo?: React.ReactNode; info?: React.ReactNode; grande?: boolean }) {
-  const semAssinatura = React.useCallback(() => () => {}, []);
-  const alvo = React.useSyncExternalStore(semAssinatura, () => document.getElementById("titulo-cabecalho"), () => null);
+  const alvo = React.useSyncExternalStore(assinarAlvo, () => alvoAtual, () => null);
   const pronto = React.useSyncExternalStore(semAssinatura, () => true, () => false);
 
   const dica = info ? (

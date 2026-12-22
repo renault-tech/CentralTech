@@ -13,6 +13,7 @@ import { AvisoConexao } from "@/components/modulo/estados-tela";
 import { NavModulo } from "@/components/modulo/nav-modulo";
 import { estiloModulo, LARGURA_MODULO } from "@/components/modulo/tema";
 import { COOKIES_BARRA } from "@/lib/modulo/barra-cookie";
+import { assuntoDaPendencia } from "@/lib/imoveis/area-trabalho";
 import { carregarTudo } from "@/lib/imoveis/carregar";
 import { obterContextoImoveis } from "@/lib/imoveis/dados";
 import { COR_MODULO } from "@/lib/imoveis/regras";
@@ -55,7 +56,7 @@ export const metadata = { title: "Imóveis e Consumo · Central Cataguases" };
 export default async function LayoutImoveis({ children }: { children: React.ReactNode }) {
   // O selo de pendências do menu sai junto com o contexto (as leituras são as mesmas das telas, em cache curto): sem esperar uma etapa atrás da outra.
   const pendenciasPronto = carregarTudo()
-    .then((t) => t.pendencias.length)
+    .then((t) => t.pendencias.filter((p) => assuntoDaPendencia(p.chave) !== "cadastro").length)
     .catch(() => 0);
   const colunasPronto = lerColunasOcultasImoveis();
   const ctx = await obterContextoImoveis();

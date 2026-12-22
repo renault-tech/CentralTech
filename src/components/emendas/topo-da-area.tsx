@@ -9,8 +9,8 @@ import { ORDEM_TIPOS, TIPOS_EXECUCAO } from "@/lib/emendas/fases";
 import { cn } from "@/lib/utils";
 
 /**
- * Linha do alto das telas de Emendas: filtros à esquerda e, na metade direita (sobre a lista), a faixa do prazo de empenho — a MESMA
- * linha e a mesma altura, então o aviso não gasta espaço nem cobre nada. A cor da faixa se dissolve por trás dos filtros até a esquerda.
+ * Linha do alto das telas de Emendas: filtros à esquerda e, na metade direita (sobre a lista), o selo do prazo de empenho — a MESMA
+ * linha e a mesma altura, então o aviso não gasta espaço nem cobre nada.
  * Fora da reta final do ano a faixa não existe e a linha é só dos filtros.
  */
 export function TopoDaArea({ children }: { children?: React.ReactNode }) {
@@ -29,45 +29,38 @@ function FaixaPrazo() {
   if (!p) return null;
   const { resumo: r, ano } = p;
   const urgente = r.nivel === "urgente";
-  const cor = urgente ? "#C81E1E" : "#B45309";
-  const link = "rounded-sm underline decoration-white/60 underline-offset-2 hover:decoration-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-white";
+  const cor = urgente ? "#B91C1C" : "#B45309";
+  const link = "rounded-sm underline decoration-current/40 underline-offset-2 hover:decoration-current";
   return (
-    <>
-      <aside aria-label="Prazo de empenho" className="group/prazo relative h-7 min-w-0">
-        {/* a mesma cor se dissolve por trás dos filtros até a esquerda (100cqw = largura da linha; 100% = largura desta faixa) */}
-        <span
-          aria-hidden
-          className="pointer-events-none absolute inset-y-0 right-full hidden w-[calc(100cqw-100%)] rounded-l-[0.625rem] sm:block"
-          style={{ background: `linear-gradient(90deg, color-mix(in srgb, ${cor} 4%, transparent), color-mix(in srgb, ${cor} 14%, transparent) 78%, color-mix(in srgb, ${cor} 34%, transparent))` }}
-        />
-        <div
-          className="absolute inset-x-0 top-0 z-30 overflow-hidden rounded-[0.625rem] px-3 text-white transition-shadow duration-200 group-focus-within/prazo:shadow-lg group-hover/prazo:shadow-lg sm:rounded-l-none sm:pl-12"
-          style={{ background: `linear-gradient(90deg, color-mix(in srgb, ${cor} 34%, transparent), ${cor} 3rem)` }}
-        >
-          <p className="flex h-7 items-center gap-1.5 whitespace-nowrap text-[0.8125rem]">
-            <Clock className="h-3.5 w-3.5 flex-none" aria-hidden />
-            <strong className="flex-none font-semibold">{textoDosDias(r.dias)} para empenhar</strong>
-            <span className="min-w-0 truncate">
-              {r.semEmpenho > 0 && (
-                <>
-                  {" · "}
-                  <Link href="/emendas/pendencias?r=sem_empenho" className={link}>{r.semEmpenho} sem empenho</Link>
-                </>
-              )}
-              {r.parcial > 0 && (
-                <>
-                  {" · "}
-                  <Link href="/emendas/pendencias?r=empenho_parcial" className={link}>{r.parcial} com empenho parcial</Link>
-                </>
-              )}
-            </span>
-          </p>
-          <div className="grid grid-rows-[0fr] transition-[grid-template-rows] duration-200 group-focus-within/prazo:grid-rows-[1fr] group-hover/prazo:grid-rows-[1fr] motion-reduce:transition-none">
-            <DetalheDoPrazo className="min-h-0 overflow-hidden text-[0.8125rem] leading-snug" fim="pb-2" ano={ano} />
-          </div>
+    <aside aria-label="Prazo de empenho" className="group/prazo relative h-7 min-w-0">
+      {/* Selo claro, à direita: o aviso em destaque fica só no Painel. Com o mouse ou o foco, abre a explicação por cima. */}
+      <div
+        className={cn("absolute right-0 top-0 z-30 max-w-full overflow-hidden rounded-[0.625rem] border px-2.5 transition-shadow duration-200 group-focus-within/prazo:shadow-lg group-hover/prazo:shadow-lg max-sm:left-0", urgente ? "text-red-700" : "text-amber-800")}
+        style={{ background: `color-mix(in srgb, ${cor} 8%, rgb(var(--surface)))`, borderColor: `color-mix(in srgb, ${cor} 30%, transparent)` }}
+      >
+        <p className="flex h-[1.625rem] items-center gap-1.5 whitespace-nowrap text-[0.8125rem]">
+          <Clock className="h-3.5 w-3.5 flex-none" aria-hidden />
+          <strong className="flex-none font-semibold">{textoDosDias(r.dias)} para empenhar</strong>
+          <span className="min-w-0 truncate">
+            {r.semEmpenho > 0 && (
+              <>
+                {" · "}
+                <Link href="/emendas/pendencias?r=sem_empenho" className={link}>{r.semEmpenho} sem empenho</Link>
+              </>
+            )}
+            {r.parcial > 0 && (
+              <>
+                {" · "}
+                <Link href="/emendas/pendencias?r=empenho_parcial" className={link}>{r.parcial} com empenho parcial</Link>
+              </>
+            )}
+          </span>
+        </p>
+        <div className="grid w-0 min-w-full grid-rows-[0fr] transition-[grid-template-rows] duration-200 group-focus-within/prazo:grid-rows-[1fr] group-hover/prazo:grid-rows-[1fr] motion-reduce:transition-none">
+          <DetalheDoPrazo className="min-h-0 overflow-hidden text-[0.8125rem] leading-snug text-slate-700" fim="pb-2" ano={ano} />
         </div>
-      </aside>
-    </>
+      </div>
+    </aside>
   );
 }
 

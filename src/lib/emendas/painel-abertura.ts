@@ -52,7 +52,7 @@ export type EntradaPainel = {
 
 export type Gravidade = "alta" | "media" | "info";
 export type ItemAtencao = { chave: string; titulo: string; detalhe: string; quantidade: number; gravidade: Gravidade; href: string; rotuloQuantidade?: string };
-export type SituacaoFinanceira = { chave: "paga" | "paga_parcial" | "empenhada_sem_pagamento" | "sem_empenho"; nome: string; quantidade: number; valor: number; pago: number; aPagar: number; faltaEmpenhar: number; /** Quantas do grupo estão impedidas. */ impedidas: number };
+export type SituacaoFinanceira = { chave: "paga" | "paga_parcial" | "empenhada_sem_pagamento" | "sem_empenho"; nome: string; quantidade: number; valor: number; pago: number; aPagar: number; faltaEmpenhar: number; /** Quantas do grupo estão impedidas. */ impedidas: number; /** Quantas do grupo ainda podem (e precisam) ser empenhadas: as mesmas que a faixa do prazo conta. */ aEmpenhar: number };
 export type CartaoTipo = { tipo: "direta" | "osc" | "ente"; quantidade: number; valor: number; empenhado: number; pago: number; comPendencia: number; altas: number };
 export type PontoCurva = { mes: number; fracao: number };
 export type LinhaVereadorPainel = { id: string; numero: number; nome: string; cota: number; pago: number; empenhadoAPagar: number; semEmpenhar: number; saudeOk: boolean };
@@ -126,7 +126,7 @@ export type Painel = {
   remanejadas: number;
   tipos: CartaoTipo[];
   atencao: ItemAtencao[];
-  curva: { pontos: PontoCurva[]; hojeMes: number; fracaoHoje: number; semanasRestantes: number; mediaSemanal: number; necessarioSemanal: number | null; projecaoFim: number | null };
+  curva: { pontos: PontoCurva[]; hojeMes: number; fracaoHoje: number; semanasRestantes: number; mediaSemanal: number; necessarioSemanal: number | null; projecaoFim: number | null; /** Até onde o pagamento precisa chegar: a meta legal (aprovado − limite de restos) ou, sem o limite, o valor a executar. */ alvo: { valor: number; fracao: number; legal: boolean }; /** Pagamentos lançados sem data (o IPM não informa): entram no total pago, mas não na média semanal. */ semData: { valor: number; quantidade: number } };
   funil: { chave: ChaveMacro; nome: string; quantidade: number }[];
   gargalo: { nome: string; quantidade: number } | null;
   vereadores: LinhaVereadorPainel[];
@@ -190,6 +190,7 @@ export function montarPainel(e: EntradaPainel): Painel {
       ...c,
       quantidade: doGrupo.length,
       impedidas: doGrupo.filter((r) => r.situacao === "impedida").length,
+      aEmpenhar: doGrupo.filter((r) => r.situacao !== "impedida" && estadoFinanceiro(r).faltaEmpenhar > 0.005).length,
       valor: doGrupo.reduce((s, r) => s + r.valor, 0),
       // dinheiro real de cada grupo: o que foi pago, o que falta pagar e o que falta empenhar (uma emenda só entra num grupo)
       pago: f.reduce((s, x) => s + x.pago, 0),
@@ -245,10 +246,18 @@ export function montarPainel(e: EntradaPainel): Painel {
     atencao.push({ chave: "portal", titulo: "Portal da transparência", detalhe: "ainda em preparação: o público não vê os dados", quantidade: 1, gravidade: "info", href: `/emendas/portal`, rotuloQuantidade: "Publicar" });
   }
 
+  // ---- bases do dinheiro: aprovado e a executar (aprovado menos TODAS as impedidas)
+  const aprovadoBase = e.aprovadoInformado != null && e.aprovadoInformado > 0 ? e.aprovadoInformado : total;
+  const impedido = impedimentos.concluidos.valor + impedimentos.emAndamento.valor;
+  const valorAExecutar = Math.max(0, aprovadoBase - impedido);
+  const pagoExecutavel = pago - listaImpedidas.reduce((s, r) => s + r.pago, 0);
+
   // ---- curva do ano
   const hojeAno = Number(e.hoje.slice(0, 4));
   const hojeMes = hojeAno === e.ano ? Number(e.hoje.slice(5, 7)) : hojeAno > e.ano ? 12 : 0;
   const pagamentos = e.movimentos.filter((m) => m.tipo === "pagamento" && m.data);
+  const pagosSemData = e.movimentos.filter((m) => m.tipo === "pagamento" && !m.data && porId.has(m.emenda_id));
+  const semData = { valor: pagosSemData.reduce((s, m) => s + num(m.valor), 0), quantidade: pagosSemData.length };
   const porMes = new Array(12).fill(0) as number[];
   for (const m of pagamentos) {
     const [a, mes] = (m.data as string).split("-").map(Number);
@@ -257,14 +266,19 @@ export function montarPainel(e: EntradaPainel): Painel {
   let ac = 0;
   const pontos: PontoCurva[] = porMes.slice(0, Math.max(hojeMes, 0)).map((v, i) => {
     ac += v;
-    return { mes: i + 1, fracao: total > 0 ? Math.min(1, ac / total) : 0 };
+    // O que foi pago sem data entra no ponto de hoje: assim a curva termina no mesmo percentual que a tela anuncia.
+    const soma = i + 1 === hojeMes ? ac + semData.valor : ac;
+    return { mes: i + 1, fracao: total > 0 ? Math.min(1, soma / total) : 0 };
   });
   const fim = `${e.ano}-12-31`;
   const semanasRestantes = Math.max(0, diasEntre(e.hoje, fim)) / 7;
   const desde = new Date(utc(e.hoje) - 56 * DIA).toISOString().slice(0, 10);
   const ultimas8 = pagamentos.filter((m) => (m.data as string) > desde && (m.data as string) <= e.hoje).reduce((s, m) => s + num(m.valor), 0);
   const mediaSemanal = ultimas8 / 8;
-  const falta = Math.max(0, total - pago);
+  // A meta do ritmo é a da lei (o resto pode ficar em restos a pagar); sem o limite informado, é o valor a executar (sem as impedidas).
+  const alvoLegal = e.tetoRestos != null;
+  const alvoValor = alvoLegal ? Math.max(0, aprovadoBase - (e.tetoRestos ?? 0)) : valorAExecutar;
+  const falta = Math.max(0, alvoValor - (alvoLegal ? pago : pagoExecutavel));
   const emCurso = hojeAno === e.ano && semanasRestantes > 0;
   const curva = {
     pontos,
@@ -272,8 +286,10 @@ export function montarPainel(e: EntradaPainel): Painel {
     fracaoHoje: total > 0 ? Math.min(1, pago / total) : 0,
     semanasRestantes,
     mediaSemanal,
-    necessarioSemanal: emCurso ? falta / semanasRestantes : null,
+    necessarioSemanal: emCurso ? falta / Math.max(1, semanasRestantes) : null,
     projecaoFim: emCurso && total > 0 ? Math.min(1, (pago + mediaSemanal * semanasRestantes) / total) : null,
+    alvo: { valor: alvoValor, fracao: total > 0 ? Math.min(1, alvoValor / total) : 0, legal: alvoLegal },
+    semData,
   };
 
   // ---- funil por macro-etapa (onde cada emenda está: a primeira macro ainda não concluída)
@@ -369,7 +385,6 @@ export function montarPainel(e: EntradaPainel): Painel {
   prazos.sort((a, b) => a.dias - b.dias);
 
   const centavo = 0.005;
-  const aprovadoBase = e.aprovadoInformado != null && e.aprovadoInformado > 0 ? e.aprovadoInformado : total;
   // "Falta empenhar" é um número só na plataforma inteira (`estadoFinanceiro`), mais o valor aprovado que ainda não tem emenda.
   const semEmendaCadastrada = Math.max(0, aprovadoBase - total);
   const semEmp = semEmpenhar + semEmendaCadastrada;
@@ -400,13 +415,11 @@ export function montarPainel(e: EntradaPainel): Painel {
     vereadoresTotal: vereadores.length,
   };
 
-  const impedido = impedimentos.concluidos.valor + impedimentos.emAndamento.valor;
-  const valorAExecutar = Math.max(0, aprovadoBase - impedido);
   const aExecutar = {
     valor: valorAExecutar,
     quantidade: ativas.length - impedidas,
     impedido,
-    pct: valorAExecutar > 0 ? (pago - listaImpedidas.reduce((s, r) => s + r.pago, 0)) / valorAExecutar : null,
+    pct: valorAExecutar > 0 ? pagoExecutavel / valorAExecutar : null,
   };
 
   return {

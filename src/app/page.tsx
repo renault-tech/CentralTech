@@ -31,7 +31,7 @@ function IconeModulo({ chave, cor, travado }: { chave: string; cor: string; trav
   const Icone = ICONES[chave] ?? Hash;
   return (
     <span
-      className="flex h-[52px] w-[52px] items-center justify-center rounded-2xl"
+      className="flex h-[52px] w-[52px] flex-none items-center justify-center rounded-2xl max-sm:h-11 max-sm:w-11"
       style={travado ? { backgroundColor: "rgba(12,29,51,0.10)" } : { background: `linear-gradient(145deg, color-mix(in srgb, ${cor} 78%, white), ${cor})` }}
     >
       <Icone className={travado ? "h-6 w-6 text-slate-600" : "h-6 w-6 text-white"} strokeWidth={1.8} aria-hidden />
@@ -102,27 +102,27 @@ export default async function PaginaInicial({
             nunca levam ao login do app, só ao pedido de acesso. Os liberados
             não são link comum: `abrirModulo` gera um magic link de uso único
             na hora (ver `src/lib/actions/sso.ts`). */}
-        <div className="grid auto-rows-fr gap-[18px] sm:grid-cols-2 lg:grid-cols-3" data-tour="cards-modulos">
+        <div className="grid gap-2.5 sm:auto-rows-fr sm:gap-[18px] sm:grid-cols-2 lg:grid-cols-3" data-tour="cards-modulos">
           {modulos.map((m) =>
             m.temAcesso ? (
               <form key={m.chave} action={abrirModulo.bind(null, m.chave)} className="h-full">
                 <button
                   type="submit"
-                  className={`${CARTAO} group relative flex h-full w-full flex-col gap-3.5 p-[22px] text-left transition-all hover:-translate-y-0.5 hover:bg-white dark:hover:bg-[rgb(var(--surface))] hover:shadow-[0_2px_4px_rgba(12,29,51,0.06),0_16px_36px_rgba(12,29,51,0.10)]`}
+                  className={`${CARTAO} group relative flex h-full w-full flex-col gap-3.5 p-[22px] text-left max-sm:flex-row max-sm:items-center max-sm:gap-3 max-sm:p-3.5 transition-all hover:-translate-y-0.5 hover:bg-white dark:hover:bg-[rgb(var(--surface))] hover:shadow-[0_2px_4px_rgba(12,29,51,0.06),0_16px_36px_rgba(12,29,51,0.10)]`}
                 >
                   <SeloModulo usuarioId={usuario.id} app={m.chave} />
                   <IconeModulo chave={m.chave} cor={m.cor} />
                   <div className="flex flex-col gap-1">
-                    <h2 className="text-xl font-semibold tracking-[-0.015em] text-cataguases-marinho">{m.nome}</h2>
+                    <h2 className="text-xl font-semibold tracking-[-0.015em] text-cataguases-marinho max-sm:pr-8 max-sm:text-base">{m.nome}</h2>
                     <p className="text-sm leading-snug text-slate-600">{m.descricao}</p>
                   </div>
-                  <span className="mt-auto pt-0.5 text-sm font-semibold" style={{ color: m.corTexto }}>
+                  <span className="mt-auto pt-0.5 text-sm font-semibold max-sm:hidden" style={{ color: m.corTexto }}>
                     Abrir →
                   </span>
                 </button>
               </form>
             ) : m.pedidoPendente ? (
-              <div key={m.chave} className={`${CARTAO_TRAVADO} flex h-full flex-col gap-3.5 p-[22px]`}>
+              <div key={m.chave} className={`${CARTAO_TRAVADO} flex h-full flex-col gap-3.5 p-[22px] max-sm:gap-2 max-sm:p-3.5`}>
                 <div className="flex items-start justify-between">
                   <IconeModulo chave={m.chave} cor={m.cor} travado />
                   <span className="inline-flex h-6 items-center gap-1.5 rounded-full bg-[rgba(12,29,51,0.08)] px-2.5 text-xs font-semibold text-slate-600">
@@ -139,7 +139,7 @@ export default async function PaginaInicial({
               </div>
             ) : (
               <form key={m.chave} action={solicitarAcessoAoModulo.bind(null, m.chave)} className="h-full">
-                <div className={`${CARTAO_TRAVADO} flex h-full flex-col gap-3.5 p-[22px]`}>
+                <div className={`${CARTAO_TRAVADO} flex h-full flex-col gap-3.5 p-[22px] max-sm:gap-2 max-sm:p-3.5`}>
                   <div className="flex items-start justify-between">
                     <IconeModulo chave={m.chave} cor={m.cor} travado />
                     <span className="inline-flex h-6 items-center gap-1.5 rounded-full bg-[rgba(12,29,51,0.08)] px-2.5 text-xs font-semibold text-slate-600">
@@ -161,7 +161,7 @@ export default async function PaginaInicial({
               </form>
             )
           )}
-          <div className={`${CARTAO_TRAVADO} flex h-full flex-col gap-3.5 p-[22px]`} aria-label="Em Breve">
+          <div className={`${CARTAO_TRAVADO} flex h-full flex-col gap-3.5 p-[22px] max-sm:gap-2 max-sm:p-3.5`} aria-label="Em Breve">
             <div className="flex items-start justify-between">
               <span className="flex h-[52px] w-[52px] items-center justify-center rounded-2xl bg-[rgba(12,29,51,0.10)]">
                 <Sparkles className="h-6 w-6 text-slate-600" strokeWidth={1.8} aria-hidden />

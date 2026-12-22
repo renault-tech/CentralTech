@@ -6,7 +6,7 @@ import { ArrowDown, ArrowUp, Lock, Plus, Trash2 } from "lucide-react";
 
 import { salvarFluxo } from "@/lib/emendas/actions-config";
 import type { UsoEtapa } from "@/lib/emendas/dados";
-import { ETAPAS_FIXAS, NOME_MODALIDADE, validarFluxo, type CatalogoEtapas } from "@/lib/emendas/regras";
+import { COR_FASE_DINHEIRO, ETAPAS_FIXAS, NOME_MODALIDADE, validarFluxo, type CatalogoEtapas } from "@/lib/emendas/regras";
 import { cn } from "@/lib/utils";
 import type { Modalidade } from "@/types/emendas";
 
@@ -192,10 +192,12 @@ function EditorFluxo({ modalidade, catalogo, uso }: { modalidade: Modalidade; ca
               <span className="text-xs tabular-nums text-slate-500">{i + 1}</span>
               <input
                 type="color"
-                value={l.cor}
+                value={(l.chave && COR_FASE_DINHEIRO[l.chave]) || l.cor}
+                disabled={!!l.chave && !!COR_FASE_DINHEIRO[l.chave]}
+                title={l.chave && COR_FASE_DINHEIRO[l.chave] ? "Cor fixa: a mesma do dinheiro em toda a plataforma" : undefined}
                 onChange={(e) => atualizar(l.id, { cor: e.target.value.toUpperCase() })}
                 aria-label={`Cor da fase ${l.nome || "nova"}`}
-                className="h-8 w-10 cursor-pointer rounded border border-slate-300 bg-white p-0.5"
+                className="h-8 w-10 cursor-pointer disabled:cursor-not-allowed rounded border border-slate-300 bg-white p-0.5"
               />
               <div className="flex min-w-0 flex-col gap-1">
                 <div className="flex items-center gap-2">
