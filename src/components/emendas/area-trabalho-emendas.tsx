@@ -11,7 +11,7 @@ import { useCatalogo } from "@/components/emendas/catalogo-etapas";
 import { CategoriaSelo } from "@/components/emendas/categoria-selo";
 import { categoriaRedundante } from "@/lib/emendas/categorias";
 import { rotuloContagemNotas } from "@/lib/emendas/anotacoes";
-import { SeloCumprida } from "@/components/emendas/selo-cumprida";
+import { SeloCumprida, SeloRestos } from "@/components/emendas/selo-cumprida";
 import { HoverAndamento } from "@/components/emendas/hover-andamento";
 import { MenuExportar } from "@/components/emendas/menu-exportar";
 import { PREFERENCIA_PADRAO, comOpcoesExecutivo, type PreferenciaExportacao } from "@/lib/emendas/opcoes-exportacao";
@@ -82,10 +82,10 @@ const LinhaEmenda = React.memo(function LinhaEmenda({ notas, r, res, sel, primei
               escolher(r.id);
             }
           }}
-          style={{ ["--tipo" as string]: res?.cumprida ? "#059669" : cor }}
-          className={cn(res?.cumprida && "bg-gradient-to-r from-emerald-50/70 to-transparent", "emd-item group relative grid cursor-pointer grid-cols-[2.25rem_minmax(0,1fr)_auto] items-start gap-x-2.5 border-b border-slate-100 py-3 pl-4 pr-4 outline-none", sel && "emd-item-sel")}
+          style={{ ["--tipo" as string]: res?.cumprida ? "#059669" : res?.restos ? "#2563EB" : cor }}
+          className={cn(res?.cumprida && "bg-gradient-to-r from-emerald-50/70 to-transparent", res?.restos && "bg-gradient-to-r from-blue-50/70 to-transparent", "emd-item group relative grid cursor-pointer grid-cols-[2.25rem_minmax(0,1fr)_auto] items-start gap-x-2.5 border-b border-slate-100 py-3 pl-4 pr-4 outline-none", sel && "emd-item-sel")}
         >
-          <span aria-hidden className="emd-item-faixa absolute inset-y-2 left-0 w-1.5 rounded-r-full" style={{ backgroundColor: res?.cumprida ? "#059669" : cor }} />
+          <span aria-hidden className="emd-item-faixa absolute inset-y-2 left-0 w-1.5 rounded-r-full" style={{ backgroundColor: res?.cumprida ? "#059669" : res?.restos ? "#2563EB" : cor }} />
           <span className="pt-0.5 font-mono text-xs tabular-nums text-slate-500">{r.numero}</span>
           <div className="min-w-0">
             {res && res.total > 0 ? (
@@ -148,6 +148,7 @@ const LinhaEmenda = React.memo(function LinhaEmenda({ notas, r, res, sel, primei
                   <span aria-hidden>⛔</span> {motivoDoSelo(res?.impedimentoTipos, r.impedimentos_abertos)}
                 </span>
               )}
+              <SeloRestos restos={res?.restos} />
               <SeloCumprida cumprida={res?.cumprida} />
             </span>
           </div>
