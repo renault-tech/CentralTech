@@ -51,6 +51,18 @@ describe("painel de abertura", () => {
     expect(ok.meta.vereadoresOk).toBe(1);
   });
 
+  it("valor a executar: aprovado menos todas as impedidas, sem mexer na meta legal", () => {
+    const emendas = [em("a", 1, 100, 80, 50), em("b", 2, 200, 0, 0, { situacao: "impedida" }), em("c", 3, 60, 10, 10, { situacao: "impedida" }), em("d", 4, 999, 0, 0, { situacao: "cancelada" })];
+    const p = montarPainel(base({ emendas, resumos: { b: { impedimentoConcluido: true } } as never }));
+    expect(p.aExecutar).toEqual({ valor: 100, quantidade: 1, impedido: 260, pct: 0.5 });
+    expect(p.impedimentos.concluidos.valor + p.impedimentos.emAndamento.valor).toBe(p.aExecutar.impedido);
+    expect(p.meta.aprovado).toBe(360);
+    expect(montarPainel(base({ emendas, aprovadoInformado: 400 })).aExecutar.valor).toBe(140);
+    expect(montarPainel(base({ emendas: [emendas[1]] })).aExecutar.pct).toBeNull();
+    const sem = montarPainel(base({ emendas: [emendas[0]] }));
+    expect(sem.aExecutar).toEqual({ valor: 100, quantidade: 1, impedido: 0, pct: 0.5 });
+  });
+
   it("mínimo a pagar para o teto de restos: falta pagar menos o teto; vazio sem teto", () => {
     const emendas = [em("a", 1, 100, 80, 50), em("b", 2, 200, 0, 0)];
     expect(montarPainel(base({ emendas })).meta.minimoAPagar).toBeNull();
