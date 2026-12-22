@@ -4,6 +4,7 @@ import localFont from "next/font/local";
 
 import "./globals.css";
 import { AtualizarSozinho } from "@/components/layout/atualizar-sozinho";
+import { BarraDiscreta } from "@/components/layout/barra-discreta";
 import { ControleZoom } from "@/components/layout/controle-zoom";
 import { ProvedorDialogos } from "@/components/ui/dialogos";
 import { Toaster } from "@/components/ui/toaster";
@@ -63,6 +64,7 @@ export default function RootLayout({
         </svg>
         <ProvedorDialogos>
           {children}
+          <BarraDiscreta />
           <AtualizarSozinho />
           <Toaster />
           {/* Só aparece onde não há cabeçalho (login, portal público…); com cabeçalho o botão é o dele. */}

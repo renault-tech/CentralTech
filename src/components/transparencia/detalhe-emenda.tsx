@@ -243,6 +243,7 @@ export function DetalheEmenda({ l, nomeEtapa, aba }: { l: LinhaPortal; nomeEtapa
         <div className="mt-3">
           <Legenda />
         </div>
+        {p.impedido > 0 && <p className="mt-3 text-[0.8125rem] text-[var(--p-tinta-2)]">Emenda com impedimento: enquanto ele durar, o valor fica fora do total a executar.</p>}
       </div>
       <Secao titulo="O quê">
         {l.descricao && l.descricao !== l.objeto && <p className="mb-4 whitespace-pre-line text-[0.90625rem] leading-relaxed text-[var(--p-tinta-2)]">{l.descricao}</p>}

@@ -26,20 +26,24 @@ export function situacaoPublica(l: Pick<LinhaPortal, "valor" | "pago" | "empenha
   return "aguardando";
 }
 
-/** Três partes que somam o valor indicado: pago, empenhado ainda não pago, ainda não empenhado. */
-export type Partes = { pago: number; aPagar: number; aEmpenhar: number; total: number };
+/**
+ * Três partes que somam o VALOR A EXECUTAR (`total` = indicado − emendas com impedimento): pago, empenhado ainda não pago, ainda não
+ * empenhado. É a referência de todos os percentuais; `indicado` e `impedido` ficam à parte.
+ */
+export type Partes = { pago: number; aPagar: number; aEmpenhar: number; total: number; indicado: number; impedido: number };
 
-export function partes(l: Pick<LinhaPortal, "valor" | "pago" | "empenhado">): Partes {
+export function partes(l: Pick<LinhaPortal, "valor" | "pago" | "empenhado" | "situacao">): Partes {
   const total = Math.max(l.valor, 0);
+  if (l.situacao === "impedida") return { pago: 0, aPagar: 0, aEmpenhar: 0, total: 0, indicado: total, impedido: total };
   const pago = Math.min(Math.max(l.pago, 0), total);
   const empenhado = Math.min(Math.max(l.empenhado, pago), total);
-  return { pago, aPagar: empenhado - pago, aEmpenhar: total - empenhado, total };
+  return { pago, aPagar: empenhado - pago, aEmpenhar: total - empenhado, total, indicado: total, impedido: 0 };
 }
 
 function somar(a: Partes, b: Partes): Partes {
-  return { pago: a.pago + b.pago, aPagar: a.aPagar + b.aPagar, aEmpenhar: a.aEmpenhar + b.aEmpenhar, total: a.total + b.total };
+  return { pago: a.pago + b.pago, aPagar: a.aPagar + b.aPagar, aEmpenhar: a.aEmpenhar + b.aEmpenhar, total: a.total + b.total, indicado: a.indicado + b.indicado, impedido: a.impedido + b.impedido };
 }
-const ZERO: Partes = { pago: 0, aPagar: 0, aEmpenhar: 0, total: 0 };
+const ZERO: Partes = { pago: 0, aPagar: 0, aEmpenhar: 0, total: 0, indicado: 0, impedido: 0 };
 
 export type Totais = Partes & { quantidade: number; saude: number; porSituacao: Record<SituacaoPublica, { quantidade: number; valor: number }> };
 
@@ -67,7 +71,7 @@ export function agrupar(linhas: LinhaPortal[], chave: (l: LinhaPortal) => string
     const g = m.get(k) ?? { ...ZERO, chave: k, nome: k, quantidade: 0, detalhe: detalhe?.(l) ?? null };
     m.set(k, { ...g, ...somar(g, partes(l)), quantidade: g.quantidade + 1 });
   }
-  return [...m.values()].sort((a, b) => b.total - a.total || a.nome.localeCompare(b.nome, "pt-BR"));
+  return [...m.values()].sort((a, b) => b.total - a.total || b.indicado - a.indicado || a.nome.localeCompare(b.nome, "pt-BR"));
 }
 
 export function porTipo(linhas: LinhaPortal[]): Record<TipoExecucao, Grupo> {

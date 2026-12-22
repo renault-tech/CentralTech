@@ -1,3 +1,4 @@
+import { valorAExecutar } from "@/lib/emendas/estado-financeiro";
 import { TIPOS_EXECUCAO, tipoDaEmenda } from "@/lib/emendas/fases";
 import { NextResponse, type NextRequest } from "next/server";
 
@@ -130,6 +131,7 @@ export async function GET(request: NextRequest) {
       objeto: objetoResumido(e.objeto),
       objeto_integral: e.objeto,
       descricao: e.descricao,
+      aExecutar: valorAExecutar(e),
       valor: e.valor,
       beneficiario: e.beneficiario_nome ?? "",
       funcional: e.funcional_programatica ?? "",
@@ -169,7 +171,7 @@ export async function GET(request: NextRequest) {
     const soma = (f: (e: (typeof emendas)[number]) => number) => emendas.reduce((t, e) => t + f(e), 0);
     const cols = colunasDoArquivo(p.get("cols"), "pdf");
     const texto = (v: string | number | Date | null) => (v instanceof Date ? v.toLocaleDateString("pt-BR") : (v ?? ""));
-    const somas: Record<string, number> = { valor: soma((e) => e.valor), empenhado: soma((e) => e.empenhado), pago: soma((e) => e.pago), semEmpenhar: soma(semEmpenhar), naoPago: soma(naoPago), acima: soma(acima) };
+    const somas: Record<string, number> = { valor: soma((e) => e.valor), aExecutar: soma(valorAExecutar), empenhado: soma((e) => e.empenhado), pago: soma((e) => e.pago), semEmpenhar: soma(semEmpenhar), naoPago: soma(naoPago), acima: soma(acima) };
     const primeiraTexto = cols.findIndex((c) => c.tipo !== "dinheiro");
     const pdf = montarPdfTabelas({
       titulo: `Emendas impositivas - ${exercicio.ano}`,

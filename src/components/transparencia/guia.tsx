@@ -42,7 +42,7 @@ export function GuiaPortal({ aoIniciarTour }: { aoIniciarTour: () => void }) {
             </li>
           ))}
         </ul>
-        <p>As três partes sempre somam o valor indicado da emenda. Passe o mouse (ou toque) em qualquer barra para ver os valores exatos.</p>
+        <p>As três partes sempre somam o valor a executar: o indicado pelos vereadores menos as emendas com impedimento, que ficam fora da conta enquanto o impedimento durar. Passe o mouse (ou toque) em qualquer barra para ver os valores exatos.</p>
       </Bloco>
 
       <Bloco titulo="Situação de cada emenda">

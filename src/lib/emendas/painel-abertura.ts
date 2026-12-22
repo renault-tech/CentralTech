@@ -1,4 +1,4 @@
-import { estadoFinanceiro } from "@/lib/emendas/estado-financeiro";
+import { baseDeExecucao, estadoFinanceiro, estaNaBase } from "@/lib/emendas/estado-financeiro";
 import { consolidarFases, indiceDaProxima, NOME_MACRO, type ChaveMacro } from "@/lib/emendas/fases-resumo";
 import { combinaSituacaoFinanceira, quitadaDentroDaVigencia, ultimoPagamento } from "@/lib/emendas/regras";
 import type { ResumoLinha } from "@/lib/emendas/resumo";
@@ -52,20 +52,25 @@ export type EntradaPainel = {
 
 export type Gravidade = "alta" | "media" | "info";
 export type ItemAtencao = { chave: string; titulo: string; detalhe: string; quantidade: number; gravidade: Gravidade; href: string; rotuloQuantidade?: string };
-export type SituacaoFinanceira = { chave: "paga" | "paga_parcial" | "empenhada_sem_pagamento" | "sem_empenho"; nome: string; quantidade: number; valor: number; pago: number; aPagar: number; faltaEmpenhar: number; /** Quantas do grupo estão impedidas. */ impedidas: number; /** Quantas do grupo ainda podem (e precisam) ser empenhadas: as mesmas que a faixa do prazo conta. */ aEmpenhar: number };
-export type CartaoTipo = { tipo: "direta" | "osc" | "ente"; quantidade: number; valor: number; empenhado: number; pago: number; comPendencia: number; altas: number };
+export type SituacaoFinanceira = { chave: "paga" | "paga_parcial" | "empenhada_sem_pagamento" | "sem_empenho"; nome: string; quantidade: number; valor: number; pago: number; aPagar: number; faltaEmpenhar: number; /** Quantas do grupo ainda precisam de empenho: as mesmas que a faixa do prazo conta. */ aEmpenhar: number };
+/** `valor` = a executar (indicado − impedidas); empenhado e pago são os dessa base. */
+export type CartaoTipo = { tipo: "direta" | "osc" | "ente"; quantidade: number; valor: number; indicado: number; impedido: number; empenhado: number; pago: number; comPendencia: number; altas: number };
 export type PontoCurva = { mes: number; fracao: number };
-export type LinhaVereadorPainel = { id: string; numero: number; nome: string; cota: number; pago: number; empenhadoAPagar: number; semEmpenhar: number; saudeOk: boolean };
-export type LinhaSecretariaPainel = { nome: string; total: number; pago: number };
+export type LinhaVereadorPainel = { id: string; numero: number; nome: string; /** Indicado. */ cota: number; /** Indicado − impedidas: a barra inteira. */ aExecutar: number; pago: number; empenhadoAPagar: number; semEmpenhar: number; saudeOk: boolean };
+/** `total` = a executar. */
+export type LinhaSecretariaPainel = { nome: string; total: number; indicado: number; pago: number };
 export type ItemAtividade = { tipo: "pagamento" | "empenho" | "anulacao" | "outro"; texto: string; numeroEmenda: number; secretaria: string; data: string; quando: string };
 export type ItemPrazo = { dias: number; titulo: string; detalhe: string };
 
 /**
- * Meta legal do exercício: o valor aprovado tem de estar PAGO ou, no mínimo, EMPENHADO até 31/12 (o empenhado e não pago vira restos a
+ * Meta do exercício: o VALOR A EXECUTAR (aprovado − impedidas; decisão do dono de 22/12/2026) tem de estar PAGO ou, no mínimo, EMPENHADO até 31/12 (o empenhado e não pago vira restos a
  * pagar, Lei 4.320, art. 36, e continua dentro da lei). O que não foi empenhado volta ao caixa e é o que ainda põe a meta em risco.
  */
 export type MetaExercicio = {
   aprovado: number;
+  /** Valor a executar: referência de todos os números abaixo. */
+  base: number;
+  /** Pago nas emendas da base. */
   pago: number;
   /** Empenhado e ainda não pago: se não for pago até o fim do ano, fica em restos a pagar. */
   restosAPagar: number;
@@ -73,9 +78,9 @@ export type MetaExercicio = {
   semEmpenho: number;
   /** Saldo que não será empenhado porque já foi registrado como economia ou a emenda foi encerrada. */
   economia: number;
-  /** Quanto precisa estar PAGO até 31/12 para o resto caber no limite de restos (aprovado − limite); nulo sem o limite. */
+  /** Quanto precisa estar PAGO até 31/12 para o resto caber no limite de restos (a executar − limite); nulo sem o limite. */
   metaDePagamento: number | null;
-  /** Quanto falta PAGAR do aprovado (restos + sem empenho). */
+  /** Quanto falta PAGAR do valor a executar (restos + sem empenho). */
   faltaPagar: number;
   /** Pago + restos (o que já está dentro da lei). */
   dentroDaLei: number;
@@ -119,18 +124,17 @@ export type Painel = {
   impedidas: number;
   /** Emendas impedidas: com o processo cumprido até a ciência do vereador × ainda em andamento. */
   impedimentos: { concluidos: GrupoImpedido; emAndamento: GrupoImpedido };
-  /** Aprovado menos TODAS as impedidas (concluídas e em andamento). `pct` = pago nessas emendas ÷ valor a executar (nulo sem valor). A meta legal NÃO usa esta base. */
+  /** Aprovado menos TODAS as impedidas (concluídas e em andamento): a obrigação e a base de todos os percentuais, inclusive da meta. */
   aExecutar: { valor: number; quantidade: number; impedido: number; pct: number | null };
-  /** Parte de `semEmpenhar` que está em emendas impedidas. */
-  faltaImpedida: number;
   remanejadas: number;
   tipos: CartaoTipo[];
   atencao: ItemAtencao[];
-  curva: { pontos: PontoCurva[]; hojeMes: number; fracaoHoje: number; semanasRestantes: number; mediaSemanal: number; necessarioSemanal: number | null; projecaoFim: number | null; /** Até onde o pagamento precisa chegar: a meta legal (aprovado − limite de restos) ou, sem o limite, o valor a executar. */ alvo: { valor: number; fracao: number; legal: boolean }; /** Pagamentos lançados sem data (o IPM não informa): entram no total pago, mas não na média semanal. */ semData: { valor: number; quantidade: number } };
+  curva: { pontos: PontoCurva[]; hojeMes: number; fracaoHoje: number; semanasRestantes: number; mediaSemanal: number; necessarioSemanal: number | null; projecaoFim: number | null; /** Até onde o pagamento precisa chegar: a meta legal (a executar − limite de restos) ou, sem o limite, o valor a executar. */ alvo: { valor: number; fracao: number; legal: boolean }; /** Pagamentos lançados sem data (o IPM não informa): entram no total pago, mas não na média semanal. */ semData: { valor: number; quantidade: number } };
   funil: { chave: ChaveMacro; nome: string; quantidade: number }[];
   gargalo: { nome: string; quantidade: number } | null;
   vereadores: LinhaVereadorPainel[];
-  saude: { valor: number; fracao: number; minimoPct: number; ok: boolean };
+  /** O mínimo é regra da INDICAÇÃO (parte da cota): `fracao` é sobre o indicado; `fracaoAExecutar` é a parte na Saúde do valor a executar. */
+  saude: { valor: number; fracao: number; minimoPct: number; ok: boolean; aExecutar: number; fracaoAExecutar: number };
   secretarias: LinhaSecretariaPainel[];
   atividade: ItemAtividade[];
   prazos: ItemPrazo[];
@@ -165,16 +169,15 @@ export function montarPainel(e: EntradaPainel): Painel {
   const porId = new Map(ativas.map((r) => [r.id, r]));
 
   // ---- dinheiro
-  let total = 0, empenhado = 0, pago = 0, aPagar = 0, semEmpenhar = 0;
+  const b = baseDeExecucao(ativas);
+  let total = 0, empenhado = 0, pago = 0;
   for (const r of ativas) {
     total += r.valor;
     empenhado += r.empenhado;
     pago += r.pago;
-    // Mesma regra de todas as telas: saldo registrado como economia e emenda encerrada não contam como "falta empenhar".
-    const f = estadoFinanceiro(r);
-    aPagar += f.aPagar;
-    semEmpenhar += f.faltaEmpenhar;
   }
+  const aPagar = b.aPagar;
+  const semEmpenhar = b.faltaEmpenhar;
 
   // ---- situação financeira (as mesmas classes do filtro "Situação financeira" da lista)
   const classes: Pick<SituacaoFinanceira, "chave" | "nome">[] = [
@@ -189,8 +192,7 @@ export function montarPainel(e: EntradaPainel): Painel {
     return {
       ...c,
       quantidade: doGrupo.length,
-      impedidas: doGrupo.filter((r) => r.situacao === "impedida").length,
-      aEmpenhar: doGrupo.filter((r) => r.situacao !== "impedida" && estadoFinanceiro(r).faltaEmpenhar > 0.005).length,
+      aEmpenhar: doGrupo.filter((r) => estadoFinanceiro(r).faltaEmpenhar > 0.005).length,
       valor: doGrupo.reduce((s, r) => s + r.valor, 0),
       // dinheiro real de cada grupo: o que foi pago, o que falta pagar e o que falta empenhar (uma emenda só entra num grupo)
       pago: f.reduce((s, x) => s + x.pago, 0),
@@ -207,8 +209,6 @@ export function montarPainel(e: EntradaPainel): Painel {
     return { quantidade: g.length, valor: g.reduce((s, r) => s + r.valor, 0), numeros: g.map((r) => r.numero) };
   };
   const impedimentos = { concluidos: grupoImpedido(true), emAndamento: grupoImpedido(false) };
-  // Do que falta empenhar, a parte presa em emendas impedidas (não pode ser empenhada agora); o resto é o que a faixa do prazo mostra.
-  const faltaImpedida = listaImpedidas.reduce((s, r) => s + estadoFinanceiro(r).faltaEmpenhar, 0);
   const remanejadas = ativas.filter((r) => r.remanejada).length;
 
   // ---- tipos
@@ -219,12 +219,15 @@ export function montarPainel(e: EntradaPainel): Painel {
   };
   const tipos = (["direta", "osc", "ente"] as const).map((tipo) => {
     const doTipo = ativas.filter((r) => tipoDe(r) === tipo);
+    const bt = baseDeExecucao(doTipo);
     return {
       tipo,
       quantidade: doTipo.length,
-      valor: doTipo.reduce((s, r) => s + r.valor, 0),
-      empenhado: doTipo.reduce((s, r) => s + r.empenhado, 0),
-      pago: doTipo.reduce((s, r) => s + r.pago, 0),
+      valor: bt.valor,
+      indicado: bt.indicado,
+      impedido: bt.impedido,
+      empenhado: bt.empenhado,
+      pago: bt.pago,
       comPendencia: doTipo.filter((r) => (e.resumos[r.id]?.abertas ?? 0) > 0).length,
       altas: doTipo.filter((r) => e.resumos[r.id]?.gravidade === "alta").length,
     };
@@ -250,13 +253,14 @@ export function montarPainel(e: EntradaPainel): Painel {
   const aprovadoBase = e.aprovadoInformado != null && e.aprovadoInformado > 0 ? e.aprovadoInformado : total;
   const impedido = impedimentos.concluidos.valor + impedimentos.emAndamento.valor;
   const valorAExecutar = Math.max(0, aprovadoBase - impedido);
-  const pagoExecutavel = pago - listaImpedidas.reduce((s, r) => s + r.pago, 0);
+  const parteDaBase = (v: number) => (valorAExecutar > 0 ? Math.min(1, v / valorAExecutar) : 0);
+  const naBase = (id: string) => { const r = porId.get(id); return !!r && estaNaBase(r); };
 
   // ---- curva do ano
   const hojeAno = Number(e.hoje.slice(0, 4));
   const hojeMes = hojeAno === e.ano ? Number(e.hoje.slice(5, 7)) : hojeAno > e.ano ? 12 : 0;
-  const pagamentos = e.movimentos.filter((m) => m.tipo === "pagamento" && m.data);
-  const pagosSemData = e.movimentos.filter((m) => m.tipo === "pagamento" && !m.data && porId.has(m.emenda_id));
+  const pagamentos = e.movimentos.filter((m) => m.tipo === "pagamento" && m.data && naBase(m.emenda_id));
+  const pagosSemData = e.movimentos.filter((m) => m.tipo === "pagamento" && !m.data && naBase(m.emenda_id));
   const semData = { valor: pagosSemData.reduce((s, m) => s + num(m.valor), 0), quantidade: pagosSemData.length };
   const porMes = new Array(12).fill(0) as number[];
   for (const m of pagamentos) {
@@ -268,7 +272,7 @@ export function montarPainel(e: EntradaPainel): Painel {
     ac += v;
     // O que foi pago sem data entra no ponto de hoje: assim a curva termina no mesmo percentual que a tela anuncia.
     const soma = i + 1 === hojeMes ? ac + semData.valor : ac;
-    return { mes: i + 1, fracao: total > 0 ? Math.min(1, soma / total) : 0 };
+    return { mes: i + 1, fracao: parteDaBase(soma) };
   });
   const fim = `${e.ano}-12-31`;
   const semanasRestantes = Math.max(0, diasEntre(e.hoje, fim)) / 7;
@@ -277,18 +281,18 @@ export function montarPainel(e: EntradaPainel): Painel {
   const mediaSemanal = ultimas8 / 8;
   // A meta do ritmo é a da lei (o resto pode ficar em restos a pagar); sem o limite informado, é o valor a executar (sem as impedidas).
   const alvoLegal = e.tetoRestos != null;
-  const alvoValor = alvoLegal ? Math.max(0, aprovadoBase - (e.tetoRestos ?? 0)) : valorAExecutar;
-  const falta = Math.max(0, alvoValor - (alvoLegal ? pago : pagoExecutavel));
+  const alvoValor = alvoLegal ? Math.max(0, valorAExecutar - (e.tetoRestos ?? 0)) : valorAExecutar;
+  const falta = Math.max(0, alvoValor - b.pago);
   const emCurso = hojeAno === e.ano && semanasRestantes > 0;
   const curva = {
     pontos,
     hojeMes,
-    fracaoHoje: total > 0 ? Math.min(1, pago / total) : 0,
+    fracaoHoje: parteDaBase(b.pago),
     semanasRestantes,
     mediaSemanal,
     necessarioSemanal: emCurso ? falta / Math.max(1, semanasRestantes) : null,
-    projecaoFim: emCurso && total > 0 ? Math.min(1, (pago + mediaSemanal * semanasRestantes) / total) : null,
-    alvo: { valor: alvoValor, fracao: total > 0 ? Math.min(1, alvoValor / total) : 0, legal: alvoLegal },
+    projecaoFim: emCurso && valorAExecutar > 0 ? parteDaBase(b.pago + mediaSemanal * semanasRestantes) : null,
+    alvo: { valor: alvoValor, fracao: parteDaBase(alvoValor), legal: alvoLegal },
     semData,
   };
 
@@ -313,20 +317,18 @@ export function montarPainel(e: EntradaPainel): Painel {
     .map((v) => {
       const dele = ativas.filter((r) => r.vereador_id === v.id);
       if (dele.length === 0) return null;
-      const valor = dele.reduce((s, r) => s + r.valor, 0);
-      const pg = dele.reduce((s, r) => s + r.pago, 0);
-      const ap = dele.reduce((s, r) => s + Math.max(0, r.empenhado - r.pago), 0);
-      const falta = dele.reduce((s, r) => s + estadoFinanceiro(r).faltaEmpenhar, 0);
+      const bv = baseDeExecucao(dele);
       const saude = dele.filter((r) => r.saude).reduce((s, r) => s + r.valor, 0);
       return {
         id: v.id,
         numero: v.numero,
         nome: v.nome,
-        cota: valor,
-        pago: pg,
-        empenhadoAPagar: ap,
+        cota: bv.indicado,
+        aExecutar: bv.valor,
+        pago: bv.pago,
+        empenhadoAPagar: bv.aPagar,
         // O que falta empenhar de verdade (economia registrada e emendas encerradas não contam).
-        semEmpenhar: Math.min(Math.max(0, valor - pg - ap), falta),
+        semEmpenhar: Math.min(Math.max(0, bv.valor - bv.pago - bv.aPagar), bv.faltaEmpenhar),
         saudeOk: saude + 0.005 >= e.cotaPorVereador * (e.saudeMinimoPct / 100),
       };
     })
@@ -335,14 +337,18 @@ export function montarPainel(e: EntradaPainel): Painel {
   // ---- Saúde
   const valorSaude = ativas.filter((r) => r.saude).reduce((s, r) => s + r.valor, 0);
   const fracaoSaude = total > 0 ? valorSaude / total : 0;
-  const saude = { valor: valorSaude, fracao: fracaoSaude, minimoPct: e.saudeMinimoPct, ok: fracaoSaude * 100 + 0.0001 >= e.saudeMinimoPct };
+  const saudeAExecutar = baseDeExecucao(ativas.filter((r) => r.saude)).valor;
+  const saude = { aExecutar: saudeAExecutar, fracaoAExecutar: b.valor > 0 ? saudeAExecutar / b.valor : 0, valor: valorSaude, fracao: fracaoSaude, minimoPct: e.saudeMinimoPct, ok: fracaoSaude * 100 + 0.0001 >= e.saudeMinimoPct };
 
   // ---- secretarias
   const mapa = new Map<string, LinhaSecretariaPainel>();
   for (const r of ativas) {
-    const l = mapa.get(r.secretaria_nome) ?? { nome: r.secretaria_nome, total: 0, pago: 0 };
-    l.total += r.valor;
-    l.pago += r.pago;
+    const l = mapa.get(r.secretaria_nome) ?? { nome: r.secretaria_nome, total: 0, indicado: 0, pago: 0 };
+    l.indicado += r.valor;
+    if (estaNaBase(r)) {
+      l.total += r.valor;
+      l.pago += r.pago;
+    }
     mapa.set(r.secretaria_nome, l);
   }
   const secretarias = Array.from(mapa.values()).sort((a, b) => b.total - a.total);
@@ -390,16 +396,17 @@ export function montarPainel(e: EntradaPainel): Painel {
   const semEmp = semEmpenhar + semEmendaCadastrada;
   const meta: MetaExercicio = {
     aprovado: aprovadoBase,
-    pago,
+    base: valorAExecutar,
+    pago: b.pago,
     restosAPagar: aPagar,
     semEmpenho: semEmp,
-    economia: Math.max(0, aprovadoBase - empenhado - semEmp),
-    metaDePagamento: e.tetoRestos == null ? null : Math.max(0, aprovadoBase - e.tetoRestos),
-    faltaPagar: Math.max(0, aprovadoBase - pago),
-    dentroDaLei: Math.min(aprovadoBase, pago + aPagar),
-    fracaoPago: aprovadoBase > 0 ? Math.min(1, pago / aprovadoBase) : 0,
-    fracaoDentroDaLei: aprovadoBase > 0 ? Math.min(1, (pago + aPagar) / aprovadoBase) : 0,
-    atingida: aprovadoBase > 0 && semEmp < centavo,
+    economia: Math.max(0, valorAExecutar - b.empenhado - semEmp),
+    metaDePagamento: e.tetoRestos == null ? null : Math.max(0, valorAExecutar - e.tetoRestos),
+    faltaPagar: Math.max(0, valorAExecutar - b.pago),
+    dentroDaLei: Math.min(valorAExecutar, b.pago + aPagar),
+    fracaoPago: parteDaBase(b.pago),
+    fracaoDentroDaLei: parteDaBase(b.pago + aPagar),
+    atingida: valorAExecutar > 0 && semEmp < centavo,
     tetoRestos: e.tetoRestos ?? null,
     tetoRestosDescricao: e.tetoRestosDescricao ?? null,
     tetoValor: e.tetoValor ?? null,
@@ -409,7 +416,7 @@ export function montarPainel(e: EntradaPainel): Painel {
     semEmendaCadastrada,
     aprovadoOrigem: aprovadoBase === total && !(e.aprovadoInformado != null && e.aprovadoInformado > 0) ? "emendas" : "informado",
     escopo: e.escopo ?? null,
-    minimoAPagar: e.tetoRestos == null ? null : Math.max(0, Math.max(0, aprovadoBase - pago) - e.tetoRestos),
+    minimoAPagar: e.tetoRestos == null ? null : Math.max(0, valorAExecutar - b.pago - e.tetoRestos),
     pendentes: vereadores.filter((v) => v.semEmpenhar >= centavo).map((v) => ({ id: v.id, numero: v.numero, nome: v.nome, semEmpenho: v.semEmpenhar })).sort((a, b) => b.semEmpenho - a.semEmpenho),
     vereadoresOk: vereadores.filter((v) => v.semEmpenhar < centavo).length,
     vereadoresTotal: vereadores.length,
@@ -419,7 +426,7 @@ export function montarPainel(e: EntradaPainel): Painel {
     valor: valorAExecutar,
     quantidade: ativas.length - impedidas,
     impedido,
-    pct: valorAExecutar > 0 ? pagoExecutavel / valorAExecutar : null,
+    pct: valorAExecutar > 0 ? b.pago / valorAExecutar : null,
   };
 
   return {
@@ -435,7 +442,6 @@ export function montarPainel(e: EntradaPainel): Painel {
     impedidas,
     impedimentos,
     aExecutar,
-    faltaImpedida,
     remanejadas,
     tipos,
     atencao,

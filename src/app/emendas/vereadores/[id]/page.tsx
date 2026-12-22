@@ -8,6 +8,7 @@ import { Download } from "lucide-react";
 import { BotaoImprimir } from "@/components/emendas/botao-imprimir";
 import { BarraEtapas, Chip, LinkVoltar, SeloEtapa } from "@/components/emendas/ui";
 import { listarEmendasEmCache, listarVereadores, obterCatalogoEtapas, resolverExercicio } from "@/lib/emendas/dados";
+import { baseDeExecucao } from "@/lib/emendas/estado-financeiro";
 import { brl, cumpreSaude, dataBr, numeroVereador, pct, porSecretaria } from "@/lib/emendas/regras";
 import { dataNoFuso } from "@/lib/fuso";
 
@@ -28,16 +29,16 @@ export default async function PaginaVereador({ params, searchParams }: { params:
   const cota = exercicio.cota_por_vereador;
   const total = validas.reduce((t, e) => t + e.valor, 0);
   const saude = validas.filter((e) => e.saude).reduce((t, e) => t + e.valor, 0);
-  const pago = validas.reduce((t, e) => t + e.pago, 0);
-  const empenhado = validas.reduce((t, e) => t + e.empenhado, 0);
+  const b = baseDeExecucao(validas);
   const okSaude = cumpreSaude(saude, cota, exercicio.percentual_saude_min);
   const distrib = porSecretaria(validas);
 
   const medidores = [
     { rotulo: "Cota utilizada", valor: pct(total / cota), de: brl(total), w: total / cota, cor: "#0C1D33", apoio: total >= cota - 0.01 ? "Cota totalmente indicada" : `Saldo de ${brl(cota - total)} sem indicação` },
     { rotulo: `Saúde (mínimo ${exercicio.percentual_saude_min}%)`, valor: pct(saude / cota), de: brl(saude), w: saude / cota, cor: okSaude ? "#16A34A" : "#D97706", apoio: okSaude ? "Regra constitucional atendida" : `Faltam ${brl(cota * (exercicio.percentual_saude_min / 100) - saude)}`, marca: exercicio.percentual_saude_min / 100 },
-    { rotulo: "Empenhado", valor: pct(total ? empenhado / total : 0), de: brl(empenhado), w: total ? empenhado / total : 0, cor: "#9479DD", apoio: "do valor indicado" },
-    { rotulo: "Pago", valor: pct(total ? pago / total : 0), de: brl(pago), w: total ? pago / total : 0, cor: "#563A9E", apoio: `${validas.filter((e) => e.pago > 0).length} de ${validas.length} emendas com pagamento` },
+    { rotulo: "A executar", valor: brl(b.valor), de: "", w: total ? b.valor / total : 0, cor: "#0C1D33", apoio: b.impedidas ? `indicado menos ${brl(b.impedido)} de ${b.impedidas} impedida${b.impedidas > 1 ? "s" : ""}` : "todo o valor indicado" },
+    { rotulo: "Empenhado", valor: pct(b.pctEmpenhado), de: brl(b.empenhado), w: b.pctEmpenhado, cor: "#9479DD", apoio: "do valor a executar" },
+    { rotulo: "Pago", valor: pct(b.pctPago), de: brl(b.pago), w: b.pctPago, cor: "#563A9E", apoio: `do valor a executar · ${validas.filter((e) => e.pago > 0).length} de ${validas.length} emendas com pagamento` },
   ];
 
   return (

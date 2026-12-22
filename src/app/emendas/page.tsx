@@ -198,8 +198,8 @@ async function CartaoComparacao({
       dados={{
         atual,
         anterior,
-        curvaAtual: curvaPercentual(pagAtual, exercicio.ano, atual.valor),
-        curvaAnterior: curvaPercentual(pagAnt, alvo, anterior.valor),
+        curvaAtual: curvaPercentual(pagAtual, exercicio.ano, atual.aExecutar),
+        curvaAnterior: curvaPercentual(pagAnt, alvo, anterior.aExecutar),
         mesmoPeriodo: { rotuloData: `${dd}/${mm}`, atual: pagoAte(pagAtual, exercicio.ano, mesDia), anterior: pagoAte(pagAnt, alvo, mesDia) },
         mesAtual: hoje.startsWith(`${exercicio.ano}-`) ? Number(mm) : null,
       }}

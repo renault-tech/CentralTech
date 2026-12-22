@@ -14,6 +14,17 @@ export type Novidade = {
 export const NOVIDADES: Novidade[] = [
   {
     data: "2026-12-22",
+    titulo: "Emendas: o valor a executar é a referência de todas as contas",
+    descricao:
+      "Valor a executar = indicado menos as emendas impedidas. Ele passou a ser a base dos percentuais, da meta de pagamento, do ritmo e dos totais no Painel, na lista, no Panorama, em vereadores e secretarias, nos relatórios, nas exportações e no portal público. As impedidas aparecem à parte; se o impedimento for resolvido, a emenda volta sozinha à conta. O mínimo da Saúde e a cota de cada vereador continuam sobre o valor indicado.",
+  },
+  {
+    data: "2026-12-22",
+    titulo: "Barra de rolagem só quando você precisa dela",
+    descricao: "No computador, a barra de rolagem fica escondida e aparece quando o mouse está sobre a lista (ou perto da borda direita da página) ou enquanto você rola. O nome da tela no cabeçalho, que às vezes sumia, voltou a aparecer sempre.",
+  },
+  {
+    data: "2026-12-22",
     titulo: "Emendas: cronograma da execução direta pode passar do ano",
     descricao: "Na execução direta, um cronograma que termina depois de 31/12 deixou de ser pendência: uma obra pode começar no ano e seguir no ano seguinte. O que precisa ocorrer até 31/12 é o empenho. Continua sendo apontado o início antes de 26/02, depois de 31/12 ou posterior ao término.",
   },

@@ -68,9 +68,9 @@ export async function GET(request: NextRequest) {
 
   for (const g of grupos) {
     const ws = wb.addWorksheet(g.titulo);
-    ws.columns = [{ header: "Nome", width: 38 }, { header: "Emendas", width: 10 }, { header: "Valor", width: 18 }, { header: "Empenhado", width: 18 }, { header: "Pago", width: 18 }, { header: "Sem empenhar", width: 18 }, { header: "A pagar", width: 18 }, { header: "Restos a pagar", width: 18 }, { header: "Devolução", width: 16 }, { header: "Cumpridas", width: 11 }, { header: "Sem situação", width: 13 }];
-    for (const r of g.linhas) ws.addRow([r.nome, r.emendas, r.valor, r.empenhado, r.pago, r.semEmpenhar, r.aPagar, r.restos, r.devolucao, r.cumpridas, r.semSituacao]);
-    for (const c of ["C", "D", "E", "F", "G", "H", "I"]) ws.getColumn(c).numFmt = MOEDA;
+    ws.columns = [{ header: "Nome", width: 38 }, { header: "Emendas", width: 10 }, { header: "Indicado", width: 18 }, { header: "Impedido", width: 18 }, { header: "A executar", width: 18 }, { header: "Empenhado", width: 18 }, { header: "Pago", width: 18 }, { header: "Sem empenhar", width: 18 }, { header: "A pagar", width: 18 }, { header: "Restos a pagar", width: 18 }, { header: "Devolução", width: 16 }, { header: "Cumpridas", width: 11 }, { header: "Sem situação", width: 13 }];
+    for (const r of g.linhas) ws.addRow([r.nome, r.emendas, r.valor, r.impedido, r.aExecutar, r.empenhado, r.pago, r.semEmpenhar, r.aPagar, r.restos, r.devolucao, r.cumpridas, r.semSituacao]);
+    for (const c of ["C", "D", "E", "F", "G", "H", "I", "J", "K"]) ws.getColumn(c).numFmt = MOEDA;
     cabecalho(ws);
   }
 
@@ -81,7 +81,7 @@ export async function GET(request: NextRequest) {
   const todasColunas: Col[] = [
     { h: "Nº", w: 7, v: (l) => l.numero }, { h: "Secretaria", w: 26, v: (l) => l.secretaria_nome }, { h: "Beneficiário", w: 34, v: (l) => l.beneficiario_nome ?? "" },
     { h: "Vereador", w: 26, v: (l) => l.vereador_nome }, { h: "Tipo", w: 14, v: (l) => tipoTxt(l.tipo_execucao) },
-    { h: "Valor da emenda", w: 16, moeda: true, v: (l) => l.valor }, { h: "Empenhado", w: 16, moeda: true, v: (l) => l.empenhado }, { h: "Pago", w: 16, moeda: true, v: (l) => l.pago },
+    { h: "Valor da emenda", w: 16, moeda: true, v: (l) => l.valor }, { h: "A executar", w: 16, moeda: true, v: (l) => l.aExecutar }, { h: "Empenhado", w: 16, moeda: true, v: (l) => l.empenhado }, { h: "Pago", w: 16, moeda: true, v: (l) => l.pago },
     { h: "Sem empenhar", w: 16, moeda: true, v: (l) => l.semEmpenhar || null }, { h: "A pagar", w: 16, moeda: true, v: (l) => l.aPagar || null }, { h: "Situação", w: 30, v: (l) => textoSituacao(l) },
     { h: "Definida em", w: 13, v: (l) => l.encerradaEm ?? "" }, { h: "Economia (não empenhado)", w: 20, moeda: true, v: (l) => l.economia || null }, { h: "Restos a pagar", w: 16, moeda: true, v: (l) => l.restos || null },
     { h: "Empenho a anular", w: 16, moeda: true, v: (l) => l.anular || null }, { h: "Devolução", w: 14, moeda: true, v: (l) => l.devolucao || null }, { h: "Acima da emenda", w: 16, moeda: true, v: (l) => l.excesso || null },

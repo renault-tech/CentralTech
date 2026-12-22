@@ -4,7 +4,7 @@ import * as React from "react";
 import { ArrowRight, Download, X } from "lucide-react";
 
 import { ORDEM_TIPOS, TIPOS_EXECUCAO } from "@/lib/emendas/fases";
-import { agrupar, ORDENS, partes, SITUACOES_PUBLICAS, situacaoPublica, type Grupo, type Ordem, type PontoMes, type Totais } from "@/lib/emendas/portal-agregados";
+import { agrupar, ORDENS, partes, SITUACOES_PUBLICAS, situacaoPublica, totais, type Grupo, type Ordem, type PontoMes, type Totais } from "@/lib/emendas/portal-agregados";
 import type { LinhaPortal } from "@/lib/emendas/portal-tipos";
 import { brl, brlCurto, pct } from "@/lib/emendas/regras";
 
@@ -65,10 +65,10 @@ export function VisaoGeral(props: {
           <h1 aria-live="polite">
             <em className="tabular-nums">{brlFrase(pago)}</em> já pagos{" "}
             <br />
-            de <span className="tabular-nums">{brlFrase(t.total)}</span> indicados
+            de <span className="tabular-nums">{brlFrase(t.total)}</span> a executar
           </h1>
           <p className="pt-heroi-texto">
-            {t.quantidade} emenda{t.quantidade === 1 ? "" : "s"} · do valor indicado, {pct(t.pago / total, 0)} já foi pago e {pct(t.aPagar / total, 0)} está empenhado, aguardando pagamento.
+            {t.quantidade} emenda{t.quantidade === 1 ? "" : "s"} {t.impedido > 0 && <> · indicados {brlFrase(t.indicado)}, menos {brlFrase(t.impedido)} de {t.porSituacao.impedida.quantidade} com impedimento</>} · do valor a executar, {pct(t.pago / total, 0)} já foi pago e {pct(t.aPagar / total, 0)} está empenhado, aguardando pagamento.
           </p>
           <div className="mt-4" data-tour="portal-execucao">
             <BarraExecucao p={t} altura={14} titulo={`Emendas de ${props.ano}`} />
@@ -160,7 +160,7 @@ export function VisaoGeral(props: {
         </section>
 
         <section className="pt-cartao" aria-labelledby="t-grupos" data-tour="portal-vereadores">
-          <h3 id="t-grupos">Indicado e pago, por…</h3>
+          <h3 id="t-grupos">A executar e pago, por…</h3>
           <p className="pt-sub">O percentual é a parte já paga.</p>
           <div className="pt-seg" role="group" aria-label="Agrupar por">
             {(
@@ -188,7 +188,8 @@ export function VisaoGeral(props: {
                     {...dica(
                       <div>
                         <p className="mb-1 font-semibold">{nomeGrupo(g)}</p>
-                        <LinhaDica rotulo="Valor indicado" valor={brl(g.total)} forte />
+                        <LinhaDica rotulo="A executar" valor={brl(g.total)} forte />
+                        {g.impedido > 0 && <LinhaDica rotulo="Com impedimento (fora da conta)" valor={brl(g.impedido)} />}
                         {SERIES.map((s) => (
                           <LinhaDica key={s.chave} cor={s.cor} rotulo={s.nome} valor={brl(g[s.chave])} />
                         ))}
@@ -261,8 +262,7 @@ export function ListaEmendas({
   aoAbrir: (n: number) => void;
   aoLimpar: () => void;
 }) {
-  const total = lista.reduce((s, l) => s + l.valor, 0);
-  const pago = lista.reduce((s, l) => s + l.pago, 0);
+  const t = totais(lista);
   return (
     <div data-tour="portal-lista">
       <div className="pt-ferramentas">
@@ -277,7 +277,7 @@ export function ListaEmendas({
           </select>
         </label>
         <p className="resumo" aria-live="polite">
-          <strong className="text-[var(--p-tinta)]">{lista.length}</strong> emenda{lista.length === 1 ? "" : "s"} · {brlCurto(total)} indicados · {brlCurto(pago)} pagos
+          <strong className="text-[var(--p-tinta)]">{lista.length}</strong> emenda{lista.length === 1 ? "" : "s"} · {brlCurto(t.total)} a executar · {brlCurto(t.pago)} pagos{t.impedido > 0 ? ` · ${brlCurto(t.impedido)} com impedimento` : ""}
         </p>
         <p className="pt-legenda-tipos" aria-label="Cor da faixa à esquerda: tipo de execução">
           {ORDEM_TIPOS.map((x) => (
@@ -363,8 +363,7 @@ export function VereadoresSecretarias({
 }) {
   const vereadores = React.useMemo(() => agrupar(linhasSemVereador, (l) => l.vereador, (l) => l.partido).sort((a, b) => pctPago(b) - pctPago(a) || b.total - a.total), [linhasSemVereador]);
   const secretarias = React.useMemo(() => agrupar(linhasSemSecretaria, (l) => l.secretaria).sort((a, b) => pctPago(b) - pctPago(a) || b.total - a.total), [linhasSemSecretaria]);
-  const total = filtradas.reduce((s, l) => s + l.valor, 0);
-  const pago = filtradas.reduce((s, l) => s + l.pago, 0);
+  const { total, pago } = totais(filtradas);
   const resumo = `${filtradas.length} emenda${filtradas.length === 1 ? "" : "s"} · ${brlCurto(total)} · ${pct(total ? pago / total : 0, 0)} já pago`;
 
   return (
@@ -452,7 +451,7 @@ function Lado({
                 </span>
                 <BarraExecucao p={g} altura={8} titulo={g.nome} />
                 <span className="rodape">
-                  <span>{brlCurto(g.total)} indicados</span>
+                  <span>{brlCurto(g.total)} a executar</span>
                   <b className="tabular-nums">{pct(pctPago(g), 0)} pago</b>
                 </span>
               </button>

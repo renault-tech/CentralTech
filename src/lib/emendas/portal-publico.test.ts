@@ -26,7 +26,7 @@ describe("agregados do portal", () => {
     expect(situacaoPublica(l({ pago: 0, empenhado: 0 }))).toBe("aguardando");
     expect(situacaoPublica(l({ situacao: "impedida" }))).toBe("impedida");
     const p = partes(l({ pago: 200, empenhado: 700 }));
-    expect(p).toEqual({ pago: 200, aPagar: 500, aEmpenhar: 300, total: 1000 });
+    expect(p).toEqual({ pago: 200, aPagar: 500, aEmpenhar: 300, total: 1000, indicado: 1000, impedido: 0 });
     expect(p.pago + p.aPagar + p.aEmpenhar).toBe(p.total);
   });
   it("totais, grupos e filtros batem", () => {
@@ -41,6 +41,11 @@ describe("agregados do portal", () => {
     expect(filtrar(ls, { ...FILTROS_VAZIOS, situacao: "paga" }).map((x) => x.numero)).toEqual([1]);
     expect(ordenar(ls, "valor_asc")[0].numero).toBe(2);
     expect(ordenar(ls, "pendente_desc")[0].numero).toBe(2);
+  });
+  it("emenda com impedimento sai do total a executar e fica à parte", () => {
+    const t = totais([l({ pago: 500 }), l({ numero: 2, valor: 400, pago: 0, empenhado: 0, situacao: "impedida" })]);
+    expect(t).toMatchObject({ total: 1000, indicado: 1400, impedido: 400, pago: 500 });
+    expect(t.pago + t.aPagar + t.aEmpenhar).toBe(t.total);
   });
   it("curva acumulada por mês, separando pagamento sem data", () => {
     const ls = [base, l({ numero: 2, movimentos: [{ tipo: "pagamento", data: null, valor: 30, numero: null }] })];

@@ -18,11 +18,11 @@ describe("comparação entre exercícios", () => {
     expect(variacao(0.6, 0.5, true)).toMatchObject({ sentido: "alta", relativa: null });
   });
 
-  it("compara os sete indicadores, com percentuais em pontos", () => {
+  it("compara os oito indicadores, com percentuais em pontos", () => {
     const a = totaisDoExercicio(2027, [e(200, 100, 100, true)]);
     const b = totaisDoExercicio(2026, [e(100, 100, 50, false)]);
     const linhas = compararExercicios(a, b);
-    expect(linhas).toHaveLength(7);
+    expect(linhas).toHaveLength(8);
     const pago = linhas.find((l) => l.chave === "pct_pago")!;
     expect(pago.atual).toBeCloseTo(0.5);
     expect(pago.anterior).toBeCloseTo(0.5);

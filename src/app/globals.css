@@ -761,9 +761,6 @@ html.dark .emd .bg-white[class*="rounded-2xl"] { box-shadow: 0 1px 0 rgb(255 255
    lista some em degradê e a lista tem folga no fim, então nenhuma palavra é cortada seca pela borda arredondada do painel. */
 html:has(.emd) { scroll-behavior: smooth; }
 .emd .emd-rola, .emd .emd-foco { scroll-behavior: smooth; }
-/* Lista de um gráfico: a barra de rolagem fina só aparece com o mouse (ou o foco) em cima; sem ele, a lista rola igual, mas sem barra. */
-.emd .emd-foco { scrollbar-width: thin; scrollbar-color: transparent transparent; }
-.emd .emd-foco:hover, .emd .emd-foco:focus-within { scrollbar-color: rgb(148 163 184 / 0.75) transparent; }
 .emd .emd-lista { scroll-behavior: auto; padding-bottom: 1.25rem; -webkit-mask-image: linear-gradient(to bottom, #000 calc(100% - 1.25rem), transparent); mask-image: linear-gradient(to bottom, #000 calc(100% - 1.25rem), transparent); }
 .emd .emd-detalhe .emd-rola { -webkit-mask-image: linear-gradient(to bottom, #000 calc(100% - 0.875rem), transparent); mask-image: linear-gradient(to bottom, #000 calc(100% - 0.875rem), transparent); }
 @media (prefers-reduced-motion: reduce) {
@@ -1233,3 +1230,11 @@ html.estilo-apple .emd-lista[role="listbox"] { -webkit-backdrop-filter: none; ba
 
 /* A lista do gráfico só rola para baixo. */
 .emd .emd-foco { overflow-x: hidden; }
+
+/* Barra de rolagem discreta na plataforma inteira: invisível em repouso; aparece com o mouse em cima (nas áreas internas, em cima da área;
+   na página, junto da borda direita) e enquanto se rola. Quem marca `data-barra` e `data-rolando` é `BarraDiscreta`. Sem JavaScript (ou no
+   toque, em que o aparelho já esconde a barra sozinho) vale a barra normal. O espaço dela não muda: nada se move quando aparece.
+   `:where` não pesa na especificidade, então quem esconde a barra de propósito (`scrollbar-width: none`) continua valendo. */
+:where(html[data-barra-discreta], html[data-barra-discreta] *) { scrollbar-width: thin; scrollbar-color: transparent transparent; }
+html[data-barra-discreta][data-barra], html[data-barra-discreta][data-rolando],
+html[data-barra-discreta] [data-barra], html[data-barra-discreta] [data-rolando] { scrollbar-color: rgb(120 135 158 / 0.75) transparent; }

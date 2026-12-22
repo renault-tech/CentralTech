@@ -5,6 +5,7 @@
  * aqui elas só antecipam o aviso na tela e calculam os painéis.
  */
 
+import { baseDeExecucao, type BaseDeExecucao } from "@/lib/emendas/estado-financeiro";
 import { COR_DINHEIRO } from "@/lib/emendas/cores-financeiras";
 import { brlCurto } from "@/lib/moeda";
 import type { EmendaResumo, EtapaEmenda, Modalidade, PerfilEfetivo } from "@/types/emendas";
@@ -316,10 +317,13 @@ export type LinhaVereador = {
   vereadorId: string;
   numero: number;
   nome: string;
+  /** Indicado (é o que se compara com a cota e com o mínimo da Saúde). */
   total: number;
   saude: number;
   pago: number;
   quantidade: number;
+  /** Base de execução (indicado − impedidas): referência dos percentuais. */
+  base: BaseDeExecucao;
   grupos: PorGrupo;
 };
 
@@ -341,15 +345,16 @@ export function porVereador(
         saude: soma(dele.filter((r) => r.saude)),
         pago: somaCampo(dele, "pago"),
         quantidade: dele.length,
+        base: baseDeExecucao(dele),
         grupos: valorPorGrupo(dele, cat),
       };
     });
 }
 
-export type LinhaSecretaria = { secretariaId: string; nome: string; total: number; pago: number; quantidade: number };
+export type LinhaSecretaria = { secretariaId: string; nome: string; total: number; pago: number; quantidade: number; base: BaseDeExecucao };
 
 export function porSecretaria(rs: EmendaResumo[]): LinhaSecretaria[] {
-  const mapa = new Map<string, LinhaSecretaria>();
+  const mapa = new Map<string, Omit<LinhaSecretaria, "base">>();
   for (const r of rs) {
     const atual = mapa.get(r.secretaria_id) ?? {
       secretariaId: r.secretaria_id,
@@ -363,7 +368,9 @@ export function porSecretaria(rs: EmendaResumo[]): LinhaSecretaria[] {
     atual.quantidade += 1;
     mapa.set(r.secretaria_id, atual);
   }
-  return Array.from(mapa.values()).sort((a, b) => b.total - a.total);
+  return Array.from(mapa.values())
+    .map((l) => ({ ...l, base: baseDeExecucao(rs.filter((r) => r.secretaria_id === l.secretariaId)) }))
+    .sort((a, b) => b.total - a.total);
 }
 
 export function porEtapa(
@@ -530,8 +537,11 @@ export function alertas(
 
 export function combinaSituacaoFinanceira(
   chave: string,
-  r: { valor: number; empenhado: number; pago: number; ultimo_pagamento: string | null }
+  r: { valor: number; empenhado: number; pago: number; ultimo_pagamento: string | null; situacao?: string | null }
 ): boolean {
+  // Impedida é uma situação própria: fica fora da obrigação, então não se mistura com as que ainda têm de ser empenhadas ou pagas.
+  if (chave === "impedida") return r.situacao === "impedida";
+  if (r.situacao === "impedida" && ["paga", "paga_parcial", "empenhada_sem_pagamento", "sem_empenho"].includes(chave)) return false;
   switch (chave) {
     case "paga":
       return r.valor > 0 && r.pago >= r.valor - 0.005;

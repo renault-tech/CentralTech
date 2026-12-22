@@ -22,17 +22,20 @@ export async function carregarPanorama(ano: number): Promise<{ linhas: LinhaPano
     pago: e.pago,
     etapa: e.etapa,
     situacao: e.situacao,
+    saldo_registrado: e.saldo_registrado,
   }));
   return { linhas: linhasPanorama(base, encerramentos, conciliacoes), conciliacoes };
 }
 
 export const NOME_DO_CARTAO: Record<Cartao, string> = {
-  todas: "Emendas do exercício (valor total)",
+  todas: "Indicado (todas as emendas do exercício)",
+  impedidas: "Impedidas (fora da conta)",
+  a_executar: "A executar (indicado menos impedidas)",
   empenhadas: "Empenhado",
   pagas: "Pago",
   a_pagar: "Empenho não pago",
   sem_empenho_andamento: "Falta empenhar, emenda em andamento",
-  sem_empenho_encerrada: "Saldo não empenhado, emenda encerrada (economia)",
+  sem_empenho_encerrada: "Saldo não empenhado que virou economia",
   cumprida: "Emendas cumpridas",
   cumprida_economia: "Cumpridas com economia ou devolução",
   nao_cumprida: "Não cumpridas",
@@ -56,7 +59,7 @@ export function tabelasAgrupadas(linhas: LinhaPanorama[]) {
   }));
 }
 
-export const textoSituacao = (l: LinhaPanorama): string => (l.encerramento ? rotuloSituacao(l.encerramento, l.tipo_execucao) : "Sem situação definida");
+export const textoSituacao = (l: LinhaPanorama): string => (l.encerramento ? rotuloSituacao(l.encerramento, l.tipo_execucao) : l.situacao === "impedida" ? "Impedida (fora da conta)" : "Sem situação definida");
 
 export type RestoAnterior = LinhaPanorama & { ano: number };
 

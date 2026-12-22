@@ -39,12 +39,12 @@ export const VISOES: { chave: Visao; rotulo: string; param: ChaveLista }[] = [
 ];
 
 // Paga = verde; empenhada paga em parte = âmbar (falta pagar); empenhada sem pagamento = azul; sem empenho = cinza-azulado.
-export const COR_FINANCEIRA: Record<string, string> = { paga: COR_DINHEIRO.pago, paga_parcial: COR_DINHEIRO.aPagar, empenhada_sem_pagamento: COR_DINHEIRO.empenhado, sem_empenho: COR_DINHEIRO.semEmpenhar };
-const ZERO = { n: 0, valor: 0, empenhado: 0, pago: 0, comPendencia: 0 };
+export const COR_FINANCEIRA: Record<string, string> = { paga: COR_DINHEIRO.pago, paga_parcial: COR_DINHEIRO.aPagar, empenhada_sem_pagamento: COR_DINHEIRO.empenhado, sem_empenho: COR_DINHEIRO.semEmpenhar, impedida: "#B45309" };
+const ZERO = { n: 0, valor: 0, empenhado: 0, pago: 0, comPendencia: 0, aExecutar: 0, impedido: 0, empenhadoBase: 0, pagoBase: 0 };
 const NOME_SITUACAO: Record<string, string> = { normal: "Normal", impedida: "Impedida", cancelada: "Cancelada" };
 const COR_SITUACAO: Record<string, string> = { normal: "#5C7A1F", impedida: "#B45309", cancelada: "#94A3B8" };
 
-export type Medida = "n" | "valor" | "pago";
+export type Medida = "n" | "aExecutar" | "pago";
 export type Item = GrupoLista & { cor: string; faixas?: { pago: number; aPagar: number; falta: number } };
 
 /** Chips dos filtros que estão valendo (o tipo de execução já aparece nas abas da tela; a busca, na própria barra). */

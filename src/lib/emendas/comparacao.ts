@@ -3,6 +3,7 @@
  * disto aparece com números; quando o seguinte for aberto (ex.: 2027), a tela compara sozinha com o anterior ou com o
  * ano escolhido em `?comparar=`.
  */
+import { estaNaBase, valorAExecutar } from "@/lib/emendas/estado-financeiro";
 import type { EmendaResumo } from "@/types/emendas";
 
 export type TotaisExercicio = {
@@ -11,6 +12,10 @@ export type TotaisExercicio = {
   valor: number;
   empenhado: number;
   pago: number;
+  /** Indicado − impedidas: base dos percentuais. */
+  aExecutar: number;
+  /** Pago nas emendas da base. */
+  pagoBase: number;
   /** Valor indicado para a Saúde. */
   saude: number;
   /** Emendas que ainda estão na etapa inicial. */
@@ -18,13 +23,15 @@ export type TotaisExercicio = {
 };
 
 export function totaisDoExercicio(ano: number, emendas: Pick<EmendaResumo, "valor" | "empenhado" | "pago" | "saude" | "etapa" | "situacao">[]): TotaisExercicio {
-  const t: TotaisExercicio = { ano, n: 0, valor: 0, empenhado: 0, pago: 0, saude: 0, semAndamento: 0 };
+  const t: TotaisExercicio = { ano, n: 0, valor: 0, empenhado: 0, pago: 0, aExecutar: 0, pagoBase: 0, saude: 0, semAndamento: 0 };
   for (const e of emendas) {
     if (e.situacao === "cancelada") continue;
     t.n += 1;
     t.valor += e.valor;
     t.empenhado += e.empenhado;
     t.pago += e.pago;
+    t.aExecutar += valorAExecutar(e);
+    if (estaNaBase(e)) t.pagoBase += e.pago;
     if (e.saude) t.saude += e.valor;
     if (e.etapa === "indicada") t.semAndamento += 1;
   }
@@ -73,9 +80,10 @@ export function compararExercicios(a: TotaisExercicio, b: TotaisExercicio): Linh
   return [
     l("n", "Emendas", "inteiro", a.n, b.n, "neutro"),
     l("valor", "Valor indicado", "moeda", a.valor, b.valor, "neutro"),
+    l("a_executar", "A executar (sem impedidas)", "moeda", a.aExecutar, b.aExecutar, "neutro"),
     l("empenhado", "Empenhado", "moeda", a.empenhado, b.empenhado, "alta"),
     l("pago", "Pago", "moeda", a.pago, b.pago, "alta"),
-    l("pct_pago", "Pago sobre o indicado", "percentual", razao(a.pago, a.valor), razao(b.pago, b.valor), "alta"),
+    l("pct_pago", "Pago sobre o valor a executar", "percentual", razao(a.pagoBase, a.aExecutar), razao(b.pagoBase, b.aExecutar), "alta"),
     l("pct_saude", "Parte na Saúde", "percentual", razao(a.saude, a.valor), razao(b.saude, b.valor), "neutro"),
     l("sem_andamento", "Sem andamento", "inteiro", a.semAndamento, b.semAndamento, "queda"),
   ];
@@ -89,8 +97,8 @@ export function pagoAte(pagamentos: { data: string | null; valor: number }[], an
   return s;
 }
 
-/** Pago acumulado mês a mês, em fração do valor indicado (0..1): torna anos de tamanhos diferentes comparáveis. */
-export function curvaPercentual(pagamentos: { data: string | null; valor: number }[], ano: number, indicado: number): number[] {
+/** Pago acumulado mês a mês, em fração da base (o valor a executar) (0..1): torna anos de tamanhos diferentes comparáveis. */
+export function curvaPercentual(pagamentos: { data: string | null; valor: number }[], ano: number, base: number): number[] {
   const porMes = new Array(12).fill(0) as number[];
   for (const p of pagamentos) {
     if (!p.data) continue;
@@ -100,7 +108,7 @@ export function curvaPercentual(pagamentos: { data: string | null; valor: number
   let ac = 0;
   return porMes.map((v) => {
     ac += v;
-    return indicado > 0 ? Math.min(1, ac / indicado) : 0;
+    return base > 0 ? Math.min(1, ac / base) : 0;
   });
 }
 

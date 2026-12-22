@@ -1,10 +1,12 @@
 import { INFO_CATEGORIA } from "@/lib/emendas/categorias";
+import { baseDeExecucao } from "@/lib/emendas/estado-financeiro";
 import type { ExecucaoEmenda, EmendaResumo, Impedimento } from "@/types/emendas";
 
 /** Relatórios de prestação de contas (dados de apoio; o envio oficial segue o sistema do TCE-MG — IN 05/2025). */
 export type Tabela = { titulo: string; colunas: string[]; linhas: (string | number)[][]; monetarias: number[] };
 
 const soma = (rs: EmendaResumo[], f: (r: EmendaResumo) => number) => rs.reduce((t, r) => t + f(r), 0);
+const pct1 = (x: number) => `${(x * 100).toFixed(1).replace(".", ",")}%`;
 const agrupar = (rs: EmendaResumo[], chave: (r: EmendaResumo) => string) => {
   const m = new Map<string, EmendaResumo[]>();
   for (const r of rs) (m.get(chave(r)) ?? m.set(chave(r), []).get(chave(r))!).push(r);
@@ -15,11 +17,11 @@ const agrupar = (rs: EmendaResumo[], chave: (r: EmendaResumo) => string) => {
 export function relatorioPorVereador(rs: EmendaResumo[]): Tabela {
   return {
     titulo: "Execução por vereador",
-    colunas: ["Vereador", "Emendas", "Indicado", "Na Saúde", "Empenhado", "Pago", "% pago"],
-    monetarias: [2, 3, 4, 5],
+    colunas: ["Vereador", "Emendas", "Indicado", "Impedido", "A executar", "Na Saúde", "Empenhado", "Pago", "% pago"],
+    monetarias: [2, 3, 4, 5, 6, 7],
     linhas: agrupar(rs, (r) => `${String(r.vereador_numero).padStart(2, "0")} · ${r.vereador_nome}`).map(([nome, l]) => {
-      const total = soma(l, (r) => r.valor);
-      return [nome, l.length, total, soma(l.filter((r) => r.saude), (r) => r.valor), soma(l, (r) => r.empenhado), soma(l, (r) => r.pago), total ? `${((soma(l, (r) => r.pago) / total) * 100).toFixed(1).replace(".", ",")}%` : "—"];
+      const b = baseDeExecucao(l);
+      return [nome, l.length, b.indicado, b.impedido, b.valor, soma(l.filter((r) => r.saude), (r) => r.valor), soma(l, (r) => r.empenhado), soma(l, (r) => r.pago), b.valor ? pct1(b.pctPago) : "—"];
     }),
   };
 }
@@ -27,18 +29,21 @@ export function relatorioPorVereador(rs: EmendaResumo[]): Tabela {
 export function relatorioPorSecretaria(rs: EmendaResumo[]): Tabela {
   return {
     titulo: "Execução orçamentária por secretaria",
-    colunas: ["Secretaria", "Emendas", "Indicado", "Empenhado", "Pago"],
-    monetarias: [2, 3, 4],
-    linhas: agrupar(rs, (r) => r.secretaria_nome).map(([nome, l]) => [nome, l.length, soma(l, (r) => r.valor), soma(l, (r) => r.empenhado), soma(l, (r) => r.pago)]),
+    colunas: ["Secretaria", "Emendas", "Indicado", "Impedido", "A executar", "Empenhado", "Pago", "% pago"],
+    monetarias: [2, 3, 4, 5, 6],
+    linhas: agrupar(rs, (r) => r.secretaria_nome).map(([nome, l]) => {
+      const b = baseDeExecucao(l);
+      return [nome, l.length, b.indicado, b.impedido, b.valor, soma(l, (r) => r.empenhado), soma(l, (r) => r.pago), b.valor ? pct1(b.pctPago) : "—"];
+    }),
   };
 }
 
 export function relatorioPorBeneficiario(rs: EmendaResumo[]): Tabela {
   return {
     titulo: "Recursos por beneficiário",
-    colunas: ["Beneficiário", "Categoria", "CNPJ", "Emendas", "Indicado", "Pago"],
-    monetarias: [4, 5],
-    linhas: agrupar(rs, (r) => r.beneficiario_nome ?? "(sem beneficiário)").map(([nome, l]) => [nome, l[0].beneficiario_categoria ? INFO_CATEGORIA[l[0].beneficiario_categoria].nome : "", l[0].beneficiario_cnpj ?? "", l.length, soma(l, (r) => r.valor), soma(l, (r) => r.pago)]),
+    colunas: ["Beneficiário", "Categoria", "CNPJ", "Emendas", "Indicado", "A executar", "Pago"],
+    monetarias: [4, 5, 6],
+    linhas: agrupar(rs, (r) => r.beneficiario_nome ?? "(sem beneficiário)").map(([nome, l]) => [nome, l[0].beneficiario_categoria ? INFO_CATEGORIA[l[0].beneficiario_categoria].nome : "", l[0].beneficiario_cnpj ?? "", l.length, soma(l, (r) => r.valor), baseDeExecucao(l).valor, soma(l, (r) => r.pago)]),
   };
 }
 
