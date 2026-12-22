@@ -3041,4 +3041,5 @@ Planilha "Situação por emenda" (aba nova "Por emenda" no lugar de "Por dotaç�
 - **5 compras "Sem licitação"** (13336, 13416, 13546, 13547, 13548) classificadas como `pronto_pagamento`, decisão do dono em 22/12.
 - **Gestor das emendas 4, 53 e 65** = Marilda Matias de Souza Silva (IPM), no lugar de Ricardo Almeida, decisão do dono em 22/12.
 - **Gestor das emendas 63, 155 e 212**: mantido Murilo Matias de Souza (o IPM cita Mariely Martins Costa), decisão do dono em 22/12.
-- **Pendente (decisão do dono)**: Contrato de Programa 04/2026 nas emendas 93, 126 e 162; emenda 62 impedida com R$ 10.000,00 empenhados. As vigências do IPM são genéricas e não são usadas.
+- **Contrato de Programa 04/2026 (emendas 93, 126 e 162)**: não preencher, o campo fica em branco, decisão do dono em 22/12.
+- **Pendente (Contabilidade)**: emenda 62 impedida com R$ 10.000,00 empenhados. As vigências do IPM são genéricas e não são usadas.
