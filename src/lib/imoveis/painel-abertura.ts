@@ -48,6 +48,8 @@ export type PainelImoveis = {
   totais: { aluguel: number; luz: number; agua: number; total: number };
   /** Comparação com a média dos meses anteriores (consumo lançado). */
   variacaoTotal: Variacao;
+  /** Contas ainda pouco lançadas no mês: com elas a comparação enganaria (a queda seria só a conta que falta). */
+  incompletas: { tipo: TipoUnidade; lancadas: number; total: number }[];
   variacaoLuz: Variacao;
   variacaoAgua: Variacao;
   imoveis: { total: number; alugados: number; proprios: number; cedidos: number; emEntrega: number; revisar: number };
@@ -66,6 +68,9 @@ export type PainelImoveis = {
   ultimoLancamento: string | null;
   limites: { pctAcima: number; pctSecretaria: number; diaLancamento: number; diasFimContrato: number };
 };
+
+/** Parte das unidades que precisa ter a conta do mês lançada para a comparação com a média valer. */
+const COBERTURA_MINIMA = 0.9;
 
 const media = (v: number[]) => (v.length ? v.reduce((a, b) => a + b, 0) / v.length : 0);
 
@@ -94,19 +99,6 @@ export function montarPainelImoveis(entrada: EntradaPainelImoveis): PainelImovei
   const luz = somaTipo("luz");
   const agua = somaTipo("agua");
 
-  // ------------------------------------------------------------------ comparação com os meses anteriores
-  const mensais = totaisMensais(imoveis, unidades, contas, referencia, 12);
-  const anteriores = mensais.slice(0, -1);
-  const tres = anteriores.slice(-3);
-  const variacaoLuz = comparar(luz, tres.map((m) => m.luz), "da média dos 3 meses anteriores");
-  const variacaoAgua = comparar(agua, tres.map((m) => m.agua), "da média dos 3 meses anteriores");
-  const consumoAnterior = anteriores.filter((m) => m.luz + m.agua > 0).map((m) => m.aluguel + m.luz + m.agua);
-  const variacaoTotal = comparar(aluguel + luz + agua, consumoAnterior, "da média dos meses anteriores");
-
-  // ------------------------------------------------------------------ imóveis
-  const conta = (f: (i: Imovel) => boolean) => imoveis.filter(f).length;
-  const revisar = pendencias.filter((p) => p.chave === "cadastro_revisar").length;
-
   // ------------------------------------------------------------------ contas do mês lançadas e o que falta
   const unidadesAtivas = unidades.filter((u) => u.ativa && imovelPorId.get(u.imovel_id)?.situacao === "ativo");
   const comContaNoMes = new Set(doMes.map((c) => c.unidade_id));
@@ -114,6 +106,22 @@ export function montarPainelImoveis(entrada: EntradaPainelImoveis): PainelImovei
     const todas = unidadesAtivas.filter((u) => u.tipo === tipo);
     return { tipo, total: todas.length, lancadas: todas.filter((u) => comContaNoMes.has(u.id)).length };
   });
+
+  // ------------------------------------------------------------------ comparação com os meses anteriores
+  const mensais = totaisMensais(imoveis, unidades, contas, referencia, 12);
+  const anteriores = mensais.slice(0, -1);
+  const tres = anteriores.slice(-3);
+  const incompletas = contasDoMes.filter((c) => c.total > 0 && c.lancadas / c.total < COBERTURA_MINIMA);
+  const completa = (t: TipoUnidade) => !incompletas.some((c) => c.tipo === t);
+  const variacaoLuz = !completa("luz") ? null : comparar(luz, tres.map((m) => m.luz), "da média dos 3 meses anteriores");
+  const variacaoAgua = !completa("agua") ? null : comparar(agua, tres.map((m) => m.agua), "da média dos 3 meses anteriores");
+  const consumoAnterior = anteriores.filter((m) => m.luz + m.agua > 0).map((m) => m.aluguel + m.luz + m.agua);
+  const variacaoTotal = incompletas.length ? null : comparar(aluguel + luz + agua, consumoAnterior, "da média dos meses anteriores");
+
+  // ------------------------------------------------------------------ imóveis
+  const conta = (f: (i: Imovel) => boolean) => imoveis.filter(f).length;
+  const revisar = pendencias.filter((p) => p.chave === "cadastro_revisar").length;
+
   const faltamPorSec = new Map<string, number>();
   for (const u of unidadesAtivas) {
     if (comContaNoMes.has(u.id)) continue;
@@ -260,7 +268,7 @@ export function montarPainelImoveis(entrada: EntradaPainelImoveis): PainelImovei
   add({ chave: "atraso", titulo: "Contas em atraso", detalhe: `vencidas há mais de ${par.dias_atraso} dias sem pagamento`, quantidade: atraso.length, gravidade: "media", href: "/imoveis/pendencias" });
   add({ chave: "entregas_paradas", titulo: "Entregas com etapa pendente", detalhe: "vistoria, titularidade ou demora nas chaves", quantidade: entregaParada.length, gravidade: "media", href: "/imoveis/entregas" });
   add({ chave: "reajuste", titulo: "Reajuste de aluguel próximo", detalhe: "aniversário do contrato nos próximos 30 dias", quantidade: reajuste.length, gravidade: "info", href: "/imoveis/vencimentos" });
-  add({ chave: "revisar", titulo: "Cadastro para revisar", detalhe: "endereço genérico, vínculo não informado…", quantidade: revisar, gravidade: "info", href: "/imoveis/pendencias" });
+  add({ chave: "revisar", titulo: "Cadastro para revisar", detalhe: "endereço genérico, vínculo não informado…", quantidade: revisar, gravidade: "info", href: "/imoveis/pendencias?a=cadastro" });
   const ordem = { alta: 0, media: 1, info: 2 } as const;
   atencao.sort((a, b) => ordem[a.gravidade] - ordem[b.gravidade]);
 
@@ -292,6 +300,7 @@ export function montarPainelImoveis(entrada: EntradaPainelImoveis): PainelImovei
     rotuloReferencia: rotuloMes(referencia),
     totais: { aluguel, luz, agua, total: aluguel + luz + agua },
     variacaoTotal,
+    incompletas,
     variacaoLuz,
     variacaoAgua,
     imoveis: {

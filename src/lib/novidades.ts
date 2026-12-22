@@ -14,6 +14,12 @@ export type Novidade = {
 export const NOVIDADES: Novidade[] = [
   {
     data: "2026-12-22",
+    titulo: "Números mais claros, menu com nomes e telas mais enxutas",
+    descricao:
+      "Emendas: “sem empenho” agora quer dizer sempre nenhum empenho, e “falta empenhar” é o que resta empenhar; o ritmo de pagamento mira a meta legal, e não 100% do aprovado; o Painel traz a situação das emendas e a análise em blocos que você abre quando quiser; o aviso do prazo ficou menor nas listas; pago é sempre verde, a pagar é laranja e empenhado é azul. O menu recolhido mostra o nome sob cada ícone. Imóveis não compara mais um mês com contas faltando e separa os cadastros a revisar das pendências reais. No celular, os gráficos abrem por um botão acima da lista. No modo escuro, as abas da emenda voltaram a ser legíveis.",
+  },
+  {
+    data: "2026-12-22",
     titulo: "Painel das Emendas mostra o valor a executar",
     descricao:
       "O cartão azul agora mostra a conta: valor aprovado menos as emendas impedidas, igual ao que resta executar, com o percentual já pago desse valor. Os cartões e a meta legal continuam iguais; a meta segue calculada sobre o valor aprovado.",

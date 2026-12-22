@@ -5,6 +5,7 @@
  * aqui elas só antecipam o aviso na tela e calculam os painéis.
  */
 
+import { COR_DINHEIRO } from "@/lib/emendas/cores-financeiras";
 import { brlCurto } from "@/lib/moeda";
 import type { EmendaResumo, EtapaEmenda, Modalidade, PerfilEfetivo } from "@/types/emendas";
 
@@ -62,13 +63,25 @@ export const CATALOGO_PADRAO: CatalogoEtapas = {
   },
 };
 
+/** Fases que dizem onde está o dinheiro usam a paleta do dinheiro (empenhado azul, a pagar âmbar, pago verde), e não a cor do catálogo:
+ * a mesma cor quer dizer a mesma coisa em toda a plataforma. O nome continua editável. */
+export const COR_FASE_DINHEIRO: Record<string, string> = {
+  empenhada: COR_DINHEIRO.empenhado,
+  liquidada: "#0E7490",
+  envio_pagamento: COR_DINHEIRO.aPagar,
+  paga: COR_DINHEIRO.pago,
+  concluida: "#065F46",
+};
+
 export function infoEtapa(chave: string, cat: CatalogoEtapas = CATALOGO_PADRAO): InfoEtapa {
-  return cat.etapas[chave] ?? { chave, nome: chave, cor: "#CBD5E1", grupo: 0 };
+  const info = cat.etapas[chave] ?? { chave, nome: chave, cor: "#CBD5E1", grupo: 0 as const };
+  const cor = COR_FASE_DINHEIRO[chave];
+  return cor ? { ...info, cor } : info;
 }
 
 export const GRUPOS_EXECUCAO = [
-  { grupo: 3, nome: "Paga ou adiante", cor: "#563A9E" },
-  { grupo: 2, nome: "Empenhada / liquidada", cor: "#9479DD" },
+  { grupo: 3, nome: "Paga ou adiante", cor: COR_DINHEIRO.pago },
+  { grupo: 2, nome: "Empenhada / liquidada", cor: COR_DINHEIRO.empenhado },
   { grupo: 1, nome: "Em andamento", cor: "#DDD6F7" },
   { grupo: 0, nome: "Sem andamento", cor: "#CBD5E1" },
 ] as const;

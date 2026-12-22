@@ -44,6 +44,10 @@ function HeroImoveis({ p }: { p: PainelImoveis }) {
   const luz = p.variacaoLuz;
   const altaLuz = !!luz && luz.fracao * 100 > p.limites.pctSecretaria;
   const total = p.variacaoTotal;
+  const apoioTipo = (tipo: "luz" | "agua") => {
+    const falta = p.incompletas.find((c) => c.tipo === tipo);
+    return falta ? `${falta.lancadas} de ${falta.total} contas lançadas` : apoioVariacao(tipo === "luz" ? luz : p.variacaoAgua);
+  };
   return (
     <Hero
       tour="resumo-imoveis"
@@ -64,10 +68,16 @@ function HeroImoveis({ p }: { p: PainelImoveis }) {
             )}
           </>
         ) : (
+          p.incompletas.length > 0 ? (
+          <>
+            Mês incompleto: {p.incompletas.map((c) => `${c.tipo === "luz" ? "luz" : "água"} com ${c.lancadas} de ${c.total} contas`).join(" e ")}. A comparação com a média aparece quando {p.incompletas.length === 1 ? "ela for lançada" : "elas forem lançadas"}.
+          </>
+        ) : (
           <>Ainda não há meses suficientes de contas para comparar com a média.</>
         )
+        )
       }
-      destaque={{ valor: total ? `${total.fracao >= 0 ? "+" : "−"}${Math.round(Math.abs(total.fracao) * 100)}%` : "—", rotulo: total ? "contra a média dos meses anteriores" : "sem histórico para comparar" }}
+      destaque={{ valor: total ? `${total.fracao >= 0 ? "+" : "−"}${Math.round(Math.abs(total.fracao) * 100)}%` : "—", rotulo: total ? "contra a média dos meses anteriores" : p.incompletas.length ? "mês incompleto: sem comparação" : "sem histórico para comparar" }}
       rotuloBarra={`Aluguel ${brlCompleto(t.aluguel)}; luz ${brlCompleto(t.luz)}; água ${brlCompleto(t.agua)}`}
       segmentos={[
         { chave: "aluguel", valor: t.aluguel, cor: COR.aluguel, caixa: <CaixaTitulo rotulo="Aluguel" valor={brlCompleto(t.aluguel)} lado={String(i.alugados)} ladoApoio="imóveis alugados" /> },
@@ -76,8 +86,8 @@ function HeroImoveis({ p }: { p: PainelImoveis }) {
       ]}
       legenda={[
         { chave: "aluguel", nome: "Aluguel", valor: brlCurto(t.aluguel), apoio: `${i.alugados} ${i.alugados === 1 ? "imóvel alugado" : "imóveis alugados"}`, cor: COR.aluguel, href: "/imoveis/imoveis?vinc=alugado" },
-        { chave: "luz", nome: "Luz", valor: brlCurto(t.luz), apoio: apoioVariacao(luz), cor: COR.luz, href: "/imoveis/luz", alerta: altaLuz },
-        { chave: "agua", nome: "Água", valor: brlCurto(t.agua), apoio: apoioVariacao(p.variacaoAgua), cor: COR.agua, href: "/imoveis/agua", alerta: !!p.variacaoAgua && p.variacaoAgua.fracao * 100 > p.limites.pctSecretaria },
+        { chave: "luz", nome: "Luz", valor: brlCurto(t.luz), apoio: apoioTipo("luz"), cor: COR.luz, href: "/imoveis/luz", alerta: altaLuz },
+        { chave: "agua", nome: "Água", valor: brlCurto(t.agua), apoio: apoioTipo("agua"), cor: COR.agua, href: "/imoveis/agua", alerta: !!p.variacaoAgua && p.variacaoAgua.fracao * 100 > p.limites.pctSecretaria },
         { chave: "sem_lancamento", nome: "Sem lançamento", valor: String(p.semLancamento.unidades), apoio: `de ${p.semLancamento.total} unidades em ${p.rotuloReferencia}`, cor: "#F2B35E", href: "/imoveis/luz", alerta: p.semLancamento.unidades > 0 },
       ]}
       chips={[
@@ -86,7 +96,7 @@ function HeroImoveis({ p }: { p: PainelImoveis }) {
         { nome: "Próprios", quantidade: i.proprios, cor: "#AEBBD0", href: "/imoveis/imoveis?vinc=proprio" },
         { nome: "Cedidos", quantidade: i.cedidos, cor: "#AEBBD0", href: "/imoveis/imoveis?vinc=cedido" },
         ...(i.emEntrega > 0 ? [{ nome: "Em entrega", quantidade: i.emEntrega, cor: "#F2B35E", href: "/imoveis/entregas" }] : []),
-        ...(i.revisar > 0 ? [{ nome: "Cadastro a revisar", quantidade: i.revisar, cor: "#F2B35E", href: "/imoveis/pendencias" }] : []),
+        ...(i.revisar > 0 ? [{ nome: "Cadastro a revisar", quantidade: i.revisar, cor: "#F2B35E", href: "/imoveis/pendencias?a=cadastro" }] : []),
       ]}
       insight={
         p.luzAlta.length > 0 ? (

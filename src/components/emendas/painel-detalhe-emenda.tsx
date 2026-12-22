@@ -371,7 +371,7 @@ function PainelCorpo({
                   { rotulo: "Empenhado", valor: brl(e.empenhado), cor: COR_DINHEIRO.empenhado, apoio: e.valor ? pct(e.empenhado / e.valor, 0) : undefined },
                   { rotulo: "Pago", valor: brl(e.pago), cor: COR_PAGO, apoio: e.empenhado ? `${pct(e.pago / e.empenhado, 0)} do empenhado` : undefined },
                   { rotulo: "A pagar", valor: brl(aPagar), cor: COR_A_PAGAR },
-                  { rotulo: "Sem empenhar", valor: brl(semEmpenhar), cor: COR_SEM_EMPENHO },
+                  { rotulo: "Falta empenhar", valor: brl(semEmpenhar), cor: COR_SEM_EMPENHO },
                   ...(fin.saldoRegistrado > 0 ? [{ rotulo: "Economia registrada", valor: brl(fin.saldoRegistrado), apoio: "volta ao caixa" }] : []),
                 ]}
               />
@@ -382,7 +382,7 @@ function PainelCorpo({
           <div className="flex h-3.5 gap-0.5 overflow-hidden rounded-full bg-slate-100" role="img" aria-label={`Pago ${brl(e.pago)}, a pagar ${brl(aPagar)}, sem empenhar ${brl(semEmpenhar)}`}>
             {fatiaBarra(e.pago, COR_PAGO, "Pago")}
             {fatiaBarra(aPagar, COR_A_PAGAR, "A pagar")}
-            {fatiaBarra(semEmpenhar, COR_SEM_EMPENHO, "Sem empenhar")}
+            {fatiaBarra(semEmpenhar, COR_SEM_EMPENHO, "Falta empenhar")}
             <span className="block h-full" style={{ flex: `${Math.max(0, baseBarra - e.pago - aPagar - semEmpenhar)} 0 0` }} />
           </div>
           <dl className="grid grid-cols-2 gap-x-3 gap-y-2 sm:grid-cols-4">
@@ -394,7 +394,7 @@ function PainelCorpo({
               [
                 ["Pago", e.pago, COR_PAGO],
                 [fin.emRestos ? "Restos a pagar" : "A pagar", aPagar, COR_A_PAGAR],
-                [fin.saldoRegistrado > 0 && semEmpenhar <= 0 ? "Economia registrada" : "Sem empenhar", fin.saldoRegistrado > 0 && semEmpenhar <= 0 ? fin.saldoRegistrado : semEmpenhar, COR_SEM_EMPENHO],
+                [fin.saldoRegistrado > 0 && semEmpenhar <= 0 ? "Economia registrada" : "Falta empenhar", fin.saldoRegistrado > 0 && semEmpenhar <= 0 ? fin.saldoRegistrado : semEmpenhar, COR_SEM_EMPENHO],
               ] as [string, number, string][]
             ).map(([nome, v, c]) => (
               <div key={nome}>

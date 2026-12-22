@@ -7,6 +7,7 @@ import { BookOpenCheck, ChevronRight, CircleHelp, Coins, FileCheck2, Undo2 } fro
 
 import { textoDosDias } from "@/components/emendas/prazo-contexto";
 import { CaixaInfo, CaixaLinhas, CaixaNota, CaixaTitulo } from "@/components/modulo/caixa-info";
+import { BlocoRecolhivel } from "@/components/modulo/bloco-recolhivel";
 import { Valor } from "@/components/modulo/valor-exato";
 import { COR_DINHEIRO } from "@/lib/emendas/cores-financeiras";
 import { TIPOS_EXECUCAO } from "@/lib/emendas/fases";
@@ -47,7 +48,7 @@ function Anel({ fracao, cor, rotulo }: { fracao: number; cor: string; rotulo: st
       <text x="46" y="46" textAnchor="middle" fontSize="19" fontWeight="600" className="fill-current text-cataguases-marinho">
         {Math.round(f * 100)}%
       </text>
-      <text x="46" y="60" textAnchor="middle" fontSize="8.5" className="fill-slate-500">
+      <text x="46" y="60" textAnchor="middle" fontSize="11" className="fill-slate-500">
         {rotulo}
       </text>
     </svg>
@@ -96,7 +97,7 @@ function Frase({ p, diasFim, ano }: { p: Painel; diasFim: number; ano: number })
             <ul className="space-y-1 pb-2.5 pl-5 pt-1 text-[0.8125rem] leading-snug text-slate-700">
               {!ok && (
                 <li>
-                  Até 31/12/{ano}, todo o valor aprovado precisa estar pago ou empenhado. Dos {brl(m.semEmpenho)} sem empenho, {brl(Math.max(0, m.semEmpenho - p.faltaImpedida))} podem ser empenhados e {brl(p.faltaImpedida)} estão em emendas impedidas.
+                  Até 31/12/{ano}, todo o valor aprovado precisa estar pago ou empenhado. Dos {brl(m.semEmpenho)} que faltam empenhar, {brl(Math.max(0, m.semEmpenho - p.faltaImpedida))} podem ser empenhados e {brl(p.faltaImpedida)} estão em emendas impedidas.
                 </li>
               )}
               {(m.minimoAPagar ?? 0) > 0.005 && m.metaDePagamento != null && (
@@ -163,11 +164,11 @@ function Hero({ p, ano }: { p: Painel; ano: number }) {
     quantidade: s.quantidade,
     cor: CORES_SITUACAO[i],
     href: `/emendas/lista?fin=${FILTROS[i]}&ano=${ano}`,
-    apoio: s.chave === "paga_parcial" ? <>já pago {brlCurto(s.pago)}, falta {brlCurto(s.aPagar + s.faltaEmpenhar)}</> : s.chave === "sem_empenho" && s.impedidas > 0 ? <>inclui {s.impedidas} impedidas</> : <>{pct(s.valor / base, 0)} do aprovado</>,
+    apoio: s.chave === "paga_parcial" ? <>já pago {brlCurto(s.pago)}, falta {brlCurto(s.aPagar + s.faltaEmpenhar)}</> : s.chave === "sem_empenho" && s.impedidas > 0 ? <>{s.aEmpenhar} a empenhar · {s.impedidas} impedidas</> : <>{pct(s.valor / base, 0)} do aprovado</>,
     caixa: (
       <>
         <CaixaTitulo rotulo={s.nome} valor={brl(s.valor)} lado={pct(s.valor / base, 1)} ladoApoio="do aprovado" />
-        <CaixaLinhas linhas={[{ rotulo: "Pago", valor: brl(s.pago), cor: COR_DINHEIRO.pago }, { rotulo: "Falta pagar", valor: brl(s.aPagar), cor: COR_DINHEIRO.empenhado }, { rotulo: "Falta empenhar", valor: brl(s.faltaEmpenhar), cor: COR_DINHEIRO.semEmpenhar }]} />
+        <CaixaLinhas linhas={[{ rotulo: "Pago", valor: brl(s.pago), cor: COR_DINHEIRO.pago }, { rotulo: "Falta pagar", valor: brl(s.aPagar), cor: COR_DINHEIRO.aPagar }, { rotulo: "Falta empenhar", valor: brl(s.faltaEmpenhar), cor: COR_DINHEIRO.semEmpenhar }]} />
         <CaixaNota>Soma do valor inteiro das emendas nesta situação. Clique para abri-las na lista.</CaixaNota>
       </>
     ),
@@ -273,7 +274,7 @@ function SituacaoEmendas({ p, ano }: { p: Painel; ano: number }) {
   const diferenca = tot.valor - (tot.pago + tot.aPagar + tot.falta);
   const faixa = [
     { nome: "Pago no total", v: tot.pago, cor: COR_DINHEIRO.pago, nota: `Tudo o que já foi pago: ${brl(linhas[0].pago)} das emendas pagas por inteiro mais ${brl(linhas[1].pago)} já pagos das emendas pagas em parte. É o total da coluna “Pago” da tabela.` },
-    { nome: "Empenhado, falta pagar", v: tot.aPagar, cor: COR_DINHEIRO.empenhado, nota: "Valor empenhado que ainda não foi pago. Se não for pago até 31/12, vira restos a pagar." },
+    { nome: "Empenhado, falta pagar", v: tot.aPagar, cor: COR_DINHEIRO.aPagar, nota: "Valor empenhado que ainda não foi pago. Se não for pago até 31/12, vira restos a pagar." },
     { nome: "Falta empenhar", v: tot.falta, cor: COR_DINHEIRO.semEmpenhar, nota: `Valor das emendas ainda sem empenho: ${brl(Math.max(0, tot.falta - p.faltaImpedida))} em emendas que podem ser empenhadas e ${brl(p.faltaImpedida)} em emendas impedidas. Saldo já registrado como economia não entra.` },
   ];
   const cel = "px-1 py-1.5 text-right tabular-nums sm:px-2";
@@ -320,6 +321,7 @@ function SituacaoEmendas({ p, ano }: { p: Painel; ano: number }) {
                     <Link href={`/emendas/lista?fin=${l.filtro}&ano=${ano}`} className="flex items-center gap-2 text-cataguases-marinho hover:underline">
                       <i className="inline-block h-2.5 w-2.5 flex-none rounded-[3px]" style={{ backgroundColor: l.cor }} aria-hidden />
                       {l.nome}
+                      {l.chave === "sem_empenho" && l.impedidas > 0 && <small className="text-[0.75rem] text-slate-600">({l.aEmpenhar} a empenhar, {l.impedidas} impedidas)</small>}
                     </Link>
                   </th>
                   <td className={cel}>{l.quantidade}</td>
@@ -368,7 +370,7 @@ function MetaLegal({ p }: { p: Painel }) {
   const alvo = m.metaDePagamento != null && m.metaDePagamento > 0 ? m.metaDePagamento : null;
   const partes = [
     { nome: "Pago", v: p.pago, cor: COR_DINHEIRO.pago },
-    { nome: "Empenhado, falta pagar", v: m.restosAPagar, cor: COR_DINHEIRO.empenhado },
+    { nome: "Empenhado, falta pagar", v: m.restosAPagar, cor: COR_DINHEIRO.aPagar },
     { nome: "Falta empenhar", v: m.semEmpenho, cor: COR_DINHEIRO.semEmpenhar },
   ];
   const semLimite = m.escopo ? "O limite é do município inteiro: veja em “Todas”." : "Informe o limite em Configurações › Exercício.";
@@ -387,9 +389,10 @@ function MetaLegal({ p }: { p: Painel }) {
     <section aria-label="Meta legal do exercício" className="mt-3 border-t border-white/15 pt-2.5">
       <div className="flex flex-wrap items-baseline justify-between gap-x-4">
         <h2 className="text-[0.8125rem] font-semibold uppercase tracking-[0.08em] text-[#B9C5D8]">Meta legal do exercício</h2>
-        {c.necessarioSemanal !== null && p.pago < p.total && (
+        {c.necessarioSemanal !== null && c.necessarioSemanal > 0.005 && (
           <span className="text-[0.8125rem] text-[#C9D3E3]">
-            Ritmo para pagar tudo: <Valor v={c.necessarioSemanal} />/semana (média recente: <Valor v={c.mediaSemanal} />)
+            {c.alvo.legal ? "Ritmo para a meta" : "Ritmo para pagar o que é executável"}: <Valor v={c.necessarioSemanal} />/semana (média recente: <Valor v={c.mediaSemanal} />
+            {c.semData.valor > 0.5 && ", só pagamentos com data"})
           </span>
         )}
       </div>
@@ -555,7 +558,7 @@ function Ritmo({ p, ano, diasFim }: { p: Painel; ano: number; diasFim: number })
       <div className="mt-3 flex flex-wrap gap-2">
         <Numero rotulo="Pago até hoje" valor={<Valor v={p.pago} />} />
         {emCurso && <Numero rotulo="Média das últimas 8 semanas" valor={<Valor v={c.mediaSemanal} />} apoio="por semana" />}
-        {emCurso && <Numero rotulo="Para fechar o ano, precisa de" valor={<Valor v={c.necessarioSemanal ?? 0} />} apoio="por semana" alerta />}
+        {emCurso && <Numero rotulo={c.alvo.legal ? "Para a meta legal, precisa de" : "Para pagar o executável, precisa de"} valor={<Valor v={c.necessarioSemanal ?? 0} />} apoio="por semana" alerta={(c.necessarioSemanal ?? 0) > 0.005} />}
       </div>
       <svg viewBox={`0 0 ${W} ${H}`} className="mt-3 block h-auto w-full overflow-visible" role="img" aria-label={`Pago acumulado: ${pct(c.fracaoHoje, 1)} do indicado até hoje`}>
         {[0, 0.25, 0.5, 0.75, 1].map((f) => (
@@ -580,13 +583,13 @@ function Ritmo({ p, ano, diasFim }: { p: Painel; ano: number; diasFim: number })
         {pts.length > 1 && <path d={area} fill={`url(#${gid})`} className="emd-preenche" />}
         {emCurso && pts.length > 1 && (
           <>
-            <path d={`M${ult[0].toFixed(1)} ${ult[1].toFixed(1)} L${X(12)} ${Y(1)}`} fill="none" stroke={COR_DINHEIRO.aPagar} strokeWidth="2" strokeDasharray="5 5" />
+            <path d={`M${ult[0].toFixed(1)} ${ult[1].toFixed(1)} L${X(12)} ${Y(Math.max(c.alvo.fracao, c.fracaoHoje))}`} fill="none" stroke={COR_DINHEIRO.aPagar} strokeWidth="2" strokeDasharray="5 5" />
             {c.projecaoFim !== null && <path d={`M${ult[0].toFixed(1)} ${ult[1].toFixed(1)} L${X(12)} ${Y(c.projecaoFim)}`} fill="none" strokeWidth="2" strokeDasharray="2 5" strokeLinecap="round" className="stroke-slate-500" />}
-            <text x={X(12)} y={Y(1) - 5} textAnchor="end" fontSize="11" fontWeight="600" fill={COR_DINHEIRO.aPagar}>
-              Meta: 100% em 31/12
+            <text x={X(12)} y={Y(c.alvo.fracao) - 7} textAnchor="end" fontSize="11" fontWeight="600" fill={COR_DINHEIRO.aPagar}>
+              {c.alvo.legal ? "Meta legal" : "A executar"}: {pct(c.alvo.fracao, 0)} em 31/12
             </text>
             {c.projecaoFim !== null && (
-              <text x={X(12)} y={Y(c.projecaoFim) + 18} textAnchor="end" fontSize="11" className="fill-slate-500" style={{ paintOrder: "stroke", stroke: "rgb(var(--surface))", strokeWidth: 3.5 }}>
+              <text x={X(12)} y={Y(c.projecaoFim) + 32} textAnchor="end" fontSize="11" className="fill-slate-500" style={{ paintOrder: "stroke", stroke: "rgb(var(--surface))", strokeWidth: 3.5 }}>
                 Ritmo atual: {Math.round(c.projecaoFim * 100)}%
               </text>
             )}
@@ -603,6 +606,11 @@ function Ritmo({ p, ano, diasFim }: { p: Painel; ano: number; diasFim: number })
           </>
         )}
       </svg>
+      {c.semData.valor > 0.5 && (
+        <p className="mt-2 text-[0.75rem] leading-snug text-slate-600">
+          <Valor v={c.semData.valor} /> em {c.semData.quantidade} {c.semData.quantidade === 1 ? "pagamento veio" : "pagamentos vieram"} do IPM sem data: entram no total pago (somados em hoje), mas não na média semanal, que por isso pode estar menor que a real.
+        </p>
+      )}
     </section>
   );
 }
@@ -693,8 +701,8 @@ function Vereadores({ p, ano }: { p: Painel; ano: number }) {
                       linhas={[
                         { rotulo: "Indicado", valor: brl(v.cota), forte: true },
                         { rotulo: "Pago", valor: brl(v.pago), cor: COR_DINHEIRO.pago },
-                        { rotulo: "Empenhado, a pagar", valor: brl(v.empenhadoAPagar), cor: COR_DINHEIRO.empenhado },
-                        { rotulo: "Sem empenhar", valor: brl(v.semEmpenhar), cor: COR_DINHEIRO.semEmpenhar },
+                        { rotulo: "Empenhado, a pagar", valor: brl(v.empenhadoAPagar), cor: COR_DINHEIRO.aPagar },
+                        { rotulo: "Falta empenhar", valor: brl(v.semEmpenhar), cor: COR_DINHEIRO.semEmpenhar },
                       ]}
                     />
                     <CaixaNota>{v.saudeOk ? "Mínimo de Saúde atendido." : "Abaixo do mínimo de Saúde (alerta)."}</CaixaNota>
@@ -706,7 +714,7 @@ function Vereadores({ p, ano }: { p: Painel; ano: number }) {
                   <span className="truncate text-cataguases-marinho">{v.nome}</span>
                   <span className="flex h-3.5 gap-px overflow-hidden rounded-[5px] bg-slate-100 max-sm:hidden" aria-hidden>
                     <i className="emd-preenche block h-full" style={{ width: `${(v.pago / base) * 100}%`, backgroundColor: COR_DINHEIRO.pago }} />
-                    <i className="emd-preenche block h-full" style={{ width: `${(v.empenhadoAPagar / base) * 100}%`, backgroundColor: COR_DINHEIRO.empenhado }} />
+                    <i className="emd-preenche block h-full" style={{ width: `${(v.empenhadoAPagar / base) * 100}%`, backgroundColor: COR_DINHEIRO.aPagar }} />
                     <i className="emd-preenche block h-full" style={{ width: `${(v.semEmpenhar / base) * 100}%`, backgroundColor: COR_DINHEIRO.semEmpenhar }} />
                   </span>
                   <span className="text-right text-[0.78125rem] font-semibold tabular-nums">{pct(v.pago / base, 0)}</span>
@@ -721,8 +729,8 @@ function Vereadores({ p, ano }: { p: Painel; ano: number }) {
       </ul>
       <p className="mt-2.5 flex flex-wrap gap-x-4 gap-y-1 text-[0.75rem] text-slate-600">
         <Marca cor={COR_DINHEIRO.pago}>Pago</Marca>
-        <Marca cor={COR_DINHEIRO.empenhado}>Empenhado a pagar</Marca>
-        <Marca cor={COR_DINHEIRO.semEmpenhar}>Sem empenhar</Marca>
+        <Marca cor={COR_DINHEIRO.aPagar}>Empenhado a pagar</Marca>
+        <Marca cor={COR_DINHEIRO.semEmpenhar}>Falta empenhar</Marca>
         <Link href="/emendas/vereadores" className={cn(LINK_TITULO, "ml-auto text-[0.75rem]")}>
           Ver todos
         </Link>
@@ -750,7 +758,7 @@ function Medidor({ fracao, minimo, ok }: { fracao: number; minimo: number; ok: b
       <path d={`M${a0[0]} ${a0[1]} A${r} ${r} 0 0 1 ${a1[0]} ${a1[1]}`} fill="none" strokeWidth="11" strokeLinecap="round" className="stroke-slate-200" />
       <path d={`M${a0[0]} ${a0[1]} A${r} ${r} 0 0 1 ${v[0].toFixed(1)} ${v[1].toFixed(1)}`} fill="none" stroke={ok ? "#059669" : "#D97706"} strokeWidth="11" strokeLinecap="round" pathLength={1} className="emd-traco" />
       <line x1={cx + (r - 9) * mx} y1={cy - (r - 9) * my} x2={cx + (r + 9) * mx} y2={cy - (r + 9) * my} strokeWidth="2" className="stroke-slate-800" />
-      <text x={cx} y={cy - 12} textAnchor="middle" fontSize="9.5" className="fill-slate-500">
+      <text x={cx} y={cy - 12} textAnchor="middle" fontSize="11" className="fill-slate-500">
         mínimo {minimo}%
       </text>
     </svg>
@@ -924,8 +932,15 @@ export function PainelAbertura({ painel: p, ano, saudacao, dataExtenso, diasFim,
         <Hero p={p} ano={ano} />
         <Atencao itens={p.atencao} />
       </div>
-      <SituacaoEmendas p={p} ano={ano} />
       <Tipos p={p} ano={ano} />
+      <div className="grid gap-3.5 lg:grid-cols-2">
+        <Atividade p={p} ano={ano} />
+        <Prazos p={p} />
+      </div>
+      <BlocoRecolhivel chave="emendas-painel-situacao" titulo="Situação das emendas" resumo="tabela com pago, falta pagar e falta empenhar de cada situação">
+        <SituacaoEmendas p={p} ano={ano} />
+      </BlocoRecolhivel>
+      <BlocoRecolhivel chave="emendas-painel-analise" titulo="Análise" resumo="ritmo dos pagamentos, etapas, vereadores, Saúde e secretarias">
       <div className="grid gap-3.5 lg:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]">
         <Ritmo p={p} ano={ano} diasFim={diasFim} />
         <Funil p={p} ano={ano} />
@@ -934,10 +949,7 @@ export function PainelAbertura({ painel: p, ano, saudacao, dataExtenso, diasFim,
         <Vereadores p={p} ano={ano} />
         <SaudeSecretarias p={p} />
       </div>
-      <div className="grid gap-3.5 lg:grid-cols-2">
-        <Atividade p={p} ano={ano} />
-        <Prazos p={p} />
-      </div>
+      </BlocoRecolhivel>
     </div>
   );
 }

@@ -132,11 +132,11 @@ export function FaixaIndicadores({ emendas, resumos, filtros: f, definir }: Base
         conteudo={
           <>
             <CaixaTitulo rotulo="Execução do valor indicado" valor={brl(faixaTotal)} />
-            <CaixaLinhas linhas={[{ rotulo: "Pago", valor: brlCurto(faixa.pago), apoio: pc(faixa.pago, faixaTotal), cor: COR_FINANCEIRA.paga }, { rotulo: "Empenhado a pagar", valor: brlCurto(faixa.aPagar), apoio: pc(faixa.aPagar, faixaTotal), cor: COR_FINANCEIRA.paga_parcial }, { rotulo: "Sem empenho", valor: brlCurto(faixa.semEmpenho), apoio: pc(faixa.semEmpenho, faixaTotal), cor: COR_FINANCEIRA.sem_empenho }]} />
+            <CaixaLinhas linhas={[{ rotulo: "Pago", valor: brlCurto(faixa.pago), apoio: pc(faixa.pago, faixaTotal), cor: COR_FINANCEIRA.paga }, { rotulo: "Empenhado a pagar", valor: brlCurto(faixa.aPagar), apoio: pc(faixa.aPagar, faixaTotal), cor: COR_FINANCEIRA.paga_parcial }, { rotulo: "Falta empenhar", valor: brlCurto(faixa.semEmpenho), apoio: pc(faixa.semEmpenho, faixaTotal), cor: COR_FINANCEIRA.sem_empenho }]} />
           </>
         }
       >
-        <div className="flex h-1.5 overflow-hidden bg-slate-100" role="img" aria-label={`Do valor indicado: ${brlCurto(faixa.pago)} pagos, ${brlCurto(faixa.aPagar)} empenhados a pagar, ${brlCurto(faixa.semEmpenho)} sem empenho`}>
+        <div className="flex h-1.5 overflow-hidden bg-slate-100" role="img" aria-label={`Do valor indicado: ${brlCurto(faixa.pago)} pagos, ${brlCurto(faixa.aPagar)} empenhados a pagar, ${brlCurto(faixa.semEmpenho)} a empenhar`}>
           <span className="emd-preenche" style={{ width: parte(faixa.pago), backgroundColor: COR_FINANCEIRA.paga }} />
           <span className="emd-preenche" style={{ width: parte(faixa.aPagar), backgroundColor: COR_FINANCEIRA.paga_parcial }} />
           <span className="emd-preenche" style={{ width: parte(faixa.semEmpenho), backgroundColor: COR_FINANCEIRA.sem_empenho }} />
@@ -254,7 +254,7 @@ export function GraficoFiltro({ emendas, resumos, filtros: f, definir, visaoInic
                     { rotulo: "Pago", valor: brl(i.pago), apoio: i.valor ? pct(i.pago / i.valor, 0) : undefined, cor: COR_DINHEIRO.pago },
                     ...(i.faixas
                       ? [
-                          { rotulo: "Falta pagar", valor: brl(i.faixas.aPagar), cor: COR_DINHEIRO.empenhado },
+                          { rotulo: "Falta pagar", valor: brl(i.faixas.aPagar), cor: COR_DINHEIRO.aPagar },
                           { rotulo: "Falta empenhar", valor: brl(i.faixas.falta), cor: COR_DINHEIRO.semEmpenhar },
                         ]
                       : []),
@@ -286,7 +286,7 @@ export function GraficoFiltro({ emendas, resumos, filtros: f, definir, visaoInic
                     {i.faixas && i.valor > 0 ? (
                       <span className="emd-preenche flex h-full" style={{ width: `${(v / maximo) * 100}%` }}>
                         <span style={{ width: `${(i.faixas.pago / i.valor) * 100}%`, backgroundColor: COR_DINHEIRO.pago }} />
-                        <span style={{ width: `${(i.faixas.aPagar / i.valor) * 100}%`, backgroundColor: COR_DINHEIRO.empenhado }} />
+                        <span style={{ width: `${(i.faixas.aPagar / i.valor) * 100}%`, backgroundColor: COR_DINHEIRO.aPagar }} />
                         <span style={{ width: `${(i.faixas.falta / i.valor) * 100}%`, backgroundColor: COR_DINHEIRO.semEmpenhar }} />
                       </span>
                     ) : (

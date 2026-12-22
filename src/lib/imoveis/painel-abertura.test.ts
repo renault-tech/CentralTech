@@ -48,6 +48,18 @@ describe("painel de abertura de Imóveis", () => {
     expect(p.variacaoTotal).toBeNull();
   });
 
+  it("não compara com a média enquanto faltam contas do mês", () => {
+    const p = monta({
+      imoveis: [imovel("a"), imovel("b")],
+      unidades: [unidade("ua", "a", "luz"), unidade("ub", "b", "agua")],
+      contas: [...serie("ua", [100, 100, 100, 100], "2026-10-01"), ...serie("ub", [50, 50, 50, 50, 60])],
+    });
+    expect(p.incompletas).toEqual([{ tipo: "luz", total: 1, lancadas: 0 }]);
+    expect(p.variacaoTotal).toBeNull();
+    expect(p.variacaoLuz).toBeNull();
+    expect(p.variacaoAgua?.fracao).toBeCloseTo(0.2, 5);
+  });
+
   it("usa o mês da conta mais recente, sem passar do mês corrente", () => {
     const p = monta({ imoveis: [imovel("a")], unidades: [unidade("ua", "a")], contas: [conta("ua", "2026-10-01", 80), conta("ua", "2027-01-01", 999)] });
     expect(p.referencia).toBe("2026-10-01");

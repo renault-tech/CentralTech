@@ -1,7 +1,7 @@
 "use client";
 
 import * as React from "react";
-import { ChevronLeft, ChevronRight, GripVertical, PanelLeftOpen } from "lucide-react";
+import { ChartPie, ChevronLeft, ChevronRight, GripVertical, PanelLeftOpen } from "lucide-react";
 
 import { ehDesktop, manterAlturaAteOPe } from "@/lib/modulo/altura-ate-o-pe";
 import { cn } from "@/lib/utils";
@@ -50,6 +50,7 @@ export function EspacoTrabalho({
   rotuloDetalhe: string;
 }) {
   const areaRef = React.useRef<HTMLDivElement>(null);
+  const [graficosNoCelular, setGraficosNoCelular] = React.useState(false);
 
   const aplicarLargura = React.useCallback((p: number, salvar: boolean) => {
     const el = areaRef.current;
@@ -133,7 +134,17 @@ export function EspacoTrabalho({
   return (
     <>
       {aberto && <button type="button" tabIndex={-1} aria-label="Fechar o detalhe" onClick={aoFechar} className="fixed inset-0 z-40 bg-slate-900/40 sm:hidden print:hidden" />}
-      <div ref={areaRef} data-detalhe={aberto} data-expandido={expandido} className="emd-ws min-h-[320px]">
+      <button
+        type="button"
+        aria-expanded={graficosNoCelular}
+        onClick={() => setGraficosNoCelular((v) => !v)}
+        className="flex min-h-11 items-center justify-center gap-2 rounded-[0.75rem] border border-slate-300 bg-white px-3 text-sm font-medium text-slate-700 sm:hidden print:hidden"
+      >
+        <ChartPie className="h-4 w-4" aria-hidden />
+        {graficosNoCelular ? "Esconder gráficos e filtros" : "Gráficos e filtros"}
+        {filtrosAtivos > 0 && <span className="rounded-full bg-[color:var(--modulo-texto)] px-1.5 text-xs font-semibold tabular-nums text-white">{filtrosAtivos}</span>}
+      </button>
+      <div ref={areaRef} data-graficos={graficosNoCelular} data-detalhe={aberto} data-expandido={expandido} className="emd-ws min-h-[320px]">
         <aside data-tour="ws-graficos" aria-label="Gráficos e filtros" inert={expandido} className="emd-painel relative overflow-hidden rounded-2xl border border-slate-200 bg-white">
           <div className="emd-conteudo-graficos flex h-full flex-col" inert={aberto} aria-hidden={aberto}>
             <div className="flex min-h-0 flex-1 flex-col overflow-hidden">
@@ -157,7 +168,7 @@ export function EspacoTrabalho({
           </button>
         </aside>
 
-        <section data-tour="ws-lista" aria-label={rotuloLista} inert={expandido} className="emd-painel flex min-h-0 flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white max-sm:h-[70dvh] print:hidden">
+        <section id="lista" tabIndex={-1} data-tour="ws-lista" aria-label={rotuloLista} inert={expandido} className="emd-painel flex min-h-0 flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white outline-none max-sm:h-[70dvh] print:hidden">
           {lista}
         </section>
 

@@ -70,6 +70,16 @@ export type NomeIcone = keyof typeof ICONES;
 
 /** Sub-item (ex.: tipos de emenda). `href` pode levar query (`?t=osc`): o sub-item vale quando a URL tem esses mesmos valores. */
 export type FilhoLateral = { href: string; rotulo: string };
+/** Nome curto para a barra recolhida, quando o nome inteiro não cabe sob o ícone. */
+const CURTO: Record<string, string> = {
+  Acompanhamento: "Parcerias",
+  "Notas e avisos": "Notas",
+  "Portal público": "Portal",
+  "Minhas propostas": "Propostas",
+  Configurações: "Ajustes",
+  "Manutenção × FIPE": "FIPE",
+  "Análise da frota": "Análise",
+};
 export type ItemLateral = { href: string; rotulo: string; icone?: NomeIcone; exato?: boolean; selo?: number; selos?: "alerta"; filhos?: FilhoLateral[] };
 
 function partesDoHref(href: string): { caminho: string; query: URLSearchParams } {
@@ -92,7 +102,7 @@ export type AtalhoExterno = { href: string; rotulo: string; dica?: string };
 /**
  * Barra lateral dos módulos (a partir de `lg`; abaixo disso vale a faixa de abas `NavModulo`). É só navegação: os mesmos itens e
  * rotas da faixa, agrupados. Item ativo = pílula na cor do módulo. Recolhível: o botão do topo (ou a tecla "[") alterna entre a barra
- * com nomes (13 rem) e uma faixa só de ícones (3,75 rem), com a escolha lembrada por navegador e por módulo (cookie). Recolhida, cada
+ * com nomes (13 rem) e uma faixa só de ícones com o nome curto embaixo (5,75 rem), com a escolha lembrada por navegador e por módulo (cookie). Recolhida, cada
  * ícone tem dica com o nome e o selo vira um ponto. Visual "liquid glass" (classes `lg-*` em globals.css): a barra flutua em vidro, o item sob o
  * mouse ganha uma lente (distorção do fundo) e itens com `filhos` abrem uma árvore de sub-itens. `atalhoExterno` (opcional) é um link tracejado no pé da barra.
  */
@@ -146,21 +156,21 @@ export function BarraLateral({
   }, [alternar]);
 
   return (
-    <aside className={cn("emd-lateral hidden shrink-0 transition-[width] duration-[450ms] ease-[cubic-bezier(0.22,1,0.36,1)] lg:block print:hidden", recolhida ? "w-[4.25rem]" : "w-60")}>
+    <aside className={cn("emd-lateral hidden shrink-0 transition-[width] duration-[450ms] ease-[cubic-bezier(0.22,1,0.36,1)] lg:block print:hidden", recolhida ? "w-[5.75rem]" : "w-60")}>
       <nav
         aria-label={rotuloAria}
         data-tour={tour}
         className="lg-nav sticky top-4 max-h-[calc(100dvh-2rem)] rounded-[1.5rem]"
       >
         <div className="lg-fundo" aria-hidden />
-        <div className="lg-conteudo flex max-h-[calc(100dvh-2rem)] flex-col gap-2 overflow-y-auto overflow-x-hidden rounded-[inherit] p-2">
+        <div className={cn("lg-conteudo flex max-h-[calc(100dvh-2rem)] flex-col overflow-y-auto overflow-x-hidden rounded-[inherit] p-2", recolhida ? "gap-1" : "gap-2")}>
           <button
             type="button"
             onClick={alternar}
             aria-expanded={!recolhida}
             aria-label={recolhida ? "Expandir a barra lateral" : "Recolher a barra lateral"}
             title={recolhida ? "Expandir menu ( [ )" : "Recolher menu ( [ )"}
-            className={cn("lg-item flex min-h-10 items-center gap-2.5 rounded-[0.875rem] px-3 text-xs font-medium text-slate-600 outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--modulo-tinta)]", recolhida && "justify-center px-0")}
+            className={cn("lg-item flex min-h-10 items-center gap-2.5 rounded-[0.875rem] px-3 text-xs font-medium text-slate-600 outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--modulo-tinta)]", recolhida && "min-h-8 justify-center px-0")}
           >
             {recolhida ? <PanelLeftOpen className="h-[1.125rem] w-[1.125rem]" aria-hidden /> : <PanelLeftClose className="h-[1.125rem] w-[1.125rem]" aria-hidden />}
             {!recolhida && <span>Recolher menu</span>}
@@ -168,7 +178,7 @@ export function BarraLateral({
           {grupos.map((g) => {
             if (g.itens.length === 0) return null;
             return (
-              <div key={g.titulo} className="lg-grupo pt-2">
+              <div key={g.titulo} className={cn("lg-grupo", recolhida ? "pt-1" : "pt-2")}>
                 {!recolhida && <p className="px-3 pb-1 text-[0.75rem] font-semibold uppercase tracking-[0.08em] text-slate-500">{g.titulo}</p>}
                 <ul className="flex flex-col gap-0.5">
                   {g.itens.map((item) => {
@@ -187,20 +197,24 @@ export function BarraLateral({
                             href={item.href}
                             aria-current={ativo ? "page" : undefined}
                             data-dentro={dentro || undefined}
-                            aria-label={recolhida ? `${item.rotulo}${item.selo ? `, ${item.selo} pendente(s)` : ""}` : undefined}
+                            aria-label={recolhida ? `${CURTO[item.rotulo] ? `${CURTO[item.rotulo]}: ` : ""}${item.rotulo}${item.selo ? `, ${item.selo} pendente(s)` : ""}` : undefined}
                             title={recolhida ? item.rotulo : undefined}
                             className={cn(
-                              "lg-item relative flex min-h-10 min-w-0 flex-1 items-center gap-2.5 rounded-[0.875rem] text-sm outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--modulo-tinta)]",
-                              recolhida ? "justify-center px-0" : "px-3",
+                              "lg-item relative flex min-w-0 flex-1 items-center gap-2.5 rounded-[0.875rem] text-sm outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--modulo-tinta)]",
+                              recolhida ? "min-h-9 flex-col justify-center gap-0.5 px-0 py-1" : "min-h-10 px-3",
                               ativo || dentro ? "font-semibold" : "font-medium text-slate-700"
                             )}
                           >
                             <Icone className="h-[1.125rem] w-[1.125rem] shrink-0" strokeWidth={1.75} aria-hidden />
-                            {!recolhida && <span className="min-w-0 flex-1 break-words py-1 leading-tight">{item.rotulo}</span>}
+                            {recolhida ? (
+                              <span className="max-w-full break-words text-center text-[0.6875rem] leading-none">{CURTO[item.rotulo] ?? item.rotulo}</span>
+                            ) : (
+                              <span className="min-w-0 flex-1 break-words py-1 leading-tight">{item.rotulo}</span>
+                            )}
                             <MarcaPendente />
                             {!!item.selo &&
                               (recolhida ? (
-                                <span className={cn("absolute right-2 top-2 h-2 w-2 rounded-full ring-2 ring-white/80", item.selos === "alerta" ? "bg-red-600" : "bg-[color:var(--modulo-texto)]")} aria-hidden />
+                                <span className={cn("absolute right-4 top-1 h-2 w-2 rounded-full ring-2 ring-white/80", item.selos === "alerta" ? "bg-red-600" : "bg-[color:var(--modulo-texto)]")} aria-hidden />
                               ) : (
                                 <span className={cn("rounded-full px-1.5 py-px text-[0.75rem] font-semibold tabular-nums text-white", item.selos === "alerta" ? "bg-red-600" : "bg-[color:var(--modulo-texto)]")}>
                                   {item.selo}

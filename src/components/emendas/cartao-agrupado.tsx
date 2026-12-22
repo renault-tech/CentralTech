@@ -11,7 +11,7 @@ import { Valor } from "@/components/modulo/valor-exato";
 /** O valor indicado dividido pelo que foi de fato pago, empenhado e não pago, e sem empenho (mesmas cores dos gráficos). */
 export const SITUACOES_CARTAO = [
   { chave: "din_pago", nome: "Pago", cor: COR_DINHEIRO.pago },
-  { chave: "din_apagar", nome: "Falta pagar", cor: COR_DINHEIRO.empenhado },
+  { chave: "din_apagar", nome: "Falta pagar", cor: COR_DINHEIRO.aPagar },
   { chave: "din_sem", nome: "Falta empenhar", cor: COR_DINHEIRO.semEmpenhar },
 ] as const;
 

@@ -410,6 +410,11 @@ html.dark [style*="color: rgb(15, 118, 110)"] { color: #5fd3c8 !important; }
 .dark .bg-white {
   background-color: rgb(var(--surface));
 }
+/* Branco quase opaco (50% ou mais) também é superfície: sem isto as abas do detalhe viravam uma faixa cinza-clara com texto claro.
+   Percentuais baixos (bg-white/10…) são realces sobre áreas escuras e continuam brancos. */
+.dark :is(.bg-white\/50, .bg-white\/60, .bg-white\/70, .bg-white\/80, .bg-white\/90):not(.tema-fixo *) {
+  background-color: rgb(var(--surface) / 0.6);
+}
 .dark .tema-fixo .bg-white:not(.tema-atual) {
   background-color: #fff;
 }
@@ -831,9 +836,11 @@ html:has(.emd) { scroll-behavior: smooth; }
 .emd .emd-ws[data-movendo] .emd-lista { pointer-events: none; }
 .emd .emd-ws[data-detalhe="false"] .emd-detalhe { opacity: 0; }
 .emd .emd-alca { display: none; }
-/* Celular: a lista vem primeiro (é o trabalho); gráficos e filtros ficam logo abaixo dela. */
+/* Celular: só a lista (é o trabalho); os gráficos e filtros abrem acima dela pelo botão "Gráficos e filtros". */
+.pular-lista { display: none; }
+body:has(#lista) .pular-lista { display: block; }
 @media (max-width: 639.98px) {
-  .emd .emd-ws[data-detalhe="false"] > [data-tour="ws-lista"] { order: -1; }
+  .emd .emd-ws:not([data-graficos="true"]) > [data-tour="ws-graficos"] { display: none; }
 }
 @media (min-width: 640px) {
   .emd .emd-ws {

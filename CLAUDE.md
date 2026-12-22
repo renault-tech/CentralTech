@@ -3016,3 +3016,17 @@ Decisão do dono: pendência que depende da prestação de contas (hoje, os extr
 - Verificado em Chromium com a conta de teste e dados reais (1366, 1440, 1920 e 390 px; claro e escuro). **Não verificado**: a aba Documentos com a faixa verde (o detalhe não abre fora de produção por falta da chave de serviço) e telas de gestor. Compras e Requerimentos (cópias do kit) não receberam.
 - **Impedimento concluído não tem próxima etapa (21/12/2026)**: `ResumoLinha.impedimentoConcluido` zera a "próxima" em `BarraFases`, `HoverAndamento` e no fluxo do Resumo. Tela nova que mostre a próxima etapa = respeitar esse campo.
 - **Valor a executar no Painel (22/12/2026)**: `Painel.aExecutar` (`painel-abertura.ts`, testado) = aprovado − TODAS as impedidas (concluídas + em andamento), com a quantidade e o percentual pago sobre essa base; o topo do cartão azul mostra a conta (sem impedidas, volta ao título simples). Decisão do dono: os seis cartões e a meta legal não mudam, e **a meta legal continua sobre o aprovado** (mudar a base depende do Controle Interno). Tela que precise do valor sem as impedidas = usar `aExecutar`, nunca recalcular.
+
+## Correções da crítica de design (22/12/2026)
+
+- **Vocabulário do empenho (vale em toda tela nova)**: "Sem empenho" = nada empenhado; "Empenho parcial" = parte; "Falta empenhar" = o que resta empenhar (R$, ou a contagem que inclui nada + parte). No Painel, "Sem empenho" detalha "N a empenhar · N impedidas" (`SituacaoFinanceira.aEmpenhar`, a mesma contagem da faixa do prazo).
+- **Cores do dinheiro**: a pagar = âmbar (`COR_DINHEIRO.aPagar`) também no Painel e nos cartões; empenhado = azul; pago = verde. As fases empenhada, liquidada, envio para pagamento, paga e concluída usam `COR_FASE_DINHEIRO` (`regras.ts`), não a cor do catálogo (bloqueada no editor de fases). **Ler cor de fase por `infoEtapa`, nunca por `cat.etapas[...]`.**
+- **Ritmo de pagamento** (`Painel.curva`): mira `alvo` = meta legal (aprovado − limite de restos) ou, sem o limite, o valor a executar; divide por no mínimo 1 semana; `semData` = pagamentos do IPM sem data (somados no ponto de hoje, fora da média, com aviso na tela).
+- **`BlocoRecolhivel`** (`components/modulo/`): parte secundária de painel numa faixa de uma linha, escolha por navegador. No Painel de Emendas: "Situação das emendas" e "Análise". Nada foi removido.
+- **Prazo de empenho nas listas** = selo claro à direita (`topo-da-area.tsx`); destaque só na faixa do Painel.
+- **Título no cabeçalho**: o lugar é `EspacoDoTitulo`, que avisa os títulos quando existe (antes o título procurava o elemento uma vez só e às vezes sumia).
+- **Barra recolhida** com nome curto sob o ícone (mapa `CURTO` em `barra-lateral.tsx`; item novo de nome longo = entrada ali).
+- **Imóveis**: tipo de conta com menos de 90% das unidades lançadas no mês fica em `incompletas` e não é comparado com a média; pendências de cadastro ficam fora da visão inicial e do selo do menu (`?a=cadastro` as mostra, `?a=todos` mostra tudo).
+- **Modo escuro**: `bg-white/50` a `/90` virou superfície do tema (menos dentro de `.tema-fixo`).
+- **Celular**: os gráficos das listas abrem pelo botão "Gráficos e filtros"; cartões da Início compactos. **Teclado**: link "Ir para a lista" (`#lista`). Rosca com legenda de 7 unidades SVG (≈ 11 px).
+- **Ideias guardadas, a propor depois**: `docs/ideias-futuras.md`.

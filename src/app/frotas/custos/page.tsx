@@ -41,13 +41,17 @@ export default async function PaginaCustos({ searchParams }: { searchParams: Pro
   const nomeSecretaria = new Map(secretarias.map((s) => [s.id, s.nome]));
   const vinculadosFipe = veiculos.filter((v) => v.valor_fonte === "fipe").length;
 
-  const kpis = [
+  // Enquanto nenhum veículo com gasto tem valor de referência não há o que comparar: a tela mostra o gasto e como ligar os valores.
+  const semComparacao = resumo.veiculosComGasto > 0 && resumo.semValor >= resumo.veiculosComGasto;
+  const todosKpis = [
     { r: `Manutenção · ${ROTULO_PERIODO[periodo].toLowerCase()}`, v: brl(resumo.gastoPeriodo), n: `${resumo.veiculosComGasto} veículos com serviço` },
     { r: "Valor da frota na FIPE", v: brl(resumo.valorFrota), n: "Só os veículos com gasto e valor" },
     { r: "Gasto sobre o valor", v: resumo.pctFrota === null ? "—" : `${resumo.pctFrota.toFixed(1).replace(".", ",")}%`, n: "Manutenção ÷ valor FIPE" },
     { r: `Acima de ${params.pct_atencao}% do valor`, v: String(resumo.atencao + resumo.critico), n: `${resumo.critico} acima de ${params.pct_critico}%` },
     { r: "Sem valor na FIPE", v: String(resumo.semValor), n: resumo.semValor ? `${brl(resumo.gastoSemValor)} sem comparação` : "Tudo comparável" },
   ];
+
+  const kpis = semComparacao ? [todosKpis[0], todosKpis[4]] : todosKpis;
 
   return (
     <>
@@ -56,7 +60,7 @@ export default async function PaginaCustos({ searchParams }: { searchParams: Pro
         acao={ctx.situacao === "ok" && ctx.gestor ? <AtualizarFipe /> : undefined}
       />
 
-      <section aria-label="Indicadores" className="mb-6 grid gap-3.5 sm:grid-cols-2 lg:grid-cols-5">
+      <section aria-label="Indicadores" className={`mb-6 grid gap-3.5 sm:grid-cols-2 ${semComparacao ? "" : "lg:grid-cols-5"}`}>
         {kpis.map((k) => (
           <div key={k.r} className="min-w-0 rounded-xl border border-slate-200 bg-white p-4">
             <span className="text-xs font-medium text-slate-600">{k.r}</span>
@@ -66,7 +70,17 @@ export default async function PaginaCustos({ searchParams }: { searchParams: Pro
         ))}
       </section>
 
-      {vinculadosFipe === 0 && (
+      {semComparacao && (
+        <section aria-label="Como comparar com a FIPE" className="mb-5 rounded-2xl border border-slate-200 bg-white p-5">
+          <h2 className="text-base font-semibold text-cataguases-marinho">Falta o valor dos veículos para comparar</h2>
+          <p className="mt-1 max-w-3xl text-sm text-slate-600">
+            Os {resumo.veiculosComGasto} veículos com manutenção ainda não têm valor de referência, então não dá para dizer quais gastam demais. Comece pelos de maior gasto, os primeiros da lista abaixo:
+            abra o veículo e use &quot;Procurar na FIPE&quot; ou digite o valor.
+          </p>
+        </section>
+      )}
+
+      {!semComparacao && vinculadosFipe === 0 && (
         <p className="mb-5 rounded-xl border border-amber-200 bg-amber-50 p-3.5 text-sm text-amber-900">
           Nenhum veículo está ligado à tabela FIPE ainda. Em{" "}
           <Link href="/frotas/veiculos" className="font-semibold underline">Veículos</Link>, abra um veículo → &quot;Procurar na FIPE&quot; para ligar; depois use &quot;Atualizar valores da FIPE&quot; todo mês.
@@ -75,7 +89,7 @@ export default async function PaginaCustos({ searchParams }: { searchParams: Pro
 
       <Cartao
         titulo="Veículo por veículo"
-        apoio={`Atenção a partir de ${params.pct_atencao}% do valor no período, avaliar baixa ou troca a partir de ${params.pct_critico}%`}
+        apoio={semComparacao ? "Do maior gasto para o menor" : `Atenção a partir de ${params.pct_atencao}% do valor no período, avaliar baixa ou troca a partir de ${params.pct_critico}%`}
         semPadding
       >
         <FormularioFiltros className="flex flex-wrap items-end gap-3 border-b border-slate-100 p-4 sm:px-5" limpar={{ href: "/frotas/custos", className: CLASSE_BOTAO_SECUNDARIO }}>
@@ -119,7 +133,7 @@ export default async function PaginaCustos({ searchParams }: { searchParams: Pro
             <table className="w-full text-left text-sm">
               <thead className="bg-slate-50 text-xs font-semibold text-slate-600">
                 <tr>
-                  {["Veículo", "Secretaria", "Valor na FIPE", `Manutenção (${ROTULO_PERIODO[periodo].toLowerCase()})`, "% do valor", "Acumulado", "Situação"].map((t) => (
+                  {["Veículo", "Secretaria", ...(semComparacao ? [] : ["Valor na FIPE"]), `Manutenção (${ROTULO_PERIODO[periodo].toLowerCase()})`, ...(semComparacao ? [] : ["% do valor"]), "Acumulado", ...(semComparacao ? [] : ["Situação"])].map((t) => (
                     <th key={t} scope="col" className="px-4 py-2.5 first:sm:pl-5">{t}</th>
                   ))}
                 </tr>
@@ -139,7 +153,7 @@ export default async function PaginaCustos({ searchParams }: { searchParams: Pro
                         </span>
                       </td>
                       <td className="px-4 py-2.5">{nomeSecretaria.get(l.veiculo.secretaria_id) ?? "—"}</td>
-                      <td className="px-4 py-2.5 tabular-nums">
+                      {!semComparacao && (<td className="px-4 py-2.5 tabular-nums">
                         {l.valor === null ? (
                           <span className="text-slate-500">{l.veiculo.vinculo === "alugado" ? "Alugado" : "Sem valor"}</span>
                         ) : (
@@ -152,9 +166,9 @@ export default async function PaginaCustos({ searchParams }: { searchParams: Pro
                             </span>
                           </>
                         )}
-                      </td>
+                      </td>)}
                       <td className="px-4 py-2.5 tabular-nums">{brl(l.custoPeriodo)}</td>
-                      <td className="px-4 py-2.5">
+                      {!semComparacao && (<td className="px-4 py-2.5">
                         {l.pctPeriodo === null ? (
                           "—"
                         ) : (
@@ -163,7 +177,7 @@ export default async function PaginaCustos({ searchParams }: { searchParams: Pro
                             <span className="w-11 text-right font-semibold tabular-nums">{pct(l.pctPeriodo)}</span>
                           </span>
                         )}
-                      </td>
+                      </td>)}
                       <td className="px-4 py-2.5 tabular-nums">
                         {brl(l.custoTotal)}
                         <span className="block text-xs text-slate-500">
@@ -172,9 +186,9 @@ export default async function PaginaCustos({ searchParams }: { searchParams: Pro
                           {l.ultimaData ? ` · último em ${formatarData(l.ultimaData)}` : ""}
                         </span>
                       </td>
-                      <td className="px-4 py-2.5">
+                      {!semComparacao && (<td className="px-4 py-2.5">
                         {l.valor === null ? <span className="text-xs text-slate-500">Sem comparação</span> : <SeloNivel nivel={l.nivel}>{ROTULO_NIVEL[l.nivel]}</SeloNivel>}
-                      </td>
+                      </td>)}
                     </tr>
                   );
                 })}

@@ -119,6 +119,31 @@ describe("painel de abertura", () => {
     expect(p.curva.projecaoFim).toBeCloseTo((300 + 10 * (39 / 7)) / 1000);
   });
 
+  it("ritmo mira a meta legal e, sem o limite de restos, o valor a executar (sem impedidas)", () => {
+    const emendas = [em("a", 1, 1000, 1000, 300), em("b", 2, 200, 0, 0, { situacao: "impedida" })];
+    const sem = montarPainel(base({ emendas })).curva;
+    expect(sem.alvo).toMatchObject({ valor: 1000, legal: false });
+    expect(sem.necessarioSemanal).toBeCloseTo(700 / (39 / 7), 5);
+    const com = montarPainel(base({ emendas, tetoRestos: 400 })).curva;
+    expect(com.alvo).toMatchObject({ valor: 800, legal: true });
+    expect(com.necessarioSemanal).toBeCloseTo(500 / (39 / 7), 5);
+    // na última semana o ritmo é o próprio valor que falta, não um múltiplo dele
+    expect(montarPainel(base({ emendas, tetoRestos: 400, hoje: "2026-12-29" })).curva.necessarioSemanal).toBeCloseTo(500);
+    expect(montarPainel(base({ emendas, tetoRestos: 5000 })).curva.necessarioSemanal).toBe(0);
+  });
+
+  it("pagamento sem data entra no ponto de hoje e é informado à parte", () => {
+    const c = montarPainel(base({ emendas: [em("a", 1, 1000, 1000, 300)], movimentos: [{ emenda_id: "a", tipo: "pagamento", data: "2026-03-10", valor: 200 }, { emenda_id: "a", tipo: "pagamento", data: null, valor: 100 }] })).curva;
+    expect(c.semData).toEqual({ valor: 100, quantidade: 1 });
+    expect(c.pontos[9].fracao).toBeCloseTo(0.2);
+    expect(c.pontos[10].fracao).toBeCloseTo(c.fracaoHoje);
+  });
+
+  it("sem empenho: separa as que podem ser empenhadas das impedidas", () => {
+    const s = montarPainel(base({ emendas: [em("a", 1, 100, 0, 0), em("b", 2, 100, 0, 0, { situacao: "impedida" })] })).situacoes[3];
+    expect([s.quantidade, s.aEmpenhar, s.impedidas]).toEqual([2, 1, 1]);
+  });
+
   it("não projeta o ano que já acabou", () => {
     const p = montarPainel(base({ ano: 2025, emendas: [em("a", 1, 100, 100, 100)] }));
     expect(p.curva.necessarioSemanal).toBeNull();

@@ -671,12 +671,12 @@ export function relatorioDoPanorama(a: {
   const faltaExecutar: ItemGrafico[] = [
     { rotulo: "Empenho não pago", valor: t.a_pagar.valor, cor: "#B45309" },
     {
-      rotulo: "Sem empenho, em andamento",
+      rotulo: "Falta empenhar, em andamento",
       valor: t.sem_empenho_andamento.valor,
       cor: "#C2410C",
     },
     {
-      rotulo: "Sem empenho, encerrada (economia)",
+      rotulo: "Saldo não empenhado, encerrada (economia)",
       valor: t.sem_empenho_encerrada.valor,
       cor: "#94A3B8",
     },
