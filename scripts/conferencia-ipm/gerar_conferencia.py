@@ -122,11 +122,16 @@ def main():
                 if int(r[1]) != len(emp) or abs(float(r[2]) - total) > 0.005:
                     raise SystemExit(f"Leitura incompleta: Resumo diz {r[1]} empenhos / {r[2]}, li {len(emp)} / {total}")
                 print(f"-- leitura conferida com o Resumo: {len(emp)} empenhos, R$ {total}", file=sys.stderr)
+            elif r and r[0] == "Empenhado" and isinstance(r[1], (int, float)):  # formato de 21/12/2026
+                if abs(float(r[1]) - total) > 0.005:
+                    raise SystemExit(f"Leitura incompleta: Resumo diz {r[1]} empenhado, li {total}")
+                print(f"-- leitura conferida com o Resumo: R$ {total}", file=sys.stderr)
     except KeyError:
         print("-- aviso: sem aba Resumo para conferir a contagem", file=sys.stderr)
 
     # ---- Dotações (uma linha por emenda) ----
-    ws = wb["Por dotação"]
+    # Até 15/12/2026 a aba chamava-se "Por dotação"; desde 21/12/2026, "Por emenda" (mesmas colunas).
+    ws = wb["Por dotação"] if "Por dotação" in wb.sheetnames else wb["Por emenda"]
     c = colunas(ws, ["Emenda nº", "Dotação", "Ficha", "Natureza", "Valor da emenda (R$)"])
     dot = []
     for r in ws.iter_rows(min_row=2, values_only=True):
