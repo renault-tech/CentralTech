@@ -14,6 +14,11 @@ export type Novidade = {
 export const NOVIDADES: Novidade[] = [
   {
     data: "2026-12-22",
+    titulo: "Painel: o que entra em “Ainda falta empenhar”",
+    descricao: "O número ganhou uma linha explicando que ele soma as emendas sem empenho e os empenhos parciais.",
+  },
+  {
+    data: "2026-12-22",
     titulo: "Emendas: o valor a executar é a referência de todas as contas",
     descricao:
       "Valor a executar = indicado menos as emendas impedidas. Ele passou a ser a base dos percentuais, da meta de pagamento, do ritmo e dos totais no Painel, na lista, no Panorama, em vereadores e secretarias, nos relatórios, nas exportações e no portal público. As impedidas aparecem à parte; se o impedimento for resolvido, a emenda volta sozinha à conta. O mínimo da Saúde e a cota de cada vereador continuam sobre o valor indicado.",

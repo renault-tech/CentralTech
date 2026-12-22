@@ -386,7 +386,7 @@ function MetaLegal({ p }: { p: Painel }) {
     { nome: "Falta empenhar", v: m.semEmpenho, cor: COR_DINHEIRO.semEmpenhar },
   ];
   const semLimite = m.escopo ? "O limite é do município inteiro: veja em “Todas”." : "Informe o limite em Configurações › Exercício.";
-  const numeros: { nome: string; valor: number | null; risco?: boolean; conta: string }[] = [
+  const numeros: { nome: string; valor: number | null; risco?: boolean; apoio?: string; conta: string }[] = [
     { nome: "Pode ficar em restos a pagar", valor: m.tetoRestos, conta: m.tetoRestos != null ? `Limite do exercício: ${m.tetoRestosDescricao ?? "valor informado em Configurações"}. É o máximo empenhado que pode passar para o ano seguinte sem estar pago.` : semLimite },
     { nome: "Meta de pagamento até 31/12", valor: alvo, conta: alvo != null ? `Valor a executar (${brl(m.base)}) menos o que pode ficar em restos a pagar (${brl(m.tetoRestos ?? 0)}). É a marca branca na régua.` : semLimite },
     { nome: "Ainda falta pagar", valor: m.minimoAPagar, risco: (m.minimoAPagar ?? 0) > 0.005, conta: alvo != null ? `Meta de pagamento (${brl(alvo)}) menos o que já foi pago (${brl(m.pago)}).` : semLimite },
@@ -394,6 +394,7 @@ function MetaLegal({ p }: { p: Painel }) {
       nome: "Ainda falta empenhar",
       valor: m.semEmpenho,
       risco: m.semEmpenho > 0.005,
+      apoio: "Sem empenho + empenhos parciais",
       conta: `Parte do valor a executar (${brl(m.base)}) ainda sem empenho, que precisa ser empenhada até 31/12. Emendas impedidas não entram.${m.economia > 0.5 ? ` Não entram ${brl(m.economia)} já registrados como economia.` : ""}`,
     },
   ];
@@ -446,6 +447,7 @@ function MetaLegal({ p }: { p: Painel }) {
               <span className="-mt-0.5"><ComoCalcula titulo={n.nome} valor={n.valor != null ? brl(n.valor) : "—"}>{n.conta}</ComoCalcula></span>
             </span>
             <b className={cn("block text-[1.375rem] font-semibold leading-tight tabular-nums tracking-[-0.02em]", n.risco ? "text-[#FECACA]" : "text-white")}>{n.valor != null ? <Valor v={n.valor} /> : "—"}</b>
+            {n.apoio && <span className="block text-[0.75rem] leading-tight text-[#B9C5D8]">{n.apoio}</span>}
           </li>
         ))}
       </ul>
