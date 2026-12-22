@@ -14,6 +14,11 @@ export type Novidade = {
 export const NOVIDADES: Novidade[] = [
   {
     data: "2026-12-22",
+    titulo: "Emendas: cronograma da execução direta pode passar do ano",
+    descricao: "Na execução direta, um cronograma que termina depois de 31/12 deixou de ser pendência: uma obra pode começar no ano e seguir no ano seguinte. O que precisa ocorrer até 31/12 é o empenho. Continua sendo apontado o início antes de 26/02, depois de 31/12 ou posterior ao término.",
+  },
+  {
+    data: "2026-12-22",
     titulo: "Números mais claros, menu com nomes e telas mais enxutas",
     descricao:
       "Emendas: “sem empenho” agora quer dizer sempre nenhum empenho, e “falta empenhar” é o que resta empenhar; o ritmo de pagamento mira a meta legal, e não 100% do aprovado; o Painel traz a situação das emendas e a análise em blocos que você abre quando quiser; o aviso do prazo ficou menor nas listas; pago é sempre verde, a pagar é laranja e empenhado é azul. O menu recolhido mostra o nome sob cada ícone. Imóveis não compara mais um mês com contas faltando e separa os cadastros a revisar das pendências reais. No celular, os gráficos abrem por um botão acima da lista. No modo escuro, as abas da emenda voltaram a ser legíveis.",

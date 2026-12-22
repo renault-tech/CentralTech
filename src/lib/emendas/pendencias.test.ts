@@ -44,12 +44,14 @@ describe("pendencias", () => {
     expect(com).not.toContain("impedimento");
   });
 
-  it("execução direta: início a partir de 26/02; término até 31/12 do exercício", () => {
+  it("execução direta: início entre 26/02 e 31/12; término pode passar do ano", () => {
     const direta = { ...emenda, tipo_execucao: "direta", modalidade: "direta" } as unknown as EmendaResumo;
     const ex = (a: string, b: string) => ({ numero_termo: null, vigencia_fim: null, data_publicacao_extrato: null, conta_bancaria: null, inicio_previsto: a, termino_previsto: b });
     expect(regras({ emenda: direta, execucao: ex("2026-04-01", "2026-09-30") })).not.toContain("cronograma_fora_do_exercicio");
     expect(regras({ emenda: direta, execucao: ex("2026-02-10", "2026-09-30") })).toContain("cronograma_fora_do_exercicio");
-    expect(regras({ emenda: direta, execucao: ex("2026-04-01", "2027-04-30") })).toContain("cronograma_fora_do_exercicio");
+    expect(regras({ emenda: direta, execucao: ex("2026-04-01", "2027-04-30") })).not.toContain("cronograma_fora_do_exercicio");
+    expect(regras({ emenda: direta, execucao: ex("2027-01-10", "2027-04-30") })).toContain("cronograma_fora_do_exercicio");
+    expect(regras({ emenda: direta, execucao: ex("2026-09-30", "2026-04-01") })).toContain("cronograma_fora_do_exercicio");
     expect(regras({ emenda: direta, execucao: ex("2026-04-01", "2026-12-31") })).not.toContain("cronograma_fora_do_exercicio");
   });
 

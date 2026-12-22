@@ -3043,3 +3043,11 @@ Planilha "Situação por emenda" (aba nova "Por emenda" no lugar de "Por dotaç�
 - **Gestor das emendas 63, 155 e 212**: mantido Murilo Matias de Souza (o IPM cita Mariely Martins Costa), decisão do dono em 22/12.
 - **Contrato de Programa 04/2026 (emendas 93, 126 e 162)**: não preencher, o campo fica em branco, decisão do dono em 22/12.
 - **Pendente (Contabilidade)**: emenda 62 impedida com R$ 10.000,00 empenhados. As vigências do IPM são genéricas e não são usadas.
+
+## Emendas — vigência da execução direta é o empenho, não o cronograma (22/12/2026, decisão do dono)
+
+O término do cronograma da execução direta é livre (obra pode atravessar o ano). O que precisa ocorrer até 31/12 do exercício é o
+**empenho**: é ele que define a vigência (`vigencia` em `pendencias.ts`). `cronograma_fora_do_exercicio` só acusa início antes de
+26/02, depois de 31/12 ou posterior ao término. Substitui o "término até 31/12" citado em notas anteriores (havia regredido no
+código). Emendas 96, 111 e 115 (término em 2027) deixam de ser acusadas.
+
