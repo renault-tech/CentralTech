@@ -175,6 +175,16 @@ export const CARTOES = [
 ] as const;
 export type Cartao = (typeof CARTOES)[number];
 
+/**
+ * Situação de encerramento que vale na leitura: restos a pagar com o empenho já todo pago passa a "cumprida" (com economia se sobrou
+ * valor sem empenho). Uma regra só para o Panorama, a lista, o resumo e a página da emenda; nada é regravado.
+ */
+export function situacaoEfetivaDoEncerramento(situacao: SituacaoEncerramento | null, e: { valor: number; empenhado: number; pago: number }): SituacaoEncerramento | null {
+  const quitado = situacao === "restos_a_pagar" && e.empenhado > 0.005 && r2(e.empenhado - e.pago) <= 0.005;
+  if (!quitado) return situacao;
+  return r2(e.valor - e.empenhado) > 0.005 ? "cumprida_economia" : "cumprida";
+}
+
 export function linhasPanorama(emendas: EmendaPanorama[], encerramentos: Encerramento[], conciliacoes: { id: string; anulacao_solicitada_em: string | null; excesso_fonte: string | null }[]): LinhaPanorama[] {
   const enc = new Map(encerramentos.map((x) => [x.id, x]));
   const con = new Map(conciliacoes.map((x) => [x.id, x]));
@@ -186,8 +196,8 @@ export function linhasPanorama(emendas: EmendaPanorama[], encerramentos: Encerra
       const impedida = estaImpedida(e);
       const semEmpenhar = impedida ? 0 : Math.max(0, r2(e.valor - e.empenhado));
       const aPagar = Math.max(0, r2(e.empenhado - e.pago));
-      const restosQuitados = x?.situacao === "restos_a_pagar" && e.empenhado > 0.005 && aPagar <= 0.005;
-      const situacaoEfetiva: SituacaoEncerramento | null = restosQuitados ? (semEmpenhar > 0.005 ? "cumprida_economia" : "cumprida") : (x?.situacao ?? null);
+      const situacaoEfetiva = situacaoEfetivaDoEncerramento(x?.situacao ?? null, { valor: impedida ? e.empenhado : e.valor, empenhado: e.empenhado, pago: e.pago });
+      const restosQuitados = x?.situacao === "restos_a_pagar" && situacaoEfetiva !== "restos_a_pagar";
       const encerrada = situacaoEfetiva ? situacaoEfetiva !== "restos_a_pagar" : false;
       return {
         ...e,

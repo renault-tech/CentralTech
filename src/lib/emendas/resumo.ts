@@ -1,3 +1,4 @@
+import { situacaoEfetivaDoEncerramento, type SituacaoEncerramento } from "@/lib/emendas/encerramento";
 /**
  * Junta fases e pendências de várias emendas de uma vez (lista, painel e tela de
  * Pendências). Pura: quem carrega os dados é `calculos.ts`.
@@ -38,6 +39,8 @@ export type CalculoEmenda = {
   documentosFaltando: { tipo: string; rotulo: string }[];
   /** Emenda cumprida (repasse feito ou execução comprovada): quando e com que situação. O acompanhamento posterior não desfaz isso. */
   cumprida: Cumprida | null;
+  /** Em restos a pagar (empenho ainda não pago); nunca junto com `cumprida`. */
+  restos: Restos | null;
   /** Tipos dos impedimentos abertos da emenda. */
   impedimentoTipos: string[];
   /** Todos os impedimentos abertos já cumpriram o processo até a ciência do vereador (ofício assinado anexado): nada mais a cobrar neles. */
@@ -47,6 +50,9 @@ export type CalculoEmenda = {
 };
 
 export type Cumprida = { em: string; situacao: "cumprida" | "cumprida_economia"; observacao: string | null };
+
+/** Encerrada em restos a pagar e ainda com empenho a pagar: `valor` é o que falta pagar. */
+export type Restos = { em: string; valor: number; observacao: string | null };
 
 /** O que a lista precisa por linha (vai para o navegador, então enxuto). */
 export type ResumoLinha = {
@@ -65,6 +71,7 @@ export type ResumoLinha = {
   pendencias?: { titulo: string; gravidade: Gravidade; detalhe?: string }[];
   /** Emenda cumprida: para o destaque verde na lista e no painel. */
   cumprida?: Cumprida | null;
+  restos?: Restos | null;
   /** Tipos dos impedimentos abertos (técnico, legal, recusa), para o selo da lista dizer o motivo. */
   impedimentoTipos?: string[];
   impedimentoConcluido?: boolean;
@@ -168,6 +175,7 @@ export function calcularEmendas(e: EntradaResumos): Map<string, CalculoEmenda> {
     const execucao = execucoes.get(emenda.id) ?? null;
     const parecer = pareceres.get(emenda.secretaria_id) ?? null;
     const conciliacao = conciliacoes.get(emenda.id) ?? null;
+    const encerrada = leituraDoEncerramento(encerramentos.get(emenda.id), emenda);
     const sit = situacaoConciliacao(emenda, conciliacao);
     // Data em que o termo/convênio anexado foi assinado (lida do próprio PDF): vale mais que o cadastro digitado.
     const termoAssinadoEm = (docs.get(emenda.id) ?? []).find((d) => (d.tipo === "termo" || d.tipo === "convenio") && d.data_documento)?.data_documento ?? null;
@@ -185,10 +193,7 @@ export function calcularEmendas(e: EntradaResumos): Map<string, CalculoEmenda> {
       planoTrabalho: (docs.get(emenda.id) ?? []).some((d) => d.tipo === "plano_trabalho"),
       docsLigados: (docs.get(emenda.id) ?? []).map((d) => d.tipo),
       termoAssinadoEm,
-      cumprida: (() => {
-        const enc = encerramentos.get(emenda.id);
-        return enc && (enc.situacao === "cumprida" || enc.situacao === "cumprida_economia") ? { em: enc.definida_em } : null;
-      })(),
+      cumprida: encerrada.cumprida ? { em: encerrada.cumprida.em } : null,
       habilitacao: progressoHabilitacao(itensHabilitacao(tipoDaEmenda(emenda), e.itensChecklist ?? [], { saude: emenda.saude, consorcio: emenda.beneficiario_categoria === "consorcio" }), docs.get(emenda.id) ?? []),
       catalogo,
     });
@@ -258,13 +263,23 @@ export function calcularEmendas(e: EntradaResumos): Map<string, CalculoEmenda> {
       ]
         .filter(Boolean)
         .join(" "),
-      cumprida: (() => {
-        const enc = encerramentos.get(emenda.id);
-        return enc && (enc.situacao === "cumprida" || enc.situacao === "cumprida_economia") ? { em: enc.definida_em, situacao: enc.situacao, observacao: enc.observacao } : null;
-      })(),
+      cumprida: encerrada.cumprida,
+      restos: encerrada.restos,
     });
   }
   return saida;
+}
+
+/** O selo da emenda: cumprida ou em restos a pagar, pela situação que vale na leitura. */
+function leituraDoEncerramento(
+  enc: EntradaResumos["encerramentos"][number] | undefined,
+  emenda: { valor: number; empenhado: number; pago: number },
+): { cumprida: Cumprida | null; restos: Restos | null } {
+  const situacao = situacaoEfetivaDoEncerramento((enc?.situacao as SituacaoEncerramento | undefined) ?? null, emenda);
+  if (!enc || !situacao) return { cumprida: null, restos: null };
+  if (situacao === "cumprida" || situacao === "cumprida_economia") return { cumprida: { em: enc.definida_em, situacao, observacao: enc.observacao }, restos: null };
+  if (situacao !== "restos_a_pagar") return { cumprida: null, restos: null };
+  return { cumprida: null, restos: { em: enc.definida_em, valor: Math.max(0, Math.round((emenda.empenhado - emenda.pago) * 100) / 100), observacao: enc.observacao } };
 }
 
 export function resumoDaLinha(c: CalculoEmenda): ResumoLinha {
@@ -294,6 +309,7 @@ export function resumoDaLinha(c: CalculoEmenda): ResumoLinha {
       .slice(0, 6)
       .map((x) => ({ titulo: x.titulo, gravidade: x.gravidade, detalhe: x.detalhe })),
     cumprida: c.cumprida,
+    restos: c.restos,
     impedimentoTipos: c.impedimentoTipos,
     impedimentoConcluido: c.impedimentoConcluido,
   };

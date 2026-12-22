@@ -14,6 +14,11 @@ export type Novidade = {
 export const NOVIDADES: Novidade[] = [
   {
     data: "2026-12-22",
+    titulo: "Emendas: etiqueta “Restos a pagar”",
+    descricao: "A emenda encerrada em restos a pagar ganha etiqueta azul na lista e uma faixa no resumo e na página, com o valor que falta pagar. Quando o empenho é todo pago, ela passa sozinha a “Cumprida”.",
+  },
+  {
+    data: "2026-12-22",
     titulo: "Painel: o que entra em “Ainda falta empenhar”",
     descricao: "O número ganhou uma linha explicando que ele soma as emendas sem empenho e os empenhos parciais.",
   },

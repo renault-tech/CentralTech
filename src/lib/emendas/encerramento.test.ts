@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { agrupar, linhasPanorama, pertenceAoCartao, rotuloSituacao, sugerirSituacao, totaisPorCartao, validarEncerramento, type Encerramento, type EmendaPanorama } from "@/lib/emendas/encerramento";
+import { agrupar, linhasPanorama, pertenceAoCartao, rotuloSituacao, situacaoEfetivaDoEncerramento, sugerirSituacao, totaisPorCartao, validarEncerramento, type Encerramento, type EmendaPanorama } from "@/lib/emendas/encerramento";
 
 const fin = (valor: number, empenhado: number, pago: number) => ({ valor, empenhado, pago });
 
@@ -106,5 +106,21 @@ describe("panorama", () => {
     expect(g).toHaveLength(1);
     expect(g[0].emendas).toBe(5);
     expect(g[0].cumpridas).toBe(3);
+  });
+});
+
+describe("situacaoEfetivaDoEncerramento", () => {
+  const e = (valor: number, empenhado: number, pago: number) => ({ valor, empenhado, pago });
+  it("mantém restos a pagar enquanto há empenho a pagar", () => {
+    expect(situacaoEfetivaDoEncerramento("restos_a_pagar", e(5000, 4782, 3435))).toBe("restos_a_pagar");
+    expect(situacaoEfetivaDoEncerramento("restos_a_pagar", e(100, 100, 0))).toBe("restos_a_pagar");
+  });
+  it("vira cumprida quando o empenho é todo pago, com economia se sobrou valor", () => {
+    expect(situacaoEfetivaDoEncerramento("restos_a_pagar", e(100, 100, 100))).toBe("cumprida");
+    expect(situacaoEfetivaDoEncerramento("restos_a_pagar", e(30000, 29974.25, 29974.25))).toBe("cumprida_economia");
+  });
+  it("não mexe nas outras situações", () => {
+    expect(situacaoEfetivaDoEncerramento("nao_cumprida", e(100, 0, 0))).toBe("nao_cumprida");
+    expect(situacaoEfetivaDoEncerramento(null, e(100, 100, 100))).toBeNull();
   });
 });
