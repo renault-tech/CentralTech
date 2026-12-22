@@ -119,6 +119,8 @@ export type Painel = {
   impedidas: number;
   /** Emendas impedidas: com o processo cumprido até a ciência do vereador × ainda em andamento. */
   impedimentos: { concluidos: GrupoImpedido; emAndamento: GrupoImpedido };
+  /** Aprovado menos TODAS as impedidas (concluídas e em andamento). `pct` = pago nessas emendas ÷ valor a executar (nulo sem valor). A meta legal NÃO usa esta base. */
+  aExecutar: { valor: number; quantidade: number; impedido: number; pct: number | null };
   /** Parte de `semEmpenhar` que está em emendas impedidas. */
   faltaImpedida: number;
   remanejadas: number;
@@ -398,6 +400,15 @@ export function montarPainel(e: EntradaPainel): Painel {
     vereadoresTotal: vereadores.length,
   };
 
+  const impedido = impedimentos.concluidos.valor + impedimentos.emAndamento.valor;
+  const valorAExecutar = Math.max(0, aprovadoBase - impedido);
+  const aExecutar = {
+    valor: valorAExecutar,
+    quantidade: ativas.length - impedidas,
+    impedido,
+    pct: valorAExecutar > 0 ? (pago - listaImpedidas.reduce((s, r) => s + r.pago, 0)) / valorAExecutar : null,
+  };
+
   return {
     meta,
     quantidade: ativas.length,
@@ -410,6 +421,7 @@ export function montarPainel(e: EntradaPainel): Painel {
     comPendencia,
     impedidas,
     impedimentos,
+    aExecutar,
     faltaImpedida,
     remanejadas,
     tipos,

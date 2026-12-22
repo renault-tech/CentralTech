@@ -128,10 +128,33 @@ function ComoCalcula({ titulo, valor, children, claro = false }: { titulo: strin
   );
 }
 
+/** Um termo da conta do alto do cartão (aprovado − impedidos = a executar). O sinal anda junto do valor quando a linha quebra. */
+function Parcela({ children, apoio, sinal, menor = false, destaque = false }: { children: React.ReactNode; apoio: React.ReactNode; sinal?: { texto: string; nome: string }; menor?: boolean; destaque?: boolean }) {
+  return (
+    <div className="flex min-w-0 gap-2.5">
+      {sinal && (
+        <span className="flex h-9 flex-none items-center text-[1.5rem] text-[#8FA0BC]">
+          <span aria-hidden>{sinal.texto}</span>
+          <span className="sr-only">{sinal.nome}</span>
+        </span>
+      )}
+      <p className="min-w-0">
+        <span className={cn("flex h-9 items-center font-semibold leading-none tracking-[-0.035em] tabular-nums", menor ? "text-[1.625rem] text-[#D5DDEA]" : "text-[2.125rem]", destaque && "text-white")}>{children}</span>
+        <span className={cn("block text-[0.8125rem] leading-tight", destaque ? "text-[#EAF0F9]" : "text-[#B9C5D8]")}>{apoio}</span>
+      </p>
+    </div>
+  );
+}
+
 /** Degrau 2: o dinheiro do exercício numa régua só, com as quatro situações financeiras, os impedimentos e a meta da lei. */
 function Hero({ p, ano }: { p: Painel; ano: number }) {
   const m = p.meta;
   const base = Math.max(m.aprovado, 1);
+  const x = p.aExecutar;
+  const temImpedidas = p.impedidas > 0;
+  const rotuloAprovado = m.escopo ? "Soma das emendas" : "Aprovado pelos vereadores";
+  const nomeAprovado = m.escopo ? "em emendas" : "aprovados pelos vereadores";
+  const contaAprovado = m.aprovadoOrigem === "emendas" ? `Aprovado: ${brl(m.aprovado)}, a soma do valor indicado em todas as emendas não canceladas.` : `Aprovado: ${brl(m.aprovado)}, valor informado em Configurações › Exercício. As emendas cadastradas somam ${brl(p.total)}.`;
   const CORES_SITUACAO = ["#34D399", "#FBBF24", "#60A5FA", "#AEBBD0"];
   const FILTROS = ["paga", "paga_parcial", "empenhada_sem_pagamento", "sem_empenho"];
   const cartoes: { nome: string; valor: number; quantidade: number; cor: string; href: string; apoio: React.ReactNode; caixa: React.ReactNode }[] = p.situacoes.map((s, i) => ({
@@ -170,24 +193,47 @@ function Hero({ p, ano }: { p: Painel; ano: number }) {
 
   return (
     <section aria-label="Execução do exercício" data-tour="indicadores-emendas" className="emd-entra emd-cd relative flex flex-col overflow-hidden rounded-2xl p-4 text-[#EAF0F9]" style={{ background: "radial-gradient(120% 140% at 100% 0%, rgba(107,79,187,.55), transparent 55%), linear-gradient(135deg, #0C1D33, #12294A)", ["--i" as string]: 1 }}>
-      <div className="flex flex-wrap items-end justify-between gap-x-8 gap-y-1">
-        <div>
-          <h2 className="text-[0.8125rem] font-semibold uppercase tracking-[0.08em] text-[#B9C5D8]">Execução do exercício</h2>
+      <h2 className="text-[0.8125rem] font-semibold uppercase tracking-[0.08em] text-[#B9C5D8]">Execução do exercício</h2>
+      <div className={cn("flex flex-wrap justify-between gap-x-5 gap-y-2", temImpedidas ? "items-start" : "items-end")}>
+        {temImpedidas ? (
+          <div className="mt-1 flex min-w-0 flex-1 basis-[19rem] flex-wrap items-start gap-x-2.5 gap-y-2">
+            <Parcela apoio={`${nomeAprovado} · ${p.quantidade} emendas`}>
+              <Valor v={m.aprovado} rotulo={rotuloAprovado} />
+            </Parcela>
+            <Parcela sinal={{ texto: "−", nome: "menos" }} menor apoio={`impedidos · ${p.impedidas} ${p.impedidas === 1 ? "emenda" : "emendas"}`}>
+              <Valor v={x.impedido} rotulo="Soma das emendas impedidas" />
+            </Parcela>
+            <Parcela
+              sinal={{ texto: "=", nome: "igual a" }}
+              destaque
+              apoio={
+                <>
+                  a executar · {x.quantidade} {x.quantidade === 1 ? "emenda" : "emendas"}{" "}
+                  <ComoCalcula titulo="Valor a executar" valor={brl(x.valor)}>
+                    {contaAprovado} Menos {brl(p.impedimentos.concluidos.valor)} de {p.impedimentos.concluidos.quantidade} com impedimento concluído e {brl(p.impedimentos.emAndamento.valor)} de{" "}
+                    {p.impedimentos.emAndamento.quantidade} com impedimento em andamento (estimativa: se for resolvido, a emenda volta para esta conta). A meta legal continua calculada sobre o valor aprovado.
+                  </ComoCalcula>
+                </>
+              }
+            >
+              <Valor v={x.valor} rotulo="Valor a executar" />
+            </Parcela>
+          </div>
+        ) : (
           <p className="mt-1 text-[clamp(1.75rem,3vw,2.625rem)] font-semibold leading-none tracking-[-0.035em] tabular-nums">
-            <Valor v={m.aprovado} rotulo={m.escopo ? "Soma das emendas" : "Aprovado pelos vereadores"} />
+            <Valor v={m.aprovado} rotulo={rotuloAprovado} />
             <span className="ml-2 text-[1rem] font-medium tracking-normal text-[#B9C5D8]">
-              {m.escopo ? "em emendas" : "aprovados pelos vereadores"} · {p.quantidade} emendas
+              {nomeAprovado} · {p.quantidade} emendas
             </span>{" "}
-            <ComoCalcula titulo={m.escopo ? "Soma das emendas" : "Aprovado pelos vereadores"} valor={brl(m.aprovado)}>
-              {m.aprovadoOrigem === "emendas" ? "É a soma do valor indicado em todas as emendas não canceladas." : `Valor informado em Configurações › Exercício. As emendas cadastradas somam ${brl(p.total)}.`}
-            </ComoCalcula>
+            <ComoCalcula titulo={rotuloAprovado} valor={brl(m.aprovado)}>{contaAprovado}</ComoCalcula>
           </p>
-        </div>
-        <p className="sm:text-right">
+        )}
+        <p className={cn("sm:ml-auto sm:text-right", temImpedidas && "sm:-mt-4")}>
           <span className="block text-[1.75rem] font-semibold leading-none tracking-[-0.03em] tabular-nums">{pct(p.pago / base, 1)}</span>
-          <span className="mt-1 block text-[0.875rem] text-[#B9C5D8]">
+          <span className="mt-1 block text-[0.8125rem] leading-tight text-[#B9C5D8]">
             já pago (<Valor v={p.pago} />)
           </span>
+          {temImpedidas && x.pct !== null && <span className="mt-0.5 block text-[0.8125rem] leading-tight text-[#B9C5D8]">{pct(x.pct, 1)} do valor a executar</span>}
         </p>
       </div>
 

@@ -13,6 +13,12 @@ export type Novidade = {
 
 export const NOVIDADES: Novidade[] = [
   {
+    data: "2026-12-22",
+    titulo: "Painel das Emendas mostra o valor a executar",
+    descricao:
+      "O cartão azul agora mostra a conta: valor aprovado menos as emendas impedidas, igual ao que resta executar, com o percentual já pago desse valor. Os cartões e a meta legal continuam iguais; a meta segue calculada sobre o valor aprovado.",
+  },
+  {
     data: "2026-12-21",
     titulo: "Impedimento concluído não mostra mais próxima etapa",
     descricao:
