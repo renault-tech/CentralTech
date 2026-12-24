@@ -3061,3 +3061,11 @@ código). Emendas 96, 111 e 115 (término em 2027) deixam de ser acusadas.
 - **Barra de rolagem**: `BarraDiscreta` (`components/layout/barra-discreta.tsx`, no layout raiz) marca `data-barra`/`data-rolando`; regras no fim de `globals.css`. Área nova que rola não precisa de nada. Compras, Requerimentos e Numera não receberam.
 - **Armadilha do React**: elemento que recebe portal não pode ter filho `texto && <x/>`: a string vazia vira o conteúdo e apaga o portal (era o título que sumia do cabeçalho). Usar `? … : null`.
 - Verificado em Chromium com dados reais (Painel, lista, Panorama, vereadores, secretarias, relatórios; 1440 e 390 px, claro e escuro) e conferido com o banco. **O portal público só foi conferido por testes** (precisa da chave de serviço).
+
+## Emendas — atualização pela planilha do IPM de 23/12/2026
+
+Planilha "Situação por emenda IPM 23-12-2026" (Drive), comparada linha a linha com a de 21/12 e com o banco; gravada por SQL depois de ensaio desfeito e com trava (md5 da carga + totais antes e depois). Observação dos lançamentos: "Conforme IPM (posição 23/12/2026)".
+- **Gravado**: 12 empenhos novos (R$ 18.542,81; emendas 4, 8, 13, 39, 100, 147, 178), 2 anulações (11495 da emenda 62, anulado no IPM; 13646 da emenda 8, que não consta mais no IPM e foi refeito como 13765), 13 pagamentos (R$ 23.746,30; sem data, a planilha não traz) e os processos das emendas 8 (`89; 122`) e 147 (`41; 98; 203`). Emendas 56, 89 e 153 foram a "Paga"; a 62 (impedida) voltou a "Termo de parceria", sem empenho. Resolve a pendência da emenda 62 com R$ 10.000,00 empenhados.
+- **Resultado**: empenhado R$ 4.177.304,53, igual ao IPM em cada empenho. Pago R$ 3.175.635,73 contra R$ 3.165.894,07 no IPM: a diferença de R$ 9.741,66 são os pagamentos das emendas 31 (R$ 5.083,80) e 119 (R$ 4.657,86) lançados pela equipe em 23/12 à tarde, depois da leitura do IPM (manhã). **Mantidos.**
+- **Pagamentos pequenos** (emendas 28, 46, 76, 203: R$ 4,84 a R$ 198,00) são cerca de 1,2% do liquidado: aparentam retenção de imposto, não quitação.
+- **Pendente (dono/equipe)**: fundamento dos empenhos 13737 (emenda 4) e 13720 (emenda 13), gravados como "Compra direta (a confirmar)"; nº do termo das emendas 93, 126 e 162 digitado como "2026" em 23/12 (o IPM cita Contrato de Programa 04/2026); as emendas 126 e 162 ficaram com a mesma conta 575265715-2.
