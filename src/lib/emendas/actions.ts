@@ -7,7 +7,7 @@ import { z } from "zod";
 import { TAG_PORTAL } from "@/lib/emendas/portal-tag";
 
 import { criarClienteEmendas } from "@/lib/supabase/emendas-cliente";
-import { listarFasesCatalogo, obterCatalogoEtapas, obterContextoEmendas, podeEditarSecretaria } from "@/lib/emendas/dados";
+import { listarFasesCatalogo, obterCatalogoEtapas, obterContextoEmendas, podeEditarSecretaria, regrasDoAno } from "@/lib/emendas/dados";
 import { avancarEtapaPorLancamentos, avancarEtapaPorProcesso } from "@/lib/emendas/etapa-financeira";
 import { proporAlteracoes } from "@/lib/emendas/actions-propostas";
 import { normalizarProcessos } from "@/lib/emendas/processo-licitatorio";
@@ -26,6 +26,7 @@ import { lerConfigImpedimentos } from "@/lib/emendas/config-impedimentos";
 import { situacaoInicial } from "@/lib/emendas/impedimentos";
 import { escaparLike } from "@/lib/seguranca/escapar-like";
 import { brl, ehGestor, etapaAposExclusao, etapaDoMovimento, modalidadePorNatureza } from "@/lib/emendas/regras";
+import { qtd } from "@/lib/plural";
 
 /**
  * Ações do módulo Emendas. A permissão de verdade está no banco (RLS +
@@ -461,7 +462,7 @@ async function gravarCamposExecucao(emendaId: string, campos: CamposExecucao, ro
     }
     const falha = await proporAlteracoes(emendaId, propostas);
     if (falha) return { sucesso: false, erro: falha };
-    if (propostas.length) aviso = `${propostas.length} alteração(ões) em dado já preenchido enviada(s) para aprovação do gestor.`;
+    if (propostas.length) aviso = `${qtd(propostas.length, "alteração", "alterações")} em dado já preenchido: ${propostas.length === 1 ? "foi" : "foram"} para aprovação do gestor.`;
   }
   const { error } = await emendas.from("execucao").upsert({
     id: emendaId,
@@ -861,7 +862,7 @@ export async function salvarEncerramento(dados: z.input<typeof esquemaEncerramen
     tipo,
     financeiro: { valor: Number(em.valor), empenhado: t.empenhado, pago: t.pago },
     documentosLigados: (docs ?? []).map((d) => d.tipo as string),
-    ano: Number(em.ano),
+    regraNotas: (await regrasDoAno(Number(em.ano))).exige_notas_atesto,
     devolucaoValor: a.data.devolucaoValor ?? null,
     devolucaoData: a.data.devolucaoData ?? null,
     observacao: a.data.observacao ?? null,

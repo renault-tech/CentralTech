@@ -11,7 +11,7 @@ export const metadata = { title: "Importar orçamentos · Frotas" };
 
 export default async function PaginaImportarOrcamentos() {
   const ctx = await obterContextoFrotas();
-  if (ctx.situacao !== "ok" || !ctx.gestor) redirect("/frotas/manutencao");
+  if (ctx.situacao !== "ok" || !ctx.gestor) redirect("/frotas/manutencao?aviso=restrito");
   const [veiculos, secretarias, oficinas] = await Promise.all([listarVeiculos(), listarSecretarias(), listarFornecedores("oficina")]);
   const nomeSecretaria = new Map(secretarias.map((s) => [s.id, s.nome]));
   const opcoes: OpcaoVeiculo[] = veiculos

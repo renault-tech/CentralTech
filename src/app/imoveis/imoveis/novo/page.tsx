@@ -9,7 +9,7 @@ export const metadata = { title: "Novo imóvel · Imóveis e Consumo" };
 
 export default async function NovoImovel() {
   const ctx = await obterContextoImoveis();
-  if (ctx.situacao !== "ok" || !ctx.gestor) redirect("/imoveis/imoveis");
+  if (ctx.situacao !== "ok" || !ctx.gestor) redirect("/imoveis/imoveis?aviso=restrito");
   const { secretarias, imobiliarias } = await carregarTudo();
   return (
     <>

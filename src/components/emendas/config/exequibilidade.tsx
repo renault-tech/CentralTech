@@ -4,7 +4,6 @@ import * as React from "react";
 
 import { CampoDocumento } from "@/components/modulo/campo-documento";
 import { problemaDoDocumento } from "@/lib/emendas/documentos";
-import { useRouter } from "next/navigation";
 import { Check, Trash2 } from "lucide-react";
 
 import { BaseLegalLinha } from "@/components/emendas/base-legal";
@@ -13,6 +12,7 @@ import { registrarImpedimentosEmLote, removerParecer, salvarDadosPublicacao, sal
 import { brl, dataBr } from "@/lib/emendas/regras";
 import type { Exercicio, ParecerExequibilidade, Secretaria } from "@/types/emendas";
 import { AvisoOk } from "@/components/ui/toaster";
+import { qtd } from "@/lib/plural";
 
 /** Datas do ano, preenchidas uma vez: valem para todas as emendas. */
 export function EditorDadosPublicacao({ exercicio }: { exercicio: Exercicio }) {
@@ -139,7 +139,6 @@ export function EditorPermissaoLancamentos({ exercicio }: { exercicio: Exercicio
 /** Parecer de exequibilidade: um por secretaria e ano. */
 export function EditorPareceres({
   ano,
-  anos,
   prazo,
   secretarias,
   pareceres,
@@ -147,14 +146,12 @@ export function EditorPareceres({
   emendasDaSecretaria,
 }: {
   ano: number;
-  anos: number[];
   prazo: string | null;
   secretarias: Secretaria[];
   pareceres: ParecerExequibilidade[];
   emendasPorSecretaria: Record<string, number>;
   emendasDaSecretaria: Record<string, EmendaDaSecretaria[]>;
 }) {
-  const router = useRouter();
   const porSecretaria = new Map(pareceres.map((p) => [p.secretaria_id, p]));
   const hoje = new Date().toISOString().slice(0, 10);
   return (
@@ -162,21 +159,19 @@ export function EditorPareceres({
       titulo="Parecer de exequibilidade por secretaria"
       apoio="Cada secretaria informa se as emendas dela podem ser cumpridas. O parecer vale para todas as emendas dela no ano; exceções são registradas como impedimento na própria emenda."
     >
-      <label className="mb-3 flex max-w-[160px] flex-col gap-1 text-xs font-medium text-slate-600">
-        Exercício
-        <select className={CAMPO} value={ano} onChange={(e) => router.replace(`/emendas/configuracoes/exequibilidade?ano=${e.target.value}`)}>
-          {anos.map((a) => (
-            <option key={a}>{a}</option>
-          ))}
-        </select>
-      </label>
       {prazo && (
-        <p className="mb-3 text-[0.8125rem] text-slate-600">
+        <p className="mb-2 text-[0.8125rem] text-slate-700">
           Prazo: <strong>{dataBr(prazo)}</strong>
           {prazo < hoje && " (vencido)"}
         </p>
       )}
-      <ul className="divide-y divide-slate-100">
+      <div aria-hidden className="hidden items-center gap-3 border-b border-slate-200 pb-1 text-xs font-medium text-slate-600 md:flex">
+        <span className="flex-1">Secretaria</span>
+        <span className="w-[9.5rem]">Data do parecer</span>
+        <span className="w-[12rem]">Protocolo</span>
+        <span className="w-[8.5rem]" />
+      </div>
+      <ul className="divide-y divide-slate-200/70">
         {secretarias.map((s) => (
           <LinhaParecer key={s.id} ano={ano} secretaria={s} parecer={porSecretaria.get(s.id)} emendas={emendasPorSecretaria[s.id] ?? 0} lista={emendasDaSecretaria[s.id] ?? []} vencido={!!prazo && prazo < hoje} />
         ))}
@@ -204,23 +199,24 @@ function LinhaParecer({
   const [protocolo, setProtocolo] = React.useState(parecer?.protocolo ?? "");
   const { erro, salvando, salvar } = useSalvar();
   return (
-    <li className="py-3">
-      <div className="flex flex-wrap items-end gap-3">
-        <div className="min-w-[200px] flex-1">
+    <li className="py-1.5">
+      <div className="flex flex-wrap items-center gap-3">
+        <div className="min-w-0 flex-1 basis-52">
           <p className="text-sm font-medium text-cataguases-marinho">{secretaria.nome}</p>
           <p className="text-xs text-slate-500">
             {emendas} emenda{emendas === 1 ? "" : "s"} ·{" "}
             {parecer ? <span className="text-green-700">parecer em {dataBr(parecer.data)}</span> : <span className={vencido ? "text-red-700" : ""}>sem parecer</span>}
           </p>
         </div>
-        <label className="flex flex-col gap-1 text-xs font-medium text-slate-600">
-          Data do parecer
+        <label className="flex w-[9.5rem] flex-col gap-1 text-xs font-medium text-slate-600">
+          <span className="md:sr-only">Data do parecer</span>
           <input type="date" className={CAMPO} value={data} onChange={(e) => setData(e.target.value)} />
         </label>
-        <label className="flex flex-col gap-1 text-xs font-medium text-slate-600">
-          Protocolo
+        <label className="flex w-[12rem] min-w-0 flex-col gap-1 text-xs font-medium text-slate-600">
+          <span className="md:sr-only">Protocolo</span>
           <input className={CAMPO} value={protocolo} maxLength={80} onChange={(e) => setProtocolo(e.target.value)} />
         </label>
+        <span className="flex w-[8.5rem] items-center gap-1">
         <button type="button" className={BOTAO} disabled={salvando || !data} onClick={() => void salvar(() => salvarParecer({ ano, secretariaId: secretaria.id, data, protocolo }))}>
           Salvar
         </button>
@@ -235,6 +231,7 @@ function LinhaParecer({
             <Trash2 className="h-4 w-4" />
           </button>
         )}
+        </span>
       </div>
       <Erro texto={erro} />
       {parecer && lista.length > 0 && <ImpedimentosEmLote ano={ano} secretariaId={secretaria.id} protocolo={parecer.protocolo} lista={lista} />}
@@ -304,14 +301,14 @@ function ImpedimentosEmLote({ ano, secretariaId, protocolo, lista }: { ano: numb
                 void salvar(async () => {
                   const r = await registrarImpedimentosEmLote({ ano, secretariaId, emendaIds: Array.from(marcadas), justificativa });
                   if (r.sucesso) {
-                    setMsg(`${r.criados ?? 0} impedimento(s) registrado(s)${r.jaImpedidas ? `; ${r.jaImpedidas} já tinha(m) impedimento` : ""}.`);
+                    setMsg(`${qtd(r.criados ?? 0, "impedimento registrado", "impedimentos registrados")}${r.jaImpedidas ? `; ${r.jaImpedidas} já tinha(m) impedimento` : ""}.`);
                     setMarcadas(new Set());
                   }
                   return r;
                 });
               }}
             >
-              Registrar impedimento em {marcadas.size} emenda(s)
+              Registrar impedimento em {qtd(marcadas.size, "emenda")}
             </button>
             {livres.length === 0 && <span className="text-xs text-slate-500">Todas as emendas já estão impedidas.</span>}
           </div>

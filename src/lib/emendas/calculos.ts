@@ -24,6 +24,7 @@ import {
 } from "@/lib/emendas/dados";
 import { resumirProcessos } from "@/lib/emendas/compras";
 import type { ResumoCompras } from "@/lib/emendas/fases";
+import { listarEntendimentosVigentes } from "@/lib/emendas/ciclo/dados";
 import { medir } from "@/lib/emendas/tempo";
 import { lerComCache } from "@/lib/emendas/cache-dados";
 import { calcularEmendas, type CalculoEmenda, type EntradaResumos } from "@/lib/emendas/resumo";
@@ -50,7 +51,7 @@ export async function calcularEmendasDoExercicio(
     const idsProcessos = execs.map((x) => x.processo_id).filter((x): x is string => !!x);
     return medir("calculos:compras", () => lerComCache("compras-processos", ano, async () => [...(await resumirProcessos(idsProcessos))]).then((l) => new Map(l)).catch(() => new Map<string, ResumoCompras>()));
   });
-  const [descricoes, compras, fasesCatalogo, movimentos, execucoes, { fases: manuais, justificadas }, pareceres, catalogo, documentos, vereadores, conciliacoes, itensChecklist, encerramentos, impedimentos, acompanhamentos, tiposCompra] = await Promise.all([
+  const [descricoes, compras, fasesCatalogo, movimentos, execucoes, { fases: manuais, justificadas }, pareceres, catalogo, documentos, vereadores, conciliacoes, itensChecklist, encerramentos, impedimentos, acompanhamentos, tiposCompra, entendimentos] = await Promise.all([
     promessaDescricoes,
     promessaCompras,
     medir("calculos:fases-catalogo", () => lerComCache("fases-catalogo", ano, () => listarFasesCatalogo())),
@@ -67,6 +68,7 @@ export async function calcularEmendasDoExercicio(
     medir("calculos:impedimentos", () => lerComCache("impedimentos-abertos", ano, () => listarImpedimentosAbertos(ids))),
     medir("calculos:acompanhamentos", () => lerComCache("acompanhamentos-conta", ano, () => listarAcompanhamentosConta(ids))),
     medir("calculos:tipos-compra", () => listarTiposCompra()),
+    medir("calculos:entendimentos", () => listarEntendimentosVigentes(exercicio.ano)),
   ]);
   if (descricoes.size) emendas = emendas.map((e) => (descricoes.has(e.id) ? { ...e, descricao: descricoes.get(e.id) as string } : e));
   return calcularEmendas({
@@ -82,6 +84,7 @@ export async function calcularEmendasDoExercicio(
     acompanhamentos,
     impedimentos,
     exercicio,
+    entendimentos,
     pareceres,
     justificadas,
     catalogo,
@@ -117,6 +120,7 @@ export type ReferenciasUmaEmenda = {
   itensChecklist: ItemChecklist[];
   compras: Map<string, ResumoCompras>;
   contasDoExercicio: EntradaResumos["contasDoExercicio"];
+  entendimentos: EntradaResumos["entendimentos"];
 };
 
 /** ÚNICA montagem da entrada do motor para uma emenda aberta (painel, página e travas do servidor). A lista usa
@@ -136,6 +140,7 @@ export function entradaDeUmaEmenda(detalhe: DetalheEmenda, r: ReferenciasUmaEmen
     acompanhamentos: detalhe.acompanhamento ? [detalhe.acompanhamento] : [],
     impedimentos: detalhe.impedimentos.filter((i) => !i.resolvido_em),
     exercicio: r.exercicio,
+    entendimentos: r.entendimentos,
     pareceres: r.pareceres,
     justificadas: detalhe.justificadas,
     catalogo: r.catalogo,
@@ -155,7 +160,7 @@ export async function calcularDaEmenda(emendaId: string) {
   const detalhe = await obterDetalheEmenda(emendaId);
   if (!detalhe) return null;
   const { emenda, execucao } = detalhe;
-  const [fasesCatalogo, catalogo, { exercicio }, pareceres, vereadores, itensChecklist, contas] = await Promise.all([
+  const [fasesCatalogo, catalogo, { exercicio }, pareceres, vereadores, itensChecklist, contas, entendimentos] = await Promise.all([
     listarFasesCatalogo(),
     obterCatalogoEtapas(),
     resolverExercicio(String(emenda.ano)),
@@ -163,8 +168,9 @@ export async function calcularDaEmenda(emendaId: string) {
     listarVereadores(),
     listarItensChecklist(),
     contasDoExercicio(emenda.ano),
+    listarEntendimentosVigentes(emenda.ano),
   ]);
   const compras = execucao?.processo_id ? await resumirProcessos([execucao.processo_id]).catch(() => new Map()) : new Map();
-  const mapa = calcularEmendas(entradaDeUmaEmenda(detalhe, { fasesCatalogo, catalogo, exercicio, pareceres, vereadores, itensChecklist, compras, contasDoExercicio: contas }));
+  const mapa = calcularEmendas(entradaDeUmaEmenda(detalhe, { fasesCatalogo, catalogo, exercicio, pareceres, vereadores, itensChecklist, compras, contasDoExercicio: contas, entendimentos }));
   return mapa.get(emenda.id) ?? null;
 }

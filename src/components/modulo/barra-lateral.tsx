@@ -9,6 +9,7 @@ import {
   CalendarClock,
   CarFront,
   CheckCheck,
+  ClipboardList,
   ChevronDown,
   Droplets,
   ExternalLink,
@@ -38,6 +39,7 @@ import { MarcaPendente } from "@/components/modulo/marca-pendente";
 import { definirBarraRecolhida } from "@/lib/modulo/actions-barra";
 import type { ModuloComBarra } from "@/lib/modulo/barra-cookie";
 import { cn } from "@/lib/utils";
+import { qtd } from "@/lib/plural";
 
 /** Ícones disponíveis para a barra, por nome (o servidor não pode mandar componentes para o cliente, só o nome). */
 const ICONES: Record<string, LucideIcon> = {
@@ -65,6 +67,7 @@ const ICONES: Record<string, LucideIcon> = {
   vencimentos: CalendarClock,
   chave: KeyRound,
   notas: StickyNote,
+  preparacao: ClipboardList,
 };
 export type NomeIcone = keyof typeof ICONES;
 
@@ -197,7 +200,7 @@ export function BarraLateral({
                             href={item.href}
                             aria-current={ativo ? "page" : undefined}
                             data-dentro={dentro || undefined}
-                            aria-label={recolhida ? `${CURTO[item.rotulo] ? `${CURTO[item.rotulo]}: ` : ""}${item.rotulo}${item.selo ? `, ${item.selo} pendente(s)` : ""}` : undefined}
+                            aria-label={recolhida ? `${CURTO[item.rotulo] ? `${CURTO[item.rotulo]}: ` : ""}${item.rotulo}${item.selo ? `, ${qtd(item.selo, "pendente")}` : ""}` : undefined}
                             title={recolhida ? item.rotulo : undefined}
                             className={cn(
                               "lg-item relative flex min-w-0 flex-1 items-center gap-2.5 rounded-[0.875rem] text-sm outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--modulo-tinta)]",
@@ -218,7 +221,7 @@ export function BarraLateral({
                               ) : (
                                 <span className={cn("rounded-full px-1.5 py-px text-[0.75rem] font-semibold tabular-nums text-white", item.selos === "alerta" ? "bg-red-600" : "bg-[color:var(--modulo-texto)]")}>
                                   {item.selo}
-                                  <span className="sr-only"> pendente(s)</span>
+                                  <span className="sr-only"> pendentes</span>
                                 </span>
                               ))}
                           </Link>

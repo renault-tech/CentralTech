@@ -20,7 +20,7 @@ export type ItemNav = {
 };
 
 /**
- * Faixa de navegação do módulo (abaixo do cabeçalho da Central) — a MESMA em todos os módulos.
+ * Navegação do módulo em telas com menos de 1024 px (acima disso vale a `BarraLateral`) — a MESMA em todos os módulos.
  * Casa por prefixo (abrir uma emenda acende "Emendas"). A aba ativa é uma pílula na cor do módulo (fundo suave,
  * texto `--modulo-tinta` e barra de 3 px em `--modulo`), as demais têm texto escuro e realce ao passar o mouse;
  * o selo usa `--modulo-texto` (definidas no layout). `acao` é o botão principal à direita (ex.: "Nova emenda").
@@ -59,8 +59,8 @@ export function NavModulo({
 
   return (
     <div className="border-b border-slate-300 bg-white shadow-[0_1px_3px_rgba(15,23,42,0.06)] print:hidden">
-      {/* Celular: uma linha só (a seção atual + "Seções"); a faixa inteira quebrava em 4 linhas e empurrava a tela. */}
-      <div className="flex items-center justify-between gap-2 px-3 py-1 sm:hidden">
+      {/* Celular, tablet e meia tela: uma linha só (a seção atual, o exercício e "Seções"); a faixa inteira quebrava em até 4 linhas e empurrava a tela. */}
+      <div className="flex items-center justify-between gap-2 px-3 py-0.5 sm:px-5">
         <span className="min-w-0 truncate text-sm font-semibold text-[color:var(--modulo-tinta)]">{atual?.rotulo ?? ""}</span>
         {contexto && <div className="ml-auto">{contexto}</div>}
         <button
@@ -81,9 +81,9 @@ export function NavModulo({
       </div>
       <div
         id="nav-modulo-celular"
-        className={cn("mx-auto items-center justify-between gap-x-3 px-3 pb-1.5 sm:flex sm:flex-wrap sm:px-5 sm:py-1.5", aberto ? "flex flex-wrap" : "hidden", largura)}
+        className={cn("mx-auto items-center justify-between gap-x-3 px-3 pb-1.5 sm:px-5", aberto ? "flex flex-wrap" : "hidden", largura)}
       >
-        <nav className="grid w-full grid-cols-2 gap-1 sm:flex sm:w-auto sm:flex-wrap" aria-label={rotuloAria} data-tour={tour}>
+        <nav className="grid w-full grid-cols-2 gap-1 sm:grid-cols-3 md:grid-cols-4" aria-label={rotuloAria} data-tour={tour}>
           {itens.map((item) => {
             if (item.externo) {
               return (
@@ -92,7 +92,7 @@ export function NavModulo({
                   href={item.href}
                   target="_blank"
                   rel="noopener"
-                  className="inline-flex min-h-11 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg px-3 text-sm font-medium text-slate-700 transition-colors duration-200 hover:bg-slate-100 hover:text-cataguases-marinho sm:min-h-10"
+                  className="inline-flex min-h-11 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg px-3 text-sm font-medium text-slate-700 transition-colors duration-200 hover:bg-slate-100 hover:text-cataguases-marinho"
                 >
                   {item.rotulo}
                   <ExternalLink className="h-3.5 w-3.5" aria-hidden />
@@ -107,7 +107,7 @@ export function NavModulo({
                 href={item.href}
                 aria-current={ativo ? "page" : undefined}
                 className={cn(
-                  "emd-nav-item inline-flex min-h-11 shrink-0 items-center whitespace-nowrap rounded-lg px-3 text-sm transition-colors duration-200 sm:min-h-10",
+                  "emd-nav-item inline-flex min-h-11 shrink-0 items-center whitespace-nowrap rounded-lg px-3 text-sm transition-colors duration-200",
                   ativo
                     ? "bg-[color-mix(in_srgb,var(--modulo)_13%,transparent)] font-semibold text-[color:var(--modulo-tinta)] shadow-[inset_0_-3px_0_0_var(--modulo)]"
                     : "font-medium text-slate-700 hover:bg-slate-100 hover:text-cataguases-marinho"
@@ -118,7 +118,7 @@ export function NavModulo({
                 {!!item.selo && (
                   <span className="ml-1.5 rounded-full bg-[color:var(--modulo-texto)] px-1.5 py-px text-[0.75rem] font-medium tabular-nums text-white">
                     {item.selo}
-                    <span className="sr-only"> pendente(s)</span>
+                    <span className="sr-only"> pendentes</span>
                   </span>
                 )}
               </Link>

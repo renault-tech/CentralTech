@@ -17,6 +17,8 @@ import { CLASSE_BOTAO_COMPACTO } from "@/components/modulo/ui";
 import { VoltarAoTopo } from "@/components/modulo/voltar-ao-topo";
 import { listaParaCsv, type ColunaCsv } from "@/lib/modulo/csv";
 import { agruparPorDimensao, filtrarItens, type Dimensao, type Medida } from "@/lib/modulo/area-trabalho";
+import { mostrarEscolhido } from "@/lib/modulo/mostrar-escolhido";
+import { usePrimeiraLeva } from "@/lib/modulo/use-primeira-leva";
 import { cn } from "@/lib/utils";
 
 
@@ -113,6 +115,7 @@ export function AreaTrabalhoLista<T>(p: PropsAreaTrabalho<T>) {
 
   const filtrados = filtrarItens(p.itens, p.dims, ler, busca);
   const ordenados = [...filtrados].sort(ordem.comparar);
+  const leva = usePrimeiraLeva(escolhidaId ? ordenados.findIndex((i) => p.id(i) === escolhidaId) : -1);
   const kpis = p.kpis(filtrados, p.itens);
 
   const chips = p.dims
@@ -130,8 +133,7 @@ export function AreaTrabalhoLista<T>(p: PropsAreaTrabalho<T>) {
 
   React.useEffect(() => {
     if (!escolhidaId) return;
-    const t = setTimeout(() => listaRef.current?.querySelector(`[data-id="${CSS.escape(escolhidaId)}"]`)?.scrollIntoView({ block: "nearest", behavior: "smooth" }), 120);
-    return () => clearTimeout(t);
+    return mostrarEscolhido(() => listaRef.current, escolhidaId);
   }, [escolhidaId]);
 
   function teclasDaLista(ev: React.KeyboardEvent) {
@@ -225,7 +227,7 @@ export function AreaTrabalhoLista<T>(p: PropsAreaTrabalho<T>) {
                     )}
                   </div>
                 )}
-                {ordenados.map((item, i) => {
+                {ordenados.slice(0, leva).map((item, i) => {
                   const id = p.id(item);
                   return <Linha key={id} item={item} id={id} sel={id === escolhidaId} primeira={!escolhidaId && i === 0} render={p.renderLinha} cor={p.corLinha(item)} escolher={escolher} href={p.hrefPagina(item)} />;
                 })}

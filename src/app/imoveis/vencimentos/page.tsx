@@ -1,7 +1,9 @@
 import Link from "next/link";
+import { CalendarClock } from "lucide-react";
 
 import { SeloDias, SeloGravidade, TituloPagina } from "@/components/imoveis/ui";
 import { CARTAO, Titulo } from "@/components/modulo/painel-abertura-ui";
+import { CLASSE_BOTAO } from "@/components/modulo/ui";
 import { carregarTudo } from "@/lib/imoveis/carregar";
 import { brl, diasEntre, formatarData, proximoVencimentoAluguel, rotuloMes, ROTULO_TIPO, situacaoVigencia } from "@/lib/imoveis/regras";
 import { cn } from "@/lib/utils";
@@ -46,6 +48,17 @@ export default async function VencimentosImoveis() {
   return (
     <>
       <TituloPagina titulo="Vencimentos" />
+      {alugueis.length + fins.length + reajustes.length + abertas.length === 0 ? (
+        <section className={cn(CARTAO, "mx-auto mt-6 flex max-w-xl flex-col items-center gap-2 px-6 py-8 text-center")}>
+          <CalendarClock aria-hidden className="h-8 w-8 text-[color:var(--modulo-tinta)]" strokeWidth={1.6} />
+          <h2 className="text-base font-semibold text-cataguases-marinho">Nenhum vencimento para acompanhar ainda</h2>
+          <p className="text-sm leading-relaxed text-slate-700">
+            Aluguéis, fim de contrato e reajustes aparecem aqui quando o imóvel tem contrato com dia de vencimento e vigência. As contas de água e luz
+            aparecem quando são lançadas com data de vencimento.
+          </p>
+          <Link href="/imoveis/imoveis" className={cn(CLASSE_BOTAO, "mt-2")}>Completar o cadastro dos imóveis</Link>
+        </section>
+      ) : (
       <div className="grid gap-3.5 lg:grid-cols-2">
         <Lista i={0} titulo="Próximos aluguéis" vazio="Nenhum imóvel com dia de vencimento cadastrado.">
           {alugueis.map(({ i, data }) => (
@@ -116,6 +129,7 @@ export default async function VencimentosImoveis() {
           ))}
         </Lista>
       </div>
+      )}
     </>
   );
 }

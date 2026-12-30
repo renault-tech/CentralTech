@@ -231,7 +231,7 @@ export function GraficoPendencias({ linhas, docs, filtros: f, definir, visaoInic
         </div>
       </header>
 
-      <div className="grid min-h-0 flex-1 grid-cols-[minmax(6.5rem,28%)_minmax(0,1fr)] sm:grid-cols-[minmax(9.5rem,34%)_minmax(0,1fr)]">
+      <div className="emd-grafico-corpo grid min-h-0 flex-1 grid-cols-[minmax(6.5rem,28%)_minmax(0,1fr)] sm:grid-cols-[minmax(9.5rem,34%)_minmax(0,1fr)]">
         <div className="flex min-h-0 items-center justify-center py-1 pl-2 pr-1">
           <Pizza fatias={fatias} destaque={sobreChave} selecionada={selecionada} aoEscolher={escolher} dinheiro={medida === "valor"} className="aspect-square h-full max-h-[14.5rem] min-h-0 w-auto max-w-full" rotuloTotal={medida === "valor" ? "em emendas" : unidade} />
         </div>

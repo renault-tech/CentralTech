@@ -6,6 +6,7 @@
  * - Restos a pagar: só vale para empenho (Lei 4.320, art. 36); valor NÃO empenhado nunca vira restos.
  * - Comprovação: execução direta = nota fiscal com o atesto; repasse = prestação de contas. Ficam na Documentação (Drive).
  */
+import { exigeNotasNoAtesto, type RegraNotas } from "@/lib/emendas/nota-fiscal";
 import { estadoFinanceiro, estaImpedida, valorAExecutar } from "@/lib/emendas/estado-financeiro";
 
 export const SITUACOES_ENCERRAMENTO = ["cumprida", "cumprida_economia", "nao_cumprida", "restos_a_pagar"] as const;
@@ -54,9 +55,9 @@ const PROVAS: Record<TipoProva, { rotulo: string; dica: string }> = {
  * prestação de contas é feita depois (muitas vezes no ano seguinte), acompanhada em "Em acompanhamento": ela NÃO impede o
  * encerramento (decisão do dono, 30/11/2026; corrigido em 02/12/2026, quando ainda bloqueava).
  */
-export function documentosComprobatorios(tipo: TipoExecucaoEnc, ano?: number | null): { tipo: TipoProva; rotulo: string; dica: string }[] {
-  // Até 2026 a nota fiscal não é exigida (o atesto sai com os valores registrados); a partir de 2027 volta (ANO_EXIGE_NOTAS em nota-fiscal.ts).
-  const chaves: TipoProva[] = tipo === "direta" ? (ano !== null && ano !== undefined && ano < 2027 ? ["atesto"] : ["nota_fiscal", "atesto"]) : [];
+export function documentosComprobatorios(tipo: TipoExecucaoEnc, regra?: RegraNotas): { tipo: TipoProva; rotulo: string; dica: string }[] {
+  // Quem decide se a nota fiscal é exigida é a regra do exercício (padrão: a partir de 2027; ver `exigeNotasNoAtesto`).
+  const chaves: TipoProva[] = tipo === "direta" ? (exigeNotasNoAtesto(regra) ? ["nota_fiscal", "atesto"] : ["atesto"]) : [];
   return chaves.map((t) => ({ tipo: t, ...PROVAS[t] }));
 }
 
@@ -70,7 +71,7 @@ export type EntradaEncerramento = {
   tipo: TipoExecucaoEnc;
   financeiro: DadosFinanceiros;
   documentosLigados: string[];
-  ano?: number | null;
+  regraNotas?: RegraNotas;
   devolucaoValor?: number | null;
   devolucaoData?: string | null;
   /** Justificativa: opcional só quando a emenda foi cumprida por inteiro. */
@@ -89,7 +90,7 @@ export function validarEncerramento(e: EntradaEncerramento): string | null {
   const { valor, empenhado, pago } = e.financeiro;
   const comprova = e.situacao === "cumprida" || e.situacao === "cumprida_economia";
   if (justificativaObrigatoria(e.situacao) && (e.observacao ?? "").trim().length < 5) return JUSTIFICATIVA_OBRIGATORIA;
-  const faltam = documentosComprobatorios(e.tipo, e.ano).filter((d) => !e.documentosLigados.includes(d.tipo));
+  const faltam = documentosComprobatorios(e.tipo, e.regraNotas).filter((d) => !e.documentosLigados.includes(d.tipo));
   if (comprova && faltam.length > 0) return `Falta ligar: ${faltam.map((d) => d.rotulo.toLowerCase()).join(" e ")}.`;
   if (e.situacao === "cumprida" && r2(valor - empenhado) > 0.005) return "A emenda ainda tem valor sem empenhar: use “Cumprida com economia” para registrar a economia.";
   if (e.situacao === "cumprida" && r2(empenhado - pago) > 0.005) return "Ainda há empenho não pago: pague ou inscreva o saldo em restos a pagar.";

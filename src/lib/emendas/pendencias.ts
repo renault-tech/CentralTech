@@ -12,12 +12,15 @@ import { conflitoInstrumento, INFO_CATEGORIA } from "@/lib/emendas/categorias";
 import { bancoOficial, faltas, type ItemConformidade, type SituacaoRelatorio } from "@/lib/emendas/conformidade";
 import { estadoFinanceiro } from "@/lib/emendas/estado-financeiro";
 import { datasForaDeOrdem, tipoDaEmenda, type FaseCalculada } from "@/lib/emendas/fases";
+import { aplicarEntendimentos, type Entendimento, type NotaEntendimento } from "@/lib/emendas/ciclo/entendimentos";
+import { antesDaExecucao, inicioDaExecucao, limiteDoEmpenho, regrasDoExercicio } from "@/lib/emendas/ciclo/regras-ano";
 import { brl, dataBr, diasAteFimDoAno, quitadaDentroDaVigencia, situacaoVigencia, ultimoPagamento } from "@/lib/emendas/regras";
 import type { SituacaoConciliacao } from "@/lib/emendas/conciliacao";
 import { estadoDoImpedimento, faseDoImpedimento, type ImpedimentoBase } from "@/lib/emendas/impedimentos";
 import { objetoDaDescricao } from "@/lib/emendas/objeto-da-descricao";
 import { TIPOS_COMPRA_PADRAO, situacaoDaCompra, type TipoCompra } from "@/lib/emendas/tipos-compra";
 import type { EmendaResumo, ExecucaoEmenda, Exercicio, PendenciaJustificada } from "@/types/emendas";
+import { qtd } from "@/lib/plural";
 
 export type Gravidade = "alta" | "media" | "baixa";
 
@@ -40,6 +43,8 @@ export type Pendencia = {
   motivos?: Motivo[];
   /** Fundamento legal da regra, quando houver. */
   base?: string;
+  /** Entendimentos da Procuradoria ou do Controle Interno, vigentes no exercício, que tratam desta cobrança. */
+  entendimentos?: NotaEntendimento[];
   justificativa?: string;
   /** Data (ISO) em que a justificativa foi registrada. */
   justificadaEm?: string;
@@ -63,6 +68,7 @@ export const ASSUNTO_DA_REGRA: Record<string, { area: (typeof AREAS_PENDENCIA)[n
   empenho_parcial: { area: "Financeiro", nome: "Empenho parcial" },
   pago_maior: { area: "Financeiro", nome: "Pago acima do empenhado" },
   vigencia: { area: "Prazos e vigência", nome: "Vigência (terminando ou encerrada)" },
+  cronograma_fora_do_exercicio: { area: "Prazos e vigência", nome: "Cronograma fora do período" },
   exequibilidade_vencida: { area: "Prazos e vigência", nome: "Exequibilidade vencida sem parecer" },
   data_fora_de_ordem: { area: "Prazos e vigência", nome: "Datas fora de ordem" },
   relatorio_gestao: { area: "Prazos e vigência", nome: "Relatório de gestão" },
@@ -104,7 +110,7 @@ export type EntradaPendencias = {
     ExecucaoEmenda,
     "numero_termo" | "vigencia_fim" | "data_publicacao_extrato" | "conta_bancaria"
   > & { data_extrato_saneador?: string | null; vigencia_inicio?: string | null; inicio_previsto?: string | null; termino_previsto?: string | null } & { processo_licitatorio?: string | null; processo_id?: string | null } & { instrumento?: ExecucaoEmenda["instrumento"] } | null;
-  exercicio: Pick<Exercicio, "prazo_exequibilidade"> | null;
+  exercicio: Pick<Exercicio, "prazo_exequibilidade" | "regras" | "loa_publicada_em"> | null;
   temParecer: boolean;
   /** Conciliação com o IPM (saldo não executado, anulação do saldo do empenho, fonte do excesso). */
   conciliacao?: SituacaoConciliacao;
@@ -128,6 +134,8 @@ export type EntradaPendencias = {
   prestacaoSituacao?: string | null;
   /** Glosa apurada na prestação de contas (valor sem nexo comprovado) e sua devolução. */
   glosa?: GlosaDaPrestacao;
+  /** Entendimentos do exercício (só os vigentes produzem efeito). */
+  entendimentos?: Entendimento[];
   /** AAAA-MM-DD */
   hoje: string;
 };
@@ -135,12 +143,13 @@ export type EntradaPendencias = {
 const DIA = 86_400_000;
 const diasEntre = (a: string, b: string) => Math.round((Date.parse(b.slice(0, 10)) - Date.parse(a.slice(0, 10))) / DIA);
 
+/** Cobranças que só existem depois que a execução pode começar (ver `antesDaExecucao`). */
+export const REGRAS_DA_EXECUCAO: ReadonlySet<string> = new Set(["sem_empenho", "empenho_parcial", "nao_iniciada", "publicidade_incompleta"]);
+
 /** Impedida e sem solução: pendências comuns (documentos, vigência…) suspensas. */
 export function emendaSuspensa(emenda: { situacao: string }): boolean {
   return emenda.situacao === "impedida";
 }
-
-export const ANO_EXIGE_PARECER_SECRETARIA = 2027;
 
 /** Pendências que dependem da prestação de contas só valem quando a emenda está nesse período (entregar, atrasada, entregue ou em análise). */
 export function noPeriodoDaPrestacao(e: Pick<EntradaPendencias, "execucao" | "prestacaoSituacao" | "hoje">): boolean {
@@ -159,6 +168,9 @@ export function noPeriodoDaPrestacao(e: Pick<EntradaPendencias, "execucao" | "pr
 export function pendencias(e: EntradaPendencias): Pendencia[] {
   const { emenda, execucao } = e;
   const tipo = tipoDaEmenda(emenda);
+  // Regras do ANO da emenda (configuráveis por exercício): prazos e exigências não são constantes do código.
+  const doAno = { ano: emenda.ano, regras: e.exercicio?.regras, loa_publicada_em: e.exercicio?.loa_publicada_em };
+  const regras = regrasDoExercicio(doAno);
   // Convênio (contrato de rateio): não é parceria do MROSC, então os fundamentos da Lei 13.019 não se aplicam.
   const convenio = execucao?.instrumento === "convenio";
   const out: Pendencia[] = [];
@@ -245,13 +257,13 @@ export function pendencias(e: EntradaPendencias): Pendencia[] {
       aba: "financeiro",
     });
   }
-  // A emenda precisa estar empenhada até 31/12 do exercício: o que falta empenhar é pendência desde já
+  // A emenda precisa estar empenhada até o limite do exercício (31/12, salvo regra do ano): o que falta empenhar é pendência desde já
   // (a gravidade sobe com a proximidade do prazo; passado o prazo é alta). Saldo registrado e encerramento descontam.
   const falta = estadoFinanceiro(emenda).faltaEmpenhar;
   if (falta > 0.005) {
-    const fimExercicio = `${emenda.ano}-12-31`;
+    const fimExercicio = limiteDoEmpenho(doAno);
     const vencido = e.hoje > fimExercicio;
-    const dias = vencido ? 0 : diasAteFimDoAno(new Date(`${e.hoje}T00:00:00`), emenda.ano);
+    const dias = vencido ? 0 : diasEntre(e.hoje, fimExercicio);
     const nada = emenda.empenhado <= 0.005;
     add({
       regra: nada ? "sem_empenho" : "empenho_parcial",
@@ -404,11 +416,11 @@ export function pendencias(e: EntradaPendencias): Pendencia[] {
     });
   }
 
-  // Execução direta: o início fica entre 26/02 (LOA + 60 dias) e 31/12 do exercício. O término é livre (uma obra pode
+  // Execução direta: o início fica entre o fim da análise (em 2026, 26/02; ver `inicioDaExecucao`) e 31/12 do exercício. O término é livre (uma obra pode
   // atravessar o ano): o que precisa ocorrer até 31/12 é o EMPENHO, conferido na vigência logo abaixo.
   const fimDaDireta = `${emenda.ano}-12-31`;
   if (tipo === "direta" && execucao?.inicio_previsto && execucao?.termino_previsto) {
-    const minimo = `${emenda.ano}-02-26`;
+    const minimo = inicioDaExecucao(doAno);
     const ini = execucao.inicio_previsto.slice(0, 10);
     const fim = execucao.termino_previsto.slice(0, 10);
     if (ini < minimo || ini > fimDaDireta || ini > fim) {
@@ -418,7 +430,7 @@ export function pendencias(e: EntradaPendencias): Pendencia[] {
         titulo: "Cronograma fora do período permitido",
         detalhe: `Cronograma ${dataBr(ini)} a ${dataBr(fim)}. Na execução direta o início fica entre ${dataBr(minimo)} e ${dataBr(fimDaDireta)} e não pode ser posterior ao término; o término pode passar para o ano seguinte. Corrija na aba Parceria e execução.`,
         assinatura: `cronograma|${ini}|${fim}`,
-        motivos: [{ chave: "cronograma_fora_do_exercicio:periodo", rotulo: "Início fora de 26/02 a 31/12 ou depois do término" }],
+        motivos: [{ chave: "cronograma_fora_do_exercicio:periodo", rotulo: `Início fora de ${dataBr(minimo).slice(0, 5)} a 31/12 ou depois do término` }],
         aba: "execucao",
       });
     }
@@ -470,9 +482,9 @@ export function pendencias(e: EntradaPendencias): Pendencia[] {
     });
   }
 
-  // O parecer de cada secretaria só é cobrado a partir do exercício de 2027 (em 2026 vale o parecer único do exercício).
+  // O parecer de cada secretaria só é cobrado nos exercícios em que a regra do ano pede (em 2026 vale o parecer único).
   if (
-    emenda.ano >= ANO_EXIGE_PARECER_SECRETARIA &&
+    regras.exige_parecer_secretaria &&
     e.exercicio?.prazo_exequibilidade &&
     e.exercicio.prazo_exequibilidade < e.hoje &&
     !e.temParecer &&
@@ -517,7 +529,7 @@ export function pendencias(e: EntradaPendencias): Pendencia[] {
         regra,
         gravidade: "media",
         titulo,
-        detalhe: `${n} lançamento(s) de ${tipoMov === "liquidacao" ? "liquidação" : tipoMov} sem data. Sem a data não dá para calcular prazos nem publicar a execução; informe em Financeiro.`,
+        detalhe: `${qtd(n, "lançamento")} de ${tipoMov === "liquidacao" ? "liquidação" : tipoMov} sem data. Sem a data não dá para calcular prazos nem publicar a execução; informe em Financeiro.`,
         assinatura: `${regra}|${n}`,
         aba: "financeiro",
       });
@@ -529,7 +541,7 @@ export function pendencias(e: EntradaPendencias): Pendencia[] {
       regra: "empenho_sem_numero",
       gravidade: "baixa",
       titulo: "Empenho sem número",
-      detalhe: `${empSemNumero} empenho(s) lançado(s) sem o número do empenho.`,
+      detalhe: `${qtd(empSemNumero, "empenho lançado", "empenhos lançados")} sem o número do empenho.`,
       assinatura: `empenho_sem_numero|${empSemNumero}`,
       aba: "financeiro",
     });
@@ -543,7 +555,7 @@ export function pendencias(e: EntradaPendencias): Pendencia[] {
         regra: "empenho_sem_tipo_compra",
         gravidade: "alta",
         titulo: "Empenho sem tipo de compra",
-        detalhe: `${compra.semTipo} empenho(s) sem o tipo de compra (licitação, dispensa, inexigibilidade…). Informe em Financeiro, no lápis do empenho.`,
+        detalhe: `${qtd(compra.semTipo, "empenho")} sem o tipo de compra (licitação, dispensa, inexigibilidade…). Informe em Financeiro, no lápis do empenho.`,
         assinatura: `empenho_sem_tipo_compra|${compra.semTipo}`,
         aba: "financeiro",
       });
@@ -553,7 +565,7 @@ export function pendencias(e: EntradaPendencias): Pendencia[] {
         regra: "compra_direta_a_confirmar",
         gravidade: "media",
         titulo: "Compra direta a confirmar",
-        detalhe: `${compra.aConfirmar} empenho(s) como "Compra direta (a confirmar)": o IPM não informa o fundamento. Troque pelo tipo certo (dispensa, inexigibilidade…) conforme consta no processo.`,
+        detalhe: `${qtd(compra.aConfirmar, "empenho")} como "Compra direta (a confirmar)": o IPM não informa o fundamento. Troque pelo tipo certo (dispensa, inexigibilidade…) conforme consta no processo.`,
         assinatura: `compra_direta_a_confirmar|${compra.aConfirmar}`,
         aba: "financeiro",
       });
@@ -670,7 +682,11 @@ export function pendencias(e: EntradaPendencias): Pendencia[] {
   // Emenda impedida e sem solução: as pendências de documentos, vigência etc. ficam suspensas;
   // só as ligadas ao impedimento continuam. Resolvido o impedimento, tudo volta a valer.
   if (emendaSuspensa(emenda)) return out.filter((p) => p.regra.startsWith("impedimento"));
-  return out
+  // Exercício em preparação: enquanto a execução não pode começar, o que só faz sentido depois do início não é cobrado. Emenda que já
+  // tem empenho é cobrada normalmente.
+  const cobradas = antesDaExecucao(doAno, e.hoje) && emenda.empenhado <= 0.005 && emenda.pago <= 0.005 ? out.filter((p) => !REGRAS_DA_EXECUCAO.has(p.regra)) : out;
+  // Entendimento vigente com efeito: dispensa a cobrança, muda a gravidade ou só acompanha a pendência com a orientação.
+  return aplicarEntendimentos(cobradas, e.entendimentos ?? [], tipo).cobrancas
     .map((p) => {
       const j = justificadas.get(p.regra);
       const comBase = { ...p, base: baseDaPendencia(p.regra, execucao?.instrumento) };

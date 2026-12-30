@@ -27,7 +27,7 @@ export function TopoDaArea({ children }: { children?: React.ReactNode }) {
 function FaixaPrazo() {
   const p = usePrazoEmpenho();
   if (!p) return null;
-  const { resumo: r, ano } = p;
+  const { resumo: r } = p;
   const urgente = r.nivel === "urgente";
   const cor = urgente ? "#B91C1C" : "#B45309";
   const link = "rounded-sm underline decoration-current/40 underline-offset-2 hover:decoration-current";
@@ -57,7 +57,7 @@ function FaixaPrazo() {
           </span>
         </p>
         <div className="grid w-0 min-w-full grid-rows-[0fr] transition-[grid-template-rows] duration-200 group-focus-within/prazo:grid-rows-[1fr] group-hover/prazo:grid-rows-[1fr] motion-reduce:transition-none">
-          <DetalheDoPrazo className="min-h-0 overflow-hidden text-[0.8125rem] leading-snug text-slate-700" fim="pb-2" ano={ano} />
+          <DetalheDoPrazo className="min-h-0 overflow-hidden text-[0.8125rem] leading-snug text-slate-700" fim="pb-2" />
         </div>
       </div>
     </aside>
@@ -67,13 +67,13 @@ function FaixaPrazo() {
 const brl0 = (n: number) => n.toLocaleString("pt-BR", { style: "currency", currency: "BRL", maximumFractionDigits: 0 });
 
 /** O que aparece quando a faixa se abre (também usado pela faixa do Painel). */
-export function DetalheDoPrazo({ className, fim, ano }: { className?: string; fim?: string; ano: number }) {
+export function DetalheDoPrazo({ className, fim }: { className?: string; fim?: string }) {
   const p = usePrazoEmpenho();
   if (!p) return null;
   return (
     <div className={className}>
       <p className={fim}>
-        O prazo é 31/12/{ano}. Ainda falta empenhar <strong>{brl0(p.resumo.valorFalta)}</strong> nas emendas que podem ser empenhadas: as impedidas, as canceladas e os saldos já registrados ficam fora desta conta.
+        O prazo é {p.resumo.limite.split("-").reverse().join("/")}. Ainda falta empenhar <strong>{brl0(p.resumo.valorFalta)}</strong> nas emendas que podem ser empenhadas: as impedidas, as canceladas e os saldos já registrados ficam fora desta conta.
       </p>
     </div>
   );

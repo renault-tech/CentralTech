@@ -1,6 +1,7 @@
 import "server-only";
 
 import { calcularDaEmenda } from "@/lib/emendas/calculos";
+import { regrasDoAno } from "@/lib/emendas/dados";
 import { tipoDaEmenda } from "@/lib/emendas/fases";
 import { podeGerarAtesto } from "@/lib/emendas/nota-fiscal";
 import { documentosEmFalta, motivoDatasForaDeOrdem, motivoDocumentacaoIncompleta, motivoPrestacaoAntecipada } from "@/lib/emendas/travas-documentos";
@@ -25,7 +26,7 @@ export async function motivoDocumentacaoFalta(emendaId: string, acao: "concluir"
     const datas = motivoDatasForaDeOrdem(calculo.pendencias);
     if (datas) return datas;
   }
-  const faltam = documentosEmFalta({ exigidosFaltando: calculo.documentosFaltando, tipo: tipoDaEmenda(em), ligados: (docs ?? []).map((d) => d.tipo as string), ano: Number(em.ano) });
+  const faltam = documentosEmFalta({ exigidosFaltando: calculo.documentosFaltando, tipo: tipoDaEmenda(em), ligados: (docs ?? []).map((d) => d.tipo as string), regraNotas: (await regrasDoAno(Number(em.ano))).exige_notas_atesto });
   return motivoDocumentacaoIncompleta(faltam, acao);
 }
 
@@ -43,7 +44,7 @@ export async function motivoAtestoBloqueado(emendaId: string): Promise<string | 
   ]);
   const ids = new Set((docs.data ?? []).map((d) => d.id as string));
   const doAtesto = (notas.data ?? []).filter((n) => ids.has(n.id as string));
-  const estado = podeGerarAtesto(ids.size, doAtesto.length, { totalNotas: doAtesto.reduce((t, n) => t + Number(n.valor), 0), pago: Number(em.data?.pago ?? 0), empenhado: Number(em.data?.empenhado ?? 0) }, em.data?.ano === undefined ? undefined : Number(em.data.ano));
+  const estado = podeGerarAtesto(ids.size, doAtesto.length, { totalNotas: doAtesto.reduce((t, n) => t + Number(n.valor), 0), pago: Number(em.data?.pago ?? 0), empenhado: Number(em.data?.empenhado ?? 0) }, em.data?.ano === undefined ? undefined : (await regrasDoAno(Number(em.data.ano))).exige_notas_atesto);
   if (!estado.pode) return `O atesto só pode ser anexado depois de gerado. ${estado.motivo ?? "Anexe a nota fiscal primeiro."}`;
   return ex.data?.atesto_gerado_em ? null : "Gere o atesto primeiro (botão “Gerar atesto” na linha do atesto): só depois de gerado e assinado ele pode ser anexado.";
 }

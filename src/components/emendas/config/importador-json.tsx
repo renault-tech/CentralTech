@@ -4,6 +4,8 @@ import * as React from "react";
 import Link from "next/link";
 
 import { importarJsonV1, type ResumoImportacao } from "@/lib/emendas/actions-propostas";
+import { CLASSE_BOTAO } from "@/components/modulo/ui";
+import { qtd } from "@/lib/plural";
 
 /** Importa o JSON exportado do controle em HTML. Nada é gravado direto: tudo vira proposta. */
 export function ImportadorJson() {
@@ -28,14 +30,14 @@ export function ImportadorJson() {
       </p>
       <div className="mt-3 flex flex-wrap items-center gap-3">
         <input type="file" accept=".json,application/json" onChange={(e) => { setArquivo(e.target.files?.[0] ?? null); setResultado(null); }} className="text-sm" />
-        <button type="button" disabled={!arquivo || pendente} onClick={enviar} className="inline-flex min-h-9 py-1 items-center rounded-lg bg-[#6B4FBB] px-3.5 text-sm font-medium text-white hover:bg-[#5B3FA8] disabled:opacity-50">
+        <button type="button" disabled={!arquivo || pendente} onClick={enviar} className={CLASSE_BOTAO}>
           {pendente ? "Analisando…" : "Gerar propostas"}
         </button>
       </div>
       {resultado && !resultado.sucesso && <p className="mt-3 text-sm text-red-700" role="alert">{resultado.erro}</p>}
       {resultado?.sucesso && (
         <div className="mt-3 rounded-lg border border-green-200 bg-green-50 p-3 text-sm text-green-900" role="status">
-          {resultado.propostas} proposta(s) em {resultado.emendasAfetadas} emenda(s); {resultado.semMudanca} emenda(s) sem diferença
+          {qtd(resultado.propostas, "proposta")} em {qtd(resultado.emendasAfetadas, "emenda")}; {qtd(resultado.semMudanca, "emenda")} sem diferença
           {resultado.emendasIgnoradas.length > 0 && `; ${resultado.emendasIgnoradas.length} do arquivo não existem no sistema`}.{" "}
           <Link href="/emendas/aprovacoes" className="font-medium underline">Revisar e aprovar</Link>
         </div>

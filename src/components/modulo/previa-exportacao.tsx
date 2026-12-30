@@ -17,6 +17,8 @@ import {
   type TabelaPrevia,
   type TipoArquivo,
 } from "@/lib/modulo/previa-arquivo";
+import { CLASSE_BOTAO } from "@/components/modulo/ui";
+import { qtd } from "@/lib/plural";
 
 /** O que vai ser exportado: ou um endereço do servidor (gera o arquivo) ou um arquivo já pronto no navegador. */
 export type OrigemExportacao = { url: string; titulo?: string } | { arquivo: { nome: string; blob: Blob }; titulo?: string };
@@ -24,7 +26,7 @@ export type OrigemExportacao = { url: string; titulo?: string } | { arquivo: { n
 type Pronto = { nome: string; blob: Blob; tipo: TipoArquivo; bytes: Uint8Array };
 
 const LIMITE_PAGINAS_PREVIA = 12;
-const BOTAO = "inline-flex min-h-10 items-center justify-center gap-1.5 rounded-lg bg-[color:var(--modulo-texto,#0C1D33)] px-4 py-1 text-sm font-medium text-white hover:opacity-90 disabled:opacity-50";
+const BOTAO = CLASSE_BOTAO;
 const BOTAO_2 = "inline-flex min-h-10 items-center justify-center rounded-lg border border-slate-300 bg-white px-4 py-1 text-sm text-cataguases-marinho hover:bg-slate-50";
 
 /**
@@ -98,7 +100,7 @@ export function PreviaExportacao({ origem, aoFechar }: { origem: OrigemExportaca
           alvo.appendChild(canvas);
         }
         if (pdf.paginas > ate) definirAndamento(`${pdf.paginas} páginas no total; a prévia mostra as ${ate} primeiras. O arquivo baixado tem todas.`);
-        else definirAndamento(`${pdf.paginas} página(s).`);
+        else definirAndamento(`${qtd(pdf.paginas, "página")}.`);
         return;
       }
       definirAndamento("");
@@ -204,7 +206,7 @@ export function PreviaExportacao({ origem, aoFechar }: { origem: OrigemExportaca
                 </table>
               </div>
               <p className="mt-2 text-xs text-slate-500">
-                {total === 0 ? "Sem linhas de dados." : total > LIMITE_LINHAS_PREVIA ? `Mostrando as primeiras ${LIMITE_LINHAS_PREVIA} de ${total} linhas; o arquivo baixado tem todas.` : `${total} linha(s).`}
+                {total === 0 ? "Sem linhas de dados." : total > LIMITE_LINHAS_PREVIA ? `Mostrando as primeiras ${LIMITE_LINHAS_PREVIA} de ${total} linhas; o arquivo baixado tem todas.` : `${qtd(total, "linha")}.`}
                 {pronto?.tipo === "xlsx" && " A prévia mostra os valores; o Excel aplica a formatação de moeda e data ao abrir."}
               </p>
             </>

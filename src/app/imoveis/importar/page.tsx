@@ -9,7 +9,7 @@ export const metadata = { title: "Importar contas · Imóveis e Consumo" };
 
 export default async function ImportarContas() {
   const ctx = await obterContextoImoveis();
-  if (ctx.situacao !== "ok" || !ctx.gestor) redirect("/imoveis");
+  if (ctx.situacao !== "ok" || !ctx.gestor) redirect("/imoveis?aviso=restrito");
   return (
     <>
       <TituloPagina titulo="Importar contas" />

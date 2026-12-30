@@ -10,6 +10,8 @@ import { temAcessoAoModulo } from "@/lib/sso/gerar-link";
 import { type DocumentoDrive } from "@/lib/emendas/documentos-drive";
 import { cookies } from "next/headers";
 import type { Conciliacao } from "@/lib/emendas/conciliacao";
+import { exercicioPadrao, regrasDoExercicio, type RegrasAno } from "@/lib/emendas/ciclo/regras-ano";
+import { dataNoFuso } from "@/lib/fuso";
 import { COOKIE_EXERCICIO } from "@/lib/emendas/exercicio-cookie";
 import type { Encerramento } from "@/lib/emendas/encerramento";
 import type { AcompanhamentoConta } from "@/lib/emendas/conta-irregular";
@@ -89,6 +91,27 @@ export const obterContextoEmendas = cache(async (): Promise<ContextoEmendas> => 
   return { situacao: "ok", usuario, perfil, editaveis };
 });
 
+/** Até onde vai a visão da pessoa: `tudo` (gestor e administrador, ou quem vê todas as secretarias) ou só as secretarias em `nomes`. */
+export type Alcance = { tudo: boolean; nomes: string[] };
+
+/**
+ * Meta legal, teto, cota e mínimo da Saúde são do município inteiro: comparados com as emendas de uma ou duas secretarias dariam números
+ * errados. Quem mostra esses números confere o alcance antes.
+ */
+export const obterAlcance = cache(async (): Promise<Alcance> => {
+  const ctx = await obterContextoEmendas();
+  if (ctx.situacao !== "ok" || ctx.editaveis === "todas") return { tudo: true, nomes: [] };
+  const emendas = await criarClienteEmendas();
+  const [{ data, error }, secretarias] = await Promise.all([
+    emendas.from("permissoes").select("secretaria_id").eq("usuario_id", ctx.usuario.id).eq("pode_ver", true),
+    listarSecretarias(),
+  ]);
+  if (error) falhou("alcance", error);
+  const ve = new Set((data ?? []).map((p) => p.secretaria_id));
+  const ativas = secretarias.filter((s) => s.ativo);
+  return { tudo: ativas.every((s) => ve.has(s.id)), nomes: ativas.filter((s) => ve.has(s.id)).map((s) => s.nome) };
+});
+
 export function podeEditarSecretaria(ctx: Extract<ContextoEmendas, { situacao: "ok" }>, secretariaId: string) {
   return ctx.editaveis === "todas" || ctx.editaveis.includes(secretariaId);
 }
@@ -104,9 +127,14 @@ export const listarExercicios = cache(
 );
 
 /** Exercício pedido na URL, senão o mais recente aberto, senão o mais recente. */
+/** Regras em vigor no exercício (o que foi configurado, por cima do padrão do ano). */
+export async function regrasDoAno(ano: number): Promise<RegrasAno> {
+  return regrasDoExercicio((await listarExercicios()).find((e) => e.ano === ano) ?? { ano });
+}
+
 export async function resolverExercicio(anoParam?: string | null): Promise<{ exercicio: Exercicio | null; exercicios: Exercicio[] }> {
   const exercicios = await listarExercicios();
-  // Prioridade: ano na URL → exercício escolhido no seletor (cookie) → o mais recente aberto → o mais recente.
+  // Prioridade: ano na URL → exercício escolhido no seletor (cookie) → o padrão do calendário (ver `exercicioPadrao`).
   let pedido = Number(anoParam);
   if (!exercicios.some((e) => e.ano === pedido)) {
     try {
@@ -115,8 +143,7 @@ export async function resolverExercicio(anoParam?: string | null): Promise<{ exe
       pedido = NaN; // fora de uma requisição (sem cookies): cai no padrão
     }
   }
-  const exercicio =
-    exercicios.find((e) => e.ano === pedido) ?? exercicios.find((e) => e.situacao === "aberto") ?? exercicios[0] ?? null;
+  const exercicio = exercicios.find((e) => e.ano === pedido) ?? exercicioPadrao(exercicios, dataNoFuso(new Date()));
   return { exercicio, exercicios };
 }
 

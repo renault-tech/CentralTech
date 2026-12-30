@@ -7,6 +7,7 @@ import { useDialogos } from "@/components/ui/dialogos";
 import { ajustarAnotacao, buscarEmendasParaNota, complementarAnotacao, concluirAnotacao, marcarComplementoLido, criarAnotacao, darCienciaAnotacao, desfazerCienciaAnotacao, reabrirAnotacao, type ResultadoNota, type SugestaoEmenda } from "@/lib/emendas/actions-anotacoes";
 import { CORES_NOTA, LIMITE_EMENDAS_NOTA, LIMITE_FIXADAS, NOMES_CORES, ROTULO_VISIBILIDADE, type AnotacaoVista, type CorNota, type VisibilidadeNota } from "@/lib/emendas/anotacoes";
 import { avisarNotasMudaram, CampoComplementar, Complementos, dataHoraCurta, EtiquetasNota, fundoDaNota, InfoCiencia, TEXTO_NOTA } from "@/components/emendas/notas/nota-partes";
+import { TituloNoCabecalho } from "@/components/modulo/titulo-no-cabecalho";
 import { cn } from "@/lib/utils";
 
 /**
@@ -47,8 +48,8 @@ export function PaginaNotas({ abertasIniciais, concluidasIniciais, gestor }: { a
     <div className="flex flex-col gap-4">
       <div className="flex items-start gap-3">
         <div className="min-w-0 flex-1">
-          <h1 className="text-[1.625rem] font-semibold leading-tight tracking-[-0.02em] text-cataguases-marinho">Notas e avisos</h1>
-          <div className="mt-3 flex gap-2">
+          <TituloNoCabecalho titulo="Notas e avisos" />
+          <div className="flex flex-wrap gap-2">
             {subaba("abertas", "Em aberto", abertas.length)}
             {subaba("concluidas", "Concluídas", concluidas.length)}
           </div>

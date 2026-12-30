@@ -7,6 +7,7 @@ import { FileUp, Pencil, Plus } from "lucide-react";
 
 import { CategoriaSelo } from "@/components/emendas/categoria-selo";
 import { BOTAO, CAMPO, Erro, Secao, useSalvar } from "@/components/emendas/config/editores";
+import { MostrarMais } from "@/components/modulo/mostrar-mais";
 import { useDialogos } from "@/components/ui/dialogos";
 import { avisarDificuldadeLeitura } from "@/lib/documentos/dificuldade-leitura";
 import { salvarBeneficiario } from "@/lib/emendas/actions-config";
@@ -56,25 +57,25 @@ export function EditorBeneficiarios({ beneficiarios, usos }: { beneficiarios: Be
           <FormBeneficiario beneficiario={null} aoFechar={() => setEditando(null)} />
         </div>
       )}
-      <ul className="flex flex-col divide-y divide-slate-100">
+      <MostrarMais key={`${filtro}|${q}`} inicial={25} nome="beneficiários" className="flex flex-col divide-y divide-slate-200/70">
         {lista.map((b) =>
           editando === b.id ? (
             <li key={b.id} className="py-2.5">
               <FormBeneficiario beneficiario={b} aoFechar={() => setEditando(null)} />
             </li>
           ) : (
-            <li key={b.id} className="flex flex-wrap items-center gap-3 py-2.5 text-[0.8125rem]">
-              <span className="min-w-[200px] flex-1 font-medium text-cataguases-marinho">{b.nome}</span>
+            <li key={b.id} className="flex flex-wrap items-center gap-3 py-1.5 text-[0.8125rem]">
+              <span className="min-w-0 basis-48 flex-1 font-medium text-cataguases-marinho">{b.nome}</span>
               <CategoriaSelo categoria={b.categoria} />
               <span className={cn("font-mono text-xs", b.cnpj || b.cpf ? "text-slate-600" : "text-amber-800")}>{b.cnpj ?? (b.cpf ? mascararCpf(b.cpf) : b.tipo === "pessoa_fisica" ? "sem CPF" : "sem CNPJ")}</span>
-              <span className="w-24 text-right text-xs text-slate-500">{usos[b.id] ?? 0} emenda(s)</span>
+              <span className="w-24 text-right text-xs text-slate-500">{usos[b.id] === 1 ? "1 emenda" : `${usos[b.id] ?? 0} emendas`}</span>
               <button type="button" aria-label={`Editar ${b.nome}`} className="rounded p-1.5 text-slate-500 hover:bg-slate-100" onClick={() => setEditando(b.id)}>
                 <Pencil className="h-4 w-4" />
               </button>
             </li>
           )
         )}
-      </ul>
+      </MostrarMais>
       {lista.length === 0 && <p className="text-sm text-slate-500">Nenhum beneficiário encontrado.</p>}
     </Secao>
   );

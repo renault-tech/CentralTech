@@ -1,5 +1,6 @@
 "use client";
 
+import { NOME_ORIGEM } from "@/lib/emendas/ciclo/entendimentos";
 import { BlocoContaIrregular } from "@/components/emendas/bloco-conta-irregular";
 import { PainelAtesto } from "@/components/emendas/painel-atesto";
 import * as React from "react";
@@ -22,13 +23,12 @@ import { useDialogos } from "@/components/ui/dialogos";
 import { DocumentosEmenda, HistoricoLinha, type LinhaDocumento } from "@/components/emendas/documentos-emenda";
 import { progressoHabilitacao, type ItemHabilitacao } from "@/lib/emendas/habilitacao";
 import type { DocumentoEnviadoRow } from "@/types/emendas";
+import { CLASSE_BOTAO, CLASSE_BOTAO_SECUNDARIO } from "@/components/modulo/ui";
 
 const CAMPO =
   "w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-cataguases-marinho outline-none focus:border-[#6B4FBB] focus:ring-1 focus:ring-[#6B4FBB]";
-const BOTAO_PRIMARIO =
-  "inline-flex min-h-9 py-1 items-center justify-center gap-1.5 rounded-lg bg-[#6B4FBB] px-3.5 text-sm font-medium text-white hover:bg-[#5B3FA8] disabled:opacity-50";
-const BOTAO_SECUNDARIO =
-  "inline-flex min-h-9 py-1 items-center justify-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3.5 text-sm text-cataguases-marinho hover:bg-slate-50 disabled:opacity-50";
+const BOTAO_PRIMARIO = CLASSE_BOTAO;
+const BOTAO_SECUNDARIO = CLASSE_BOTAO_SECUNDARIO;
 
 const NOME_SITUACAO: Record<SituacaoFase, string> = {
   pendente: "Pendente",
@@ -592,6 +592,15 @@ export function AbaPendencias({
           )}
           <p className="mt-1 text-[0.8125rem] text-slate-700">{p.detalhe}</p>
           {p.base && <p className="mt-0.5 text-xs text-slate-500">Base legal: {p.base}</p>}
+          {p.entendimentos?.map((n) => (
+            <details key={n.id} className="mt-1.5 rounded-lg bg-slate-100 px-2.5 py-1.5 text-xs text-slate-700">
+              <summary className="cursor-pointer font-medium text-cataguases-marinho">
+                {NOME_ORIGEM[n.origem]}: {n.titulo}
+              </summary>
+              <p className="mt-1 whitespace-pre-line leading-relaxed">{n.texto}</p>
+              {n.documento && <p className="mt-1 text-slate-500">{n.documento}</p>}
+            </details>
+          ))}
           {p.justificativa ? (
             <p className="mt-2 text-xs text-slate-600">
               <strong>Justificada:</strong> {p.justificativa}

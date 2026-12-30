@@ -116,7 +116,7 @@ export function AreaAprovacoes({
 
       {f.situacao === "aguardando" ? (
         aguardando === 0 ? (
-          <p className="rounded-2xl border border-slate-200 bg-white p-8 text-center text-sm text-slate-500">{temFiltro({ ...f, situacao: "" }) ? "Nada aguardando com esses filtros." : "Nada aguardando a sua decisão."}</p>
+          <p className="rounded-2xl border border-slate-200 bg-white p-8 text-center text-sm text-slate-500">{temFiltro({ ...f, situacao: "" }) ? "Nada aguardando com esses filtros." : gestor ? "Nada aguardando a sua decisão." : "Nenhuma proposta ou documento seu aguardando decisão."}</p>
         ) : (
           <>
             {propsPendentes.length > 0 && (

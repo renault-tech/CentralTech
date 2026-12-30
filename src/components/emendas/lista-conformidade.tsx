@@ -26,6 +26,7 @@ import { useFiltrosUrl } from "@/components/modulo/use-filtros-url";
 import { ORDEM_TIPOS, TIPOS_EXECUCAO } from "@/lib/emendas/fases";
 import { filtrarConformidade, rotuloCodigo, type FiltrosConformidade, type LinhaConformidade, type ResumoItem } from "@/lib/emendas/conformidade-lista";
 import { pct } from "@/lib/emendas/regras";
+import { palavra } from "@/lib/plural";
 import { cn } from "@/lib/utils";
 import type { TipoExecucao } from "@/types/emendas";
 
@@ -97,7 +98,7 @@ function GraficoConformidade({ linhas, resumo, filtros: f, definir, visaoInicial
         )}
         <span className="ml-auto text-xs text-slate-600">emendas com item faltando</span>
       </header>
-      <div className="grid min-h-0 flex-1 grid-cols-[minmax(9.5rem,34%)_minmax(0,1fr)]">
+      <div className="emd-grafico-corpo grid min-h-0 flex-1 grid-cols-[minmax(9.5rem,34%)_minmax(0,1fr)]">
         <div className="flex min-h-0 items-center justify-center py-1 pl-2 pr-1">
           <Pizza fatias={fatias} destaque={sobre} selecionada={selecionada} aoEscolher={escolher} dinheiro={false} className="aspect-square h-full max-h-[14.5rem] min-h-0 w-auto max-w-full" rotuloTotal={dim === "item" ? "itens faltando" : "emendas"} />
         </div>
@@ -279,7 +280,7 @@ export function ListaConformidade({ ano, resumo, linhas, relatoriosPendentes, co
               }
               contagem={
                 <>
-                  <strong className="font-semibold text-cataguases-marinho">{filtradas.length}</strong> emendas com itens a completar
+                  <strong className="font-semibold text-cataguases-marinho">{filtradas.length}</strong> {palavra(filtradas.length, "emenda")} com itens a completar
                 </>
               }
               chips={chips}

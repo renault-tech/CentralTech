@@ -11,6 +11,7 @@ import { ESTILO_CAMPO_PADRAO } from "@/lib/utils";
 import { CLASSE_BOTAO, CLASSE_BOTAO_SECUNDARIO, Mensagem } from "@/components/frotas/ui";
 import type { OpcaoVeiculo } from "@/components/frotas/formularios-manutencao";
 import type { Fornecedor } from "@/types/frotas";
+import { qtd } from "@/lib/plural";
 
 type Linha = {
   arquivo: string;
@@ -72,7 +73,7 @@ export function ImportadorOrcamentos({ veiculos, oficinas, dataHoje }: { veiculo
       if (!r.sucesso) return setErro(r.erro);
       const comFalha = new Set(r.falhas.map((f) => escolhidas[f.posicao].i));
       setLinhas((atual) => atual?.filter((_, i) => comFalha.has(i)).map((l) => ({ ...l, avisos: [...l.avisos, r.falhas.find((f) => escolhidas[f.posicao].l === l)?.erro ?? ""].filter(Boolean) })) ?? null);
-      setResultado(`${r.criados} orçamento(s) registrado(s) para análise.${r.falhas.length ? ` ${r.falhas.length} linha(s) com problema continuam abaixo.` : ""}`);
+      setResultado(`${qtd(r.criados, "orçamento registrado", "orçamentos registrados")} para análise.${r.falhas.length ? ` ${qtd(r.falhas.length, "linha")} com problema continuam abaixo.` : ""}`);
       if (r.falhas.length === 0) setLinhas(null);
     });
   }

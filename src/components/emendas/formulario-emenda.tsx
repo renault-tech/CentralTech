@@ -11,6 +11,7 @@ import { ORDEM_TIPOS, TIPOS_EXECUCAO } from "@/lib/emendas/fases";
 import { NOME_MODALIDADE, brl, cumpreSaude, modalidadePorNatureza, numeroVereador, pct } from "@/lib/emendas/regras";
 import { cn } from "@/lib/utils";
 import type { Beneficiario, EmendaResumo, Exercicio, Modalidade, Secretaria, TipoExecucao, UnidadeOrcamentaria, Vereador } from "@/types/emendas";
+import { CLASSE_BOTAO } from "@/components/modulo/ui";
 
 const CAMPO =
   "w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-cataguases-marinho outline-none focus:border-[#6B4FBB] focus:ring-1 focus:ring-[#6B4FBB]";
@@ -266,7 +267,7 @@ export function FormularioEmenda({
           <button type="button" onClick={() => router.back()} className="h-10 rounded-lg border border-slate-300 bg-white px-4 text-sm text-cataguases-marinho hover:bg-slate-50">
             Cancelar
           </button>
-          <button type="submit" disabled={enviando || estoura} className="h-10 rounded-lg bg-[#6B4FBB] px-5 text-sm font-medium text-white hover:bg-[#5B3FA8] disabled:opacity-50">
+          <button type="submit" disabled={enviando || estoura} className={CLASSE_BOTAO}>
             {enviando ? "Salvando…" : emenda ? "Salvar correção" : "Cadastrar emenda"}
           </button>
         </div>

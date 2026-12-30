@@ -7,6 +7,7 @@ import { vincularProcesso } from "@/lib/emendas/actions";
 import type { ProcessoCompras } from "@/lib/emendas/compras";
 import { CampoProcesso } from "@/components/emendas/campo-processo";
 import { DicaAjuda } from "@/components/emendas/dica-ajuda";
+import { CLASSE_BOTAO } from "@/components/modulo/ui";
 
 /** Processo do Compras ligado à emenda: digita o número uma vez, o resto vem de lá. */
 export function VinculoCompras({
@@ -94,7 +95,7 @@ export function VinculoCompras({
             }}
             desabilitado={pendente}
           />
-          <button type="button" disabled={pendente || !numero.trim()} onClick={() => salvar(numero)} className="h-9 rounded-lg bg-[#6B4FBB] px-3 text-sm font-medium text-white hover:bg-[#5B3FA8] disabled:opacity-50">
+          <button type="button" disabled={pendente || !numero.trim()} onClick={() => salvar(numero)} className={CLASSE_BOTAO}>
             {processo ? "Trocar" : "Vincular"}
           </button>
           {processo && (

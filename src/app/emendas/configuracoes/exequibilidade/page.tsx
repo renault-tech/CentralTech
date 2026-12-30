@@ -8,7 +8,7 @@ export const dynamic = "force-dynamic";
 
 export default async function PaginaExequibilidade({ searchParams }: { searchParams: Promise<{ ano?: string }> }) {
   const { ano } = await searchParams;
-  const { exercicio, exercicios } = await resolverExercicio(ano);
+  const { exercicio } = await resolverExercicio(ano);
   if (!exercicio) return <Vazio>Cadastre um exercício primeiro.</Vazio>;
   const [secretarias, pareceres, emendas] = await Promise.all([listarSecretarias(), listarPareceres(exercicio.ano), listarEmendas(exercicio.ano)]);
   const emendasPorSecretaria: Record<string, number> = {};
@@ -24,7 +24,6 @@ export default async function PaginaExequibilidade({ searchParams }: { searchPar
     <EditorParecerJuridico exercicio={exercicio} podeExcluir={podeExcluir} />
     <EditorPareceres
       ano={exercicio.ano}
-      anos={exercicios.map((e) => e.ano)}
       prazo={exercicio.prazo_exequibilidade}
       secretarias={secretarias.filter((s) => s.ativo && emendasPorSecretaria[s.id])}
       pareceres={pareceres}

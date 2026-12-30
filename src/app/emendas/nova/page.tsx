@@ -18,7 +18,7 @@ export const dynamic = "force-dynamic";
 
 export default async function PaginaNovaEmenda({ searchParams }: { searchParams: Promise<{ ano?: string }> }) {
   const ctx = await obterContextoEmendas();
-  if (ctx.situacao !== "ok" || !ehGestor(ctx.perfil)) redirect("/emendas");
+  if (ctx.situacao !== "ok" || !ehGestor(ctx.perfil)) redirect("/emendas?aviso=restrito");
   const { ano } = await searchParams;
   const { exercicio } = await resolverExercicio(ano);
   if (!exercicio) return <Vazio>Cadastre o exercício em Configurações antes de lançar emendas.</Vazio>;

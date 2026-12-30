@@ -1,5 +1,6 @@
 import { APPS_FEEDBACK, ROTULO_STATUS, ROTULO_TIPO } from "@/lib/feedback/apps";
 import type { FeedbackCentral } from "@/types/database";
+import { qtd } from "@/lib/plural";
 
 export type AnexoExportado = { caminho: string; arquivo: string };
 export type ItemExportado = { item: FeedbackCentral; anexos: AnexoExportado[]; anexosFalhos: number };
@@ -58,7 +59,7 @@ export function montarMarkdown(itens: ItemExportado[], filtrosTexto: string, ger
         linhas.push(ehImagem(a.arquivo) ? `![${a.arquivo}](anexos/${a.arquivo})` : `- [${a.arquivo}](anexos/${a.arquivo})`, "");
       }
     }
-    if (anexosFalhos > 0) linhas.push(`_${anexosFalhos} anexo(s) não puderam ser baixados._`, "");
+    if (anexosFalhos > 0) linhas.push(`_${qtd(anexosFalhos, "anexo não pôde ser baixado", "anexos não puderam ser baixados")}._`, "");
   });
   return linhas.join("\n");
 }

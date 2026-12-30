@@ -2,7 +2,7 @@ import { NextResponse, type NextRequest } from "next/server";
 
 import { montarAtesto } from "@/lib/emendas/atesto";
 import { gerarPdfAtesto } from "@/lib/emendas/atesto-pdf";
-import { obterContextoEmendas, podeEditarSecretaria } from "@/lib/emendas/dados";
+import { obterContextoEmendas, podeEditarSecretaria, regrasDoAno } from "@/lib/emendas/dados";
 import { podeGerarAtesto, type NotaConferida } from "@/lib/emendas/nota-fiscal";
 import { tipoDaEmenda } from "@/lib/emendas/fases";
 import { ehGestor } from "@/lib/emendas/regras";
@@ -33,7 +33,7 @@ export async function GET(_req: NextRequest, { params }: { params: Promise<{ id:
     db.from("execucao").select("processo_licitatorio,numero_contrato").eq("id", id).maybeSingle(),
   ]);
   const conferidas: NotaConferida[] = (notas.data ?? []).map((n) => ({ id: n.id as string, numero: n.numero as string, emissao: n.emissao as string, valor: Number(n.valor), fornecedor: n.fornecedor as string, cnpj: (n.cnpj as string | null) ?? null }));
-  const estado = podeGerarAtesto(docs.data?.length ?? 0, conferidas.length, { totalNotas: conferidas.reduce((t, n) => t + n.valor, 0), pago: Number(e.pago ?? 0), empenhado: Number(e.empenhado ?? 0) }, Number(e.ano));
+  const estado = podeGerarAtesto(docs.data?.length ?? 0, conferidas.length, { totalNotas: conferidas.reduce((t, n) => t + n.valor, 0), pago: Number(e.pago ?? 0), empenhado: Number(e.empenhado ?? 0) }, (await regrasDoAno(Number(e.ano))).exige_notas_atesto);
   if (!estado.pode) return new NextResponse(estado.motivo ?? "Não é possível gerar o atesto.", { status: 409 });
 
   const conteudo = montarAtesto({

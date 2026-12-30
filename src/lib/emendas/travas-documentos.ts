@@ -1,6 +1,7 @@
 import type { FaseCalculada } from "@/lib/emendas/fases";
 import { FASES_QUE_NAO_IMPEDEM } from "@/lib/emendas/habilitacao";
 import { documentosComprobatorios, type TipoExecucaoEnc } from "@/lib/emendas/encerramento";
+import type { RegraNotas } from "@/lib/emendas/nota-fiscal";
 
 /**
  * Travas que ligam a documentação ao andamento da emenda (regras do dono, 29/11/2026). Puras: o servidor as aplica nas ações
@@ -23,9 +24,9 @@ export function motivoPrestacaoAntecipada(fases: FaseCalculada[] | null | undefi
  * Documentos que ainda faltam para a documentação estar em ordem: os exigidos por lei (já sem o relatório de gestão, que só vence
  * depois da execução) mais os que comprovam o cumprimento neste tipo de execução.
  */
-export function documentosEmFalta(entrada: { exigidosFaltando: { tipo: string; rotulo: string }[]; tipo: TipoExecucaoEnc; ligados: readonly string[]; ano?: number | null }): string[] {
+export function documentosEmFalta(entrada: { exigidosFaltando: { tipo: string; rotulo: string }[]; tipo: TipoExecucaoEnc; ligados: readonly string[]; regraNotas?: RegraNotas }): string[] {
   const faltam = entrada.exigidosFaltando.map((d) => d.rotulo);
-  for (const p of documentosComprobatorios(entrada.tipo, entrada.ano)) if (!entrada.ligados.includes(p.tipo)) faltam.push(p.rotulo);
+  for (const p of documentosComprobatorios(entrada.tipo, entrada.regraNotas)) if (!entrada.ligados.includes(p.tipo)) faltam.push(p.rotulo);
   return faltam;
 }
 

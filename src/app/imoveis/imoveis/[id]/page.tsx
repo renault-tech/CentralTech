@@ -54,11 +54,13 @@ export default async function DetalheImovel({ params, searchParams }: { params: 
 
   return (
     <>
-      <p className="mb-2 text-sm"><Link href="/imoveis/imoveis" className="font-medium text-[color:var(--modulo-tinta)] hover:underline">← Imóveis</Link></p>
+      <div className="mb-2 flex items-center justify-between gap-3 text-sm">
+        <Link href="/imoveis/imoveis" className="font-medium text-[color:var(--modulo-tinta)] hover:underline">← Imóveis</Link>
+        <SeloSituacaoImovel situacao={imovel.situacao} />
+      </div>
       <TituloPagina
         titulo={imovel.nome}
         subtitulo={`${imovel.endereco} · ${sec?.nome ?? "—"}${imovel.setor ? ` · ${imovel.setor}` : ""} · ${ROTULO_VINCULO[imovel.vinculo]}`}
-        acao={<SeloSituacaoImovel situacao={imovel.situacao} />}
       />
 
       {pend.length > 0 && (

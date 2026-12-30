@@ -17,6 +17,9 @@ import { VoltarAoTopo } from "@/components/modulo/voltar-ao-topo";
 import { ProvedorPrazo } from "@/components/emendas/prazo-contexto";
 import { diasParaPrazoEmpenho, nivelDoPrazo, resumoDoPrazoEmpenho, type ResumoPrazoEmpenho } from "@/lib/emendas/prazo-empenho";
 import { listarEmendasEmCache } from "@/lib/emendas/dados";
+import { limiteDoEmpenho } from "@/lib/emendas/ciclo/regras-ano";
+import type { Exercicio } from "@/types/emendas";
+import { AvisoRestrito } from "@/components/modulo/aviso-restrito";
 import { AvisoConexao } from "@/components/modulo/estados-tela";
 import { AvisoExercicioEncerrado, SeletorExercicio } from "@/components/emendas/seletor-exercicio";
 import { contarEnviosAguardando, contarPropostasPendentes, obterCatalogoEtapas, obterContextoEmendas, resolverExercicio } from "@/lib/emendas/dados";
@@ -39,6 +42,7 @@ const ICONE_EMENDAS: Record<string, NomeIcone> = {
   "/emendas/conformidade": "conformidade",
   "/emendas/panorama": "panorama",
   "/emendas/acompanhamento": "acompanhamento",
+  "/emendas/preparacao": "preparacao",
   "/emendas/aprovacoes": "aprovacoes",
   "/emendas/notas": "notas",
   "/emendas/relatorios": "relatorios",
@@ -49,7 +53,7 @@ const ICONE_EMENDAS: Record<string, NomeIcone> = {
 };
 const GRUPOS_EMENDAS: { titulo: string; hrefs: string[] }[] = [
   { titulo: "Acompanhamento", hrefs: ["/emendas", "/emendas/lista", "/emendas/pendencias", "/emendas/conformidade", "/emendas/panorama", "/emendas/acompanhamento"] },
-  { titulo: "Gestão", hrefs: ["/emendas/notas", "/emendas/aprovacoes", "/emendas/relatorios", "/emendas/portal"] },
+  { titulo: "Gestão", hrefs: ["/emendas/preparacao", "/emendas/notas", "/emendas/aprovacoes", "/emendas/relatorios", "/emendas/portal"] },
   { titulo: "Cadastros", hrefs: ["/emendas/vereadores", "/emendas/secretarias", "/emendas/configuracoes"] },
 ];
 function gruposEmendas(itens: { href: string; rotulo: string; exato?: boolean; selo?: number }[]): GrupoLateral[] {
@@ -94,11 +98,13 @@ async function criticosDoPortal(): Promise<number> {
 }
 
 /** Conta do prazo de empenho (31/12): só busca as emendas quando o prazo está na janela de alerta. */
-async function prazoDeEmpenho(ano: number): Promise<ResumoPrazoEmpenho | null> {
+async function prazoDeEmpenho(ex: Exercicio): Promise<ResumoPrazoEmpenho | null> {
+  const ano = ex.ano;
+  const limite = limiteDoEmpenho(ex);
   const hoje = new Date().toLocaleDateString("sv-SE", { timeZone: "America/Sao_Paulo" }); // AAAA-MM-DD, dia em Brasília
-  if (!nivelDoPrazo(diasParaPrazoEmpenho(hoje, ano))) return null;
+  if (!nivelDoPrazo(diasParaPrazoEmpenho(hoje, ano, limite))) return null;
   const emendas = await listarEmendasEmCache(ano).catch(() => []);
-  return resumoDoPrazoEmpenho(hoje, ano, emendas);
+  return resumoDoPrazoEmpenho(hoje, ano, emendas, limite);
 }
 
 export default async function LayoutEmendas({ children }: { children: React.ReactNode }) {
@@ -159,6 +165,7 @@ export default async function LayoutEmendas({ children }: { children: React.Reac
     { href: "/emendas/acompanhamento", rotulo: "Acompanhamento", selo: acompanhamentoNovas },
     // Quem só consulta não propõe nada: o item só aparece para quem edita (propostas e envios) ou decide (gestão).
     ...(ctx.perfil === "consulta" ? [] : [{ href: "/emendas/aprovacoes", rotulo: gestor ? "Aprovações" : "Minhas propostas", selo: propostasPendentes + enviosAguardando }]),
+    { href: "/emendas/preparacao", rotulo: "Preparação" },
     { href: "/emendas/notas", rotulo: "Notas e avisos", selo: notasAbertas },
     { href: "/emendas/relatorios", rotulo: "Relatórios" },
     { href: "/emendas/vereadores", rotulo: "Vereadores" },
@@ -207,10 +214,11 @@ export default async function LayoutEmendas({ children }: { children: React.Reac
           <AjusteDeRolagem />
           <VoltarAoTopo />
           <AvisoConexao />
+          <AvisoRestrito />
           {aviso}
           <ProvedorCatalogo catalogo={catalogo}>
             {/* A faixa do prazo aparece na linha dos filtros de cada tela (TopoDaArea); no Painel, na faixa da meta legal. */}
-            {exercicioAtual ? <ProvedorPrazo promessa={prazoDeEmpenho(exercicioAtual.ano)} ano={exercicioAtual.ano}>{children}</ProvedorPrazo> : children}
+            {exercicioAtual ? <ProvedorPrazo promessa={prazoDeEmpenho(exercicioAtual)} ano={exercicioAtual.ano}>{children}</ProvedorPrazo> : children}
           </ProvedorCatalogo>
         </main>
       </div>

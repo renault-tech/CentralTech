@@ -65,6 +65,10 @@ export type Exercicio = {
   municipio_cnpj: string | null;
   unidade_parlamentar: string | null;
   secretaria_edita_lancamentos: boolean;
+  /** Regras próprias do ano (ver `lib/emendas/ciclo/regras-ano.ts`); vazio = padrão da plataforma para o ano. */
+  regras?: Record<string, unknown> | null;
+  /** Publicação da LOA: dela correm os prazos de análise e de remanejamento. */
+  loa_publicada_em?: string | null;
   /** Portal público: o exercício só aparece depois de publicado por um gestor. */
   portal_publicado_em: string | null;
   portal_publicado_por: string | null;
@@ -504,6 +508,90 @@ export type DocumentoEnviadoRow = {
   data_documento: string | null;
 };
 
+// ------------------------------------------------------------------ ciclo do exercício (preparação do ano)
+
+export type TipoNorma = "lom" | "ppa" | "ldo" | "loa" | "decreto" | "tce" | "mpc" | "federal" | "outra";
+export type NormaRow = {
+  id: string;
+  ano: number;
+  tipo: TipoNorma;
+  titulo: string;
+  numero: string | null;
+  data: string | null;
+  ementa: string | null;
+  link: string | null;
+  drive_file_id: string | null;
+  arquivo_nome: string | null;
+  conta_email: string | null;
+  /** Data em que alguém conferiu os dispositivos contra o texto publicado; vazio = ainda a conferir. */
+  conferida_em: string | null;
+  conferida_por: string | null;
+  criado_por: string | null;
+  criado_em: string;
+};
+export type NormaDispositivoRow = { id: string; norma_id: string; referencia: string; texto: string; regras: string[]; ordem: number; criado_em: string };
+export type EntendimentoRow = {
+  id: string;
+  ano: number;
+  origem: "procuradoria" | "controle_interno" | "contabilidade" | "tce" | "outro";
+  titulo: string;
+  texto: string;
+  efeito: "informativo" | "dispensa" | "gravidade";
+  regra: string | null;
+  escopo_tipo: TipoExecucao | null;
+  gravidade: "alta" | "media" | "baixa" | null;
+  documento_numero: string | null;
+  documento_data: string | null;
+  drive_file_id: string | null;
+  arquivo_nome: string | null;
+  conta_email: string | null;
+  situacao: "rascunho" | "vigente" | "revogado";
+  copiado_de: string | null;
+  criado_por: string | null;
+  criado_em: string;
+};
+export type AreaPrazo = "camara" | "secretarias" | "procuradoria" | "controle_interno" | "contabilidade" | "convenios" | "gabinete";
+export type PrazoRow = {
+  id: string;
+  ano: number;
+  chave: string | null;
+  area: AreaPrazo;
+  titulo: string;
+  base_legal: string | null;
+  inicio: string | null;
+  fim: string;
+  concluido_em: string | null;
+  concluido_por: string | null;
+  observacao: string | null;
+  criado_em: string;
+};
+export type RemessaRow = {
+  id: string;
+  ano: number;
+  origem: "camara" | "devolutiva";
+  arquivo_nome: string;
+  sha256: string;
+  situacao: "vigente" | "substituida";
+  total: number;
+  quantidade: number;
+  avisos: string[];
+  documento: string | null;
+  criado_por: string | null;
+  criado_em: string;
+};
+export type RemessaLinhaRow = { id: string; remessa_id: string; numero: number; ordem: number; secretaria_id: string | null; dados: Record<string, unknown> };
+export type AvaliacaoRow = {
+  id: string;
+  ano: number;
+  numero: number;
+  area: "secretarias" | "procuradoria" | "controle_interno" | "contabilidade";
+  secretaria_id: string | null;
+  resultado: "exequivel" | "ajuste" | "impedimento";
+  texto: string | null;
+  autor: string;
+  avaliado_em: string;
+};
+
 type Tabela<Row, Obrigatorios extends keyof Row, Gerados extends keyof Row> = {
   Row: Row;
   Insert: Pick<Row, Obrigatorios> & Partial<Omit<Row, Obrigatorios | Gerados>>;
@@ -515,6 +603,13 @@ export type DatabaseEmendas = {
   emendas: {
     Tables: {
       exercicios: Tabela<Exercicio, "ano" | "cota_por_vereador", "criado_em">;
+      normas: Tabela<NormaRow, "ano" | "tipo" | "titulo", "criado_em">;
+      norma_dispositivos: Tabela<NormaDispositivoRow, "norma_id" | "referencia" | "texto", "id" | "criado_em">;
+      entendimentos: Tabela<EntendimentoRow, "ano" | "origem" | "titulo" | "texto", "criado_em">;
+      prazos: Tabela<PrazoRow, "ano" | "area" | "titulo" | "fim", "id" | "criado_em">;
+      remessas: Tabela<RemessaRow, "ano" | "origem" | "arquivo_nome" | "sha256", "criado_em">;
+      remessa_linhas: Tabela<RemessaLinhaRow, "remessa_id" | "numero" | "ordem" | "dados", "id">;
+      avaliacoes: Tabela<AvaliacaoRow, "ano" | "numero" | "area" | "resultado" | "autor", "id" | "avaliado_em">;
       vereadores: Tabela<Vereador, "numero" | "nome", "id" | "criado_em">;
       secretarias: Tabela<Secretaria, "nome", "id">;
       unidades_orcamentarias: Tabela<UnidadeOrcamentaria, "codigo" | "nome" | "secretaria_id", "id">;

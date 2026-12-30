@@ -1,6 +1,7 @@
 "use client";
 
 import * as React from "react";
+import { useSearchParams } from "next/navigation";
 
 import type { ResumoPrazoEmpenho } from "@/lib/emendas/prazo-empenho";
 
@@ -16,7 +17,10 @@ export function ProvedorPrazo({ promessa, ano, children }: Valor & { children: R
 /** Resumo do prazo de empenho (nulo fora da janela de alerta). Suspende até a conta chegar: usar dentro de `<Suspense>`. */
 export function usePrazoEmpenho(): { resumo: ResumoPrazoEmpenho; ano: number } | null {
   const c = React.useContext(Contexto);
+  const doUrl = Number(useSearchParams().get("ano"));
   const resumo = c ? React.use(c.promessa) : null;
+  // Enquanto o layout ainda está no exercício anterior, o prazo dele não vale para a tela aberta.
+  if (c && doUrl && doUrl !== c.ano) return null;
   return resumo && c ? { resumo, ano: c.ano } : null;
 }
 

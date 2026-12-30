@@ -7,5 +7,5 @@ export const dynamic = "force-dynamic";
 /** Índice de Configurações da Central: cartões agrupados por seção (mapa único em `lib/configuracoes/mapa.ts`). */
 export default async function PaginaConfiguracoes() {
   const pendentes = await contarSolicitacoesPendentes();
-  return <IndiceConfiguracoes cartoes={cartoesDaArea("central", { "/configuracoes/solicitacoes": pendentes })} colunas={2} />;
+  return <IndiceConfiguracoes cartoes={cartoesDaArea("central", { "/configuracoes/solicitacoes": pendentes })} />;
 }

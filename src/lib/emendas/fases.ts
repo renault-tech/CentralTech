@@ -18,6 +18,7 @@ import type {
   SituacaoFase,
   TipoExecucao,
 } from "@/types/emendas";
+import { qtd } from "@/lib/plural";
 
 export const ORDEM_TIPOS: TipoExecucao[] = ["direta", "osc", "ente"];
 
@@ -195,10 +196,10 @@ function dadoDerivado(f: FaseFluxo, e: EntradaFases): Dado {
       // não a dotação): empenho parcial com tudo pago é pagamento completo.
       const saldoReg = e.saldoNaoExecutado ?? 0;
       const meta = f.derivacao === "empenho" ? (e.valorEmenda as number) - saldoReg : t.empenhado;
-      if (meta <= 0.005) return { aberta: true, parcial: true, observacao: "Sem empenho", resumo: `Há ${NOME_FIN[f.derivacao]} lançado(a) sem empenho registrado.` };
-      const qtd = e.movimentos.filter((m) => m.tipo === tipoMov).length;
+      if (meta <= 0.005) return { aberta: true, parcial: true, observacao: "Sem empenho", resumo: `Há ${NOME_FIN[f.derivacao]} sem empenho registrado.` };
+      const lancamentos = e.movimentos.filter((m) => m.tipo === tipoMov).length;
       const nome = NOME_FIN[f.derivacao];
-      if (feito + arred + 0.005 >= meta) return { data: d || null, resumo: `Total ${nome}: ${brl(feito)} de ${brl(meta)} em ${qtd} lançamento(s)${arred > 0 ? `, com arredondamento de ${brl(arred)}` : f.derivacao === "empenho" && saldoReg > 0 ? `; saldo não executado registrado: ${brl(saldoReg)} (valor da emenda: ${brl(e.valorEmenda as number)})` : " (100%)"}.` };
+      if (feito + arred + 0.005 >= meta) return { data: d || null, resumo: `Total ${nome}: ${brl(feito)} de ${brl(meta)} em ${qtd(lancamentos, "lançamento")}${arred > 0 ? `, com arredondamento de ${brl(arred)}` : f.derivacao === "empenho" && saldoReg > 0 ? `; saldo não executado registrado: ${brl(saldoReg)} (valor da emenda: ${brl(e.valorEmenda as number)})` : " (100%)"}.` };
       return {
         aberta: true,
         parcial: true,

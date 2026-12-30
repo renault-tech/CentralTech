@@ -8,6 +8,7 @@ import { FileDiff } from "lucide-react";
 import { BOTAO, CAMPO, Erro, Secao } from "@/components/emendas/config/editores";
 import { aplicarAjustes, previaAjustes, type PreviaAjustes, type RelatorioAjustes } from "@/lib/emendas/actions-config";
 import { brl } from "@/lib/emendas/regras";
+import { qtd } from "@/lib/plural";
 
 /**
  * Ajustes depois da análise de exequibilidade: envia a planilha atualizada, a plataforma mostra SÓ o que mudou em relação ao cadastro
@@ -112,7 +113,7 @@ export function ImportadorAjustes({ anos }: { anos: number[] }) {
               </ul>
             )}
             <p className="text-sm text-slate-700">
-              {c.alteradas.length} alterada(s) · {c.novas.length} nova(s) · {c.ausentes.length} ausente(s) na planilha · {c.iguais} sem mudança.
+              {qtd(c.alteradas.length, "alterada")} · {qtd(c.novas.length, "nova")} · {qtd(c.ausentes.length, "ausente")} na planilha · {c.iguais} sem mudança.
             </p>
 
             {c.alteradas.length > 0 && (
@@ -182,7 +183,7 @@ export function ImportadorAjustes({ anos }: { anos: number[] }) {
                   <input className={CAMPO} value={motivo} maxLength={2000} onChange={(e) => setMotivo(e.target.value)} placeholder="ex.: ajustes após a análise de exequibilidade" />
                 </label>
                 <button type="button" className={BOTAO} disabled={ocupado !== null || ato.trim().length < 3 || motivo.trim().length < 5} onClick={() => void aplicar()}>
-                  {ocupado === "aplicando" ? "Aplicando…" : `Aplicar ${total} ajuste(s)`}
+                  {ocupado === "aplicando" ? "Aplicando…" : `Aplicar ${qtd(total, "ajuste")}`}
                 </button>
               </div>
             )}
@@ -192,7 +193,7 @@ export function ImportadorAjustes({ anos }: { anos: number[] }) {
         {relatorio && (
           <div className="mt-4 rounded-lg border border-slate-200 p-3" role="status">
             <p className="text-sm font-medium text-cataguases-marinho">
-              {relatorio.filter((i) => i.ok).length} de {relatorio.length} ajuste(s) aplicados.
+              {relatorio.filter((i) => i.ok).length} de {qtd(relatorio.length, "ajuste")} aplicados.
             </p>
             <ul className="mt-1 flex flex-col gap-0.5 text-xs">
               {relatorio.map((i) => (

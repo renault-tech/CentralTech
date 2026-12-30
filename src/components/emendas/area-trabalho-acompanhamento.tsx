@@ -15,6 +15,7 @@ import { normalizarTexto } from "@/lib/emendas/painel-lista";
 import { brl, dataBr } from "@/lib/emendas/regras";
 import { cn } from "@/lib/utils";
 import { Valor } from "@/components/modulo/valor-exato";
+import { palavra } from "@/lib/plural";
 
 const hojeIso = new Date().toISOString().slice(0, 10);
 
@@ -138,7 +139,7 @@ export function AreaTrabalhoAcompanhamento({ linhas }: { linhas: LinhaAcompanham
                     as="li"
                     conteudo={
                       <>
-                        <CaixaTitulo rotulo="Acompanhamento" valor={ROTULO_FASE[k]} lado={String(totais[k])} ladoApoio="parceria(s)" corLado={COR_FASE[k]} />
+                        <CaixaTitulo rotulo="Acompanhamento" valor={ROTULO_FASE[k]} lado={String(totais[k])} ladoApoio={palavra(totais[k], "parceria")} corLado={COR_FASE[k]} />
                         <CaixaLinhas linhas={[{ rotulo: "Valor das emendas", valor: brl(valor) }]} />
                         <CaixaNota>{APOIO_FASE[k]}. Clique para listar.</CaixaNota>
                       </>
@@ -235,7 +236,7 @@ export function AreaTrabalhoAcompanhamento({ linhas }: { linhas: LinhaAcompanham
             placeholder="Buscar nº, entidade, vereador ou secretaria"
             contagem={
               <>
-                <strong className="font-semibold text-cataguases-marinho">{lista.length}</strong> parceria(s)
+                <strong className="font-semibold text-cataguases-marinho">{lista.length}</strong> {palavra(lista.length, "parceria")}
               </>
             }
             chips={[...(fase ? [{ chave: "f", rotulo: ROTULO_FASE[fase] }] : []), ...(x ? [{ chave: "x", rotulo: "Conta irregular" }] : [])]}

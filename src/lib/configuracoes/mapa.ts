@@ -1,5 +1,6 @@
 import {
   Bell,
+  BookOpen,
   Building,
   Building2,
   CalendarRange,
@@ -12,6 +13,7 @@ import {
   Inbox,
   Landmark,
   ListChecks,
+  Scale,
   ScanSearch,
   ShieldAlert,
   ShieldCheck,
@@ -62,7 +64,9 @@ export const MAPA_CONFIGURACOES: Record<AreaConfiguracao, { titulo: string; raiz
       {
         titulo: "Exercício e regras",
         itens: [
-          { href: "/emendas/configuracoes/exercicio", titulo: "Exercício", descricao: "Abertura e encerramento, cota por vereador, Saúde, RCL, limites legais e LOA.", Icone: CalendarRange, cor: "#6B4FBB" },
+          { href: "/emendas/configuracoes/exercicio", titulo: "Exercício", descricao: "Abrir e encerrar o ano, cota por vereador, limites legais, regras do ano e dados de publicação.", Icone: CalendarRange, cor: "#6B4FBB" },
+          { href: "/emendas/configuracoes/leis", titulo: "Leis e normas", descricao: "LOA, LDO, PPA, Lei Orgânica e outras, por exercício, ligadas às cobranças da plataforma.", Icone: BookOpen, cor: "#2563A8" },
+          { href: "/emendas/configuracoes/entendimentos", titulo: "Entendimentos", descricao: "Orientações da Procuradoria e do Controle Interno, com o parecer anexado e o efeito em cada cobrança.", Icone: Scale, cor: "#0D9488" },
           { href: "/emendas/configuracoes/exequibilidade", titulo: "Exequibilidade", descricao: "Parecer por secretaria e impedimentos técnicos em lote.", Icone: ShieldCheck, cor: "#D98614" },
           { href: "/emendas/configuracoes/impedimentos", titulo: "Impedimentos e ofício", descricao: "Prazos de regularização, prazo do vereador e dados do ofício.", Icone: FileWarning, cor: "#C63B22" },
           { href: "/emendas/configuracoes/avisos", titulo: "Avisos de prazos", descricao: "Antecedência dos avisos de início da execução e da prestação de contas.", Icone: Bell, cor: "#D98614" },

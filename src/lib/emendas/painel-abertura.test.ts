@@ -210,4 +210,23 @@ describe("painel de abertura", () => {
     expect(quandoFoi("2026-11-22", "2026-11-15")).toBe("há 7 dias");
     expect(quandoFoi("2026-11-22", "2026-09-01")).toBe("há 2 meses");
   });
+
+  it("quem acompanha só algumas secretarias não é comparado com a conta do município", () => {
+    const p = montarPainel(
+      base({
+        emendas: [em("a", 1, 100, 100, 100), em("b", 2, 100, 60, 0)],
+        resumos: { b: { gravidade: "media", abertas: 1 } as never },
+        escopo: "Educação",
+        municipioEmTodas: false,
+        tetoRestos: null,
+        aprovadoInformado: null,
+        contagens: { pendencias: 1, propostasPendentes: 0, executadasIncompletas: 0, relatoriosGestao: 0, semSituacao: 0, paradas: 0 },
+      })
+    );
+    expect(p.meta.aprovado).toBe(200);
+    expect(p.meta.semEmpenho).toBe(40);
+    expect(p.meta.metaDePagamento).toBeNull();
+    expect(p.meta.municipioEmTodas).toBe(false);
+    expect(p.atencao.map((a) => a.chave)).toEqual(["pendencias"]);
+  });
 });

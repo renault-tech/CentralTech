@@ -6,6 +6,7 @@ import * as React from "react";
 import { Campo, Cartao, CLASSE_BOTAO, CLASSE_BOTAO_SECUNDARIO, Mensagem, Selo } from "@/components/imoveis/ui";
 import { importarPlanilhaContas, previaPlanilhaContas, type ResultadoImportacao, type ResultadoPrevia } from "@/lib/imoveis/actions-importacao-contas";
 import { ESTILO_CAMPO_PADRAO } from "@/lib/utils";
+import { palavra, qtd } from "@/lib/plural";
 
 type Previa = Extract<ResultadoPrevia, { sucesso: true }>;
 type Linha = { incluir: boolean; imovelId: string };
@@ -98,11 +99,11 @@ export function ImportadorPlanilhaContas() {
       {erro && <Mensagem tipo="erro">{erro}</Mensagem>}
       {resultado && (
         <Mensagem tipo={resultado.avisos.length ? "aviso" : "ok"}>
-          Importação concluída: {resultado.contasGravadas} conta(s) gravada(s) em {resultado.linhas} unidade(s)
-          {resultado.imoveisCriados ? `, ${resultado.imoveisCriados} imóvel(is) novo(s)` : ""}
-          {resultado.unidadesCriadas ? `, ${resultado.unidadesCriadas} unidade(s) nova(s)` : ""}
-          {resultado.secretariasCriadas ? `, ${resultado.secretariasCriadas} secretaria(s) criada(s)` : ""}
-          {resultado.contasJaLancadas ? `. ${resultado.contasJaLancadas} conta(s) já estavam lançadas e foram mantidas` : ""}.
+          Importação concluída: {qtd(resultado.contasGravadas, "conta gravada", "contas gravadas")} em {qtd(resultado.linhas, "unidade")}
+          {resultado.imoveisCriados ? `, ${qtd(resultado.imoveisCriados, "imóvel novo", "imóveis novos")}` : ""}
+          {resultado.unidadesCriadas ? `, ${qtd(resultado.unidadesCriadas, "unidade nova", "unidades novas")}` : ""}
+          {resultado.secretariasCriadas ? `, ${qtd(resultado.secretariasCriadas, "secretaria criada", "secretarias criadas")}` : ""}
+          {resultado.contasJaLancadas ? `. ${qtd(resultado.contasJaLancadas, "conta")} já estavam lançadas e foram mantidas` : ""}.
           {resultado.avisos.length > 0 && <> Avisos: {resultado.avisos.join(" ")}</>}
         </Mensagem>
       )}
@@ -126,7 +127,7 @@ export function ImportadorPlanilhaContas() {
                 return (
                   <li key={a.nome} className="rounded-lg border border-slate-200">
                     <div className="flex flex-wrap items-end gap-3 p-3 sm:px-4">
-                      <div className="min-w-[140px]"><p className="text-sm font-semibold text-cataguases-marinho">{a.nome}</p><p className="text-xs text-slate-500">{a.linhas.length} unidade(s)</p></div>
+                      <div className="min-w-[140px]"><p className="text-sm font-semibold text-cataguases-marinho">{a.nome}</p><p className="text-xs text-slate-500">{qtd(a.linhas.length, "unidade")}</p></div>
                       <Campo rotulo="Secretaria" htmlFor={`sec-${a.nome}`} className="min-w-[220px] flex-1">
                         <select id={`sec-${a.nome}`} className={campo} value={secId} onChange={(e) => setAbas((x) => ({ ...x, [a.nome]: e.target.value }))}>
                           <option value="">Não importar esta aba</option>
@@ -150,7 +151,7 @@ export function ImportadorPlanilhaContas() {
                                   <td className="px-3 py-2"><span className="font-medium">{l.setor}</span><span className="block text-xs text-slate-500">{l.endereco || "sem endereço"}</span></td>
                                   <td className="px-3 py-2 font-mono text-xs">{l.codigo}</td>
                                   <td className="px-3 py-2">{l.ignorada ? <span title={l.ignorada}><Selo tom="vermelho">Não é conta</Selo></span> : l.situacao === "unidade_existente" ? <Selo tom="azul">Já cadastrada</Selo> : <Selo tom="verde">Nova</Selo>}</td>
-                                  <td className="px-3 py-2 tabular-nums text-xs">{l.ignorada ? "—" : l.situacao === "unidade_existente" ? `${l.mesesNovos} novo(s)${l.mesesJaLancados ? ` · ${l.mesesJaLancados} já lançado(s)` : ""}` : `${l.mesesComValor}`}</td>
+                                  <td className="px-3 py-2 tabular-nums text-xs">{l.ignorada ? "—" : l.situacao === "unidade_existente" ? `${qtd(l.mesesNovos, "novo")}${l.mesesJaLancados ? ` · ${l.mesesJaLancados} já lançado(s)` : ""}` : `${l.mesesComValor}`}</td>
                                   <td className="px-3 py-2">
                                     {l.situacao === "nova" && !l.ignorada ? (
                                       <select aria-label={`Imóvel de ${l.setor}`} className={`${campo} min-w-[180px]`} value={dec.imovelId} onChange={(e) => setLinhas((x) => ({ ...x, [l.chave]: { ...dec, imovelId: e.target.value } }))} disabled={naoImporta}>
@@ -172,7 +173,7 @@ export function ImportadorPlanilhaContas() {
               })}
             </ul>
             <div className="mt-4 flex flex-wrap items-center gap-3 border-t border-slate-100 pt-4">
-              <p className="text-sm text-slate-700"><b>{totais.linhasN}</b> unidade(s) ({totais.novas} nova(s)), cerca de <b>{totais.contas}</b> conta(s) a gravar.</p>
+              <p className="text-sm text-slate-700"><b>{totais.linhasN}</b> {palavra(totais.linhasN, "unidade")} ({qtd(totais.novas, "nova")}), cerca de <b>{totais.contas}</b> {palavra(totais.contas, "conta")} a gravar.</p>
               <button type="button" disabled={pendente || totais.linhasN === 0} className={CLASSE_BOTAO} onClick={importar}>{pendente ? "Importando…" : "Importar agora"}</button>
               <button type="button" className={CLASSE_BOTAO_SECUNDARIO} onClick={() => setPrevia(null)}>Descartar</button>
             </div>

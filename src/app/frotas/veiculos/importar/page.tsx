@@ -9,7 +9,7 @@ export const metadata = { title: "Importar veículos · Frotas" };
 
 export default async function PaginaImportarVeiculos() {
   const ctx = await obterContextoFrotas();
-  if (ctx.situacao !== "ok" || !ctx.gestor) redirect("/frotas/veiculos");
+  if (ctx.situacao !== "ok" || !ctx.gestor) redirect("/frotas/veiculos?aviso=restrito");
   return (
     <>
       <TituloPagina

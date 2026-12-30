@@ -16,6 +16,9 @@ function gravarCookie(ano: number) {
   }
 }
 
+/** Último ano para o qual o layout foi pedido de novo (o seletor existe em dois lugares da tela: um pedido só basta). */
+let anoPedido: number | null = null;
+
 /** Ano em vigor na tela (URL, senão o exercício aberto) e a troca dele; a escolha vai para a URL e para um cookie. */
 function useExercicio(exercicios: Item[], atual: number) {
   const router = useRouter();
@@ -27,8 +30,15 @@ function useExercicio(exercicios: Item[], atual: number) {
 
   // Quando outra parte da tela troca o ano na URL (ex.: o seletor do Painel), o cookie acompanha.
   React.useEffect(() => {
-    if (exercicios.some((e) => e.ano === doUrl)) gravarCookie(doUrl);
-  }, [doUrl, exercicios]);
+    if (!exercicios.some((e) => e.ano === doUrl)) return;
+    gravarCookie(doUrl);
+    // O layout (selos do menu, prazo de empenho) não relê a URL: se ele ainda está em outro ano, pede de novo.
+    if (doUrl === atual) anoPedido = null;
+    else if (anoPedido !== doUrl) {
+      anoPedido = doUrl;
+      router.refresh();
+    }
+  }, [doUrl, exercicios, atual, router]);
 
   function trocar(novo: number) {
     gravarCookie(novo);

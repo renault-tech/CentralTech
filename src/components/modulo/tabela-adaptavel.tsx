@@ -6,7 +6,7 @@ import { cn } from "@/lib/utils";
 
 /**
  * Tabela que NUNCA rola para o lado: enquanto cabe é uma tabela normal; quando o espaço dela fica menor que `ate`, cada linha vira um bloco com
- * "rótulo: valor" (o rótulo vem do cabeçalho da coluna, posto aqui). A medida é a do próprio contêiner, não a da janela (CSS em `globals.css`).
+ * "rótulo: valor" (o rótulo vem do cabeçalho da coluna, posto aqui; em `larga`, o bloco tem colunas, com o rótulo em cima do valor). A medida é a do próprio contêiner, não a da janela (CSS em `globals.css`).
  */
 export function TabelaAdaptavel({ children, className, ate = "media" }: { children: React.ReactNode; className?: string; ate?: "estreita" | "media" | "larga" }) {
   const ref = React.useRef<HTMLDivElement>(null);
@@ -21,6 +21,8 @@ export function TabelaAdaptavel({ children, className, ate = "media" }: { childr
           if (celulas.length !== nomes.length) continue; // linha com colspan: ocupa a largura toda, sem rótulo
           celulas.forEach((c, i) => {
             if (c.dataset.rotulo !== nomes[i]) c.dataset.rotulo = nomes[i];
+            const longo = (c.textContent?.length ?? 0) > 46;
+            if (longo !== (c.dataset.longo !== undefined)) { if (longo) c.dataset.longo = ""; else delete c.dataset.longo; }
           });
         }
       }

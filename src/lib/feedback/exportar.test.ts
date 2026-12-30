@@ -25,6 +25,6 @@ describe("exportar feedback", () => {
     expect(md).toContain("![001-compras-1.png](anexos/001-compras-1.png)");
   });
   it("avisa anexos que falharam", () => {
-    expect(montarMarkdown([{ ...base, anexos: [], anexosFalhos: 2 }], "x")).toContain("2 anexo(s) não puderam");
+    expect(montarMarkdown([{ ...base, anexos: [], anexosFalhos: 2 }], "x")).toContain("2 anexos não puderam");
   });
 });

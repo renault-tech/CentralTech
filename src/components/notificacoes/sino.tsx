@@ -9,6 +9,7 @@ import { limparNovo, marcarComoLidas, useNotificacoes } from "@/lib/notificacoes
 import { CLASSE_ICONE_CABECALHO } from "@/components/layout/cabecalho-estilos";
 import { cn } from "@/lib/utils";
 import type { NotificacaoHub } from "@/types/database";
+import { qtd } from "@/lib/plural";
 
 function haQuanto(iso: string): string {
   const s = Math.max(0, (Date.now() - new Date(iso).getTime()) / 1000);
@@ -76,7 +77,7 @@ export function SinoNotificacoes({ usuarioId }: { usuarioId: string }) {
           setAberto((v) => !v);
         }}
         className={CLASSE_ICONE_CABECALHO}
-        aria-label={total > 0 ? `Avisos: ${total} não lido(s)` : "Avisos"}
+        aria-label={total > 0 ? `Avisos: ${qtd(total, "não lido", "não lidos")}` : "Avisos"}
         aria-expanded={aberto}
         aria-haspopup="dialog"
         data-tour="sino-avisos"

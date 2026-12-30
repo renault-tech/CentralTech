@@ -10,6 +10,8 @@ import { DESCRICAO_PERFIL, NOME_PERFIL } from "@/lib/emendas/regras";
 import { cn } from "@/lib/utils";
 import type { PerfilEfetivo, PerfilEmendas, Secretaria } from "@/types/emendas";
 import { AvisoOk } from "@/components/ui/toaster";
+import { CLASSE_BOTAO } from "@/components/modulo/ui";
+import { qtd } from "@/lib/plural";
 
 export type UsuarioMatriz = {
   id: string;
@@ -78,7 +80,7 @@ export function MatrizPermissoes({ usuarios, secretarias, masters = [], souAdmin
               ? "Liberado na Central, falta definir o perfil"
               : perfil === "admin" || perfil === "gestor"
                 ? "Todas as secretarias"
-                : `${ne ? `Edita ${ne} · ` : ""}vê ${nv === secretarias.length ? "todas" : `${nv} secretaria(s)`}`;
+                : `${ne ? `Edita ${ne} · ` : ""}vê ${nv === secretarias.length ? "todas" : `${qtd(nv, "secretaria")}`}`;
             const ativo = u.id === selId;
             return (
               <li key={u.id}>
@@ -263,7 +265,7 @@ function Editor({ usuario, secretarias, aoSalvar, master, haMasters, souAdmin, m
         <span className="text-xs text-slate-600">Quem só visualiza não vê os botões de registro. A regra vale no banco de dados, não só na tela.</span>
         <div className="flex items-center gap-3">
           {msg && (msg.ok ? <AvisoOk>{msg.texto}</AvisoOk> : <span className="text-sm text-red-700" role="alert">{msg.texto}</span>)}
-          <button type="button" disabled={salvando} onClick={salvar} className="h-10 rounded-lg bg-[#6B4FBB] px-5 text-sm font-medium text-white hover:bg-[#5B3FA8] disabled:opacity-50">
+          <button type="button" disabled={salvando} onClick={salvar} className={CLASSE_BOTAO}>
             {salvando ? "Salvando…" : "Salvar permissões"}
           </button>
         </div>

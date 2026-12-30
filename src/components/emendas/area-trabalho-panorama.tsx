@@ -19,8 +19,10 @@ import type { RestoAnterior } from "@/lib/emendas/panorama-dados";
 import { COR_DINHEIRO } from "@/lib/emendas/cores-financeiras";
 import { classeFinanceira } from "@/lib/emendas/painel-lista";
 import { brl, dataBr } from "@/lib/emendas/regras";
+import { usePrimeiraLeva } from "@/lib/modulo/use-primeira-leva";
 import { cn } from "@/lib/utils";
 import { Valor } from "@/components/modulo/valor-exato";
+import { palavra, qtd } from "@/lib/plural";
 
 type Grupo = { titulo: string; itens: { c: Cartao; nome: string; apoio: string; tom?: "alerta" | "ok" | "info" | "neutro" }[] };
 
@@ -99,6 +101,7 @@ export function AreaTrabalhoPanorama({ linhas, restos, ano }: { linhas: LinhaPan
   const totais = React.useMemo(() => totaisPorCartao(recorte), [recorte]);
   const cartao: Cartao | null = (CARTOES as readonly string[]).includes(c) ? (c as Cartao) : null;
   const lista = React.useMemo(() => (cartao ? recorte.filter((l) => pertenceAoCartao(l, cartao)) : recorte), [recorte, cartao]);
+  const leva = usePrimeiraLeva(escolhidaId ? lista.findIndex((x) => x.id === escolhidaId) : -1);
   const visao: Visao = VISOES.some((v) => v.chave === q && (v.chave !== "restos" || restos.length > 0)) ? (q as Visao) : "emendas";
   const quadro = React.useMemo(() => (visao === "secretaria" || visao === "vereador" || visao === "tipo" ? agrupar(recorte, visao) : []), [recorte, visao]);
   const [escolhendo, setEscolhendo] = React.useState(false);
@@ -156,7 +159,7 @@ export function AreaTrabalhoPanorama({ linhas, restos, ano }: { linhas: LinhaPan
                         className={geral ? (i.c === "todas" || i.c === "impedidas" ? "col-span-3" : "col-span-2") : "first:rounded-t-xl last:rounded-b-xl"}
                         conteudo={
                           <>
-                            <CaixaTitulo rotulo={g.titulo} valor={brl(tot.valor)} lado={String(tot.quantidade)} ladoApoio="emenda(s)" corLado={cor} />
+                            <CaixaTitulo rotulo={g.titulo} valor={brl(tot.valor)} lado={String(tot.quantidade)} ladoApoio={palavra(tot.quantidade, "emenda")} corLado={cor} />
                             <CaixaLinhas linhas={[{ rotulo: i.nome, valor: brl(tot.valor) }, { rotulo: "No recorte atual", valor: `${tot.quantidade} de ${recorte.length}` }]} />
                             <CaixaNota>{i.apoio}. Clique para listar estas emendas.</CaixaNota>
                           </>
@@ -171,7 +174,7 @@ export function AreaTrabalhoPanorama({ linhas, restos, ano }: { linhas: LinhaPan
                           >
                             <span className="text-[0.8125rem] text-slate-700">{i.nome}</span>
                             <span className="block text-[1.0625rem] font-semibold leading-tight tabular-nums text-cataguases-marinho"><Valor v={tot.valor} /></span>
-                            <span className="block text-[0.75rem] leading-snug text-slate-600">{tot.quantidade} emenda(s)</span>
+                            <span className="block text-[0.75rem] leading-snug text-slate-600">{qtd(tot.quantidade, "emenda")}</span>
                           </button>
                         ) : (
                           <button
@@ -245,10 +248,10 @@ export function AreaTrabalhoPanorama({ linhas, restos, ano }: { linhas: LinhaPan
             contagem={
               visao === "emendas" ? (
                 <>
-                  <strong className="font-semibold text-cataguases-marinho">{lista.length}</strong> emenda(s)
+                  <strong className="font-semibold text-cataguases-marinho">{lista.length}</strong> {palavra(lista.length, "emenda")}
                 </>
               ) : visao === "restos" ? (
-                `Restos a pagar de exercícios anteriores: ${brl(restos.reduce((x, l) => x + l.aPagar, 0))} em ${restos.length} emenda(s).`
+                `Restos a pagar de exercícios anteriores: ${brl(restos.reduce((x, l) => x + l.aPagar, 0))} em ${qtd(restos.length, "emenda")}.`
               ) : (
                 "Clique num nome para filtrar; passe o mouse num valor para ver os centavos."
               )
@@ -261,7 +264,7 @@ export function AreaTrabalhoPanorama({ linhas, restos, ano }: { linhas: LinhaPan
             <div className="relative flex min-h-0 flex-1 flex-col">
             <ul ref={listaRef} className="emd-lista min-h-0 flex-1 overflow-y-auto overscroll-contain" aria-label="Emendas">
               {lista.length === 0 && <li className="p-6 text-sm text-slate-600">Nenhuma emenda nesse recorte.</li>}
-              {lista.map((l) => (
+              {lista.slice(0, leva).map((l) => (
                 <li key={l.id} className="border-b border-slate-100">
                   <button type="button" aria-pressed={l.id === escolhidaId} onClick={() => definir({ e: l.id === escolhidaId ? "" : l.id })} className={cn("emd-item relative grid w-full grid-cols-[minmax(0,1fr)_auto] items-start gap-x-3 py-2.5 pl-5 pr-4 text-left outline-none", l.id === escolhidaId && "emd-item-sel")}>
                     <span className="min-w-0">

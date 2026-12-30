@@ -333,7 +333,7 @@ export function avisosDoDocumento(
   const a: string[] = [];
   if (doc.leitura_aviso) a.push(doc.leitura_aviso);
   if (mesmoTipo > 1 && doc.tipo !== "relatorio_gestao" && doc.tipo !== "jornal_edicao") a.push(`Há ${mesmoTipo} documentos deste tipo ligados a esta emenda: pode haver duplicidade.`);
-  if (doc.tambem_em?.length) a.push(`O mesmo arquivo também está ligado à(s) emenda(s) nº ${doc.tambem_em.join(", ")}.`);
+  if (doc.tambem_em?.length) a.push(`O mesmo arquivo também está ligado a outra emenda: nº ${doc.tambem_em.join(", ")}.`);
   if ((doc.tipo === "termo" || doc.tipo === "convenio") && !execucao?.numero_termo) a.push("Documento ligado, mas o nº do termo não está no cadastro.");
   if (doc.tipo === "extrato" && !execucao?.data_publicacao_extrato) a.push("Extrato ligado, mas a data de publicação não está no cadastro.");
   return a;

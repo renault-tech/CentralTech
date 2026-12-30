@@ -8,6 +8,7 @@ import { COR_DINHEIRO } from "@/lib/emendas/cores-financeiras";
 import type { BaseDeExecucao } from "@/lib/emendas/estado-financeiro";
 import { brl, brlCurto, pct } from "@/lib/emendas/regras";
 import { Valor } from "@/components/modulo/valor-exato";
+import { qtd } from "@/lib/plural";
 
 /** O valor a executar (indicado menos as impedidas) dividido pelo que foi de fato pago, empenhado e não pago, e sem empenho (mesmas cores dos gráficos). */
 export const SITUACOES_CARTAO = [
@@ -92,7 +93,7 @@ export function CartaoAgrupado({ d }: { d: DadosCartao }) {
         </div>
         <div className="mt-auto flex justify-between gap-2 text-xs text-slate-600">
           <span>
-            {d.quantidade} emendas · <Valor v={b.valor} rotulo="Valor a executar" /> a executar
+            {qtd(d.quantidade, "emenda")} · <Valor v={b.valor} rotulo="Valor a executar" /> a executar
             {d.rodapeExtra ? ` · ${d.rodapeExtra}` : ""}
           </span>
           <span className="flex-none font-semibold text-cataguases-marinho">{pct(b.pctPago, 0)} pago</span>

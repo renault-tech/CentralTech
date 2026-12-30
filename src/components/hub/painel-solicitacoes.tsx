@@ -51,7 +51,7 @@ export function PainelSolicitacoes({
         </h2>
       </div>
       <p className="mt-0.5 text-xs text-slate-500">
-        Pedidos feitos em <code>/solicitar-acesso</code>. Aprovar cria (ou reaproveita) a conta e já
+        Pedidos enviados pela tela “Solicitar acesso”. Aprovar cria (ou reaproveita) a conta e já
         libera o módulo escolhido; cada app mantém sua própria configuração de nível de acesso.
       </p>
 

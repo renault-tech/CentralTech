@@ -10,10 +10,11 @@ import type { Resultado } from "@/lib/emendas/actions";
 import { brl, numeroVereador } from "@/lib/emendas/regras";
 import { cn } from "@/lib/utils";
 import type { Exercicio, Secretaria, UnidadeOrcamentaria, Vereador } from "@/types/emendas";
+import { CLASSE_BOTAO } from "@/components/modulo/ui";
 
 export const CAMPO =
   "w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-sm text-cataguases-marinho outline-none focus:border-[#6B4FBB] focus:ring-1 focus:ring-[#6B4FBB]";
-export const BOTAO = "inline-flex min-h-9 py-1 items-center gap-1.5 rounded-lg bg-[#6B4FBB] px-3.5 text-sm font-medium text-white hover:bg-[#5B3FA8] disabled:opacity-50";
+export const BOTAO = CLASSE_BOTAO;
 
 export function paraNumero(t: string): number | null {
   const limpo = t.replace(/[R$\s.]/g, "").replace(",", ".");
@@ -147,7 +148,7 @@ function LinhaExercicio({ exercicio, aoFechar }: { exercicio?: Exercicio; aoFech
             disabled={salvando}
             aria-label="Salvar"
             title="Salvar"
-            className="inline-flex h-9 w-9 items-center justify-center rounded-lg bg-[#6B4FBB] text-white shadow-sm hover:bg-[#5B3FA8] disabled:opacity-50"
+            className="inline-flex h-9 w-9 items-center justify-center rounded-lg bg-[color:var(--modulo-texto)] text-white shadow-sm hover:brightness-125 disabled:opacity-50"
             onClick={() =>
               void salvar(
                 () =>

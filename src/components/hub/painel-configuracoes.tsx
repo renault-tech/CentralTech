@@ -4,7 +4,7 @@ import * as React from "react";
 import { Check, Copy, Plus, Search, ShieldCheck } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
-import { ESTILO_CAMPO_PADRAO as ESTILO_CAMPO } from "@/lib/utils";
+import { cn, ESTILO_CAMPO_PADRAO as ESTILO_CAMPO } from "@/lib/utils";
 import { definirAcesso, definirPermissoesContratos, liberarLeituraContratosDoSetor, enviarLinkPrimeiroAcessoPorEmail, gerarLinkDeAcesso, obterLinkPrimeiroAcesso, removerUsuario } from "@/lib/actions/configuracoes";
 import { PermissoesCompras } from "@/components/hub/permissoes-compras";
 import { FormularioDecisaoModulos } from "@/components/hub/formulario-decisao-modulos";
@@ -15,6 +15,7 @@ import type { DecisaoAprovacao, ResultadoModulo } from "@/lib/actions/provisiona
 import type { Modulo } from "@/types/database";
 import { useDialogos } from "@/components/ui/dialogos";
 import { AvisoOk } from "@/components/ui/toaster";
+import { qtd } from "@/lib/plural";
 
 const TODOS_MODULOS = Object.values(MODULOS);
 
@@ -29,6 +30,9 @@ type Catalogos = {
   secretariasEmendas: CatalogoItem[];
   secretariasImoveis: CatalogoItem[];
 };
+
+/** Largura única da coluna de cada módulo (cabeçalho e linhas alinham sem tabela). */
+const COLUNA_MODULO = "w-[4.75rem] flex-none text-center";
 
 export function PainelConfiguracoes({
   usuarios,
@@ -76,7 +80,6 @@ export function PainelConfiguracoes({
   }, [usuarios, busca, mostrarInativos]);
 
   const catalogos = { setoresCompras, secretariasRequerimentos, documentosNumera, secretariasEmendas, secretariasImoveis };
-  const colunas = 3 + TODOS_MODULOS.length; // Usuário, Admin, Ativo, Ações + 1 por módulo
 
   function alternarEdicao(id: string) {
     setCriandoNovo(false);
@@ -84,21 +87,10 @@ export function PainelConfiguracoes({
   }
 
   return (
-    <section className="rounded-lg border border-slate-200 bg-white p-4 shadow-sm sm:p-5">
-      <div className="flex items-start justify-between gap-3">
-        <div>
-          <h2 className="text-sm font-semibold text-cataguases-marinho">Usuários e acessos</h2>
-          <p className="mt-0.5 text-xs text-slate-500">
-            Marcar um módulo aqui cria (ou reaproveita) a conta e o cadastro de verdade naquele
-            app — não é preciso a pessoa já ter login em nenhum outro módulo antes.
-          </p>
-        </div>
-      </div>
+    <section className="rounded-xl border border-slate-200 bg-white p-3 sm:p-4">
+      <h2 className="sr-only">Pessoas com acesso</h2>
 
-      {/* Barra de ações no topo (pedido do usuário): busca à esquerda,
-          "Conceder acesso" à direita — antes o botão ficava depois da
-          tabela inteira, fora da vista. O formulário abre logo abaixo. */}
-      <div className="mt-4 flex flex-col gap-2 sm:flex-row sm:items-center">
+      <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
         <div className="relative flex-1">
           <Search
             className="pointer-events-none absolute left-2.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400"
@@ -135,156 +127,93 @@ export function PainelConfiguracoes({
         </div>
       )}
 
-      <div className="mt-3 flex items-center justify-between gap-3 text-xs text-slate-400">
+      <div className="mt-3 flex items-center justify-between gap-3 text-xs text-slate-600">
         <p aria-live="polite">
-          {busca.trim() ? `${itens.length} encontrados` : `${itens.length} usuários`}
-          {!mostrarInativos && usuarios.some((u) => !u.ativo) ? ` · ${usuarios.filter((u) => !u.ativo).length} inativos ocultos` : ""}
+          {busca.trim() ? `${itens.length} ${itens.length === 1 ? "encontrada" : "encontradas"}` : `${itens.length} ${itens.length === 1 ? "pessoa" : "pessoas"}`}
+          {!mostrarInativos && usuarios.some((u) => !u.ativo) ? ` · ${usuarios.filter((u) => !u.ativo).length} inativas ocultas` : ""}
         </p>
         <label className="flex items-center gap-1.5 text-slate-500">
           <input type="checkbox" checked={mostrarInativos} onChange={(e) => setMostrarInativos(e.target.checked)} />
-          Mostrar inativos/removidos
+          Mostrar inativos
         </label>
       </div>
 
-      {/* Rolagem interna: a lista nunca empurra o resto da página — o
-          cabeçalho da tabela fica fixo enquanto se rola. */}
-      <div className="mt-1 max-h-[65vh] overflow-auto rounded-md border border-slate-100">
-        <table className="w-full table-fixed text-sm">
-          <thead className="sticky top-0 z-10 bg-white">
-            <tr className="text-left text-[0.75rem] text-slate-400">
-              <th className="w-0 p-0" />
-              <th
-                colSpan={TODOS_MODULOS.length}
-                className="border-b border-slate-100 pb-1 text-center font-medium uppercase tracking-wide"
-              >
-                Módulos liberados
-              </th>
-              <th colSpan={3} />
-            </tr>
-            <tr className="border-b border-slate-200 text-left text-xs text-slate-500">
-              <th className="w-0 p-0" aria-label="Usuário" />
-              {TODOS_MODULOS.map((m) => (
-                <th key={m.chave} className="px-0.5 py-1.5 text-center text-[0.75rem] font-medium [overflow-wrap:anywhere]" title={m.nome}>
-                  <span
-                    className="inline-flex h-1.5 w-1.5 rounded-full align-middle"
-                    style={{ backgroundColor: m.cor }}
-                    aria-hidden
-                  />{" "}
-                  {m.nomeCurto}
-                </th>
-              ))}
-              <th className="w-14 px-1 py-1.5 text-center font-medium">Admin</th>
-              <th className="w-16 px-1 py-1.5 text-center font-medium">Ativo</th>
-              <th className="w-[72px] py-1.5 pl-1 font-medium" />
-            </tr>
-          </thead>
-          <tbody>
-            {itens.map((u) => {
-              const aberto = editandoId === u.id;
-              return (
-                <React.Fragment key={u.id}>
-                  <tr className="hover:bg-slate-50/60">
-                    <td colSpan={colunas} className="px-1 pb-0.5 pt-2.5 [overflow-wrap:anywhere]">
-                      <p className="text-sm font-medium text-slate-800">
-                        {u.nome} <span className="text-xs font-normal text-slate-500">· {u.email}</span>
-                      </p>
-                      {u.contratos?.deContratos && !u.contratos.ver && !u.contratos.editar && <AvisoSemLeituraContratos usuarioId={u.id} />}
-                      {u.nuncaEntrou && <PrimeiroAcessoPendente usuarioId={u.id} linkInicial={u.linkPrimeiroAcesso} />}
-                    </td>
-                  </tr>
-                  <tr className="border-b border-slate-100 last:border-0 hover:bg-slate-50/60">
-                    <td className="w-0 p-0" aria-hidden />
-                    {TODOS_MODULOS.map((m) => {
-                      const liberado = u.modulos.includes(m.chave);
-                      // Administrador do Hub tem acesso pleno a todos os módulos, marcado ou não:
-                      // a tabela mostra isso (anel tracejado = acesso implícito de administrador).
-                      const implicito = !liberado && u.adminHub;
-                      return (
-                        <td key={m.chave} className="px-0.5 py-2 text-center">
-                          {implicito ? (
-                            <span
-                              className="inline-flex h-6 w-6 items-center justify-center rounded-full border border-dashed"
-                              style={{ borderColor: m.cor, color: m.corTexto }}
-                              title={`${m.nomeCurto}: acesso pleno de administrador`}
-                            >
-                              <Check className="h-3.5 w-3.5" strokeWidth={2.5} aria-hidden />
-                              <span className="sr-only">{m.nomeCurto}: acesso pleno de administrador</span>
-                            </span>
-                          ) : liberado ? (
-                            <span
-                              className="inline-flex h-6 w-6 items-center justify-center rounded-full"
-                              style={{ backgroundColor: `${m.cor}1A`, color: m.corTexto }}
-                              title={`${m.nomeCurto}: liberado`}
-                            >
-                              <Check className="h-3.5 w-3.5" strokeWidth={2.5} aria-hidden />
-                            </span>
-                          ) : (
-                            <span
-                              className="inline-flex h-6 w-6 items-center justify-center text-slate-300"
-                              title={`${m.nomeCurto}: sem acesso`}
-                              aria-hidden
-                            >
-                              —
-                            </span>
-                          )}
-                        </td>
-                      );
-                    })}
-                    <td className="px-1 py-2 text-center">
-                      {u.adminHub ? (
-                        <span
-                          className="inline-flex items-center gap-1 rounded-full bg-[rgba(233,166,59,0.14)] px-2 py-0.5 text-[0.75rem] font-medium text-[#9C6A17]"
-                          title="Administrador do Hub"
-                        >
-                          <ShieldCheck className="h-3 w-3" aria-hidden />
-                          Admin
-                        </span>
-                      ) : (
-                        <span className="text-slate-300" aria-hidden>
-                          —
+      {/* Uma linha por pessoa: nome à esquerda, módulos à direita. Em tela estreita os módulos descem para baixo do nome. */}
+      <div className="mt-1.5 overflow-hidden rounded-[0.75rem] border border-slate-200">
+        <div aria-hidden className="hidden items-end gap-3 border-b border-slate-200 bg-slate-50 px-3 py-1.5 text-xs font-medium text-slate-600 lg:flex">
+          <span className="min-w-0 flex-1">Pessoa</span>
+          {TODOS_MODULOS.map((m) => (
+            <span key={m.chave} className={cn(COLUNA_MODULO, "leading-tight")}>{m.nomeCurto}</span>
+          ))}
+          <span className="w-[4.75rem] flex-none" />
+        </div>
+        <ul className="max-h-[calc(100dvh-15rem)] min-h-[16rem] divide-y divide-slate-200/70 overflow-y-auto">
+          {itens.map((u) => {
+            const aberto = editandoId === u.id;
+            return (
+              <li key={u.id} className={cn("px-3 py-2", aberto && "bg-slate-50")}>
+                <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5 lg:flex-nowrap">
+                  <div className="min-w-0 flex-1 basis-48">
+                    <p className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-sm font-medium text-slate-800">
+                      {u.nome}
+                      {u.adminHub && (
+                        <span className="inline-flex items-center gap-1 rounded-full bg-[rgba(233,166,59,0.18)] px-2 text-xs font-medium text-[#8A5A00]">
+                          <ShieldCheck className="h-3 w-3" aria-hidden /> Administrador
                         </span>
                       )}
-                    </td>
-                    <td className="px-1 py-2 text-center">
-                      <span
-                        className={
-                          u.ativo
-                            ? "inline-block rounded-full bg-green-50 px-2 py-0.5 text-[0.75rem] font-medium text-green-700"
-                            : "inline-block rounded-full bg-slate-100 px-2 py-0.5 text-[0.75rem] font-medium text-slate-500"
-                        }
-                      >
-                        {u.ativo ? "Ativo" : "Inativo"}
-                      </span>
-                    </td>
-                    <td className="py-2 pl-1 text-right">
-                      <Button size="sm" variant="outline" onClick={() => alternarEdicao(u.id)}>
-                        {aberto ? "Fechar" : "Editar"}
-                      </Button>
-                    </td>
-                  </tr>
-                  {aberto && (
-                    <tr className="border-b border-slate-100">
-                      <td colSpan={colunas} className="bg-slate-50 p-3">
-                        <FormularioAcesso usuario={u} {...catalogos} onFechar={() => setEditandoId(null)} />
-                      </td>
-                    </tr>
-                  )}
-                </React.Fragment>
-              );
-            })}
-            {itens.length === 0 && (
-              <tr>
-                <td colSpan={colunas} className="py-6 text-center text-xs text-slate-400">
-                  {usuarios.length === 0
-                    ? "Nenhum usuário com acesso ainda."
-                    : "Nenhum usuário encontrado para essa busca."}
-                </td>
-              </tr>
-            )}
-          </tbody>
-        </table>
+                      {!u.ativo && <span className="rounded-full bg-slate-200 px-2 text-xs font-medium text-slate-700">Inativo</span>}
+                    </p>
+                    <p className="truncate text-xs text-slate-600" title={u.email}>{u.email}</p>
+                    {u.contratos?.deContratos && !u.contratos.ver && !u.contratos.editar && <AvisoSemLeituraContratos usuarioId={u.id} />}
+                    {u.nuncaEntrou && u.ativo && <PrimeiroAcessoPendente usuarioId={u.id} linkInicial={u.linkPrimeiroAcesso} />}
+                  </div>
+                  {/* Em tela estreita, só os módulos liberados, por nome. */}
+                  <p className="order-last w-full text-xs leading-relaxed text-slate-700 lg:hidden">
+                    {u.adminHub ? "Todos os módulos (administrador)" : u.modulos.length ? TODOS_MODULOS.filter((m) => u.modulos.includes(m.chave)).map((m) => m.nomeCurto).join(" · ") : "Nenhum módulo liberado"}
+                  </p>
+                  <div className="hidden items-center gap-x-3 lg:flex">
+                    {TODOS_MODULOS.map((m) => {
+                      const liberado = u.modulos.includes(m.chave);
+                      // Administrador tem acesso pleno, marcado ou não: o anel tracejado mostra o acesso que vem do cargo.
+                      const implicito = !liberado && u.adminHub;
+                      const situacao = implicito ? "acesso de administrador" : liberado ? "liberado" : "sem acesso";
+                      return (
+                        <span key={m.chave} className={COLUNA_MODULO} title={`${m.nomeCurto}: ${situacao}`}>
+                          <span className="sr-only">{`${m.nomeCurto}: ${situacao}`}</span>
+                          {liberado || implicito ? (
+                            <span
+                              aria-hidden
+                              className={cn("inline-flex h-6 w-6 items-center justify-center rounded-full", implicito && "border border-dashed")}
+                              style={implicito ? { borderColor: m.cor, color: m.corTexto } : { backgroundColor: `${m.cor}1A`, color: m.corTexto }}
+                            >
+                              <Check className="h-3.5 w-3.5" strokeWidth={2.5} />
+                            </span>
+                          ) : (
+                            <span aria-hidden className="inline-flex h-6 w-6 items-center justify-center text-slate-400">–</span>
+                          )}
+                        </span>
+                      );
+                    })}
+                  </div>
+                  <Button size="sm" variant="outline" className="w-[4.75rem] flex-none" aria-expanded={aberto} onClick={() => alternarEdicao(u.id)}>
+                    {aberto ? "Fechar" : "Editar"}
+                  </Button>
+                </div>
+                {aberto && (
+                  <div className="mt-2.5">
+                    <FormularioAcesso usuario={u} {...catalogos} onFechar={() => setEditandoId(null)} />
+                  </div>
+                )}
+              </li>
+            );
+          })}
+          {itens.length === 0 && (
+            <li className="px-3 py-8 text-center text-sm text-slate-600">
+              {usuarios.length === 0 ? "Nenhuma pessoa com acesso ainda." : "Ninguém encontrado para essa busca."}
+            </li>
+          )}
+        </ul>
       </div>
-
     </section>
   );
 }
@@ -454,14 +383,13 @@ function FormularioAcesso({
         </div>
         {adminHub && (
           <p className="mt-1.5 text-xs text-slate-600">
-            Administrador do Hub tem acesso pleno a todos os módulos. Marque aqui só o que precisar de cadastro próprio
-            (perfil, setor etc.) nos apps que têm login à parte.
+            Administrador tem acesso pleno a todos os módulos. Marque aqui só o que precisar de cadastro próprio
+            (perfil, setor etc.) nos aplicativos com login à parte.
           </p>
         )}
         {usuario?.modulos.includes("numera") && !modulos.includes("numera") && (
           <p className="mt-1.5 text-xs text-amber-700">
-            Numera tem projeto próprio, sem SSO — desmarcar aqui só tira o cartão do Hub, a conta de
-            lá continua ativa. Para desativar de verdade, entre no Numera → Configurações → Usuários.
+            Desmarcar aqui tira o Numera da Central, mas a conta de lá continua ativa. Para desativar, entre no Numera, Configurações, Usuários.
           </p>
         )}
       </div>
@@ -554,29 +482,18 @@ function PrimeiroAcessoPendente({ usuarioId, linkInicial }: { usuarioId: string;
 
   return (
     <div className="mt-1 max-w-sm">
-      <p className="text-[0.75rem] font-medium text-amber-700">
-        Ainda não acessou{link ? " — envie este link de primeiro acesso (vale para todos os módulos):" : ""}
-      </p>
-      {link ? (
-        <LinkCopiavel link={link} />
-      ) : (
-        <button
-          type="button"
-          onClick={gerar}
-          disabled={gerando}
-          className="mt-0.5 text-[0.75rem] font-medium text-cataguases-azul hover:underline disabled:opacity-50"
-        >
-          {gerando ? "Gerando…" : "Gerar link de primeiro acesso"}
+      <p className="flex flex-wrap items-center gap-x-3 gap-y-0.5 text-xs">
+        <span className="font-medium text-amber-800">{link ? "Ainda não entrou. Envie este link, que vale para todos os módulos:" : "Ainda não entrou"}</span>
+        {!link && (
+          <button type="button" onClick={gerar} disabled={gerando} className="font-medium text-cataguases-azul hover:underline disabled:opacity-50">
+            {gerando ? "Gerando…" : "Gerar link"}
+          </button>
+        )}
+        <button type="button" onClick={enviarPorEmail} disabled={enviando} className="font-medium text-cataguases-azul hover:underline disabled:opacity-50">
+          {enviando ? "Enviando…" : link ? "Reenviar por e-mail" : "Enviar por e-mail"}
         </button>
-      )}
-      <button
-        type="button"
-        onClick={enviarPorEmail}
-        disabled={enviando}
-        className="mt-1 text-[0.75rem] font-medium text-cataguases-azul hover:underline disabled:opacity-50"
-      >
-        {enviando ? "Enviando…" : link ? "Reenviar por e-mail" : "Enviar por e-mail"}
-      </button>
+      </p>
+      {link && <LinkCopiavel link={link} />}
       {enviadoPara && <p className="mt-0.5 text-[0.75rem] text-green-700">Enviado para {enviadoPara}.</p>}
       {erro && <p className="mt-0.5 text-[0.75rem] text-red-700">{erro}</p>}
     </div>
@@ -668,7 +585,7 @@ function LiberarContratosEmLote({ quantidade }: { quantidade: number }) {
     setMsg(null);
     const r = await liberarLeituraContratosDoSetor();
     setPendente(false);
-    setMsg(r.sucesso ? { ok: true, texto: `Leitura de contratos liberada para ${r.liberados} pessoa(s).` } : { ok: false, texto: r.erro });
+    setMsg(r.sucesso ? { ok: true, texto: `Leitura de contratos liberada para ${qtd(r.liberados, "pessoa")}.` } : { ok: false, texto: r.erro });
   }
   return (
     <div className="mt-3 flex flex-wrap items-center gap-3 rounded-md border border-amber-200 bg-amber-50/60 p-2.5 text-xs text-amber-900">

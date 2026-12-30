@@ -10,7 +10,7 @@ import { cn } from "@/lib/utils";
  * Menu das Configurações, igual em todos os módulos: lista lateral agrupada por seção (tela larga) e uma lista
  * suspensa (celular). Substitui a faixa de abas, que quebrava em várias linhas quando a área tinha muitas telas.
  */
-export function MenuConfiguracoes({ area, contagens = {} }: { area: AreaConfiguracao; contagens?: Record<string, number> }) {
+function MenuConfiguracoes({ area, contagens = {} }: { area: AreaConfiguracao; contagens?: Record<string, number> }) {
   const caminho = usePathname();
   const router = useRouter();
   const mapa = MAPA_CONFIGURACOES[area];
@@ -82,12 +82,19 @@ export function MenuConfiguracoes({ area, contagens = {} }: { area: AreaConfigur
   );
 }
 
-/** Esqueleto da área: menu à esquerda (sticky), conteúdo à direita. */
-export function GradeConfiguracoes({ menu, children }: { menu: React.ReactNode; children: React.ReactNode }) {
+/**
+ * Esqueleto da área. No índice o menu não aparece: os cartões JÁ são o menu, e repetir os dois lado a lado só ocupava espaço.
+ * Dentro de uma área, menu à esquerda e conteúdo com largura de leitura (formulário esticado na TV fica difícil de ler).
+ */
+export function GradeConfiguracoes({ area, contagens, children }: { area: AreaConfiguracao; contagens?: Record<string, number>; children: React.ReactNode }) {
+  const caminho = usePathname();
+  if (caminho === MAPA_CONFIGURACOES[area].raiz) return <div className="min-w-0">{children}</div>;
   return (
-    <div className="grid grid-cols-1 gap-4 lg:grid-cols-[14.5rem_minmax(0,1fr)] lg:gap-6">
-      <aside className="lg:sticky lg:top-4 lg:self-start">{menu}</aside>
-      <div className="min-w-0">{children}</div>
+    <div className="grid grid-cols-1 gap-4 lg:grid-cols-[13.5rem_minmax(0,1fr)] lg:gap-6">
+      <aside className="lg:sticky lg:top-4 lg:max-h-[calc(100dvh-5rem)] lg:self-start lg:overflow-y-auto">
+        <MenuConfiguracoes area={area} contagens={contagens} />
+      </aside>
+      <div className="min-w-0 max-w-[72rem]">{children}</div>
     </div>
   );
 }

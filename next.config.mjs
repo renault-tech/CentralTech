@@ -29,6 +29,8 @@ const nextConfig = {
     // Depois da regra geral: para o mesmo cabeçalho vale o último (as rotas de PDF trocam só a política de conteúdo).
     return [{ source: "/:path*", headers: CABECALHOS_DE_SEGURANCA }, ...ROTAS_PDF.map((source) => ({ source, headers: CABECALHOS_PDF }))];
   },
+  // O leitor de ZIP que vem com o ExcelJS cita o cliente S3 da Amazon, que é opcional e não usamos. Sem isto a compilação para.
+  turbopack: { resolveAlias: { "@aws-sdk/client-s3": "./src/lib/vazio/pacote-ausente.js" } },
   experimental: {
     // Cache do roteador no navegador: voltar para uma tela já aberta (da emenda para a lista, de uma aba para outra)
     // aparece na hora em vez de refazer a consulta ao banco. Toda gravação (Server Action com revalidação) esvazia

@@ -9,9 +9,9 @@ import type { EmendaResumo } from "@/types/emendas";
 export const DIAS_DA_FAIXA = 60;
 const DIA = 86_400_000;
 
-/** Dias de `hoje` (AAAA-MM-DD) até 31/12 do exercício; negativo se o prazo já passou. */
-export function diasParaPrazoEmpenho(hoje: string, ano: number): number {
-  return Math.round((Date.UTC(ano, 11, 31) - Date.parse(`${hoje.slice(0, 10)}T00:00:00Z`)) / DIA);
+/** Dias de `hoje` (AAAA-MM-DD) até o limite de empenho do exercício (31/12, ou a data das regras do ano); negativo se já passou. */
+export function diasParaPrazoEmpenho(hoje: string, ano: number, limite?: string | null): number {
+  return Math.round((Date.parse(`${limite ?? `${ano}-12-31`}T00:00:00Z`) - Date.parse(`${hoje.slice(0, 10)}T00:00:00Z`)) / DIA);
 }
 
 export type NivelPrazo = "atencao" | "urgente";
@@ -22,11 +22,11 @@ export function nivelDoPrazo(dias: number): NivelPrazo | null {
   return dias <= 10 ? "urgente" : "atencao";
 }
 
-export type ResumoPrazoEmpenho = { dias: number; nivel: NivelPrazo; semEmpenho: number; parcial: number; valorFalta: number };
+export type ResumoPrazoEmpenho = { dias: number; nivel: NivelPrazo; semEmpenho: number; parcial: number; valorFalta: number; /** AAAA-MM-DD */ limite: string };
 
 /** Emendas que ainda precisam de empenho (já descontados saldo registrado e encerradas), separadas em "sem empenho" e "parcial". */
-export function resumoDoPrazoEmpenho(hoje: string, ano: number, emendas: EmendaResumo[]): ResumoPrazoEmpenho | null {
-  const dias = diasParaPrazoEmpenho(hoje, ano);
+export function resumoDoPrazoEmpenho(hoje: string, ano: number, emendas: EmendaResumo[], limite?: string | null): ResumoPrazoEmpenho | null {
+  const dias = diasParaPrazoEmpenho(hoje, ano, limite);
   const nivel = nivelDoPrazo(dias);
   if (!nivel) return null;
   let semEmpenho = 0;
@@ -41,5 +41,5 @@ export function resumoDoPrazoEmpenho(hoje: string, ano: number, emendas: EmendaR
     else parcial++;
   }
   if (semEmpenho + parcial === 0) return null;
-  return { dias, nivel, semEmpenho, parcial, valorFalta };
+  return { dias, nivel, semEmpenho, parcial, valorFalta, limite: limite ?? `${ano}-12-31` };
 }

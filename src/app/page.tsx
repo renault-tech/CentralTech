@@ -1,7 +1,7 @@
 import { redirect } from "next/navigation";
 import { preconnect } from "react-dom";
 import Link from "next/link";
-import { Building2, Hash, Landmark, Lock, ScrollText, ShoppingBag, Sparkles, Truck, UserPlus, type LucideIcon } from "lucide-react";
+import { Building2, Hash, Landmark, Lock, ScrollText, ShoppingBag, Truck, UserPlus, type LucideIcon } from "lucide-react";
 
 import { obterUsuarioAtual } from "@/lib/auth/perfil";
 import { listarModulosComAcesso } from "@/lib/dados/modulos";
@@ -70,7 +70,7 @@ export default async function PaginaInicial({
           <h1 className="text-[2.125rem] font-bold leading-[1.1] tracking-[-0.025em] text-cataguases-marinho sm:text-[2.5rem]">
             {saudacao()}, {usuario.nome.split(" ")[0]}.
           </h1>
-          <p className="text-[1.0625rem] leading-snug text-slate-600">Escolha um módulo para continuar. O login continua sendo o mesmo que você já usa.</p>
+          <p className="text-[1.0625rem] leading-snug text-slate-600">Escolha um módulo para continuar.</p>
         </div>
 
         {pendentes > 0 && (
@@ -103,7 +103,8 @@ export default async function PaginaInicial({
             não são link comum: `abrirModulo` gera um magic link de uso único
             na hora (ver `src/lib/actions/sso.ts`). */}
         <div className="grid gap-2.5 sm:auto-rows-fr sm:gap-[18px] sm:grid-cols-2 lg:grid-cols-3" data-tour="cards-modulos">
-          {modulos.map((m) =>
+          {/* Os liberados vêm primeiro: é o que a pessoa usa todo dia. */}
+          {[...modulos].sort((a, b) => Number(b.temAcesso) - Number(a.temAcesso)).map((m) =>
             m.temAcesso ? (
               <form key={m.chave} action={abrirModulo.bind(null, m.chave)} className="h-full">
                 <button
@@ -161,18 +162,6 @@ export default async function PaginaInicial({
               </form>
             )
           )}
-          <div className={`${CARTAO_TRAVADO} flex h-full flex-col gap-3.5 p-[22px] max-sm:gap-2 max-sm:p-3.5`} aria-label="Em Breve">
-            <div className="flex items-start justify-between">
-              <span className="flex h-[52px] w-[52px] items-center justify-center rounded-2xl bg-[rgba(12,29,51,0.10)]">
-                <Sparkles className="h-6 w-6 text-slate-600" strokeWidth={1.8} aria-hidden />
-              </span>
-              <span className="inline-flex h-6 items-center rounded-full bg-[rgba(233,166,59,0.22)] px-2.5 text-xs font-semibold text-[#8A5A00]">Em breve</span>
-            </div>
-            <div className="flex flex-col gap-1">
-              <h2 className="text-xl font-semibold tracking-[-0.015em] text-slate-600">Em Breve</h2>
-              <p className="text-sm leading-snug text-slate-600">Um novo módulo está a caminho.</p>
-            </div>
-          </div>
         </div>
       </main>
     </div>

@@ -11,14 +11,17 @@ import { TAG_PORTAL } from "@/lib/emendas/portal-tag";
 import { criarClienteAdmin, criarClienteAdminBruto } from "@/lib/supabase/admin";
 import { criarClienteEmendas } from "@/lib/supabase/emendas-cliente";
 import { obterContextoEmendas } from "@/lib/emendas/dados";
+import { confirmarSeMudou } from "@/lib/emendas/ciclo/confirmar";
 import { exigirDecisor } from "@/lib/emendas/master";
 import { ehGestor } from "@/lib/emendas/regras";
+import { garantirBeneficiarios } from "@/lib/emendas/ciclo/beneficiarios";
 import { validarDocumento } from "@/lib/emendas/documentos";
 import { CATEGORIAS, tipoDaCategoria } from "@/lib/emendas/categorias";
 import { lerPlanilha, type LinhaImportacao } from "@/lib/emendas/importacao/planilha";
 import { compararPlanilha, novoDoRemanejamento, type EmendaCadastrada, type ResultadoComparacao } from "@/lib/emendas/importacao/ajustes";
 import type { Resultado } from "@/lib/emendas/actions";
 import type { Exercicio } from "@/types/emendas";
+import { qtd } from "@/lib/plural";
 
 /**
  * Configurações do módulo Emendas (catálogos, permissões, importação).
@@ -68,6 +71,7 @@ export async function salvarExercicio(dados: z.input<typeof esquemaExercicio>): 
   const decisor = await exigirDecisor("configuram exercícios");
   if (decisor.erro !== undefined) return { sucesso: false, erro: decisor.erro };
   const emendas = await criarClienteEmendas();
+  const { data: antes } = await emendas.from("exercicios").select("cota_por_vereador,percentual_saude_min").eq("ano", a.data.ano).maybeSingle();
   const { error } = await emendas.from("exercicios").upsert({
     ano: a.data.ano,
     cota_por_vereador: a.data.cota,
@@ -77,6 +81,7 @@ export async function salvarExercicio(dados: z.input<typeof esquemaExercicio>): 
     situacao: a.data.situacao,
   });
   if (error) return { sucesso: false, erro: traduzir(error) };
+  await confirmarSeMudou(emendas, a.data.ano, [...(Number(antes?.cota_por_vereador) !== a.data.cota ? ["cota"] : []), ...(antes && Number(antes.percentual_saude_min) !== a.data.saudeMin ? ["saude_min"] : [])]);
   revalidar();
   return { sucesso: true };
 }
@@ -124,6 +129,7 @@ export async function salvarLimitesExercicio(dados: z.input<typeof esquemaLimite
   const decisor = await exigirDecisor("configuram exercícios");
   if (decisor.erro !== undefined) return { sucesso: false, erro: decisor.erro };
   const emendas = await criarClienteEmendas();
+  const { data: antes } = await emendas.from("exercicios").select("percentual_rcl,restos_teto_pct").eq("ano", a.data.ano).maybeSingle();
   const { data: linhas, error } = await emendas
     .from("exercicios")
     .update({
@@ -138,6 +144,8 @@ export async function salvarLimitesExercicio(dados: z.input<typeof esquemaLimite
     .select("ano");
   if (error) return { sucesso: false, erro: traduzir(error) };
   if (!linhas?.length) return { sucesso: false, erro: "Nada foi gravado: o exercício não foi encontrado ou você não tem permissão para alterá-lo." };
+  const mudou = (x: unknown, y: number | null) => (x == null ? null : Number(x)) !== y;
+  await confirmarSeMudou(emendas, a.data.ano, [...(mudou(antes?.percentual_rcl, a.data.percentualTeto) ? ["percentual_rcl"] : []), ...(mudou(antes?.restos_teto_pct, a.data.percentualRestos) ? ["restos_pct"] : [])]);
   revalidar();
   return { sucesso: true };
 }
@@ -323,7 +331,7 @@ export async function removerFaseCatalogo(tipo: string, chave: string): Promise<
   if (!fase) return { sucesso: false, erro: "Fase não encontrada." };
   if (fase.derivacao) return { sucesso: false, erro: "Fase ligada a outro dado não pode ser removida; desative-a." };
   const usos = await usosNoTipo(emendas, t.data, "emenda_fases", chave);
-  if (usos) return { sucesso: false, erro: `Fase já usada em ${usos} emenda(s) deste tipo: desative em vez de remover.` };
+  if (usos) return { sucesso: false, erro: `Fase já usada em ${qtd(usos, "emenda")} deste tipo: desative em vez de remover.` };
   const { error } = await emendas.from("fluxo_fases").delete().eq("tipo", t.data).eq("chave", chave);
   if (error) return { sucesso: false, erro: traduzir(error) };
   revalidar();
@@ -387,7 +395,7 @@ export async function removerItemChecklistCatalogo(tipo: string, chave: string):
   if (!(await exigirGestor())) return { sucesso: false, erro: "Só gestores configuram o módulo." };
   const emendas = await criarClienteEmendas();
   const usos = await usosNoTipo(emendas, t.data, "emenda_checklist", chave);
-  if (usos) return { sucesso: false, erro: `Item já marcado em ${usos} emenda(s) deste tipo: desative em vez de remover.` };
+  if (usos) return { sucesso: false, erro: `Item já marcado em ${qtd(usos, "emenda")} deste tipo: desative em vez de remover.` };
   const { error } = await emendas.from("checklist_itens").delete().eq("tipo", t.data).eq("chave", chave);
   if (error) return { sucesso: false, erro: traduzir(error) };
   revalidar();
@@ -792,6 +800,8 @@ export async function confirmarImportacao(formData: FormData): Promise<
   const r = await lerArquivo(formData);
   if ("erro" in r) return { sucesso: false, erro: r.erro as string };
   if (r.leitura.erros.length) return { sucesso: false, erro: "A planilha tem linhas com erro — corrija e gere a prévia de novo." };
+  const benef = await garantirBeneficiarios(r.leitura.linhas);
+  if (benef.erro) return { sucesso: false, erro: benef.erro };
 
   const payload = r.leitura.linhas.map((l) => ({
     numero: l.numero,
@@ -800,7 +810,7 @@ export async function confirmarImportacao(formData: FormData): Promise<
     objeto: l.objeto,
     descricao: l.descricao,
     valor: l.valor,
-    beneficiario: l.beneficiario,
+    beneficiario: benef.nome(l.beneficiario),
     unidade_codigo: l.unidade_codigo,
     saude: l.saude,
     funcional: l.funcional,
@@ -852,18 +862,24 @@ export async function abrirExercicio(dados: z.input<typeof esquemaAbrirExercicio
     base = {
       cota_por_vereador: origem.cota_por_vereador,
       percentual_saude_min: origem.percentual_saude_min,
-      rcl: origem.rcl,
+      // A RCL anda um ano junto com o exercício: a que serviu aos restos a pagar (ano - 1) passa a ser a base do teto do ano seguinte.
+      rcl: a.data.ano === a.data.copiarDe + 1 ? origem.rcl_restos : null,
       percentual_rcl: origem.percentual_rcl,
+      restos_teto_pct: origem.restos_teto_pct,
       municipio_nome: origem.municipio_nome,
       municipio_cnpj: origem.municipio_cnpj,
       unidade_parlamentar: origem.unidade_parlamentar,
       secretaria_edita_lancamentos: origem.secretaria_edita_lancamentos,
+      // Prazos da LDO: até a do ano sair, os do ano anterior são a melhor referência. As datas e o que foi confirmado são de cada ano.
+      ...(origem.regras?.dias_analise != null || origem.regras?.dias_remanejamento != null
+        ? { regras: { ...(origem.regras?.dias_analise != null && { dias_analise: origem.regras.dias_analise }), ...(origem.regras?.dias_remanejamento != null && { dias_remanejamento: origem.regras.dias_remanejamento }) } }
+        : {}),
     };
   }
   const { error } = await emendas.from("exercicios").insert({ ano: a.data.ano, situacao: "aberto", ...base });
   if (error) return { sucesso: false, erro: traduzir(error) };
   revalidar();
-  return { sucesso: true, aviso: `Exercício ${a.data.ano} aberto. Confira a cota por vereador e preencha a LOA e o prazo de exequibilidade.` };
+  return { sucesso: true, aviso: `Exercício ${a.data.ano} aberto. Dá para trabalhar já: valem os valores do ano anterior, e a Preparação mostra o que a LOA, a LDO e os pareceres ainda podem definir.` };
 }
 
 const esquemaFecharExercicio = z.object({
@@ -884,14 +900,14 @@ export async function fecharExercicio(dados: z.input<typeof esquemaFecharExercic
   const { linhas } = await carregarPanorama(a.data.ano);
   const semSituacao = linhas.filter((l) => !l.encerramento).length;
   if (semSituacao > 0 && (a.data.justificativa ?? "").length < 10) {
-    return { sucesso: false, erro: `${semSituacao} emenda(s) ainda estão sem situação de encerramento. Defina a situação de cada uma ou escreva a justificativa (mínimo de 10 caracteres) para fechar mesmo assim.` };
+    return { sucesso: false, erro: `${qtd(semSituacao, "emenda")} ainda estão sem situação de encerramento. Defina a situação de cada uma ou escreva a justificativa (mínimo de 10 caracteres) para fechar mesmo assim.` };
   }
   const emendas = await criarClienteEmendas();
   const { data, error } = await emendas.from("exercicios").update({ situacao: "encerrado" }).eq("ano", a.data.ano).select("ano");
   if (error) return { sucesso: false, erro: traduzir(error) };
   if (!data?.length) return { sucesso: false, erro: "Exercício não encontrado ou sem permissão." };
   revalidar();
-  return { sucesso: true, aviso: semSituacao > 0 ? `Exercício ${a.data.ano} fechado com ${semSituacao} emenda(s) sem situação definida.` : `Exercício ${a.data.ano} fechado.` };
+  return { sucesso: true, aviso: semSituacao > 0 ? `Exercício ${a.data.ano} fechado com ${qtd(semSituacao, "emenda")} sem situação definida.` : `Exercício ${a.data.ano} fechado.` };
 }
 
 export async function reabrirExercicio(ano: number): Promise<Resultado> {
@@ -975,10 +991,12 @@ export async function aplicarAjustes(formData: FormData): Promise<{ sucesso: tru
 
   const linhasNovas = c.leitura.linhas.filter((l) => c.comparacao.novas.includes(l.numero) && novasMarcadas.has(l.numero));
   if (linhasNovas.length) {
+    const benef = await garantirBeneficiarios(linhasNovas);
+    if (benef.erro) return { sucesso: false, erro: `${itens.length ? `${qtd(itens.length, "remanejamento")} já aplicados. ` : ""}${benef.erro}` };
     const emendas = await criarClienteEmendas();
     const payload = linhasNovas.map((l) => ({
       numero: l.numero, numero_vereador: l.numero_vereador, vereador_numero: l.vereador_numero, objeto: l.objeto, descricao: l.descricao, valor: l.valor,
-      beneficiario: l.beneficiario, unidade_codigo: l.unidade_codigo, saude: l.saude, funcional: l.funcional, natureza: l.natureza, dotacao_texto: l.dotacao_texto,
+      beneficiario: benef.nome(l.beneficiario), unidade_codigo: l.unidade_codigo, saude: l.saude, funcional: l.funcional, natureza: l.natureza, dotacao_texto: l.dotacao_texto,
       ficha: l.ficha, status_original: l.status_original, etapa: l.etapa, empenho: l.empenho, data_pagamento: l.data_pagamento, remanejamento: null,
     }));
     const { error } = await emendas.rpc("importar", { p_ano: c.ano, p_emendas: payload });

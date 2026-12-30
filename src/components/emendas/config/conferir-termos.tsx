@@ -5,6 +5,7 @@ import * as React from "react";
 import { BOTAO, Secao } from "@/components/emendas/config/editores";
 import { conferirAssinaturasDosTermos } from "@/lib/emendas/actions-assinaturas";
 import { dataBr } from "@/lib/emendas/regras";
+import { qtd } from "@/lib/plural";
 
 type Divergente = { numero: number; assinadoEm: string; cadastro: string };
 
@@ -43,7 +44,7 @@ export function ConferirTermos({ ano, faltando }: { ano: number; faltando: numbe
     <Secao titulo="Conferir datas dos termos anexados">
       <p className="text-sm text-slate-600">
         Lê, em cada termo ou convênio já anexado, a data da <strong>assinatura</strong> e passa a usá-la nas regras (o documento vale mais que o cadastro).
-        Não altera o cadastro: lista onde ele diverge e cada emenda ganha o botão para atualizar. {faltando > 0 ? `${faltando} documento(s) ainda sem a data lida.` : "Todos já foram lidos."}
+        Não altera o cadastro: lista onde ele diverge e cada emenda ganha o botão para atualizar. {faltando > 0 ? `${qtd(faltando, "documento")} ainda sem a data lida.` : "Todos já foram lidos."}
       </p>
       <div className="mt-2 flex flex-wrap items-center gap-3">
         <button type="button" className={BOTAO} disabled={rodando} onClick={conferir}>{rodando ? "Lendo documentos…" : "Conferir agora"}</button>

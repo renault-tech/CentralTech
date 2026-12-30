@@ -8,9 +8,11 @@ import type { PropostaListada } from "@/lib/emendas/dados";
 import { brl, dataBr } from "@/lib/emendas/regras";
 import { cn } from "@/lib/utils";
 import { useDialogos } from "@/components/ui/dialogos";
+import { CLASSE_BOTAO, CLASSE_BOTAO_SECUNDARIO } from "@/components/modulo/ui";
+import { qtd } from "@/lib/plural";
 
-const BOTAO_PRIMARIO = "inline-flex min-h-9 py-1 items-center rounded-lg bg-[#6B4FBB] px-3.5 text-sm font-medium text-white hover:bg-[#5B3FA8] disabled:opacity-50";
-const BOTAO_SECUNDARIO = "inline-flex min-h-9 py-1 items-center rounded-lg border border-slate-300 bg-white px-3.5 text-sm text-cataguases-marinho hover:bg-slate-50 disabled:opacity-50";
+const BOTAO_PRIMARIO = CLASSE_BOTAO;
+const BOTAO_SECUNDARIO = CLASSE_BOTAO_SECUNDARIO;
 
 const ROTULO_CAMPO: Record<string, string> = {
   numero_termo: "Termo de parceria",
@@ -129,7 +131,7 @@ export function ListaAprovacoes({
       const r = await apagarPropostas({ ids });
       if (!r.sucesso) return setMsg(r.erro);
       setMarcadas(new Set());
-      setMsg(`${r.apagadas ?? 0} proposta(s) apagada(s).`);
+      setMsg(`${qtd(r.apagadas ?? 0, "proposta apagada", "propostas apagadas")}.`);
     });
   }
   function decidir(ids: string[], aprovar: boolean) {
@@ -138,7 +140,7 @@ export function ListaAprovacoes({
       const r = await decidirPropostas({ ids, aprovar });
       if (!r.sucesso) return setMsg(r.erro);
       setMarcadas(new Set());
-      setMsg(`${aprovar ? `${r.aprovadas ?? 0} aprovada(s)` : "Rejeitada(s)"}${r.conflitos ? ` · ${r.conflitos} em conflito (o dado mudou desde a proposta)` : ""}${r.falhas ? ` · ${r.falhas} com falha` : ""}.`);
+      setMsg(`${aprovar ? `${qtd(r.aprovadas ?? 0, "aprovada")}` : "Propostas rejeitadas"}${r.conflitos ? ` · ${r.conflitos} em conflito (o dado mudou desde a proposta)` : ""}${r.falhas ? ` · ${r.falhas} com falha` : ""}.`);
     });
   }
 
@@ -155,7 +157,7 @@ export function ListaAprovacoes({
           <button type="button" className={BOTAO_SECUNDARIO} disabled={pendente || ![...marcadas].some((id) => decidiveis.some((p) => p.id === id))} onClick={() => decidir(Array.from(marcadas).filter((id) => decidiveis.some((p) => p.id === id)), false)}>
             Rejeitar marcadas
           </button>
-          <button type="button" className={cn(BOTAO_SECUNDARIO, "border-red-200 text-red-800 hover:bg-red-50")} disabled={pendente || marcadas.size === 0} onClick={() => apagar(Array.from(marcadas), `${marcadas.size} proposta(s) marcada(s)`)}>
+          <button type="button" className={cn(BOTAO_SECUNDARIO, "border-red-200 text-red-800 hover:bg-red-50")} disabled={pendente || marcadas.size === 0} onClick={() => apagar(Array.from(marcadas), `${qtd(marcadas.size, "proposta marcada", "propostas marcadas")}`)}>
             Apagar marcadas ({marcadas.size})
           </button>
         </div>
