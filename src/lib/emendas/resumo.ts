@@ -1,4 +1,5 @@
 import type { Entendimento } from "@/lib/emendas/ciclo/entendimentos";
+import { antesDaExecucao } from "@/lib/emendas/ciclo/regras-ano";
 import { situacaoEfetivaDoEncerramento, type SituacaoEncerramento } from "@/lib/emendas/encerramento";
 /**
  * Junta fases e pendências de várias emendas de uma vez (lista, painel e tela de
@@ -31,6 +32,8 @@ export type CalculoEmenda = {
   pendencias: Pendencia[];
   /** Itens da IN TCE-MG 05/2025 (art. 7º e art. 5º) avaliados para a emenda. */
   conformidade: ItemConformidade[];
+  /** Exercício ainda em preparação e emenda sem empenho: o que falta publicar aparece como "a cumprir", não como pendência. */
+  aguardandoInicio: boolean;
   /** Emenda impedida e sem solução: a cobrança comum (documentos, publicidade, vigência…) fica suspensa em TODAS as telas. */
   suspensa: boolean;
   /** Códigos dos itens da IN que a emenda deve e não cumpre. ÚNICA fonte para contar faltas (Conformidade, Painel, pendência de
@@ -239,12 +242,14 @@ export function calcularEmendas(e: EntradaResumos): Map<string, CalculoEmenda> {
       .filter((d) => !emendaSuspensa(emenda) && d.tipo !== "relatorio_gestao" && !entregues.has(d.tipo))
       .map((d) => ({ tipo: d.tipo as string, rotulo: d.rotulo }));
     const suspensa = emendaSuspensa(emenda);
+    const aguardandoInicio = antesDaExecucao({ ano: emenda.ano, regras: e.exercicio?.regras, loa_publicada_em: e.exercicio?.loa_publicada_em }, e.hoje) && emenda.empenhado <= 0.005 && emenda.pago <= 0.005;
     const abertosImp = impedimentosDaEmenda.filter((i) => !i.resolvido_em);
     const impedimentoConcluido = abertosImp.length > 0 && abertosImp.every((i) => i.ciencia_anexada);
     saida.set(emenda.id, {
       fases,
       conformidade: itens,
       suspensa,
+      aguardandoInicio,
       conformidadeEmFalta: suspensa ? [] : faltas(itens).map((i) => i.codigo),
       pendencias: pend,
       documentosFaltando,

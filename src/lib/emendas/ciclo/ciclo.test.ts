@@ -149,6 +149,12 @@ describe("montagem do exercício", () => {
     expect(r.novos).toEqual([{ nome: "Escadão do Bairro", cnpj: null, categoria: "orgao_municipal", tipo: "orgao_publico" }]);
     expect(r.semCnpj).toEqual([]);
   });
+  it("nome diferente com o CNPJ de quem já está no cadastro é a mesma entidade: não duplica", () => {
+    const cad = [{ nome: "Esporte Clube São José", cnpj: "10.730.435/0001-45", categoria: "osc" as const }];
+    const l = linha({ beneficiario: "E. C. São José do Bairro", descricao: "Repasse de recursos ao clube, CNPJ 10.730.435/0001-45, para aquisição de uniformes", natureza: "3.3.50.43" });
+    const r = beneficiariosAusentes([l], cad);
+    expect(r).toMatchObject({ novos: [], semCnpj: [], peloCnpj: [{ noCadastro: "Esporte Clube São José", numeros: [l.numero] }] });
+  });
 });
 
 describe("entendimentos", () => {

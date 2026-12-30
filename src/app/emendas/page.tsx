@@ -22,10 +22,9 @@ import { alertas as calcularAlertas } from "@/lib/emendas/regras";
 import { diasEntre, montarPainel } from "@/lib/emendas/painel-abertura";
 import { listarPrazos } from "@/lib/emendas/ciclo/dados";
 import { NOME_AREA } from "@/lib/emendas/ciclo/prazos";
-import { limiteDoEmpenho } from "@/lib/emendas/ciclo/regras-ano";
+import { antesDaExecucao, inicioDaExecucao, limiteDoEmpenho } from "@/lib/emendas/ciclo/regras-ano";
 import { calcularLimites } from "@/lib/emendas/limites-exercicio";
 import { carregarPanorama } from "@/lib/emendas/panorama-dados";
-import { totaisPorCartao } from "@/lib/emendas/encerramento";
 import { ehGestor } from "@/lib/emendas/regras";
 import { dataNoFuso } from "@/lib/fuso";
 import { ComparacaoExercicios } from "@/components/emendas/comparacao-exercicios";
@@ -104,6 +103,8 @@ export default async function PaginaPainelEmendas({
   const idsVisao = new Set(visao.map((e) => e.id));
   const movimentosVisao = tipoSel === "todas" ? movimentos : movimentos.filter((m) => idsVisao.has(m.emenda_id));
   const parcial = tipoSel !== "todas";
+  // A situação de encerramento só se decide na reta final do ano: antes disso, cobrar uma por emenda seria ruído.
+  const retaFinal = diasEntre(hoje, limiteDoEmpenho(exercicio)) <= 90;
   const painel = montarPainel({
     ano: exercicio.ano,
     hoje,
@@ -122,8 +123,9 @@ export default async function PaginaPainelEmendas({
     prazoExequibilidade: exercicio.prazo_exequibilidade,
     prazosDoAno: prazosDoAno.filter((p) => !p.concluido_em).map((p) => ({ titulo: p.titulo, area: NOME_AREA[p.area], fim: p.fim })),
     limiteEmpenho: limiteDoEmpenho(exercicio),
+    inicioExecucao: antesDaExecucao(exercicio, hoje) ? inicioDaExecucao(exercicio) : null,
     execucoes: execucoes.filter((x) => idsVisao.has(x.id)).map((x) => ({ emenda_id: x.id, vigencia_fim: x.vigencia_fim })),
-    contagens: { propostasPendentes, documentosAguardando, executadasIncompletas, relatoriosGestao, semSituacao: totaisPorCartao(panorama.linhas).sem_situacao.quantidade, paradas },
+    contagens: { propostasPendentes, documentosAguardando, executadasIncompletas, relatoriosGestao, semSituacao: retaFinal ? panorama.linhas.filter((l) => l.empenhado > 0.005 && !l.encerramento && l.situacao !== "impedida").length : 0, paradas },
     portalPublicado: admin ? Boolean(exercicio.portal_publicado_em) : null,
     gestor: ctx.situacao === "ok" && ehGestor(ctx.perfil),
   });

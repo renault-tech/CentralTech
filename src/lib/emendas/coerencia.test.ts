@@ -3,7 +3,7 @@ import { verificarCoerencia } from "./coerencia";
 import type { CalculoEmenda } from "./resumo";
 
 const base = (c: Partial<CalculoEmenda>): CalculoEmenda =>
-  ({ fases: [], pendencias: [], conformidade: [], suspensa: false, conformidadeEmFalta: [], documentosFaltando: [], cumprida: null, impedimentoTipos: [], ...c }) as CalculoEmenda;
+  ({ fases: [], pendencias: [], conformidade: [], suspensa: false, aguardandoInicio: false, conformidadeEmFalta: [], documentosFaltando: [], cumprida: null, impedimentoTipos: [], ...c }) as CalculoEmenda;
 const item = (codigo: string) => ({ codigo, nome: codigo, exigencia: "", aplica: true, ok: false });
 
 describe("verificarCoerencia", () => {

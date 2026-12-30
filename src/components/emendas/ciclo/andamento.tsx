@@ -34,6 +34,7 @@ export type DadosAndamento = {
   cruzamento: Omit<Cruzamento, "linhas"> | null;
   bloqueios: { numeros: number[]; motivo: string }[];
   beneficiariosNovos: number;
+  peloCnpj: { nome: string; noCadastro: string; numeros: number[] }[];
   emendasNoCadastro: number;
 };
 
@@ -69,7 +70,7 @@ export function AndamentoPreparacao({ d }: { d: DadosAndamento }) {
         "ano",
         1,
         `Regras e leis de ${d.ano}`,
-        d.faltaNoAno.length ? `Falta: ${d.faltaNoAno.map((f) => f.texto).join(", ")}` : `${n(d.normas.total, "norma", "normas")} e ${n(d.entendimentos.vigentes, "entendimento em vigor", "entendimentos em vigor")}`,
+        d.faltaNoAno.length ? `Falta: ${d.faltaNoAno.map((f) => f.texto).join(", ")}` : `${n(d.normas.total, "norma", "normas")}${d.normas.aConferir ? ` (${d.normas.aConferir} a conferir)` : ""} e ${n(d.entendimentos.vigentes, "entendimento em vigor", "entendimentos em vigor")}`,
         <div className="flex flex-col gap-3 text-sm text-slate-700">
           {d.faltaNoAno.length > 0 && (
             <ul className="flex flex-col gap-1">
@@ -196,8 +197,11 @@ export function AndamentoPreparacao({ d }: { d: DadosAndamento }) {
   );
 }
 
+/** "3 textos ajustados", "2 impedidas": cada palavra no plural. */
+const nomePlural = (k: SituacaoCruzada, q: number) => (q > 1 && k !== "mantida" ? NOME_CRUZADA[k].toLowerCase().split(" ").map((x) => `${x}s`).join(" ") : NOME_CRUZADA[k].toLowerCase());
+
 function resumoCruzado(c: Record<SituacaoCruzada, number>): string {
-  return (["remanejada", "ajustada", "impedida", "incluida", "retirada", "mantida"] as const).filter((k) => c[k] > 0).map((k) => `${c[k]} ${NOME_CRUZADA[k].toLowerCase()}${c[k] > 1 && k !== "mantida" ? "s" : ""}`).join(" · ");
+  return (["remanejada", "ajustada", "impedida", "incluida", "retirada", "mantida"] as const).filter((k) => c[k] > 0).map((k) => `${c[k]} ${nomePlural(k, c[k])}`).join(" · ");
 }
 
 function Passo({ numero, titulo, estado, resumo, aberto, aoAlternar, children }: { numero: number; titulo: string; estado: Estado; resumo: React.ReactNode; aberto: boolean; aoAlternar: () => void; children: React.ReactNode }) {
@@ -362,7 +366,7 @@ function Comparacao({ c }: { c: Omit<Cruzamento, "linhas"> }) {
         {ordem.filter((k) => c.contagem[k] > 0).map((k) => (
           <li key={k}>
             <Link href={`/emendas/preparacao/emendas?sit=${k}`} className="inline-flex min-h-10 items-center gap-1 underline-offset-2 hover:underline sm:min-h-0">
-              <b className="font-semibold tabular-nums text-cataguases-marinho">{c.contagem[k]}</b> {NOME_CRUZADA[k].toLowerCase()}
+              <b className="font-semibold tabular-nums text-cataguases-marinho">{c.contagem[k]}</b> {nomePlural(k, c.contagem[k])}
             </Link>
           </li>
         ))}
@@ -429,12 +433,24 @@ function CriarEmendas({ d }: { d: DadosAndamento }) {
   const c = d.cruzamento;
   if (!c) return <p className="text-sm text-slate-600">{d.emendasNoCadastro > 0 ? <Link href={`/emendas/lista?ano=${d.ano}`} className="font-medium text-[color:var(--modulo-tinta)] hover:underline">Abrir a lista de emendas de {d.ano}</Link> : "Envie a planilha da Câmara para começar."}</p>;
   const vao = Object.entries(c.contagem).reduce((t, [k, v]) => t + (k === "retirada" ? 0 : v), 0);
+  if (d.emendasNoCadastro >= vao)
+    return (
+      <p className="flex flex-wrap items-center gap-x-4 gap-y-2 text-sm text-slate-700">
+        Tudo que veio nas planilhas já está no cadastro. Mudanças daqui para a frente são feitas em cada emenda.
+        <Link href={`/emendas/lista?ano=${d.ano}`} className={CLASSE_BOTAO}>Abrir a lista de {d.ano}</Link>
+      </p>
+    );
   return (
     <div className="flex flex-col items-start gap-3 text-sm text-slate-700">
       <p>
         {n(vao, "emenda entra", "emendas entram")} no cadastro de {d.ano}, {brl(c.totalFinal)}. O que mudou da Câmara para a devolutiva fica no histórico de cada emenda, e as impedidas já nascem com o impedimento aberto.
         {d.beneficiariosNovos > 0 && ` ${n(d.beneficiariosNovos, "beneficiário novo será cadastrado", "beneficiários novos serão cadastrados")}.`}
       </p>
+      {d.peloCnpj.length > 0 && (
+        <p className="text-xs text-slate-600">
+          Reconhecidas pelo CNPJ, usam o cadastro que já existe: {d.peloCnpj.slice(0, 6).map((m) => `${m.nome} → ${m.noCadastro} (${m.numeros.slice(0, 4).join(", ")})`).join("; ")}{d.peloCnpj.length > 6 ? ` e mais ${d.peloCnpj.length - 6}` : ""}.
+        </p>
+      )}
       {!d.devolutiva && <p className="text-xs text-slate-600">Ainda sem devolutiva: entram os dados da Câmara e as avaliações registradas aqui. O melhor é criar depois da devolutiva.</p>}
       {d.bloqueios.length > 0 && (
         <ul className="flex w-full flex-col gap-1.5 rounded-lg border border-red-200 bg-red-50 px-3 py-2.5 text-red-900">

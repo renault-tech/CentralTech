@@ -42,7 +42,8 @@ export function PrazosPorArea({ ano, prazos, hoje, gestor, temLoa, areaInicial }
     });
 
   const grupos = agruparPorArea(prazos);
-  const vistos = area === "todas" ? grupos : grupos.filter((g) => g.area === area);
+  // Todas as áreas: uma lista só, do que vence primeiro ao último (o que já foi feito fica no fim).
+  const vistos = prazos.filter((p) => area === "todas" || p.area === area).sort((a, b) => Number(!!a.concluido_em) - Number(!!b.concluido_em) || a.fim.localeCompare(b.fim));
 
   return (
     <section aria-labelledby="titulo-prazos" className="flex min-w-0 flex-col rounded-xl border border-slate-200 bg-white" data-tour="prazos-ciclo">
@@ -133,49 +134,45 @@ export function PrazosPorArea({ ano, prazos, hoje, gestor, temLoa, areaInicial }
           )}
         </div>
       ) : (
-        <div className="flex flex-col gap-3 px-4 py-3">
-          {vistos.map((g) => (
-            <div key={g.area}>
-              <h3 className="mb-1 text-xs font-semibold text-slate-600">{NOME_AREA[g.area]}</h3>
-              <ul className="flex flex-col divide-y divide-slate-100">
-                {g.prazos.map((p) => {
-                  const e = estadoDoPrazo(p, hoje);
-                  return (
-                    <li key={p.id} className="group flex items-start gap-2.5 py-2">
-                      <span aria-hidden className={cn("mt-1.5 h-2 w-2 flex-none rounded-full", ESTILO[e.estado].ponto)} />
-                      <div className="min-w-0 flex-1">
-                        <p className={cn("text-[0.8125rem] leading-snug", p.concluido_em ? "text-slate-600" : "font-medium text-cataguases-marinho")}>{p.titulo}</p>
-                        <p className="text-xs leading-snug text-slate-600">
-                          <span className={ESTILO[e.estado].texto}>{e.texto}</span>
-                          <span className="tabular-nums"> · {p.inicio ? `${dataBr(p.inicio)} a ` : "até "}{dataBr(p.fim)}</span>
-                          {p.base_legal && <span className="block text-slate-500">{p.base_legal}</span>}
-                        </p>
-                      </div>
-                      {gestor && (
-                        <span className="flex flex-none gap-0.5">
-                          <BotaoIcone rotulo={p.concluido_em ? `Reabrir: ${p.titulo}` : `Concluir: ${p.titulo}`} ocupado={ocupado} aoClicar={() => executar(() => concluirPrazo({ id: p.id, concluidoEm: p.concluido_em ? null : hoje }))}>
-                            {p.concluido_em ? <RotateCcw className="h-3.5 w-3.5" aria-hidden /> : <Check className="h-4 w-4" aria-hidden />}
-                          </BotaoIcone>
-                          <BotaoIcone rotulo={`Editar: ${p.titulo}`} ocupado={ocupado} aoClicar={() => setEdicao({ id: p.id, area: p.area, titulo: p.titulo, baseLegal: p.base_legal ?? "", inicio: p.inicio ?? "", fim: p.fim })}>
-                            <Pencil className="h-3.5 w-3.5" aria-hidden />
-                          </BotaoIcone>
-                          <BotaoIcone
-                            rotulo={`Apagar: ${p.titulo}`}
-                            ocupado={ocupado}
-                            aoClicar={async () => {
-                              if (await confirmar({ titulo: "Apagar este prazo?", mensagem: p.titulo, rotuloConfirmar: "Apagar", tom: "perigo" })) executar(() => removerPrazo(p.id));
-                            }}
-                          >
-                            <Trash2 className="h-3.5 w-3.5" aria-hidden />
-                          </BotaoIcone>
-                        </span>
-                      )}
-                    </li>
-                  );
-                })}
-              </ul>
-            </div>
-          ))}
+        <div className="flex flex-col gap-2 px-4 pb-3 pt-1.5">
+          <ul className="flex flex-col divide-y divide-slate-200/70">
+            {vistos.map((p) => {
+              const e = estadoDoPrazo(p, hoje);
+              return (
+                <li key={p.id} className="group relative flex items-start gap-2.5 py-2">
+                  <span aria-hidden className={cn("mt-1.5 h-2 w-2 flex-none rounded-full", ESTILO[e.estado].ponto)} />
+                  <div className="min-w-0 flex-1">
+                    <p className={cn("text-[0.8125rem] leading-snug", p.concluido_em ? "text-slate-600" : "font-medium text-cataguases-marinho")}>{p.titulo}</p>
+                    <p className="text-xs leading-snug text-slate-600">
+                      {area === "todas" && <span className="font-medium">{NOME_AREA[p.area]} · </span>}
+                      <span className={ESTILO[e.estado].texto}>{e.texto}</span>
+                      <span className="tabular-nums"> · até {dataBr(p.fim)}</span>
+                      {area !== "todas" && p.base_legal && <span className="block text-slate-500">{p.base_legal}</span>}
+                    </p>
+                  </div>
+                  {gestor && (
+                    <span className="flex flex-none gap-0.5 [@media(hover:hover)]:pointer-events-none [@media(hover:hover)]:absolute [@media(hover:hover)]:right-0 [@media(hover:hover)]:top-1.5 [@media(hover:hover)]:rounded-[0.625rem] [@media(hover:hover)]:bg-white [@media(hover:hover)]:opacity-0 [@media(hover:hover)]:shadow-sm focus-within:!pointer-events-auto focus-within:!opacity-100 group-hover:!pointer-events-auto group-hover:!opacity-100">
+                      <BotaoIcone rotulo={p.concluido_em ? `Reabrir: ${p.titulo}` : `Concluir: ${p.titulo}`} ocupado={ocupado} aoClicar={() => executar(() => concluirPrazo({ id: p.id, concluidoEm: p.concluido_em ? null : hoje }))}>
+                        {p.concluido_em ? <RotateCcw className="h-3.5 w-3.5" aria-hidden /> : <Check className="h-4 w-4" aria-hidden />}
+                      </BotaoIcone>
+                      <BotaoIcone rotulo={`Editar: ${p.titulo}`} ocupado={ocupado} aoClicar={() => setEdicao({ id: p.id, area: p.area, titulo: p.titulo, baseLegal: p.base_legal ?? "", inicio: p.inicio ?? "", fim: p.fim })}>
+                        <Pencil className="h-3.5 w-3.5" aria-hidden />
+                      </BotaoIcone>
+                      <BotaoIcone
+                        rotulo={`Apagar: ${p.titulo}`}
+                        ocupado={ocupado}
+                        aoClicar={async () => {
+                          if (await confirmar({ titulo: "Apagar este prazo?", mensagem: p.titulo, rotuloConfirmar: "Apagar", tom: "perigo" })) executar(() => removerPrazo(p.id));
+                        }}
+                      >
+                        <Trash2 className="h-3.5 w-3.5" aria-hidden />
+                      </BotaoIcone>
+                    </span>
+                  )}
+                </li>
+              );
+            })}
+          </ul>
           {gestor && prazos.length > 0 && !prazos.some((p) => p.chave === "comunicar_camara") && (
             <p className="text-xs text-slate-600">
               {temLoa ? (

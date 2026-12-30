@@ -16,7 +16,10 @@ export function verificarCoerencia(e: { numero: number; situacao: string }, c: C
   const pub = c.pendencias.find((p) => p.regra === "publicidade_incompleta");
   const motivos = new Set((pub?.motivos ?? []).map((m) => m.chave.replace("publicidade_incompleta:", "")));
   const faltas = new Set(c.conformidadeEmFalta);
-  for (const f of faltas) if (!motivos.has(f)) erros.push(`${n}: Conformidade acusa o item ${f}, mas a pendência de publicidade não o cita.`);
+  // Antes do início da execução, a Conformidade lista o que falta publicar, mas ninguém está em falta ainda.
+  if (c.aguardandoInicio) {
+    if (pub) erros.push(`${n}: a execução ainda não pode começar, mas a publicidade já é cobrada como pendência.`);
+  } else for (const f of faltas) if (!motivos.has(f)) erros.push(`${n}: Conformidade acusa o item ${f}, mas a pendência de publicidade não o cita.`);
   for (const m of motivos) if (!faltas.has(m)) erros.push(`${n}: a pendência de publicidade cita o item ${m}, que a Conformidade dá como cumprido.`);
 
   // 2. Conformidade × lista de itens: o que falta tem de ser item que se aplica e não está ok.

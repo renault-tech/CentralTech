@@ -78,6 +78,13 @@ describe("pendencias", () => {
     expect(regras({ emenda })).toContain("sem_empenho");
     expect(regras({ emenda })).not.toContain("nao_iniciada");
   });
+  it("antes de a execução poder começar, não empenhar ainda não é pendência; com empenho, a cobrança vale", () => {
+    const exercicio = { loa_publicada_em: "2026-12-29", regras: {} } as EntradaPendencias["exercicio"];
+    const em = { ...emenda, ano: 2027 };
+    expect(regras({ emenda: em, exercicio, hoje: "2027-01-10" })).not.toContain("sem_empenho");
+    expect(regras({ emenda: em, exercicio, hoje: "2027-02-27" })).toContain("sem_empenho");
+    expect(regras({ emenda: { ...em, empenhado: 10 }, exercicio, hoje: "2027-01-10" })).toContain("empenho_parcial");
+  });
 
   it("fase da LOA concluída não conta como andamento da emenda", () => {
     const loa = { fase: { chave: "loa", nome: "LOA", derivacao: "loa", etapa: "indicada" }, situacao: "concluida", origem: "derivada", data: "2025-12-23", documento: null, observacao: null, resumo: "", alertas: [] };

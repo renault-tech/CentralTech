@@ -65,6 +65,12 @@ export function inicioDaExecucao(ex: ExercicioComRegras): string {
   return ex.loa_publicada_em ? somarDias(ex.loa_publicada_em, r.dias_analise) : `${ex.ano}-${INICIO_PADRAO}`;
 }
 
+/**
+ * O ano ainda não começou para a execução: antes desta data nenhuma emenda pode ser empenhada (a análise e o remanejamento estão em
+ * curso), então não empenhar e não ter publicado ainda não é pendência de ninguém.
+ */
+export const antesDaExecucao = (ex: ExercicioComRegras, hoje: string): boolean => hoje < inicioDaExecucao(ex);
+
 export const limiteDoEmpenho = (ex: ExercicioComRegras): string => regrasDoExercicio(ex).limite_empenho ?? `${ex.ano}-12-31`;
 
 /** Só o que difere do padrão do ano vai para o banco: assim uma mudança futura de padrão não fica presa em valor antigo. */

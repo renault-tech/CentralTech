@@ -56,6 +56,7 @@ export default async function PreparacaoDoExercicio({ searchParams }: { searchPa
     cruzamento: p ? { contagem: p.cruzamento.contagem, totalCamara: p.cruzamento.totalCamara, totalFinal: p.cruzamento.totalFinal, totalImpedido: p.cruzamento.totalImpedido, saudeCamara: p.cruzamento.saudeCamara, saudeFinal: p.cruzamento.saudeFinal, porVereador: p.cruzamento.porVereador } : null,
     bloqueios: p?.conferencia.bloqueios ?? [],
     beneficiariosNovos: p?.conferencia.novosBeneficiarios.length ?? 0,
+    peloCnpj: p?.conferencia.peloCnpj ?? [],
     emendasNoCadastro: emendas.length,
   };
 
@@ -63,7 +64,7 @@ export default async function PreparacaoDoExercicio({ searchParams }: { searchPa
     <div className="flex flex-col gap-3">
       <TituloTela titulo={`Preparação de ${exercicio.ano}`} subtitulo="Da planilha da Câmara às emendas prontas para executar." />
       {gestor && emendas.length > 0 && !exercicios.some((e) => e.ano > exercicio.ano) && <AbrirProximo ano={proximo} copiarDe={proximo - 1} />}
-      <div className="grid grid-cols-1 items-start gap-3 xl:grid-cols-[minmax(0,1fr)_24rem]">
+      <div className="grid grid-cols-1 items-start gap-3 lg:grid-cols-[minmax(0,1fr)_minmax(20rem,26rem)]">
         <AndamentoPreparacao key={exercicio.ano} d={dados} />
         <PrazosPorArea ano={exercicio.ano} prazos={prazos} hoje={hoje} gestor={gestor} temLoa={!!exercicio.loa_publicada_em} areaInicial={gestor ? null : "secretarias"} />
       </div>

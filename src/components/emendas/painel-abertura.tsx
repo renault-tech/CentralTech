@@ -11,7 +11,7 @@ import { BlocoRecolhivel } from "@/components/modulo/bloco-recolhivel";
 import { Valor } from "@/components/modulo/valor-exato";
 import { COR_DINHEIRO } from "@/lib/emendas/cores-financeiras";
 import { TIPOS_EXECUCAO } from "@/lib/emendas/fases";
-import type { ItemAtencao, Painel } from "@/lib/emendas/painel-abertura";
+import { diasEntre, type ItemAtencao, type Painel } from "@/lib/emendas/painel-abertura";
 import { brl, brlCurto, dataBr, pct } from "@/lib/emendas/regras";
 import { cn } from "@/lib/utils";
 
@@ -67,7 +67,9 @@ function Anel({ fracao, cor, rotulo }: { fracao: number; cor: string; rotulo: st
 function Frase({ p, diasFim }: { p: Painel; diasFim: number }) {
   const m = p.meta;
   const ok = m.atingida;
-  const cor = ok ? "#059669" : "#B91C1C";
+  // O tom acompanha o calendário: em janeiro, não ter empenhado é o normal; em dezembro, é risco.
+  const preparo = !ok && m.inicioExecucao;
+  const cor = ok ? "#059669" : preparo ? "#6B4FBB" : diasFim > 90 ? "#B45309" : "#B91C1C";
   return (
     <section role="status" aria-label="Situação do exercício" tabIndex={0} className="group/frase emd-entra relative z-[6] h-8 rounded-[0.875rem]" style={{ ["--i" as string]: 0 }}>
       <div className="absolute inset-x-0 top-0 rounded-[0.875rem] border px-3.5 text-[0.875rem] transition-shadow duration-200 group-focus-within/frase:shadow-lg group-hover/frase:shadow-lg group-focus/frase:shadow-lg" style={{ background: `color-mix(in srgb, ${cor} 9%, rgb(var(--surface)))`, borderColor: `color-mix(in srgb, ${cor} 35%, transparent)` }}>
@@ -78,9 +80,13 @@ function Frase({ p, diasFim }: { p: Painel; diasFim: number }) {
               <>
                 <b>Meta legal atingida:</b> o que falta pagar já está empenhado.
               </>
+            ) : preparo ? (
+              <>
+                <b>Exercício em preparação:</b> as emendas podem ser empenhadas a partir de {dataBr(m.inicioExecucao!)}.
+              </>
             ) : (
               <>
-                <b>Meta legal em risco:</b> falta empenhar <Valor v={m.semEmpenho} />
+                <b>{diasFim > 90 ? "Execução em curso:" : "Meta legal em risco:"}</b> falta empenhar <Valor v={m.semEmpenho} />
                 {(m.minimoAPagar ?? 0) > 0.005 && (
                   <>
                     {" "}
@@ -90,7 +96,7 @@ function Frase({ p, diasFim }: { p: Painel; diasFim: number }) {
               </>
             )}
           </span>
-          {diasFim >= 0 && <b className="flex-none text-[0.8125rem] font-semibold tabular-nums" style={{ color: cor }}>{textoDosDias(diasFim)}</b>}
+          {diasFim >= 0 && !preparo && <b className="flex-none text-[0.8125rem] font-semibold tabular-nums" style={{ color: cor }}>{textoDosDias(diasFim)}</b>}
         </div>
         <div className="grid grid-rows-[0fr] transition-[grid-template-rows] duration-200 group-focus-within/frase:grid-rows-[1fr] group-hover/frase:grid-rows-[1fr] group-focus/frase:grid-rows-[1fr] motion-reduce:transition-none">
           <div className="min-h-0 overflow-hidden">
@@ -106,7 +112,12 @@ function Frase({ p, diasFim }: { p: Painel; diasFim: number }) {
                 </li>
               )}
               {m.semEmendaCadastrada > 0.005 && <li>{brl(m.semEmendaCadastrada)} do valor aprovado ainda não têm emenda cadastrada.</li>}
-              <li className="flex flex-wrap gap-x-4">
+              {preparo && (
+                <li>
+                  <Link href="/emendas/preparacao" className={LINK_TITULO}>Abrir a preparação do exercício</Link>
+                </li>
+              )}
+              <li className={cn("flex flex-wrap gap-x-4", preparo && "hidden")}>
                 <Link href="/emendas/pendencias?r=sem_empenho" className={LINK_TITULO}>Ver as sem empenho</Link>
                 <Link href="/emendas/pendencias?r=empenho_parcial" className={LINK_TITULO}>Ver as de empenho parcial</Link>
               </li>
@@ -941,7 +952,7 @@ export function PainelAbertura({ painel: p, ano, saudacao, dataExtenso, diasFim,
         </p>
       )}
 
-      <Frase p={p} diasFim={diasFim} />
+      <Frase p={p} diasFim={diasFim - diasEntre(p.meta.limiteEmpenho, `${ano}-12-31`)} />
       <div className="grid gap-3.5 lg:grid-cols-[minmax(0,1fr)_minmax(17rem,22rem)]">
         <Hero p={p} ano={ano} />
         <Atencao itens={p.atencao} />

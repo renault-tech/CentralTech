@@ -36,6 +36,8 @@ export type EntradaPainel = {
   prazosDoAno?: { titulo: string; area: string; fim: string }[];
   /** Último dia para empenhar (AAAA-MM-DD); vazio = 31/12. */
   limiteEmpenho?: string;
+  /** Primeiro dia em que as emendas podem ser empenhadas, quando ainda não chegou; nulo = a execução já começou. */
+  inicioExecucao?: string | null;
   execucoes: { emenda_id: string; vigencia_fim: string | null }[];
   contagens: {
     propostasPendentes: number;
@@ -102,6 +104,8 @@ export type MetaExercicio = {
   diferencaParaObrigacao: number | null;
   /** Último dia para empenhar, AAAA-MM-DD. */
   limiteEmpenho: string;
+  /** Preenchido só enquanto a execução não pode começar (exercício em preparação). */
+  inicioExecucao: string | null;
   /** Parte do valor aprovado que ainda não tem emenda cadastrada (aprovado informado − soma das emendas). */
   semEmendaCadastrada: number;
   aprovadoOrigem: "informado" | "emendas";
@@ -406,6 +410,7 @@ export function montarPainel(e: EntradaPainel): Painel {
   const semEmp = semEmpenhar + semEmendaCadastrada;
   const meta: MetaExercicio = {
     limiteEmpenho: e.limiteEmpenho ?? fim,
+    inicioExecucao: e.inicioExecucao ?? null,
     aprovado: aprovadoBase,
     base: valorAExecutar,
     pago: b.pago,

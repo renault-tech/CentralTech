@@ -14,7 +14,8 @@ export async function garantirBeneficiarios(linhas: LinhaRemessa[]): Promise<{ e
   // O banco compara o nome letra a letra: devolve o nome COMO ESTÁ no cadastro ("Associacao X" da planilha → "Associação X").
   const oficial = new Map(cadastro.map((b) => [normalizarNome(b.nome), b.nome]));
   const nome = (n: string) => oficial.get(normalizarNome(n)) ?? n;
-  const { novos, semCnpj } = beneficiariosAusentes(linhas, cadastro.map((b) => ({ nome: b.nome, cnpj: b.cnpj, categoria: b.categoria })));
+  const { novos, semCnpj, peloCnpj } = beneficiariosAusentes(linhas, cadastro.map((b) => ({ nome: b.nome, cnpj: b.cnpj, categoria: b.categoria })));
+  for (const m of peloCnpj) oficial.set(normalizarNome(m.nome), m.noCadastro);
   if (semCnpj.length) {
     const lista = semCnpj.slice(0, 6).map((s) => `${s.nome} (emenda ${s.numeros.slice(0, 4).join(", ")})`).join("; ");
     return { erro: `Falta o CNPJ de ${semCnpj.length === 1 ? "uma entidade" : `${semCnpj.length} entidades`}: ${lista}${semCnpj.length > 6 ? "; e outras" : ""}. Cadastre em Configurações, Beneficiários, e tente de novo.`, criados: 0, nome };

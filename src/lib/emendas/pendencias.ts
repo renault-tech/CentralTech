@@ -13,7 +13,7 @@ import { bancoOficial, faltas, type ItemConformidade, type SituacaoRelatorio } f
 import { estadoFinanceiro } from "@/lib/emendas/estado-financeiro";
 import { datasForaDeOrdem, tipoDaEmenda, type FaseCalculada } from "@/lib/emendas/fases";
 import { aplicarEntendimentos, type Entendimento, type NotaEntendimento } from "@/lib/emendas/ciclo/entendimentos";
-import { inicioDaExecucao, limiteDoEmpenho, regrasDoExercicio } from "@/lib/emendas/ciclo/regras-ano";
+import { antesDaExecucao, inicioDaExecucao, limiteDoEmpenho, regrasDoExercicio } from "@/lib/emendas/ciclo/regras-ano";
 import { brl, dataBr, diasAteFimDoAno, quitadaDentroDaVigencia, situacaoVigencia, ultimoPagamento } from "@/lib/emendas/regras";
 import type { SituacaoConciliacao } from "@/lib/emendas/conciliacao";
 import { estadoDoImpedimento, faseDoImpedimento, type ImpedimentoBase } from "@/lib/emendas/impedimentos";
@@ -141,6 +141,9 @@ export type EntradaPendencias = {
 
 const DIA = 86_400_000;
 const diasEntre = (a: string, b: string) => Math.round((Date.parse(b.slice(0, 10)) - Date.parse(a.slice(0, 10))) / DIA);
+
+/** Cobranças que só existem depois que a execução pode começar (ver `antesDaExecucao`). */
+export const REGRAS_DA_EXECUCAO: ReadonlySet<string> = new Set(["sem_empenho", "empenho_parcial", "nao_iniciada", "publicidade_incompleta"]);
 
 /** Impedida e sem solução: pendências comuns (documentos, vigência…) suspensas. */
 export function emendaSuspensa(emenda: { situacao: string }): boolean {
@@ -678,8 +681,11 @@ export function pendencias(e: EntradaPendencias): Pendencia[] {
   // Emenda impedida e sem solução: as pendências de documentos, vigência etc. ficam suspensas;
   // só as ligadas ao impedimento continuam. Resolvido o impedimento, tudo volta a valer.
   if (emendaSuspensa(emenda)) return out.filter((p) => p.regra.startsWith("impedimento"));
+  // Exercício em preparação: enquanto a execução não pode começar, o que só faz sentido depois do início não é cobrado. Emenda que já
+  // tem empenho é cobrada normalmente.
+  const cobradas = antesDaExecucao(doAno, e.hoje) && emenda.empenhado <= 0.005 && emenda.pago <= 0.005 ? out.filter((p) => !REGRAS_DA_EXECUCAO.has(p.regra)) : out;
   // Entendimento vigente com efeito: dispensa a cobrança, muda a gravidade ou só acompanha a pendência com a orientação.
-  return aplicarEntendimentos(out, e.entendimentos ?? [], tipo).cobrancas
+  return aplicarEntendimentos(cobradas, e.entendimentos ?? [], tipo).cobrancas
     .map((p) => {
       const j = justificadas.get(p.regra);
       const comBase = { ...p, base: baseDaPendencia(p.regra, execucao?.instrumento) };

@@ -57,7 +57,7 @@ export const REGRAS_PRE = {
   pessoal_na_saude: "Saúde usada para pagar pessoal",
   ente_publico_como_osc: "Órgão ou ente público em dotação de repasse a entidade",
   entidade_em_aplicacao_direta: "Entidade em dotação de aplicação direta",
-  cnpj: "CNPJ da entidade ausente ou inválido",
+  cnpj: "CNPJ da entidade ausente, inválido ou de outra",
   saude_fora_do_fundo: "Emenda de saúde fora da Saúde",
   obra: "Obra ou reforma: valor e projeto",
   fracionamento: "Mesmo objeto dividido em várias emendas",
@@ -160,9 +160,11 @@ export function avaliarLinha(l: LinhaRemessa, ctx: ContextoPre): Apontamento[] {
   if (grupo === "50" || categoria === "osc" || categoria === "saude_sus") {
     const { valido, escrito } = cnpjsDoTexto(l.descricao);
     const noCadastro = ctx.beneficiarios.find((b) => normalizarNome(b.nome) === normalizarNome(l.beneficiario))?.cnpj;
+    const dono = valido && !noCadastro ? ctx.beneficiarios.find((b) => b.cnpj === valido)?.nome : undefined;
     if (escrito && !valido) add("cnpj", "media", "secretarias", `O CNPJ ${escrito} não passa na conferência dos dígitos.${noCadastro ? ` No cadastro está ${noCadastro}.` : ""}`);
     else if (!valido && !noCadastro && categoria !== "orgao_municipal")
       add("cnpj", "media", "secretarias", `A emenda não traz o CNPJ de ${l.beneficiario || "quem vai receber"}, e a entidade não está no cadastro.`);
+    else if (dono) add("cnpj", "media", "secretarias", `O CNPJ ${valido} é de ${dono} no cadastro. Confira se é a mesma entidade.`);
     else if (valido && noCadastro && valido !== noCadastro) add("cnpj", "media", "secretarias", `O CNPJ da emenda (${valido}) é diferente do cadastro (${noCadastro}).`);
   }
 

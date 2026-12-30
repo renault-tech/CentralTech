@@ -7,11 +7,14 @@ import { tipoDaCategoria, type CategoriaBeneficiario } from "@/lib/emendas/categ
  * Puro e testado; quem grava é `montarExercicio`.
  */
 export type NovoBeneficiario = { nome: string; cnpj: string | null; categoria: CategoriaBeneficiario; tipo: "entidade" | "orgao_publico" | "pessoa_fisica" };
-export type Conferencia = { bloqueios: { numeros: number[]; motivo: string }[]; novosBeneficiarios: NovoBeneficiario[] };
+/** Nome novo na planilha com o CNPJ de quem já está no cadastro: é a mesma entidade escrita de outro jeito, não um cadastro novo. */
+export type MesmaEntidade = { nome: string; noCadastro: string; numeros: number[] };
+export type Conferencia = { bloqueios: { numeros: number[]; motivo: string }[]; novosBeneficiarios: NovoBeneficiario[]; peloCnpj: MesmaEntidade[] };
 
 /** Beneficiários que não estão no cadastro. Entidade sem CNPJ válido volta em `semCnpj`: o banco não aceita. */
-export function beneficiariosAusentes(linhas: LinhaRemessa[], cadastro: ContextoPre["beneficiarios"]): { novos: NovoBeneficiario[]; semCnpj: { nome: string; numeros: number[] }[] } {
+export function beneficiariosAusentes(linhas: LinhaRemessa[], cadastro: ContextoPre["beneficiarios"]): { novos: NovoBeneficiario[]; semCnpj: { nome: string; numeros: number[] }[]; peloCnpj: MesmaEntidade[] } {
   const existentes = new Set(cadastro.map((b) => normalizarNome(b.nome)));
+  const porCnpj = new Map(cadastro.filter((b) => b.cnpj).map((b) => [b.cnpj!.replace(/\D/g, ""), b.nome]));
   const porNome = new Map<string, LinhaRemessa[]>();
   for (const l of linhas) {
     const k = normalizarNome(l.beneficiario);
@@ -19,6 +22,7 @@ export function beneficiariosAusentes(linhas: LinhaRemessa[], cadastro: Contexto
   }
   const novos: NovoBeneficiario[] = [];
   const semCnpj: { nome: string; numeros: number[] }[] = [];
+  const peloCnpj: MesmaEntidade[] = [];
   for (const grupo of porNome.values()) {
     const nome = grupo[0].beneficiario.trim();
     // Na execução direta o destino é da própria Prefeitura (escola, posto, praça), mesmo com um nome que ela não reconhece.
@@ -26,10 +30,12 @@ export function beneficiariosAusentes(linhas: LinhaRemessa[], cadastro: Contexto
     const categoria: CategoriaBeneficiario = categoriaDoDestino(nome, cadastro) ?? (direta ? "orgao_municipal" : "osc");
     const tipo = tipoDaCategoria(categoria);
     const cnpj = grupo.map((l) => cnpjsDoTexto(l.descricao).valido).find(Boolean) ?? null;
-    if (tipo === "entidade" && !cnpj) semCnpj.push({ nome, numeros: grupo.map((l) => l.numero) });
+    const jaExiste = cnpj ? porCnpj.get(cnpj.replace(/\D/g, "")) : undefined;
+    if (jaExiste) peloCnpj.push({ nome, noCadastro: jaExiste, numeros: grupo.map((l) => l.numero) });
+    else if (tipo === "entidade" && !cnpj) semCnpj.push({ nome, numeros: grupo.map((l) => l.numero) });
     else novos.push({ nome, cnpj, categoria, tipo });
   }
-  return { novos, semCnpj };
+  return { novos, semCnpj, peloCnpj };
 }
 
 export function linhasParaMontar(c: Cruzamento): LinhaCruzada[] {
@@ -55,7 +61,7 @@ export function conferirMontagem(c: Cruzamento, ctx: ContextoPre): Conferencia {
   const vistos = new Set<number>();
   add("Número de emenda repetido.", finais.filter((l) => (vistos.has(l.numero) ? true : (vistos.add(l.numero), false))).map((l) => l.numero));
 
-  const { novos, semCnpj } = beneficiariosAusentes(finais, ctx.beneficiarios);
+  const { novos, semCnpj, peloCnpj } = beneficiariosAusentes(finais, ctx.beneficiarios);
   for (const s of semCnpj) add(`${s.nome} não tem CNPJ na emenda nem está no cadastro. Cadastre a entidade em Configurações, Beneficiários.`, s.numeros);
-  return { bloqueios, novosBeneficiarios: novos };
+  return { bloqueios, novosBeneficiarios: novos, peloCnpj };
 }
