@@ -23,6 +23,15 @@ Registradas em 22/12/2026, a partir da crítica de design. Nenhuma foi aprovada 
 ## 5. Dicionário único
 - O significado de cada termo e a conta por trás dele, ligado aos "?" das telas.
 
+## 6. Sugestões da revisão de 30/12/2026
+- Importar a planilha do IPM pela tela, com a conferência item a item antes de gravar.
+- Resumo semanal do Gabinete por e-mail: o que mudou, o que travou, o que vence.
+- Ao anexar o termo, apontar conta, vigência e gestor que não batem com o cadastro.
+- Tela de revisão rápida dos 245 imóveis importados.
+- Verificação em duas etapas para administradores.
+- Unir as telas de FIPE e de análise da frota.
+- Módulos novos: ver `docs/modulos-novos.md`.
+
 ## Perguntas em aberto
 - Se o Painel só pudesse mostrar três coisas, quais seriam?
 - A rosca ajuda a decidir, ou a barra ao lado já basta?

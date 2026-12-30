@@ -507,7 +507,7 @@ function Atencao({ itens }: { itens: ItemAtencao[] }) {
 
 function Tipos({ p, ano }: { p: Painel; ano: number }) {
   return (
-    <div className="grid gap-3.5 sm:grid-cols-3">
+    <div className="grid gap-3.5 sm:grid-cols-[repeat(3,minmax(0,1fr))]">
       {p.tipos.map((t, k) => {
         const info = TIPOS_EXECUCAO[t.tipo];
         return (
@@ -531,16 +531,16 @@ function Tipos({ p, ano }: { p: Painel; ano: number }) {
           >
             <Link
               href={`/emendas/lista?t=${t.tipo}&ano=${ano}`}
-              className="emd-entra emd-ergue flex items-center gap-4 rounded-2xl border border-slate-200 bg-white p-4"
+              className="emd-entra emd-ergue flex h-full items-center gap-3 rounded-2xl border border-slate-200 bg-white p-4 xl:gap-4"
               style={{ borderLeft: `6px solid ${info.cor}`, ["--i" as string]: 2 + k }}
             >
               <Anel fracao={t.valor ? t.pago / t.valor : 0} cor={info.cor} rotulo="pago" />
               <div className="min-w-0 flex-1">
-                <p className="flex items-baseline justify-between gap-2 font-semibold text-cataguases-marinho">
+                <p className="flex flex-wrap items-baseline justify-between gap-x-2 font-semibold text-cataguases-marinho">
                   {info.nome}
                   <small className="text-[0.78125rem] font-normal text-slate-600">{qtd(t.quantidade, "emenda")}</small>
                 </p>
-                <p className="mt-0.5 text-[1.375rem] font-semibold leading-tight tracking-[-0.02em] tabular-nums text-cataguases-marinho"><Valor v={t.valor} rotulo="A executar" /> <small className="text-[0.75rem] font-normal tracking-normal text-slate-600">a executar</small></p>
+                <p className="mt-0.5 text-[1.375rem] font-semibold leading-tight tracking-[-0.02em] tabular-nums text-cataguases-marinho"><span className="whitespace-nowrap"><Valor v={t.valor} rotulo="A executar" /></span> <small className="text-[0.75rem] font-normal tracking-normal text-slate-600">a executar</small></p>
                 <p className="mt-1 flex flex-wrap gap-x-3 text-[0.78125rem] text-slate-600">
                   <span>
                     Empenhado <b className="font-semibold text-cataguases-marinho">{pct(t.valor ? t.empenhado / t.valor : 0, 0)}</b>
