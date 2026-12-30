@@ -11,6 +11,7 @@ import { TAG_PORTAL } from "@/lib/emendas/portal-tag";
 import { criarClienteAdmin, criarClienteAdminBruto } from "@/lib/supabase/admin";
 import { criarClienteEmendas } from "@/lib/supabase/emendas-cliente";
 import { obterContextoEmendas } from "@/lib/emendas/dados";
+import { confirmarSeMudou } from "@/lib/emendas/ciclo/confirmar";
 import { exigirDecisor } from "@/lib/emendas/master";
 import { ehGestor } from "@/lib/emendas/regras";
 import { garantirBeneficiarios } from "@/lib/emendas/ciclo/beneficiarios";
@@ -70,6 +71,7 @@ export async function salvarExercicio(dados: z.input<typeof esquemaExercicio>): 
   const decisor = await exigirDecisor("configuram exercícios");
   if (decisor.erro !== undefined) return { sucesso: false, erro: decisor.erro };
   const emendas = await criarClienteEmendas();
+  const { data: antes } = await emendas.from("exercicios").select("cota_por_vereador,percentual_saude_min").eq("ano", a.data.ano).maybeSingle();
   const { error } = await emendas.from("exercicios").upsert({
     ano: a.data.ano,
     cota_por_vereador: a.data.cota,
@@ -79,6 +81,7 @@ export async function salvarExercicio(dados: z.input<typeof esquemaExercicio>): 
     situacao: a.data.situacao,
   });
   if (error) return { sucesso: false, erro: traduzir(error) };
+  await confirmarSeMudou(emendas, a.data.ano, [...(Number(antes?.cota_por_vereador) !== a.data.cota ? ["cota"] : []), ...(antes && Number(antes.percentual_saude_min) !== a.data.saudeMin ? ["saude_min"] : [])]);
   revalidar();
   return { sucesso: true };
 }
@@ -126,6 +129,7 @@ export async function salvarLimitesExercicio(dados: z.input<typeof esquemaLimite
   const decisor = await exigirDecisor("configuram exercícios");
   if (decisor.erro !== undefined) return { sucesso: false, erro: decisor.erro };
   const emendas = await criarClienteEmendas();
+  const { data: antes } = await emendas.from("exercicios").select("percentual_rcl,restos_teto_pct").eq("ano", a.data.ano).maybeSingle();
   const { data: linhas, error } = await emendas
     .from("exercicios")
     .update({
@@ -140,6 +144,8 @@ export async function salvarLimitesExercicio(dados: z.input<typeof esquemaLimite
     .select("ano");
   if (error) return { sucesso: false, erro: traduzir(error) };
   if (!linhas?.length) return { sucesso: false, erro: "Nada foi gravado: o exercício não foi encontrado ou você não tem permissão para alterá-lo." };
+  const mudou = (x: unknown, y: number | null) => (x == null ? null : Number(x)) !== y;
+  await confirmarSeMudou(emendas, a.data.ano, [...(mudou(antes?.percentual_rcl, a.data.percentualTeto) ? ["percentual_rcl"] : []), ...(mudou(antes?.restos_teto_pct, a.data.percentualRestos) ? ["restos_pct"] : [])]);
   revalidar();
   return { sucesso: true };
 }
@@ -864,12 +870,16 @@ export async function abrirExercicio(dados: z.input<typeof esquemaAbrirExercicio
       municipio_cnpj: origem.municipio_cnpj,
       unidade_parlamentar: origem.unidade_parlamentar,
       secretaria_edita_lancamentos: origem.secretaria_edita_lancamentos,
+      // Prazos da LDO: até a do ano sair, os do ano anterior são a melhor referência. As datas e o que foi confirmado são de cada ano.
+      ...(origem.regras?.dias_analise != null || origem.regras?.dias_remanejamento != null
+        ? { regras: { ...(origem.regras?.dias_analise != null && { dias_analise: origem.regras.dias_analise }), ...(origem.regras?.dias_remanejamento != null && { dias_remanejamento: origem.regras.dias_remanejamento }) } }
+        : {}),
     };
   }
   const { error } = await emendas.from("exercicios").insert({ ano: a.data.ano, situacao: "aberto", ...base });
   if (error) return { sucesso: false, erro: traduzir(error) };
   revalidar();
-  return { sucesso: true, aviso: `Exercício ${a.data.ano} aberto. Confira a cota por vereador e os limites, e informe a publicação da LOA.` };
+  return { sucesso: true, aviso: `Exercício ${a.data.ano} aberto. Dá para trabalhar já: valem os valores do ano anterior, e a Preparação mostra o que a LOA, a LDO e os pareceres ainda podem definir.` };
 }
 
 const esquemaFecharExercicio = z.object({

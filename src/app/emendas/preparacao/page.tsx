@@ -7,8 +7,10 @@ import { TituloTela } from "@/components/modulo/titulo-tela";
 import { Mensagem } from "@/components/modulo/ui";
 import { carregarPreparacao } from "@/lib/emendas/ciclo/carregar";
 import { cicloDisponivel, listarEntendimentos, listarNormas, listarPrazos, type RemessaCompleta } from "@/lib/emendas/ciclo/dados";
+import { definicoesDoExercicio } from "@/lib/emendas/ciclo/definicoes";
 import { andamentoPorArea } from "@/lib/emendas/ciclo/linhas";
 import { listarEmendasEmCache, obterContextoEmendas, resolverExercicio } from "@/lib/emendas/dados";
+import { exigirDecisor } from "@/lib/emendas/master";
 import { ehGestor } from "@/lib/emendas/regras";
 
 export const metadata = { title: "Preparação do exercício · Emendas" };
@@ -31,20 +33,19 @@ export default async function PreparacaoDoExercicio({ searchParams }: { searchPa
       </>
     );
 
-  const [p, prazos, normas, entendimentos, emendas] = await Promise.all([carregarPreparacao(exercicio), listarPrazos(exercicio.ano), listarNormas(exercicio.ano), listarEntendimentos(exercicio.ano), listarEmendasEmCache(exercicio.ano)]);
-  const cfg = `/emendas/configuracoes/exercicio?ano=${exercicio.ano}`;
-  const falta: DadosAndamento["faltaNoAno"] = [];
-  if (!(Number(exercicio.cota_por_vereador) > 0)) falta.push({ texto: "cota por vereador", href: `${cfg}&s=limites` });
-  if (!exercicio.rcl) falta.push({ texto: "receita corrente líquida", href: `${cfg}&s=limites` });
-  if (!exercicio.loa_publicada_em && !exercicio.data_aprovacao_loa) falta.push({ texto: "publicação da LOA", href: `${cfg}&s=regras` });
-  if (!normas.length) falta.push({ texto: "leis e normas", href: `/emendas/configuracoes/leis?ano=${exercicio.ano}` });
+  const [p, prazos, normas, entendimentos, emendas, podeDecidir] = await Promise.all([carregarPreparacao(exercicio), listarPrazos(exercicio.ano), listarNormas(exercicio.ano), listarEntendimentos(exercicio.ano), listarEmendasEmCache(exercicio.ano), exigirDecisor("configuram exercícios").then((d) => d.erro === undefined)]);
+  // Quantas emendas da planilha dependem de cada ponto que a Procuradoria ou o Controle Interno ainda não definiu.
+  const porRegra: Record<string, number> = {};
+  for (const l of p?.linhas ?? []) for (const r of new Set(l.apontamentos.map((a) => a.regra))) porRegra[r] = (porRegra[r] ?? 0) + 1;
+  const aDefinir = definicoesDoExercicio({ ex: exercicio, normas, entendimentos, porRegra, hoje });
   const { areas, porSecretaria } = p ? andamentoPorArea(p.linhas) : { areas: [], porSecretaria: [] };
 
   const dados: DadosAndamento = {
     ano: exercicio.ano,
     gestor,
     encerrado: exercicio.situacao === "encerrado",
-    faltaNoAno: falta,
+    aDefinir,
+    podeDecidir,
     normas: { total: normas.length, aConferir: normas.filter((n) => !n.conferida_em).length },
     entendimentos: { vigentes: entendimentos.filter((e) => e.situacao === "vigente").length, rascunhos: entendimentos.filter((e) => e.situacao === "rascunho").length },
     camara: resumoDe(p?.camara),
@@ -54,7 +55,8 @@ export default async function PreparacaoDoExercicio({ searchParams }: { searchPa
     porSecretaria,
     devolutiva: resumoDe(p?.devolutiva),
     cruzamento: p ? { contagem: p.cruzamento.contagem, totalCamara: p.cruzamento.totalCamara, totalFinal: p.cruzamento.totalFinal, totalImpedido: p.cruzamento.totalImpedido, saudeCamara: p.cruzamento.saudeCamara, saudeFinal: p.cruzamento.saudeFinal, porVereador: p.cruzamento.porVereador } : null,
-    bloqueios: p?.conferencia.bloqueios ?? [],
+    adiadas: p?.conferencia.adiadas ?? [],
+    cotaProvisoria: p?.conferencia.cotaProvisoria ?? null,
     beneficiariosNovos: p?.conferencia.novosBeneficiarios.length ?? 0,
     peloCnpj: p?.conferencia.peloCnpj ?? [],
     emendasNoCadastro: emendas.length,

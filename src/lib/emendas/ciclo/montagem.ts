@@ -9,7 +9,8 @@ import { tipoDaCategoria, type CategoriaBeneficiario } from "@/lib/emendas/categ
 export type NovoBeneficiario = { nome: string; cnpj: string | null; categoria: CategoriaBeneficiario; tipo: "entidade" | "orgao_publico" | "pessoa_fisica" };
 /** Nome novo na planilha com o CNPJ de quem já está no cadastro: é a mesma entidade escrita de outro jeito, não um cadastro novo. */
 export type MesmaEntidade = { nome: string; noCadastro: string; numeros: number[] };
-export type Conferencia = { bloqueios: { numeros: number[]; motivo: string }[]; novosBeneficiarios: NovoBeneficiario[]; peloCnpj: MesmaEntidade[] };
+/** `adiadas`: emendas que esperam uma correção. `cotaProvisoria`: a planilha passa da cota que veio do ano anterior. */
+export type Conferencia = { adiadas: { numeros: number[]; motivo: string }[]; cotaProvisoria: { de: number; para: number; vereadores: string[] } | null; novosBeneficiarios: NovoBeneficiario[]; peloCnpj: MesmaEntidade[] };
 
 /** Beneficiários que não estão no cadastro. Entidade sem CNPJ válido volta em `semCnpj`: o banco não aceita. */
 export function beneficiariosAusentes(linhas: LinhaRemessa[], cadastro: ContextoPre["beneficiarios"]): { novos: NovoBeneficiario[]; semCnpj: { nome: string; numeros: number[] }[]; peloCnpj: MesmaEntidade[] } {
@@ -42,26 +43,29 @@ export function linhasParaMontar(c: Cruzamento): LinhaCruzada[] {
   return c.linhas.filter((l) => l.situacao !== "retirada");
 }
 
+/** Linhas que já podem entrar no cadastro: as que esperam alguma correção ficam para depois, sem segurar as outras. */
+export function linhasProntas(c: Cruzamento, conferencia: Pick<Conferencia, "adiadas">): LinhaCruzada[] {
+  const fora = new Set(conferencia.adiadas.flatMap((a) => a.numeros));
+  return linhasParaMontar(c).filter((l) => !fora.has(l.numero));
+}
+
 export function conferirMontagem(c: Cruzamento, ctx: ContextoPre): Conferencia {
   const linhas = linhasParaMontar(c);
   const finais = linhas.map((l) => l.final);
-  const bloqueios: Conferencia["bloqueios"] = [];
-  const add = (motivo: string, numeros: number[]) => numeros.length && bloqueios.push({ numeros, motivo });
+  const adiadas: Conferencia["adiadas"] = [];
+  const add = (motivo: string, numeros: number[]) => numeros.length && adiadas.push({ numeros: [...new Set(numeros)], motivo });
 
-  if (!(ctx.cotaPorVereador > 0)) bloqueios.push({ numeros: [], motivo: "Informe a cota por vereador do exercício." });
-  else
-    for (const v of c.porVereador)
-      if (v.final > ctx.cotaPorVereador + 0.005)
-        add(`${v.nome} passa da cota do exercício. O cadastro não aceita acima dela.`, finais.filter((l) => l.vereador_numero === v.numero).map((l) => l.numero));
+  const acima = c.porVereador.filter((v) => v.final > ctx.cotaPorVereador + 0.005);
+  // Cota ainda não confirmada é a do ano anterior: não serve para recusar emenda. Vale a maior soma da planilha até a certa chegar.
+  const cotaProvisoria = !ctx.cotaConfirmada && acima.length ? { de: ctx.cotaPorVereador, para: Math.max(...acima.map((v) => Math.round(v.final * 100) / 100)), vereadores: acima.map((v) => v.nome) } : null;
+  if (ctx.cotaConfirmada) for (const v of acima) add(`${v.nome} passa da cota do exercício. O cadastro não aceita acima dela.`, finais.filter((l) => l.vereador_numero === v.numero).map((l) => l.numero));
 
-  const semVereador = finais.filter((l) => !ctx.vereadores.some((v) => v.numero === l.vereador_numero));
-  add("Vereador não cadastrado.", semVereador.map((l) => l.numero));
-  const semUnidade = finais.filter((l) => !ctx.unidades.some((u) => u.codigo === l.unidade_codigo));
-  add("Unidade orçamentária não cadastrada.", semUnidade.map((l) => l.numero));
+  add("Vereador não cadastrado.", finais.filter((l) => !ctx.vereadores.some((v) => v.numero === l.vereador_numero)).map((l) => l.numero));
+  add("Unidade orçamentária não cadastrada.", finais.filter((l) => !ctx.unidades.some((u) => u.codigo === l.unidade_codigo)).map((l) => l.numero));
   const vistos = new Set<number>();
   add("Número de emenda repetido.", finais.filter((l) => (vistos.has(l.numero) ? true : (vistos.add(l.numero), false))).map((l) => l.numero));
 
   const { novos, semCnpj, peloCnpj } = beneficiariosAusentes(finais, ctx.beneficiarios);
   for (const s of semCnpj) add(`${s.nome} não tem CNPJ na emenda nem está no cadastro. Cadastre a entidade em Configurações, Beneficiários.`, s.numeros);
-  return { bloqueios, novosBeneficiarios: novos, peloCnpj };
+  return { adiadas, cotaProvisoria, novosBeneficiarios: novos, peloCnpj };
 }

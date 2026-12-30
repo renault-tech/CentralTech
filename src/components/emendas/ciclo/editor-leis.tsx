@@ -18,6 +18,8 @@ import type { TipoNorma } from "@/types/emendas";
 
 const NOME_TIPO: Record<TipoNorma, string> = { lom: "Lei Orgânica", ppa: "PPA", ldo: "LDO", loa: "LOA", decreto: "Decreto", tce: "Tribunal de Contas", mpc: "Ministério Público de Contas", federal: "Norma federal", outra: "Outra" };
 const ORDEM: TipoNorma[] = ["loa", "ldo", "ppa", "lom", "decreto", "tce", "mpc", "federal", "outra"];
+/** O que cada tipo de norma costuma definir na plataforma: diz o que procurar ao ler o texto. */
+const DEFINE: Partial<Record<TipoNorma, string>> = { loa: "publicação, número da lei, cota por vereador e valor aprovado", ldo: "prazos de análise e de remanejamento", lom: "percentual das emendas, parte da saúde e limite de restos a pagar", ppa: "programa e ação de cada emenda", decreto: "último dia para empenhar" };
 const CAMPO = "min-h-10 w-full rounded-[0.625rem] border border-slate-300 bg-white px-2.5 text-sm text-cataguases-marinho outline-none focus:border-[color:var(--modulo)] focus:ring-2 focus:ring-[color:var(--modulo)]/25 sm:min-h-9";
 
 type Disp = { referencia: string; texto: string; regras: string[] };
@@ -115,7 +117,8 @@ export function EditorLeis({ ano, normas, contagem, temAnterior }: { ano: number
               </div>
               {aberto && (
                 <div className="border-t border-slate-100 px-4 pb-4 pt-3 text-[0.8125rem] sm:pl-10">
-                  {n.ementa && <p className="mb-3 text-slate-700">{n.ementa}</p>}
+                  {n.ementa && <p className="mb-2 text-slate-700">{n.ementa}</p>}
+                  {DEFINE[n.tipo] && <p className="mb-3 text-slate-600">Pode definir: {DEFINE[n.tipo]}.</p>}
                   {n.dispositivos.length === 0 ? (
                     <p className="text-slate-600">Nenhum artigo destacado ainda. Edite a norma para incluir os que tratam das emendas.</p>
                   ) : (

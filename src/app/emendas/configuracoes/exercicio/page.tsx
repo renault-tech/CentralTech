@@ -5,7 +5,10 @@ import { EditorDadosPublicacao, EditorDatasExercicio, EditorPermissaoLancamentos
 import { EditorLimitesLegais } from "@/components/emendas/config/limites-legais";
 import { EditorRegrasDoAno } from "@/components/emendas/config/regras-do-ano";
 import { EditorExercicios } from "@/components/emendas/config/editores";
+import { LembreteADefinir } from "@/components/emendas/ciclo/lembrete-a-definir";
 import { SubAbas } from "@/components/layout/sub-abas";
+import { listarEntendimentos, listarNormas } from "@/lib/emendas/ciclo/dados";
+import { definicoesDoExercicio } from "@/lib/emendas/ciclo/definicoes";
 import { listarEmendasEmCache, listarVereadores, resolverExercicio } from "@/lib/emendas/dados";
 import { calcularLimites } from "@/lib/emendas/limites-exercicio";
 import { carregarPanorama } from "@/lib/emendas/panorama-dados";
@@ -26,6 +29,8 @@ export default async function PaginaExercicios({ searchParams }: { searchParams:
   const { ano, s } = await searchParams;
   const { exercicio, exercicios } = await resolverExercicio(ano);
   if (!exercicio) return <EditorExercicios exercicios={exercicios} />;
+  const [normas, entendimentos] = await Promise.all([listarNormas(exercicio.ano), listarEntendimentos(exercicio.ano)]);
+  const aDefinir = definicoesDoExercicio({ ex: exercicio, normas, entendimentos, hoje: new Date().toLocaleDateString("sv-SE", { timeZone: "America/Sao_Paulo" }) });
   const aba = ABAS.some((a) => a.chave === s) ? (s as string) : "regras";
   return (
     <div className="flex flex-col gap-3">
@@ -33,6 +38,7 @@ export default async function PaginaExercicios({ searchParams }: { searchParams:
         <SubAbas base="/emendas/configuracoes/exercicio" params={{ ano }} abas={ABAS} ativa={aba} rotulo="Seções do exercício" />
         <p className="py-1.5 text-sm font-semibold text-cataguases-marinho">Exercício {exercicio.ano}</p>
       </div>
+      {(aba === "regras" || aba === "limites") && <LembreteADefinir ano={exercicio.ano} secao={aba} grupos={aDefinir} />}
       {aba === "regras" && (
         <>
           <EditorRegrasDoAno key={`r${exercicio.ano}`} exercicio={exercicio} />

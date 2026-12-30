@@ -2,9 +2,9 @@ import { describe, expect, it } from "vitest";
 
 import { cruzar, remanejamentoDaLinha, type LinhaDevolutiva } from "@/lib/emendas/ciclo/cruzamento";
 import { aplicarEntendimentos, impedimentoParaVigorar, REGRAS_DISPENSAVEIS, type Entendimento } from "@/lib/emendas/ciclo/entendimentos";
-import { beneficiariosAusentes, conferirMontagem } from "@/lib/emendas/ciclo/montagem";
+import { beneficiariosAusentes, conferirMontagem, linhasProntas } from "@/lib/emendas/ciclo/montagem";
 import { normasDeReferencia, RASCUNHOS_DE_ENTENDIMENTO } from "@/lib/emendas/ciclo/normas-referencia";
-import { agruparPorArea, estadoDoPrazo, modeloDePrazos, prazoMaisUrgente } from "@/lib/emendas/ciclo/prazos";
+import { agruparPorArea, estadoDoPrazo, modeloDePrazos, prazoMaisUrgente, prazosARemarcar } from "@/lib/emendas/ciclo/prazos";
 import { cnpjsDoTexto, preAvaliar, REGRAS_PRE, temFinalidade, tipoDaLinha, type ContextoPre, type LinhaRemessa } from "@/lib/emendas/ciclo/pre-avaliacao";
 import { antesDaExecucao, exercicioPadrao, inicioDaExecucao, limiteDoEmpenho, regrasDoExercicio, regrasPadrao, regrasParaGravar } from "@/lib/emendas/ciclo/regras-ano";
 import { ASSUNTO_DA_REGRA } from "@/lib/emendas/pendencias";
@@ -14,7 +14,7 @@ const linha = (p: Partial<LinhaRemessa> = {}): LinhaRemessa => ({
   beneficiario: "Escola Municipal Sol", unidade_codigo: "02.10", unidade_nome: "Educação", saude: false, funcional: null, natureza: "4.4.90.52", dotacao_texto: null, ficha: null, ...p,
 });
 const ctx = (p: Partial<ContextoPre> = {}): ContextoPre => ({
-  ano: 2027, cotaPorVereador: 10_000, saudeMinPct: 50, teto: 20_000,
+  ano: 2027, cotaPorVereador: 10_000, cotaConfirmada: true, saudeMinPct: 50, teto: 20_000,
   vereadores: [{ numero: 1, nome: "Ana", ativo: true }, { numero: 2, nome: "Beto", ativo: false }],
   unidades: [{ codigo: "02.10", nome: "Educação", secretaria_id: "edu", saude: false }, { codigo: "02.09", nome: "Fundo de Saúde", secretaria_id: "sau", saude: true }],
   beneficiarios: [], historico: new Map(), ...p,
@@ -39,8 +39,22 @@ describe("regras do ano", () => {
 });
 
 describe("prazos por área", () => {
-  it("sem a LOA publicada só cria o que não depende dela", () => {
-    expect(modeloDePrazos({ ano: 2027 }).map((p) => p.chave)).toEqual(["empenho", "relatorio_gestao"]);
+  it("sem a LOA publicada ninguém fica sem prazo: conta da data estimada, que leva ao início padrão da execução", () => {
+    const m = modeloDePrazos({ ano: 2027 });
+    expect(m).toHaveLength(9);
+    expect(m.find((p) => p.chave === "comunicar_camara")?.fim).toBe("2027-02-26");
+    expect(inicioDaExecucao({ ano: 2027 })).toBe("2027-02-26");
+  });
+  it("quando a LOA sai, os prazos que ninguém mexeu são refeitos; ajustado à mão e concluído ficam", () => {
+    const antes = { ano: 2027 };
+    const depois = { ano: 2027, loa_publicada_em: "2027-01-10" };
+    const atuais = modeloDePrazos(antes).map((p) => ({ id: p.chave, chave: p.chave, inicio: p.inicio, fim: p.fim, concluido_em: p.chave === "analise_controle" ? "2027-01-05" : null as string | null }));
+    atuais.find((p) => p.chave === "remanejamento")!.fim = "2027-04-01";
+    const r = prazosARemarcar(antes, depois, atuais);
+    expect(r.find((p) => p.id === "comunicar_camara")).toEqual({ id: "comunicar_camara", inicio: "2027-01-10", fim: "2027-03-11" });
+    expect(r.map((p) => p.id)).not.toEqual(expect.arrayContaining(["remanejamento"]));
+    expect(r.some((p) => ["remanejamento", "analise_controle", "empenho"].includes(p.id))).toBe(false);
+    expect(prazosARemarcar(depois, depois, atuais)).toEqual([]);
   });
   it("com a LOA, as áreas terminam antes do prazo legal de comunicar a Câmara", () => {
     const m = modeloDePrazos({ ano: 2027, loa_publicada_em: "2027-02-10" });
@@ -137,12 +151,23 @@ describe("cruzamento da devolutiva", () => {
 });
 
 describe("montagem do exercício", () => {
-  it("bloqueia o que o banco recusaria", () => {
+  it("deixa para depois só o que o banco recusaria; o resto entra", () => {
     const c = cruzar([linha({ valor: 11_000 }), linha({ numero: 2, vereador_numero: 7 }), linha({ numero: 3, beneficiario: "Clube Azul", natureza: "3.3.50.43" })], null);
-    const motivos = conferirMontagem(c, ctx()).bloqueios.map((b) => b.motivo).join(" ");
+    const conf = conferirMontagem(c, ctx());
+    const motivos = conf.adiadas.map((b) => b.motivo).join(" ");
+    const com4 = cruzar([linha({ valor: 11_000 }), linha({ numero: 4, vereador_numero: 2 })], null);
+    expect(linhasProntas(com4, conferirMontagem(com4, ctx())).map((l) => l.numero)).toEqual([4]);
     expect(motivos).toMatch(/cota/);
     expect(motivos).toMatch(/Vereador não cadastrado/);
     expect(motivos).toMatch(/Clube Azul não tem CNPJ/);
+  });
+  it("cota ainda não confirmada não segura emenda: vale a maior soma da planilha até a LOA dizer", () => {
+    const c = cruzar([linha({ valor: 11_000.5 }), linha({ numero: 2, vereador_numero: 2, valor: 900 })], null);
+    const conf = conferirMontagem(c, ctx({ cotaConfirmada: false }));
+    expect(conf.adiadas).toEqual([]);
+    expect(conf.cotaProvisoria).toEqual({ de: 10_000, para: 11_000.5, vereadores: ["Ana"] });
+    expect(conferirMontagem(c, ctx()).cotaProvisoria).toBeNull();
+    expect(preAvaliar([linha({ valor: 11_000 })], ctx({ cotaConfirmada: false })).gerais.find((g) => g.chave === "cota")).toMatchObject({ ok: null });
   });
   it("destino de execução direta desconhecido é da Prefeitura; o que já existe não entra de novo", () => {
     const r = beneficiariosAusentes([linha({ beneficiario: "Escadão do Bairro" }), linha({ beneficiario: "associacao boa" })], [{ nome: "Associação Boa", cnpj: null, categoria: "osc" }]);

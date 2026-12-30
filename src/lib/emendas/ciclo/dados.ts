@@ -3,6 +3,7 @@ import "server-only";
 import { cache } from "react";
 
 import { lerComCache } from "@/lib/emendas/cache-dados";
+import { cotaConfirmada } from "@/lib/emendas/ciclo/definicoes";
 import type { Entendimento } from "@/lib/emendas/ciclo/entendimentos";
 import type { Prazo } from "@/lib/emendas/ciclo/prazos";
 import { normalizarNome, type ContextoPre, type HistoricoEntidade, type LinhaRemessa } from "@/lib/emendas/ciclo/pre-avaliacao";
@@ -128,7 +129,8 @@ async function historicoDasEntidades(anoAnterior: number): Promise<Map<string, H
 
 /** Tudo o que a pré-avaliação precisa saber além da planilha. */
 export async function contextoDaPreAvaliacao(ex: Exercicio): Promise<ContextoPre> {
-  const [vereadores, unidades, beneficiarios, historico] = await Promise.all([
+  const [normas, vereadores, unidades, beneficiarios, historico] = await Promise.all([
+    listarNormas(ex.ano),
     listarVereadores(),
     listarUnidades(),
     listarBeneficiarios(),
@@ -138,6 +140,7 @@ export async function contextoDaPreAvaliacao(ex: Exercicio): Promise<ContextoPre
   return {
     ano: ex.ano,
     cotaPorVereador: Number(ex.cota_por_vereador),
+    cotaConfirmada: cotaConfirmada(ex, normas),
     saudeMinPct: Number(ex.percentual_saude_min),
     teto: lim.tetoValor,
     vereadores: vereadores.map((v) => ({ numero: v.numero, nome: v.nome, ativo: v.ativo })),

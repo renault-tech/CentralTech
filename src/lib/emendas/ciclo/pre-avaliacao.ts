@@ -39,6 +39,8 @@ export type HistoricoEntidade = { ano: number; numero: number; tipo: "prestacao_
 export type ContextoPre = {
   ano: number;
   cotaPorVereador: number;
+  /** A LOA do ano ou o gestor já confirmou a cota; sem isso ela é a do ano anterior e só serve de referência. */
+  cotaConfirmada: boolean;
   saudeMinPct: number;
   /** Teto das emendas em R$ (% da RCL); nulo = RCL ainda não informada. */
   teto: number | null;
@@ -277,7 +279,9 @@ export function preAvaliar(linhas: LinhaRemessa[], ctx: ContextoPre): PreAvaliac
   const acima = porVereador.filter((v) => v.saldo < -0.005);
   gerais.push(
     ctx.cotaPorVereador > 0
-      ? { chave: "cota", ok: acima.length === 0, titulo: "Cota por vereador", detalhe: acima.length ? acima.map((v) => `${v.nome} passa ${brl(-v.saldo)}`).join("; ") + "." : `Ninguém passa de ${brl(ctx.cotaPorVereador)}.` }
+      ? !ctx.cotaConfirmada && acima.length
+        ? { chave: "cota", ok: null, titulo: "Cota por vereador", detalhe: `${acima.length === 1 ? `${acima[0].nome} passa` : `${acima.length} vereadores passam`} de ${brl(ctx.cotaPorVereador)}, a cota do ano anterior. A de ${ctx.ano} ainda não foi confirmada.` }
+        : { chave: "cota", ok: acima.length === 0, titulo: "Cota por vereador", detalhe: acima.length ? acima.map((v) => `${v.nome} passa ${brl(-v.saldo)}`).join("; ") + "." : `Ninguém passa de ${brl(ctx.cotaPorVereador)}.` }
       : { chave: "cota", ok: null, titulo: "Cota por vereador", detalhe: "Informe a cota do exercício para comparar." }
   );
   const sem = ctx.vereadores.filter((v) => v.ativo && !nums.includes(v.numero));

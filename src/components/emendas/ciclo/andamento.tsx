@@ -2,14 +2,16 @@
 
 import * as React from "react";
 import Link from "next/link";
-import { AlertTriangle, ArrowRight, Check, ChevronDown, CircleHelp, Download, FileSpreadsheet, Loader2 } from "lucide-react";
+import { AlertTriangle, Check, ChevronDown, CircleHelp, Download, FileSpreadsheet, Loader2 } from "lucide-react";
 
+import { ADefinir } from "@/components/emendas/ciclo/a-definir";
 import { BotaoExportarPrevia } from "@/components/modulo/previa-exportacao";
 import { TabelaAdaptavel } from "@/components/modulo/tabela-adaptavel";
 import { CLASSE_BOTAO, CLASSE_BOTAO_SECUNDARIO, Mensagem } from "@/components/modulo/ui";
 import { useDialogos } from "@/components/ui/dialogos";
 import { montarExercicio, receberRemessa } from "@/lib/emendas/ciclo/actions-remessas";
 import { NOME_CRUZADA, type Cruzamento, type SituacaoCruzada } from "@/lib/emendas/ciclo/cruzamento";
+import { contarDefinicoes, type GrupoDefinicoes } from "@/lib/emendas/ciclo/definicoes";
 import type { AndamentoArea } from "@/lib/emendas/ciclo/linhas";
 import { NOME_AREA } from "@/lib/emendas/ciclo/prazos";
 import type { VerificacaoGeral } from "@/lib/emendas/ciclo/pre-avaliacao";
@@ -21,8 +23,9 @@ export type DadosAndamento = {
   ano: number;
   gestor: boolean;
   encerrado: boolean;
-  /** O que falta configurar no ano, com o lugar de resolver. */
-  faltaNoAno: { texto: string; href: string }[];
+  /** O que leis e pareceres ainda podem definir. Não impede nenhum passo. */
+  aDefinir: GrupoDefinicoes[];
+  podeDecidir: boolean;
   normas: { total: number; aConferir: number };
   entendimentos: { vigentes: number; rascunhos: number };
   camara: ResumoRemessa | null;
@@ -32,20 +35,22 @@ export type DadosAndamento = {
   porSecretaria: { id: string; nome: string; feitas: number; total: number }[];
   devolutiva: ResumoRemessa | null;
   cruzamento: Omit<Cruzamento, "linhas"> | null;
-  bloqueios: { numeros: number[]; motivo: string }[];
+  /** Emendas que esperam uma correção; as outras entram sem elas. */
+  adiadas: { numeros: number[]; motivo: string }[];
+  cotaProvisoria: { de: number; para: number; vereadores: string[] } | null;
   beneficiariosNovos: number;
   peloCnpj: { nome: string; noCadastro: string; numeros: number[] }[];
   emendasNoCadastro: number;
 };
 
-type Estado = "feito" | "agora" | "depois";
+type Estado = "feito" | "agora" | "depois" | "alerta";
 const n = (q: number, s: string, p: string) => `${q.toLocaleString("pt-BR")} ${q === 1 ? s : p}`;
 
 /** Passo a passo da virada do exercício: cada passo mostra a situação numa linha e abre no lugar o que há para fazer. */
 export function AndamentoPreparacao({ d }: { d: DadosAndamento }) {
   const avaliadas = d.areas.find((a) => a.area === "secretarias");
   const pronto: Record<string, boolean> = {
-    ano: d.faltaNoAno.length === 0,
+    ano: d.aDefinir.length === 0,
     camara: !!d.camara,
     areas: !!avaliadas && avaliadas.total > 0 && d.areas.every((a) => a.feitas >= a.total),
     devolutiva: !!d.devolutiva,
@@ -54,15 +59,18 @@ export function AndamentoPreparacao({ d }: { d: DadosAndamento }) {
   const ordem = ["ano", "camara", "areas", "devolutiva", "cadastro"] as const;
   // Ano que já tem emendas e nunca recebeu planilha (2026): as etapas do meio não aconteceram aqui e não são pendência.
   const semPlanilha = d.emendasNoCadastro > 0 && !d.camara;
-  const atual = ordem.find((k) => !pronto[k] && !(semPlanilha && k !== "ano")) ?? null;
+  // Lei ou parecer que não chegou é alerta, nunca o passo que segura os outros.
+  const atual = semPlanilha ? null : (ordem.find((k) => k !== "ano" && !pronto[k]) ?? null);
+  const def = contarDefinicoes(d.aDefinir);
   const [aberto, setAberto] = React.useState<string | null>(semPlanilha ? null : atual);
-  const estado = (k: string): Estado => (pronto[k] ? "feito" : k === atual ? "agora" : "depois");
+  const estado = (k: string): Estado => (pronto[k] ? "feito" : k === "ano" ? "alerta" : k === atual ? "agora" : "depois");
   const passo = (k: (typeof ordem)[number], numero: number, titulo: string, resumo: React.ReactNode, conteudo: React.ReactNode) => (
     <Passo key={k} numero={numero} titulo={titulo} estado={estado(k)} resumo={resumo} aberto={aberto === k} aoAlternar={() => setAberto(aberto === k ? null : k)}>
       {conteudo}
     </Passo>
   );
   const c = d.cruzamento;
+  const adiadas = new Set(d.adiadas.flatMap((a) => a.numeros)).size;
 
   return (
     <ol className="flex min-w-0 flex-col overflow-hidden rounded-xl border border-slate-200 bg-white" data-tour="passos-ciclo">
@@ -70,18 +78,13 @@ export function AndamentoPreparacao({ d }: { d: DadosAndamento }) {
         "ano",
         1,
         `Regras e leis de ${d.ano}`,
-        d.faltaNoAno.length ? `Falta: ${d.faltaNoAno.map((f) => f.texto).join(", ")}` : `${n(d.normas.total, "norma", "normas")}${d.normas.aConferir ? ` (${d.normas.aConferir} a conferir)` : ""} e ${n(d.entendimentos.vigentes, "entendimento em vigor", "entendimentos em vigor")}`,
+        def.total ? [def.diferentes > 0 && `${n(def.diferentes, "ponto da lei diz", "pontos da lei dizem")} diferente do que está em uso`, `${n(def.total, "ponto pode", "pontos podem")} ser ${def.total === 1 ? "definido" : "definidos"} por lei ou parecer. Nada trava: vale o valor atual`].filter(Boolean).join(" · ") : `${n(d.normas.total, "norma", "normas")}${d.normas.aConferir ? ` (${d.normas.aConferir} a conferir)` : ""} e ${n(d.entendimentos.vigentes, "entendimento em vigor", "entendimentos em vigor")}`,
         <div className="flex flex-col gap-3 text-sm text-slate-700">
-          {d.faltaNoAno.length > 0 && (
-            <ul className="flex flex-col gap-1">
-              {d.faltaNoAno.map((f) => (
-                <li key={f.texto}>
-                  <Link href={f.href} className="inline-flex min-h-10 items-center gap-1.5 font-medium text-[color:var(--modulo-tinta)] underline-offset-2 hover:underline sm:min-h-0">
-                    Informar {f.texto} <ArrowRight className="h-3.5 w-3.5" aria-hidden />
-                  </Link>
-                </li>
-              ))}
-            </ul>
+          {def.total > 0 && (
+            <>
+              <p>Siga com os outros passos. Quando a lei ou o parecer chegar, cadastre aqui: a plataforma mostra o que muda.</p>
+              <ADefinir ano={d.ano} grupos={d.aDefinir} podeDecidir={d.podeDecidir && !d.encerrado} />
+            </>
           )}
           <p>
             Leis: {n(d.normas.total, "cadastrada", "cadastradas")}
@@ -190,7 +193,7 @@ export function AndamentoPreparacao({ d }: { d: DadosAndamento }) {
         "cadastro",
         5,
         `Emendas no exercício ${d.ano}`,
-        d.emendasNoCadastro > 0 ? `${n(d.emendasNoCadastro, "emenda cadastrada", "emendas cadastradas")}` : c ? (d.bloqueios.length ? n(d.bloqueios.length, "ponto a resolver antes de criar", "pontos a resolver antes de criar") : "Pronto para criar") : "Último passo: criar as emendas a partir das planilhas",
+        d.emendasNoCadastro > 0 ? `${n(d.emendasNoCadastro, "emenda cadastrada", "emendas cadastradas")}${adiadas ? ` · ${n(adiadas, "espera", "esperam")} correção` : ""}` : c ? (adiadas ? `Pronto para criar. ${n(adiadas, "emenda fica", "emendas ficam")} para depois` : "Pronto para criar") : "Último passo: criar as emendas a partir das planilhas",
         <CriarEmendas d={d} />
       )}
     </ol>
@@ -216,6 +219,7 @@ function Passo({ numero, titulo, estado, resumo, aberto, aoAlternar, children }:
               "grid h-7 w-7 flex-none place-items-center rounded-full border-2 text-xs font-bold tabular-nums",
               estado === "feito" && "border-emerald-600 bg-emerald-600 text-white",
               estado === "agora" && "border-[color:var(--modulo)] text-[color:var(--modulo-tinta)]",
+              estado === "alerta" && "border-amber-500 bg-amber-50 text-amber-800",
               estado === "depois" && "border-slate-200 bg-slate-100 text-slate-500"
             )}
           >
@@ -224,7 +228,7 @@ function Passo({ numero, titulo, estado, resumo, aberto, aoAlternar, children }:
           <span className="min-w-0 flex-1">
             <span className="block text-[0.9375rem] font-semibold leading-snug text-cataguases-marinho">
               {titulo}
-              <span className="sr-only">{estado === "feito" ? " (feito)" : estado === "agora" ? " (passo atual)" : ""}</span>
+              <span className="sr-only">{estado === "feito" ? " (feito)" : estado === "agora" ? " (passo atual)" : estado === "alerta" ? " (há pontos a definir)" : ""}</span>
             </span>
             <span className="block text-[0.8125rem] leading-snug text-slate-600">{resumo}</span>
           </span>
@@ -433,17 +437,34 @@ function CriarEmendas({ d }: { d: DadosAndamento }) {
   const c = d.cruzamento;
   if (!c) return <p className="text-sm text-slate-600">{d.emendasNoCadastro > 0 ? <Link href={`/emendas/lista?ano=${d.ano}`} className="font-medium text-[color:var(--modulo-tinta)] hover:underline">Abrir a lista de emendas de {d.ano}</Link> : "Envie a planilha da Câmara para começar."}</p>;
   const vao = Object.entries(c.contagem).reduce((t, [k, v]) => t + (k === "retirada" ? 0 : v), 0);
-  if (d.emendasNoCadastro >= vao)
+  const adiadas = new Set(d.adiadas.flatMap((a) => a.numeros)).size;
+  const faltam = vao - adiadas - d.emendasNoCadastro;
+  const aviso = adiadas > 0 && (
+    <div className="w-full rounded-lg border border-amber-200 bg-amber-50 px-3 py-2.5 text-amber-950">
+      <p className="mb-1.5 font-medium">{n(adiadas, "emenda fica", "emendas ficam")} para depois. As outras não esperam por {adiadas === 1 ? "ela" : "elas"}.</p>
+      <ul className="flex flex-col gap-1.5">
+        {d.adiadas.map((b) => (
+          <li key={b.motivo}>
+            {b.motivo} <span className="text-amber-900">{b.numeros.length === 1 ? "Emenda" : "Emendas"} {b.numeros.slice(0, 12).join(", ")}{b.numeros.length > 12 ? ` e mais ${b.numeros.length - 12}` : ""}.</span>
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+  if (faltam <= 0 && d.emendasNoCadastro > 0)
     return (
-      <p className="flex flex-wrap items-center gap-x-4 gap-y-2 text-sm text-slate-700">
-        Tudo que veio nas planilhas já está no cadastro. Mudanças daqui para a frente são feitas em cada emenda.
-        <Link href={`/emendas/lista?ano=${d.ano}`} className={CLASSE_BOTAO}>Abrir a lista de {d.ano}</Link>
-      </p>
+      <div className="flex flex-col items-start gap-3 text-sm text-slate-700">
+        <p className="flex flex-wrap items-center gap-x-4 gap-y-2">
+          {adiadas ? "O que estava pronto nas planilhas já está no cadastro." : "Tudo que veio nas planilhas já está no cadastro."} Mudanças daqui para a frente são feitas em cada emenda.
+          <Link href={`/emendas/lista?ano=${d.ano}`} className={CLASSE_BOTAO}>Abrir a lista de {d.ano}</Link>
+        </p>
+        {aviso}
+      </div>
     );
   return (
     <div className="flex flex-col items-start gap-3 text-sm text-slate-700">
       <p>
-        {n(vao, "emenda entra", "emendas entram")} no cadastro de {d.ano}, {brl(c.totalFinal)}. O que mudou da Câmara para a devolutiva fica no histórico de cada emenda, e as impedidas já nascem com o impedimento aberto.
+        {n(Math.max(0, faltam), "emenda entra", "emendas entram")} no cadastro de {d.ano}{!adiadas && !d.emendasNoCadastro && `, ${brl(c.totalFinal)}`}. O que mudou da Câmara para a devolutiva fica no histórico de cada emenda, e as impedidas já nascem com o impedimento aberto.
         {d.beneficiariosNovos > 0 && ` ${n(d.beneficiariosNovos, "beneficiário novo será cadastrado", "beneficiários novos serão cadastrados")}.`}
       </p>
       {d.peloCnpj.length > 0 && (
@@ -452,23 +473,19 @@ function CriarEmendas({ d }: { d: DadosAndamento }) {
         </p>
       )}
       {!d.devolutiva && <p className="text-xs text-slate-600">Ainda sem devolutiva: entram os dados da Câmara e as avaliações registradas aqui. O melhor é criar depois da devolutiva.</p>}
-      {d.bloqueios.length > 0 && (
-        <ul className="flex w-full flex-col gap-1.5 rounded-lg border border-red-200 bg-red-50 px-3 py-2.5 text-red-900">
-          {d.bloqueios.map((b) => (
-            <li key={b.motivo}>
-              {b.motivo}
-              {b.numeros.length > 0 && <span className="text-red-800"> Emendas {b.numeros.slice(0, 12).join(", ")}{b.numeros.length > 12 ? ` e mais ${b.numeros.length - 12}` : ""}.</span>}
-            </li>
-          ))}
-        </ul>
+      {d.cotaProvisoria && (
+        <p className="w-full rounded-lg border border-amber-200 bg-amber-50 px-3 py-2.5 text-amber-950">
+          A cota de {d.ano} ainda não foi confirmada e a planilha passa da do ano anterior, {brl(d.cotaProvisoria.de)}. Ao criar, a cota provisória vira {brl(d.cotaProvisoria.para)}, a maior soma da planilha, até a LOA confirmar a certa.
+        </p>
       )}
+      {aviso}
       {d.gestor && !d.encerrado && (
         <button
           type="button"
           className={CLASSE_BOTAO}
-          disabled={ocupado || d.bloqueios.length > 0}
+          disabled={ocupado || faltam <= 0}
           onClick={async () => {
-            if (!(await confirmar({ titulo: `Criar ${vao} emendas em ${d.ano}?`, mensagem: "Emendas que já existem com o mesmo número não são alteradas.", rotuloConfirmar: "Criar emendas" }))) return;
+            if (!(await confirmar({ titulo: `Criar ${n(faltam, "emenda", "emendas")} em ${d.ano}?`, mensagem: "Emendas que já existem com o mesmo número não são alteradas.", rotuloConfirmar: "Criar emendas" }))) return;
             iniciar(async () => {
               setMsg(null);
               const r = await montarExercicio(d.ano);

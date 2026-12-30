@@ -6,7 +6,7 @@ import { Check, Pencil, Plus, RotateCcw, Trash2 } from "lucide-react";
 import { Campo, CLASSE_BOTAO, CLASSE_BOTAO_COMPACTO, CLASSE_BOTAO_SECUNDARIO, Mensagem } from "@/components/modulo/ui";
 import { useDialogos } from "@/components/ui/dialogos";
 import { concluirPrazo, criarPrazosDoModelo, removerPrazo, salvarPrazo } from "@/lib/emendas/ciclo/actions";
-import { agruparPorArea, AREAS, estadoDoPrazo, NOME_AREA, type Area, type EstadoPrazo, type Prazo } from "@/lib/emendas/ciclo/prazos";
+import { agruparPorArea, AREAS, DEPENDEM_DA_LOA, estadoDoPrazo, NOME_AREA, type Area, type EstadoPrazo, type Prazo } from "@/lib/emendas/ciclo/prazos";
 import type { Resultado } from "@/lib/emendas/actions";
 import { dataBr } from "@/lib/emendas/regras";
 import { cn } from "@/lib/utils";
@@ -147,6 +147,7 @@ export function PrazosPorArea({ ano, prazos, hoje, gestor, temLoa, areaInicial }
                       {area === "todas" && <span className="font-medium">{NOME_AREA[p.area]} · </span>}
                       <span className={ESTILO[e.estado].texto}>{e.texto}</span>
                       <span className="tabular-nums"> · até {dataBr(p.fim)}</span>
+                      {!temLoa && !p.concluido_em && DEPENDEM_DA_LOA.has(p.chave) && <span title="A LOA ainda não foi publicada. A data muda sozinha quando a publicação for informada."> (estimado)</span>}
                       {area !== "todas" && p.base_legal && <span className="block text-slate-500">{p.base_legal}</span>}
                     </p>
                   </div>
@@ -175,13 +176,10 @@ export function PrazosPorArea({ ano, prazos, hoje, gestor, temLoa, areaInicial }
           </ul>
           {gestor && prazos.length > 0 && !prazos.some((p) => p.chave === "comunicar_camara") && (
             <p className="text-xs text-slate-600">
-              {temLoa ? (
-                <button type="button" className="font-medium text-[color:var(--modulo-tinta)] underline-offset-2 hover:underline" disabled={ocupado} onClick={() => executar(() => criarPrazosDoModelo(ano))}>
-                  Criar os prazos que contam da publicação da LOA
-                </button>
-              ) : (
-                "Os prazos de análise e remanejamento aparecem quando a publicação da LOA for informada nas regras do ano."
-              )}
+              <button type="button" className="font-medium text-[color:var(--modulo-tinta)] underline-offset-2 hover:underline" disabled={ocupado} onClick={() => executar(() => criarPrazosDoModelo(ano))}>
+                Criar os prazos de análise e remanejamento
+              </button>
+              {!temLoa && " com a data estimada da LOA"}
             </p>
           )}
         </div>

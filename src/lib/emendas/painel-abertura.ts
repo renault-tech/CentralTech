@@ -47,6 +47,9 @@ export type EntradaPainel = {
     propostasPendentes: number;
     /** Documentos enviados esperando análise (tarja e publicação). */
     documentosAguardando?: number;
+    /** Pontos que uma lei ou parecer ainda pode definir, e os que a lei cadastrada já diz diferente (só gestor). */
+    aDefinir?: number;
+    leisDiferentes?: number;
     /** Emendas já empenhadas ou pagas com algum item do art. 7º ainda sem divulgação. */
     executadasIncompletas: number;
     relatoriosGestao: number;
@@ -260,6 +263,8 @@ export function montarPainel(e: EntradaPainel): Painel {
   add({ chave: "documentos", titulo: e.gestor ? "Documentos aguardando a sua análise" : "Documentos enviados aguardando análise", detalhe: "tarja e publicação no portal", quantidade: e.contagens.documentosAguardando ?? 0, gravidade: "media", href: `/emendas/aprovacoes` });
   add({ chave: "paradas", titulo: "Emendas paradas há muito tempo", detalhe: "sem andamento nem lançamento", quantidade: e.contagens.paradas, gravidade: "media", href: `/emendas/lista?ordem=parada&${anoQ}` });
   add({ chave: "situacao", titulo: "Empenhos sem situação de encerramento", detalhe: "restos a pagar a decidir até 31/12", quantidade: e.contagens.semSituacao, gravidade: "media", href: `/emendas/panorama?c=sem_situacao&${anoQ}` });
+  add({ chave: "lei_diferente", titulo: "Lei diz diferente da regra em uso", detalhe: "escolha o valor que vale", quantidade: e.contagens.leisDiferentes ?? 0, gravidade: "media", href: `/emendas/preparacao?${anoQ}` });
+  add({ chave: "a_definir", titulo: "Pontos que uma lei ou parecer pode definir", detalhe: "enquanto isso, vale o valor atual", quantidade: e.contagens.aDefinir ?? 0, gravidade: "info", href: `/emendas/preparacao?${anoQ}` });
   add({ chave: "relatorios", titulo: "Relatórios de gestão a vencer ou vencidos", detalhe: "prazo próprio, depois do pagamento", quantidade: e.contagens.relatoriosGestao, gravidade: "info", href: `/emendas/pendencias?a=relatorio_gestao&${anoQ}` });
   if (e.portalPublicado === false) {
     atencao.push({ chave: "portal", titulo: "Portal da transparência", detalhe: "ainda em preparação: o público não vê os dados", quantidade: 1, gravidade: "info", href: `/emendas/portal`, rotuloQuantidade: "Publicar" });

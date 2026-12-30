@@ -10,7 +10,8 @@ import type { Resultado } from "@/lib/emendas/actions";
 import { impedimentoParaVigorar, ORIGENS } from "@/lib/emendas/ciclo/entendimentos";
 import { normasDeReferencia, RASCUNHOS_DE_ENTENDIMENTO } from "@/lib/emendas/ciclo/normas-referencia";
 import { AREAS, modeloDePrazos } from "@/lib/emendas/ciclo/prazos";
-import { regrasParaGravar } from "@/lib/emendas/ciclo/regras-ano";
+import { lerEConfirmar, remarcarPrazos } from "@/lib/emendas/ciclo/confirmar";
+import { regrasDoExercicio, regrasParaGravar } from "@/lib/emendas/ciclo/regras-ano";
 import { obterContextoEmendas } from "@/lib/emendas/dados";
 import { revalidarCaminho as revalidatePath } from "@/lib/emendas/invalidar";
 import { exigirDecisor } from "@/lib/emendas/master";
@@ -77,15 +78,19 @@ export async function salvarRegrasDoAno(dados: z.input<typeof esquemaRegras>): P
   const { regras } = a.data;
   if (regras.limite_empenho && !regras.limite_empenho.startsWith(String(a.data.ano))) return { sucesso: false, erro: `O limite de empenho precisa ser uma data de ${a.data.ano}.` };
   const db = await criarClienteEmendas();
-  const { data, error } = await db
-    .from("exercicios")
-    .update({ regras: regrasParaGravar(a.data.ano, regras) as Record<string, unknown>, loa_publicada_em: a.data.loaPublicadaEm })
-    .eq("ano", a.data.ano)
-    .select("ano");
+  const { data: antes, error: e0 } = await db.from("exercicios").select("*").eq("ano", a.data.ano).maybeSingle();
+  if (e0) return { sucesso: false, erro: traduzir(e0) };
+  if (!antes) return { sucesso: false, erro: "O exercício não foi encontrado." };
+  // Quem muda um prazo aqui já está dizendo que ele é o certo: deixa de aparecer entre os que a lei ainda pode definir.
+  const eram = regrasDoExercicio(antes);
+  const mudaram = (["dias_analise", "dias_remanejamento", "limite_empenho"] as const).filter((k) => eram[k] !== regras[k]);
+  const novas = { ...regrasParaGravar(a.data.ano, regras), ...lerEConfirmar(antes.regras, mudaram) } as Record<string, unknown>;
+  const { data, error } = await db.from("exercicios").update({ regras: novas, loa_publicada_em: a.data.loaPublicadaEm }).eq("ano", a.data.ano).select("*");
   if (error) return { sucesso: false, erro: traduzir(error) };
   if (!data?.length) return { sucesso: false, erro: "O exercício não foi encontrado." };
+  const remarcados = await remarcarPrazos(db, antes, data[0]);
   atualizar();
-  return { sucesso: true, aviso: "Regras do exercício salvas." };
+  return { sucesso: true, aviso: `Regras do exercício salvas.${remarcados ? ` ${remarcados} ${remarcados === 1 ? "prazo foi refeito" : "prazos foram refeitos"} com as novas datas.` : ""}` };
 }
 
 // --------------------------------------------------------------- prazos
@@ -100,11 +105,11 @@ export async function criarPrazosDoModelo(anoEx: number): Promise<Resultado> {
   if (!ex) return { sucesso: false, erro: "O exercício não foi encontrado." };
   const tem = new Set((atuais ?? []).map((p) => p.chave));
   const novos = modeloDePrazos(ex).filter((p) => !tem.has(p.chave));
-  if (!novos.length) return { sucesso: true, aviso: ex.loa_publicada_em ? "Todos os prazos do modelo já existem." : "Informe a data de publicação da LOA para criar os prazos que dependem dela." };
+  if (!novos.length) return { sucesso: true, aviso: "Todos os prazos do modelo já existem." };
   const { error } = await db.from("prazos").insert(novos.map((p) => ({ ano: anoEx, ...p })));
   if (error) return { sucesso: false, erro: traduzir(error) };
   atualizar();
-  return { sucesso: true, aviso: `${novos.length} ${novos.length === 1 ? "prazo criado" : "prazos criados"}.${ex.loa_publicada_em ? "" : " Os demais dependem da publicação da LOA."}` };
+  return { sucesso: true, aviso: `${novos.length} ${novos.length === 1 ? "prazo criado" : "prazos criados"}.${ex.loa_publicada_em ? "" : " Os que contam da LOA usam uma data estimada e mudam sozinhos quando ela for informada."}` };
 }
 
 const esquemaPrazo = z

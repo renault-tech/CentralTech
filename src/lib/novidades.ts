@@ -14,6 +14,12 @@ export type Novidade = {
 export const NOVIDADES: Novidade[] = [
   {
     data: "2026-12-30",
+    titulo: "Emendas: nada para à espera de lei ou parecer",
+    descricao:
+      "A preparação do ano anda sem a LOA, a LDO ou o parecer. A plataforma mostra o valor que vale enquanto isso e avisa quando a lei cadastrada, ou o PDF anexado, diz outro. Você escolhe usar ou manter. Os prazos por área nascem com data estimada e mudam sozinhos quando a LOA é informada. Emenda com dado faltando fica para depois, sem segurar as outras.",
+  },
+  {
+    data: "2026-12-30",
     titulo: "Emendas: preparação do próximo exercício",
     descricao:
       "A nova tela Preparação conduz o ano novo em cinco passos: regras e leis, planilha da Câmara com pré-avaliação automática, avaliação de cada área, devolutiva da Prefeitura e criação das emendas. A plataforma cruza as duas planilhas e mostra o que foi remanejado, ajustado ou impedido antes de gravar.",

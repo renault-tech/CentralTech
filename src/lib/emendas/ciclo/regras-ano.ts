@@ -27,7 +27,7 @@ export type ChaveRegra = keyof RegrasAno;
 const PRIMEIRO_ANO_COMPLETO = 2027;
 const INICIO_PADRAO = "02-26";
 
-export type ExercicioComRegras = Pick<Exercicio, "ano"> & { regras?: Partial<RegrasAno> | null; loa_publicada_em?: string | null };
+export type ExercicioComRegras = Pick<Exercicio, "ano"> & { regras?: Partial<RegrasAno> | null; loa_publicada_em?: string | null; data_aprovacao_loa?: string | null };
 
 export function regrasPadrao(ano: number): RegrasAno {
   return {
@@ -57,6 +57,12 @@ export function regrasDoExercicio(ex: ExercicioComRegras): RegrasAno {
     limite_empenho: dataIso(r.limite_empenho),
   };
 }
+
+/**
+ * Data da LOA para montar os prazos antes de ela sair: a da aprovação, se já houver; senão a que leva ao início padrão da execução
+ * (28/12 do ano anterior). Os prazos nascem com ela e são refeitos quando a data verdadeira chega.
+ */
+export const estimativaDaLoa = (ex: ExercicioComRegras): string => ex.data_aprovacao_loa ?? `${ex.ano - 1}-12-28`;
 
 /** Primeiro dia da execução direta: o configurado; senão LOA publicada + prazo de análise; senão 26/02 do exercício. */
 export function inicioDaExecucao(ex: ExercicioComRegras): string {

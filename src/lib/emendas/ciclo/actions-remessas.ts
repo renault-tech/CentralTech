@@ -9,13 +9,13 @@ import { INFO_CATEGORIA, sugestaoDaCategoria, type CategoriaBeneficiario } from 
 import { garantirBeneficiarios } from "@/lib/emendas/ciclo/beneficiarios";
 import { cruzar, remanejamentoDaLinha } from "@/lib/emendas/ciclo/cruzamento";
 import { contextoDaPreAvaliacao, listarAvaliacoes, remessaVigente } from "@/lib/emendas/ciclo/dados";
-import { conferirMontagem, linhasParaMontar } from "@/lib/emendas/ciclo/montagem";
+import { conferirMontagem, linhasParaMontar, linhasProntas } from "@/lib/emendas/ciclo/montagem";
 import { tipoDaLinha } from "@/lib/emendas/ciclo/pre-avaliacao";
 import { listarUnidades, obterContextoEmendas, resolverExercicio } from "@/lib/emendas/dados";
 import { lerPlanilha } from "@/lib/emendas/importacao/planilha";
 import { revalidarCaminho as revalidatePath } from "@/lib/emendas/invalidar";
 import { exigirDecisor } from "@/lib/emendas/master";
-import { ehGestor } from "@/lib/emendas/regras";
+import { brl, ehGestor } from "@/lib/emendas/regras";
 import { criarClienteEmendas } from "@/lib/supabase/emendas-cliente";
 import type { TipoExecucao } from "@/types/emendas";
 
@@ -141,7 +141,7 @@ export type RelatorioMontagem = { criadas: number; jaExistiam: number; remanejad
  * Cria as emendas do exercício a partir das planilhas cruzadas: a devolutiva por cima da Câmara, o que mudou vira remanejamento no
  * histórico e o que foi impedido nasce com o impedimento aberto. Emenda que já existe não é alterada; rodar de novo não duplica.
  */
-export async function montarExercicio(ano: number): Promise<(Resultado & { relatorio?: RelatorioMontagem }) | (Resultado & { bloqueios?: { numeros: number[]; motivo: string }[] })> {
+export async function montarExercicio(ano: number): Promise<Resultado & { relatorio?: RelatorioMontagem }> {
   if (!Number.isInteger(ano)) return { sucesso: false, erro: "Exercício inválido." };
   const d = await exigirDecisor("montam o exercício");
   if (d.erro !== undefined) return { sucesso: false, erro: d.erro };
@@ -152,14 +152,20 @@ export async function montarExercicio(ano: number): Promise<(Resultado & { relat
   const [camara, devolutiva, avaliacoes, ctx] = await Promise.all([remessaVigente(ano, "camara"), remessaVigente(ano, "devolutiva"), listarAvaliacoes(ano), contextoDaPreAvaliacao(ex)]);
   if (!camara) return { sucesso: false, erro: "Envie primeiro a planilha da Câmara." };
   const c = cruzar(camara.linhas, devolutiva?.linhas ?? null, avaliacoes);
-  const { bloqueios } = conferirMontagem(c, ctx);
-  if (bloqueios.length) return { sucesso: false, erro: `Ainda não dá para criar as emendas: ${bloqueios[0].motivo}${bloqueios.length > 1 ? ` E mais ${bloqueios.length - 1}.` : ""}`, bloqueios };
-
-  const linhas = linhasParaMontar(c);
+  // O que depende de correção fica para depois e não segura o resto: criar de novo inclui só as que faltam.
+  const conferencia = conferirMontagem(c, ctx);
+  const linhas = linhasProntas(c, conferencia);
+  const adiadas = linhasParaMontar(c).length - linhas.length;
+  if (!linhas.length) return { sucesso: false, erro: `Nenhuma emenda pronta para criar. ${conferencia.adiadas[0]?.motivo ?? "Confira a planilha."}` };
   const benef = await garantirBeneficiarios(linhas.map((l) => l.final));
   if (benef.erro) return { sucesso: false, erro: benef.erro };
 
   const db = await criarClienteEmendas();
+  const nova = conferencia.cotaProvisoria;
+  if (nova) {
+    const { data: ok, error: e0 } = await db.from("exercicios").update({ cota_por_vereador: nova.para }).eq("ano", ano).select("ano");
+    if (e0 || !ok?.length) return { sucesso: false, erro: "A planilha passa da cota do ano anterior e não foi possível ajustar a cota. Informe a cota em Configurações, Exercício." };
+  }
   const payload = linhas.map((l) => ({
     numero: l.final.numero, numero_vereador: l.final.numero_vereador, vereador_numero: l.final.vereador_numero, objeto: l.final.objeto, descricao: l.final.descricao, valor: l.final.valor,
     beneficiario: benef.nome(l.final.beneficiario), unidade_codigo: l.final.unidade_codigo, saude: l.final.saude, funcional: l.final.funcional, natureza: l.final.natureza,
@@ -213,7 +219,7 @@ export async function montarExercicio(ano: number): Promise<(Resultado & { relat
   revalidatePath("/emendas", "layout");
   return {
     sucesso: true,
-    aviso: `${r.criadas} emendas criadas em ${ano}.`,
+    aviso: `${r.criadas} ${r.criadas === 1 ? "emenda criada" : "emendas criadas"} em ${ano}.${adiadas ? ` ${adiadas} ${adiadas === 1 ? "ficou" : "ficaram"} para depois.` : ""}${nova ? ` A cota provisória passou a ${brl(nova.para)}, até a LOA confirmar.` : ""}`,
     relatorio: { criadas: r.criadas, jaExistiam: r.ignoradas, remanejadas: r.remanejamentos, impedidas: abertas, beneficiarios: benef.criados },
   };
 }

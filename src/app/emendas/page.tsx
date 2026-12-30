@@ -21,7 +21,8 @@ import {
 } from "@/lib/emendas/dados";
 import { alertas as calcularAlertas } from "@/lib/emendas/regras";
 import { diasEntre, montarPainel } from "@/lib/emendas/painel-abertura";
-import { listarPrazos } from "@/lib/emendas/ciclo/dados";
+import { listarEntendimentos, listarNormas, listarPrazos } from "@/lib/emendas/ciclo/dados";
+import { contarDefinicoes, definicoesDoExercicio, vigiarDefinicoes } from "@/lib/emendas/ciclo/definicoes";
 import { NOME_AREA } from "@/lib/emendas/ciclo/prazos";
 import { antesDaExecucao, inicioDaExecucao, limiteDoEmpenho } from "@/lib/emendas/ciclo/regras-ano";
 import { calcularLimites } from "@/lib/emendas/limites-exercicio";
@@ -108,6 +109,12 @@ export default async function PaginaPainelEmendas({
   const nomesAlcance = alcance.tudo ? null : alcance.nomes.length <= 3 ? alcance.nomes.join(", ") : `${alcance.nomes.length} secretarias`;
   // A situação de encerramento só se decide na reta final do ano: antes disso, cobrar uma por emenda seria ruído.
   const retaFinal = diasEntre(hoje, limiteDoEmpenho(exercicio)) <= 90;
+  // Leis e pareceres que não chegaram nunca travam: só um lembrete para o gestor, até o ano estar decidido.
+  let definicoes = { total: 0, diferentes: 0 };
+  if (ctx.situacao === "ok" && ehGestor(ctx.perfil) && vigiarDefinicoes(exercicio, hoje)) {
+    const [normas, entendimentos] = await Promise.all([listarNormas(exercicio.ano), listarEntendimentos(exercicio.ano)]);
+    definicoes = contarDefinicoes(definicoesDoExercicio({ ex: exercicio, normas, entendimentos, hoje }));
+  }
   const painel = montarPainel({
     ano: exercicio.ano,
     hoje,
@@ -129,7 +136,7 @@ export default async function PaginaPainelEmendas({
     limiteEmpenho: limiteDoEmpenho(exercicio),
     inicioExecucao: antesDaExecucao(exercicio, hoje) ? inicioDaExecucao(exercicio) : null,
     execucoes: execucoes.filter((x) => idsVisao.has(x.id)).map((x) => ({ emenda_id: x.id, vigencia_fim: x.vigencia_fim })),
-    contagens: { propostasPendentes, documentosAguardando, executadasIncompletas, relatoriosGestao, pendencias: alcance.tudo ? 0 : visao.filter((e) => (resumos[e.id]?.abertas ?? 0) > 0).length, semSituacao: retaFinal ? panorama.linhas.filter((l) => l.empenhado > 0.005 && !l.encerramento && l.situacao !== "impedida").length : 0, paradas },
+    contagens: { aDefinir: definicoes.total - definicoes.diferentes, leisDiferentes: definicoes.diferentes, propostasPendentes, documentosAguardando, executadasIncompletas, relatoriosGestao, pendencias: alcance.tudo ? 0 : visao.filter((e) => (resumos[e.id]?.abertas ?? 0) > 0).length, semSituacao: retaFinal ? panorama.linhas.filter((l) => l.empenhado > 0.005 && !l.encerramento && l.situacao !== "impedida").length : 0, paradas },
     portalPublicado: admin ? Boolean(exercicio.portal_publicado_em) : null,
     gestor: ctx.situacao === "ok" && ehGestor(ctx.perfil),
   });

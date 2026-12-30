@@ -3090,3 +3090,9 @@ Planilha "Situação por emenda IPM 23-12-2026" (Drive), comparada linha a linha
 - **Cliente do Supabase no navegador só por `import()`** (90 kB comprimidos): nunca importar `lib/supabase/client` direto num componente comum.
 - **Conferido** na cópia local com dados reais lidos: 80 telas em 1440, 820 e 390 px, claro e escuro, como administrador, gestor, secretaria e consulta; ciclo
   completo de 2027 e 2028 pela tela. **Não conferido**: anexo de lei/parecer no Google Drive, avisos ao vivo, logs da Vercel (a conexão perdeu a permissão).
+- **Lei e parecer nunca travam (decisão do dono)**: `ciclo/definicoes.ts` (puro) lista o que cada documento ainda pode definir, com o valor em uso; aparece no
+  passo 1 da Preparação, numa linha em Configurações › Exercício e no Painel (até 60 dias antes do fim do empenho). Sai da lista quando o gestor confirma
+  (`exercicios.regras.confirmado`), quando a norma é conferida ou quando o artigo cadastrado diz o mesmo. `ciclo/leitor-leis.ts` lê artigos e PDF anexado e
+  SÓ PROPÕE (`aplicarDefinicao`). Sem LOA: prazos com `estimativaDaLoa`, refeitos por `remarcarPrazos` (só os que ninguém ajustou); cota não confirmada vira a
+  maior soma da planilha; emenda sem CNPJ, vereador ou unidade fica em `adiadas` e as outras entram. **Dado novo que depende de lei = um `item(...)` em
+  `definicoesDoExercicio`, nunca um bloqueio.** O leitor foi calibrado com textos de exemplo: ajustar com as primeiras leis reais.
