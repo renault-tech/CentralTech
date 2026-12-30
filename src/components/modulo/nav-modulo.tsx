@@ -118,7 +118,7 @@ export function NavModulo({
                 {!!item.selo && (
                   <span className="ml-1.5 rounded-full bg-[color:var(--modulo-texto)] px-1.5 py-px text-[0.75rem] font-medium tabular-nums text-white">
                     {item.selo}
-                    <span className="sr-only"> pendente(s)</span>
+                    <span className="sr-only"> pendentes</span>
                   </span>
                 )}
               </Link>

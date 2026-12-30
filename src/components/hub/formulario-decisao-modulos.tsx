@@ -425,8 +425,7 @@ export function FormularioDecisaoModulos({
               )}
               {secretariasEmendas.length === 0 && (
                 <p className="mt-1.5 text-xs text-amber-700">
-                  Lista de secretarias indisponível — confira se o schema “emendas” está exposto na API do
-                  Supabase.
+                  A lista de secretarias não carregou. Recarregue a página; se continuar, avise quem cuida da plataforma.
                 </p>
               )}
               {faltaSecretariaEmendas && (
@@ -467,9 +466,6 @@ export function FormularioDecisaoModulos({
                   ))}
                 </select>
               </div>
-              <p className="mt-1.5 text-xs text-slate-500">
-                Se o schema “frotas” não estiver exposto na API do Supabase, o acesso não é gravado.
-              </p>
             </>
           )}
         </div>
@@ -504,9 +500,6 @@ export function FormularioDecisaoModulos({
                   </select>
                 )}
               </div>
-              <p className="mt-1.5 text-xs text-slate-500">
-                Se o schema “imoveis” não estiver exposto na API do Supabase, o acesso não é gravado.
-              </p>
             </>
           )}
         </div>

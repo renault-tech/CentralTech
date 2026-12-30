@@ -9,6 +9,7 @@ import { abrirExercicio, fecharExercicio, reabrirExercicio } from "@/lib/emendas
 import { cn } from "@/lib/utils";
 import { useDialogos } from "@/components/ui/dialogos";
 import { AvisoOk } from "@/components/ui/toaster";
+import { qtd } from "@/lib/plural";
 
 export type DadosAssistente = {
   ano: number;
@@ -67,7 +68,7 @@ function FecharAnterior({ dados }: { dados: DadosAssistente }) {
         <span className={cn("rounded-full px-2 py-0.5 text-[0.75rem] font-medium", a.situacao === "encerrado" ? "bg-slate-100 text-slate-700" : "bg-amber-50 text-amber-900")}>{a.situacao === "encerrado" ? "encerrado" : "aberto"}</span>
       </p>
       <p className="text-xs text-slate-600">
-        {a.semSituacao > 0 ? `${a.semSituacao} emenda(s) de ${a.ano} ainda sem situação de encerramento. ` : `Todas as emendas de ${a.ano} têm situação definida. `}
+        {a.semSituacao > 0 ? `${qtd(a.semSituacao, "emenda")} de ${a.ano} ainda sem situação de encerramento. ` : `Todas as emendas de ${a.ano} têm situação definida. `}
         {a.restosAPagar > 0 ? `${a.restosAPagar} em restos a pagar continuam recebendo pagamentos no ano seguinte.` : ""}
       </p>
       <div className="flex flex-wrap items-center gap-2">

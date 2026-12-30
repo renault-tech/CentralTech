@@ -9,6 +9,7 @@ import { CLASSE_BOTAO, CLASSE_BOTAO_PERIGO, CLASSE_BOTAO_SECUNDARIO, Mensagem, T
 import { publicarPortal, retirarPortal } from "@/lib/emendas/actions-portal";
 import { contarPorGravidade, type AlertaPortal, type Gravidade } from "@/lib/emendas/portal-verificacao";
 import { useDialogos } from "@/components/ui/dialogos";
+import { palavra, qtd } from "@/lib/plural";
 
 const ESTILO: Record<Gravidade, { nome: string; icone: typeof Info; classe: string; descricao: string }> = {
   critico: { nome: "Crítico", icone: AlertOctagon, classe: "border-red-200 bg-red-50 text-red-800", descricao: "Pode expor a Prefeitura ou os gestores. Resolva antes de publicar ou publique com ciência registrada." },
@@ -118,7 +119,7 @@ export function PainelPortalPublico({
                 <label className="mb-3 flex items-start gap-2 text-sm text-slate-700">
                   <input type="checkbox" className="mt-0.5 h-4 w-4 accent-[var(--modulo-tinta)]" checked={ciente} onChange={(e) => setCiente(e.target.checked)} />
                   <span>
-                    Li os {n.critico} alerta(s) crítico(s) e decido publicar mesmo assim. A ciência fica registrada (data, quem publicou e os alertas que havia).
+                    Li os {qtd(n.critico, "alerta crítico", "alertas críticos")} e decido publicar mesmo assim. A ciência fica registrada (data, quem publicou e os alertas que havia).
                   </span>
                 </label>
               )}
@@ -135,12 +136,12 @@ export function PainelPortalPublico({
               </div>
               {publicado && n.critico > 0 && (
                 <p className="mt-3 text-sm text-red-700">
-                  Atenção: depois de publicado, cada alteração vai ao ar em instantes. Há {n.critico} alerta(s) crítico(s) visíveis ao público agora.
+                  Atenção: depois de publicado, cada alteração vai ao ar em instantes. Há {qtd(n.critico, "alerta crítico", "alertas críticos")} visíveis ao público agora.
                 </p>
               )}
               {publicado && ciencia && typeof ciencia.critico === "number" && (
                 <p className="mt-2 text-xs text-slate-500">
-                  Na publicação havia {String(ciencia.critico)} crítico(s) e {String(ciencia.atencao ?? 0)} de atenção (registrado).
+                  Alertas registrados na publicação: críticos {String(ciencia.critico)}, de atenção {String(ciencia.atencao ?? 0)}.
                 </p>
               )}
               {msg && (
@@ -174,7 +175,7 @@ export function PainelPortalPublico({
                 <Mail className="h-4 w-4" aria-hidden /> Boletim por e-mail
               </h2>
               <p className="mt-1 text-sm text-slate-700">
-                <strong className="tabular-nums">{assinantes.confirmados}</strong> inscrito(s) confirmados · {assinantes.pendentes} aguardando confirmação
+                <strong className="tabular-nums">{assinantes.confirmados}</strong> {palavra(assinantes.confirmados, "inscrição confirmada", "inscrições confirmadas")} · {assinantes.pendentes} aguardando confirmação
               </p>
               <p className="mt-1 text-xs text-slate-500">Enviado uma vez por dia (8h20), só quando algo muda. Os e-mails não são mostrados aqui (LGPD).</p>
             </div>
@@ -197,7 +198,7 @@ export function PainelPortalPublico({
                   <details>
                     <summary className="flex cursor-pointer list-none flex-wrap items-baseline gap-x-3 gap-y-1 p-4">
                       <span className="font-semibold text-slate-900">{a.titulo}</span>
-                      {a.emendas.length > 0 && <span className={`rounded-full border px-2 py-0.5 text-xs font-semibold ${E.classe}`}>{a.emendas.length} emenda(s)</span>}
+                      {a.emendas.length > 0 && <span className={`rounded-full border px-2 py-0.5 text-xs font-semibold ${E.classe}`}>{qtd(a.emendas.length, "emenda")}</span>}
                       <span className="w-full text-sm text-slate-600">{a.detalhe}</span>
                     </summary>
                     <div className="border-t border-slate-100 px-4 pb-4 pt-3 text-sm">

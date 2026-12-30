@@ -16,6 +16,7 @@ import { ROTULO_DADO, acrescentarSugestoes, buscarTexto, caixaDeDoisPontos, chav
 import { decidirDocumentoEnviado } from "@/lib/emendas/actions-envio";
 import { concluirPublicacao, iniciarPublicacao, publicarOriginal } from "@/lib/emendas/actions-publicacao";
 import { CLASSE_BOTAO } from "@/components/modulo/ui";
+import { qtd } from "@/lib/plural";
 
 const BOTAO = CLASSE_BOTAO;
 const BOTAO_2 = "inline-flex min-h-10 items-center justify-center rounded-lg border border-slate-300 bg-white px-4 py-1 text-sm text-cataguases-marinho hover:bg-slate-50 disabled:opacity-50";
@@ -362,7 +363,7 @@ export function AnaliseDocumento({ envioId, rotuloTipo, emendaNumero, extrato, n
       titulo: final ? "Publicar este documento?" : "Publicar sem conferir o PDF final?",
       mensagem: (
         <>
-          O {rotuloTipo.toLowerCase()} da emenda nº {emendaNumero}, a partir do arquivo “{nomeArquivo}”, ficará disponível no portal da transparência, {tratado ? `com ${ativas.length} tarja(s) aplicada(s)` : "sem nenhuma tarja"}. {tratado ? "O original continua guardado em Originais, sem acesso público." : "Como não há tarja, o próprio arquivo enviado será o documento público (não é gravada outra cópia)."}
+          O {rotuloTipo.toLowerCase()} da emenda nº {emendaNumero}, a partir do arquivo “{nomeArquivo}”, ficará disponível no portal da transparência, {tratado ? `com ${qtd(ativas.length, "tarja aplicada", "tarjas aplicadas")}` : "sem nenhuma tarja"}. {tratado ? "O original continua guardado em Originais, sem acesso público." : "Como não há tarja, o próprio arquivo enviado será o documento público (não é gravada outra cópia)."}
           {existentes.length > 0 && <> O documento vigente anterior passa para o histórico da etapa (continua guardado, riscado).</>}
         </>
       ),
@@ -501,10 +502,10 @@ export function AnaliseDocumento({ envioId, rotuloTipo, emendaNumero, extrato, n
           <p className="text-sm font-medium text-cataguases-marinho">
             Tarjas desta página ({naPagina.length}) · aplicadas no total: {ativas.length}
           </p>
-          {aprendidas > 0 && <p className="mt-1.5 rounded-md bg-sky-50 px-2 py-1 text-xs text-sky-900">{aprendidas} achado(s) já decidido(s) pelo que você decidiu em outros documentos (marcados como “aprendido”). Confira e corrija se precisar.</p>}
+          {aprendidas > 0 && <p className="mt-1.5 rounded-md bg-sky-50 px-2 py-1 text-xs text-sky-900">{qtd(aprendidas, "achado já decidido", "achados já decididos")} pelo que você decidiu em outros documentos (marcados como “aprendido”). Confira e corrija se precisar.</p>}
           {semDecisao > 0 && (
             <div className="mt-1.5 flex flex-wrap items-center gap-1.5 rounded-md bg-amber-50 px-2 py-1.5 text-xs text-amber-900" role="status">
-              <span className="font-medium">{semDecisao} sugestão(ões) sem decisão.</span>
+              <span className="font-medium">{qtd(semDecisao, "sugestão", "sugestões")} sem decisão.</span>
               <button type="button" className="font-medium text-[#5B3FA8] hover:underline" onClick={() => decidirTodas("recomendadas")}>
                 Tarjar as recomendadas
               </button>
@@ -586,7 +587,7 @@ export function AnaliseDocumento({ envioId, rotuloTipo, emendaNumero, extrato, n
             {trabalhando ?? (final ? "Publicar" : "Publicar sem conferir o PDF")}
           </button>
           {faltam.length > 0 && <p className="mt-1.5 text-xs text-amber-700">Veja todas as páginas antes de publicar.</p>}
-          {semDecisao > 0 && <p className="mt-1.5 text-xs text-amber-700">Decida as {semDecisao} sugestão(ões) pendente(s) (✓ ou ✕) antes de publicar.</p>}
+          {semDecisao > 0 && <p className="mt-1.5 text-xs text-amber-700">Decida as {qtd(semDecisao, "sugestão pendente", "sugestões pendentes")} (✓ ou ✕) antes de publicar.</p>}
           <button type="button" className={`${BOTAO_2} mt-3 w-full`} disabled={Boolean(trabalhando)} onClick={devolver}>
             Devolver a quem enviou
           </button>

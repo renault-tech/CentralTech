@@ -10,7 +10,8 @@ import { temAcessoAoModulo } from "@/lib/sso/gerar-link";
 import { type DocumentoDrive } from "@/lib/emendas/documentos-drive";
 import { cookies } from "next/headers";
 import type { Conciliacao } from "@/lib/emendas/conciliacao";
-import { regrasDoExercicio, type RegrasAno } from "@/lib/emendas/ciclo/regras-ano";
+import { exercicioPadrao, regrasDoExercicio, type RegrasAno } from "@/lib/emendas/ciclo/regras-ano";
+import { dataNoFuso } from "@/lib/fuso";
 import { COOKIE_EXERCICIO } from "@/lib/emendas/exercicio-cookie";
 import type { Encerramento } from "@/lib/emendas/encerramento";
 import type { AcompanhamentoConta } from "@/lib/emendas/conta-irregular";
@@ -112,7 +113,7 @@ export async function regrasDoAno(ano: number): Promise<RegrasAno> {
 
 export async function resolverExercicio(anoParam?: string | null): Promise<{ exercicio: Exercicio | null; exercicios: Exercicio[] }> {
   const exercicios = await listarExercicios();
-  // Prioridade: ano na URL → exercício escolhido no seletor (cookie) → o mais recente aberto → o mais recente.
+  // Prioridade: ano na URL → exercício escolhido no seletor (cookie) → o padrão do calendário (ver `exercicioPadrao`).
   let pedido = Number(anoParam);
   if (!exercicios.some((e) => e.ano === pedido)) {
     try {
@@ -121,8 +122,7 @@ export async function resolverExercicio(anoParam?: string | null): Promise<{ exe
       pedido = NaN; // fora de uma requisição (sem cookies): cai no padrão
     }
   }
-  const exercicio =
-    exercicios.find((e) => e.ano === pedido) ?? exercicios.find((e) => e.situacao === "aberto") ?? exercicios[0] ?? null;
+  const exercicio = exercicios.find((e) => e.ano === pedido) ?? exercicioPadrao(exercicios, dataNoFuso(new Date()));
   return { exercicio, exercicios };
 }
 

@@ -20,6 +20,7 @@ import { estadoDoImpedimento, faseDoImpedimento, type ImpedimentoBase } from "@/
 import { objetoDaDescricao } from "@/lib/emendas/objeto-da-descricao";
 import { TIPOS_COMPRA_PADRAO, situacaoDaCompra, type TipoCompra } from "@/lib/emendas/tipos-compra";
 import type { EmendaResumo, ExecucaoEmenda, Exercicio, PendenciaJustificada } from "@/types/emendas";
+import { qtd } from "@/lib/plural";
 
 export type Gravidade = "alta" | "media" | "baixa";
 
@@ -528,7 +529,7 @@ export function pendencias(e: EntradaPendencias): Pendencia[] {
         regra,
         gravidade: "media",
         titulo,
-        detalhe: `${n} lançamento(s) de ${tipoMov === "liquidacao" ? "liquidação" : tipoMov} sem data. Sem a data não dá para calcular prazos nem publicar a execução; informe em Financeiro.`,
+        detalhe: `${qtd(n, "lançamento")} de ${tipoMov === "liquidacao" ? "liquidação" : tipoMov} sem data. Sem a data não dá para calcular prazos nem publicar a execução; informe em Financeiro.`,
         assinatura: `${regra}|${n}`,
         aba: "financeiro",
       });
@@ -540,7 +541,7 @@ export function pendencias(e: EntradaPendencias): Pendencia[] {
       regra: "empenho_sem_numero",
       gravidade: "baixa",
       titulo: "Empenho sem número",
-      detalhe: `${empSemNumero} empenho(s) lançado(s) sem o número do empenho.`,
+      detalhe: `${qtd(empSemNumero, "empenho lançado", "empenhos lançados")} sem o número do empenho.`,
       assinatura: `empenho_sem_numero|${empSemNumero}`,
       aba: "financeiro",
     });
@@ -554,7 +555,7 @@ export function pendencias(e: EntradaPendencias): Pendencia[] {
         regra: "empenho_sem_tipo_compra",
         gravidade: "alta",
         titulo: "Empenho sem tipo de compra",
-        detalhe: `${compra.semTipo} empenho(s) sem o tipo de compra (licitação, dispensa, inexigibilidade…). Informe em Financeiro, no lápis do empenho.`,
+        detalhe: `${qtd(compra.semTipo, "empenho")} sem o tipo de compra (licitação, dispensa, inexigibilidade…). Informe em Financeiro, no lápis do empenho.`,
         assinatura: `empenho_sem_tipo_compra|${compra.semTipo}`,
         aba: "financeiro",
       });
@@ -564,7 +565,7 @@ export function pendencias(e: EntradaPendencias): Pendencia[] {
         regra: "compra_direta_a_confirmar",
         gravidade: "media",
         titulo: "Compra direta a confirmar",
-        detalhe: `${compra.aConfirmar} empenho(s) como "Compra direta (a confirmar)": o IPM não informa o fundamento. Troque pelo tipo certo (dispensa, inexigibilidade…) conforme consta no processo.`,
+        detalhe: `${qtd(compra.aConfirmar, "empenho")} como "Compra direta (a confirmar)": o IPM não informa o fundamento. Troque pelo tipo certo (dispensa, inexigibilidade…) conforme consta no processo.`,
         assinatura: `compra_direta_a_confirmar|${compra.aConfirmar}`,
         aba: "financeiro",
       });

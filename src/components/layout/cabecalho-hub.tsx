@@ -18,6 +18,7 @@ import { EspacoDoTitulo } from "@/components/modulo/titulo-no-cabecalho";
 import { SincronizarPreferencias } from "@/components/layout/sincronizar-preferencias";
 import { lerPreferencias } from "@/lib/dados/preferencias";
 import type { UsuarioHub } from "@/types/database";
+import { palavra, qtd } from "@/lib/plural";
 
 /**
  * Cabeçalho do Hub — usado em TODAS as telas autenticadas (Início, Configurações, Novidades e os
@@ -136,13 +137,16 @@ export function CabecalhoVisual({
             <EspacoDoTitulo />
           </div>
         ) : (
-          <Link href="/" aria-label="Central Cataguases, início" className="flex items-center gap-3 rounded-lg transition-opacity duration-200 hover:opacity-85" data-tour="marca-hub">
+          <div className="flex min-w-0 flex-1 items-center gap-3">
+          <Link href="/" aria-label="Central Cataguases, início" className="flex flex-none items-center gap-3 rounded-lg transition-opacity duration-200 hover:opacity-85" data-tour="marca-hub">
             <Brasao tamanho={32} />
             <div className="hidden sm:block">
               <p className="text-sm font-semibold leading-tight">Central Cataguases</p>
               <p className="text-[0.75rem] leading-tight text-slate-300">Prefeitura de Cataguases</p>
             </div>
           </Link>
+          <EspacoDoTitulo />
+          </div>
         )}
 
         <nav aria-label="Avisos e conta" className="flex flex-none flex-nowrap items-center justify-end gap-0.5 sm:gap-1">
@@ -154,14 +158,14 @@ export function CabecalhoVisual({
             <Link
               href={pendentes > 0 ? "/configuracoes/solicitacoes" : "/configuracoes"}
               className={CLASSE_LINK_CABECALHO}
-              title={pendentes > 0 ? `${pendentes} pedido(s) de acesso aguardando decisão` : undefined}
+              title={pendentes > 0 ? `${qtd(pendentes, "pedido")} de acesso aguardando decisão` : undefined}
             >
               <Settings className="h-5 w-5 2xl:hidden" aria-hidden strokeWidth={1.8} />
               <span className="sr-only 2xl:not-sr-only">Configurações</span>
               {pendentes > 0 && (
                 <span className={CLASSE_CONTADOR_CABECALHO}>
                   {pendentes}
-                  <span className="sr-only"> pedido(s) de acesso pendente(s)</span>
+                  <span className="sr-only"> {palavra(pendentes, "pedido de acesso pendente", "pedidos de acesso pendentes")}</span>
                 </span>
               )}
             </Link>
@@ -170,14 +174,14 @@ export function CabecalhoVisual({
             <Link
               href="/feedback"
               className={`${CLASSE_LINK_CABECALHO} hidden sm:inline-flex`}
-              title={feedbackNovos > 0 ? `${feedbackNovos} feedback(s) novo(s)` : undefined}
+              title={feedbackNovos > 0 ? `${qtd(feedbackNovos, "feedback novo", "feedbacks novos")}` : undefined}
             >
               <Inbox className="h-5 w-5 2xl:hidden" aria-hidden strokeWidth={1.8} />
               <span className="sr-only 2xl:not-sr-only">Feedback</span>
               {feedbackNovos > 0 && (
                 <span className={CLASSE_CONTADOR_CABECALHO}>
                   {feedbackNovos}
-                  <span className="sr-only"> feedback(s) novo(s)</span>
+                  <span className="sr-only"> {palavra(feedbackNovos, "feedback novo", "feedbacks novos")}</span>
                 </span>
               )}
             </Link>

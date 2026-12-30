@@ -20,6 +20,7 @@ import { lerPlanilha, type LinhaImportacao } from "@/lib/emendas/importacao/plan
 import { compararPlanilha, novoDoRemanejamento, type EmendaCadastrada, type ResultadoComparacao } from "@/lib/emendas/importacao/ajustes";
 import type { Resultado } from "@/lib/emendas/actions";
 import type { Exercicio } from "@/types/emendas";
+import { qtd } from "@/lib/plural";
 
 /**
  * Configurações do módulo Emendas (catálogos, permissões, importação).
@@ -324,7 +325,7 @@ export async function removerFaseCatalogo(tipo: string, chave: string): Promise<
   if (!fase) return { sucesso: false, erro: "Fase não encontrada." };
   if (fase.derivacao) return { sucesso: false, erro: "Fase ligada a outro dado não pode ser removida; desative-a." };
   const usos = await usosNoTipo(emendas, t.data, "emenda_fases", chave);
-  if (usos) return { sucesso: false, erro: `Fase já usada em ${usos} emenda(s) deste tipo: desative em vez de remover.` };
+  if (usos) return { sucesso: false, erro: `Fase já usada em ${qtd(usos, "emenda")} deste tipo: desative em vez de remover.` };
   const { error } = await emendas.from("fluxo_fases").delete().eq("tipo", t.data).eq("chave", chave);
   if (error) return { sucesso: false, erro: traduzir(error) };
   revalidar();
@@ -388,7 +389,7 @@ export async function removerItemChecklistCatalogo(tipo: string, chave: string):
   if (!(await exigirGestor())) return { sucesso: false, erro: "Só gestores configuram o módulo." };
   const emendas = await criarClienteEmendas();
   const usos = await usosNoTipo(emendas, t.data, "emenda_checklist", chave);
-  if (usos) return { sucesso: false, erro: `Item já marcado em ${usos} emenda(s) deste tipo: desative em vez de remover.` };
+  if (usos) return { sucesso: false, erro: `Item já marcado em ${qtd(usos, "emenda")} deste tipo: desative em vez de remover.` };
   const { error } = await emendas.from("checklist_itens").delete().eq("tipo", t.data).eq("chave", chave);
   if (error) return { sucesso: false, erro: traduzir(error) };
   revalidar();
@@ -889,14 +890,14 @@ export async function fecharExercicio(dados: z.input<typeof esquemaFecharExercic
   const { linhas } = await carregarPanorama(a.data.ano);
   const semSituacao = linhas.filter((l) => !l.encerramento).length;
   if (semSituacao > 0 && (a.data.justificativa ?? "").length < 10) {
-    return { sucesso: false, erro: `${semSituacao} emenda(s) ainda estão sem situação de encerramento. Defina a situação de cada uma ou escreva a justificativa (mínimo de 10 caracteres) para fechar mesmo assim.` };
+    return { sucesso: false, erro: `${qtd(semSituacao, "emenda")} ainda estão sem situação de encerramento. Defina a situação de cada uma ou escreva a justificativa (mínimo de 10 caracteres) para fechar mesmo assim.` };
   }
   const emendas = await criarClienteEmendas();
   const { data, error } = await emendas.from("exercicios").update({ situacao: "encerrado" }).eq("ano", a.data.ano).select("ano");
   if (error) return { sucesso: false, erro: traduzir(error) };
   if (!data?.length) return { sucesso: false, erro: "Exercício não encontrado ou sem permissão." };
   revalidar();
-  return { sucesso: true, aviso: semSituacao > 0 ? `Exercício ${a.data.ano} fechado com ${semSituacao} emenda(s) sem situação definida.` : `Exercício ${a.data.ano} fechado.` };
+  return { sucesso: true, aviso: semSituacao > 0 ? `Exercício ${a.data.ano} fechado com ${qtd(semSituacao, "emenda")} sem situação definida.` : `Exercício ${a.data.ano} fechado.` };
 }
 
 export async function reabrirExercicio(ano: number): Promise<Resultado> {
@@ -981,7 +982,7 @@ export async function aplicarAjustes(formData: FormData): Promise<{ sucesso: tru
   const linhasNovas = c.leitura.linhas.filter((l) => c.comparacao.novas.includes(l.numero) && novasMarcadas.has(l.numero));
   if (linhasNovas.length) {
     const benef = await garantirBeneficiarios(linhasNovas);
-    if (benef.erro) return { sucesso: false, erro: `${itens.length ? `${itens.length} remanejamento(s) já aplicados. ` : ""}${benef.erro}` };
+    if (benef.erro) return { sucesso: false, erro: `${itens.length ? `${qtd(itens.length, "remanejamento")} já aplicados. ` : ""}${benef.erro}` };
     const emendas = await criarClienteEmendas();
     const payload = linhasNovas.map((l) => ({
       numero: l.numero, numero_vereador: l.numero_vereador, vereador_numero: l.vereador_numero, objeto: l.objeto, descricao: l.descricao, valor: l.valor,

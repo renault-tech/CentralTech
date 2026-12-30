@@ -6,7 +6,7 @@ import { beneficiariosAusentes, conferirMontagem } from "@/lib/emendas/ciclo/mon
 import { normasDeReferencia, RASCUNHOS_DE_ENTENDIMENTO } from "@/lib/emendas/ciclo/normas-referencia";
 import { agruparPorArea, estadoDoPrazo, modeloDePrazos, prazoMaisUrgente } from "@/lib/emendas/ciclo/prazos";
 import { cnpjsDoTexto, preAvaliar, REGRAS_PRE, temFinalidade, tipoDaLinha, type ContextoPre, type LinhaRemessa } from "@/lib/emendas/ciclo/pre-avaliacao";
-import { inicioDaExecucao, limiteDoEmpenho, regrasDoExercicio, regrasPadrao, regrasParaGravar } from "@/lib/emendas/ciclo/regras-ano";
+import { antesDaExecucao, exercicioPadrao, inicioDaExecucao, limiteDoEmpenho, regrasDoExercicio, regrasPadrao, regrasParaGravar } from "@/lib/emendas/ciclo/regras-ano";
 import { ASSUNTO_DA_REGRA } from "@/lib/emendas/pendencias";
 
 const linha = (p: Partial<LinhaRemessa> = {}): LinhaRemessa => ({
@@ -183,5 +183,21 @@ describe("coerência dos catálogos", () => {
     for (const ano of [2026, 2027]) for (const n of normasDeReferencia(ano)) for (const d of n.dispositivos) for (const r of d.regras) expect(conhecidas.has(r), r).toBe(true);
     for (const r of RASCUNHOS_DE_ENTENDIMENTO) expect(conhecidas.has(r.regra!), r.regra!).toBe(true);
     for (const r of REGRAS_DISPENSAVEIS) expect(conhecidas.has(r), r).toBe(true);
+  });
+});
+
+describe("calendário do exercício", () => {
+  const anos = [{ ano: 2026, situacao: "aberto" }, { ano: 2027, situacao: "aberto" }];
+  it("abre no ano corrente: preparar 2027 em dezembro não tira ninguém de 2026", () => {
+    expect(exercicioPadrao(anos, "2026-12-30")?.ano).toBe(2026);
+    expect(exercicioPadrao(anos, "2027-01-01")?.ano).toBe(2027);
+    expect(exercicioPadrao([{ ano: 2025, situacao: "encerrado" }, { ano: 2026, situacao: "aberto" }], "2027-02-01")?.ano).toBe(2026);
+    expect(exercicioPadrao([], "2027-02-01")).toBeNull();
+  });
+  it("a execução começa depois da análise contada da publicação da LOA", () => {
+    const ex = { ano: 2027, loa_publicada_em: "2026-12-29", regras: {} };
+    expect(antesDaExecucao(ex, "2027-02-26")).toBe(true);
+    expect(antesDaExecucao(ex, "2027-02-27")).toBe(false);
+    expect(antesDaExecucao({ ano: 2026, regras: {} }, "2026-12-30")).toBe(false);
   });
 });

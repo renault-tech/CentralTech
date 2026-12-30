@@ -4,6 +4,7 @@ import * as React from "react";
 
 import { abrirPdf, renderizarPagina } from "@/lib/documentos/pdf-cliente";
 import { CLASSE_BOTAO } from "@/components/modulo/ui";
+import { qtd } from "@/lib/plural";
 
 const BOTAO = CLASSE_BOTAO;
 const BOTAO_2 = "inline-flex min-h-9 items-center justify-center rounded-lg border border-slate-300 bg-white px-3.5 py-1 text-sm text-cataguases-marinho hover:bg-slate-50 disabled:opacity-50";
@@ -30,7 +31,7 @@ export function PreviaPdf({ bytes, titulo, urlOutraAba, ocupado, aoFechar, aoPub
         canvas.setAttribute("aria-label", `Página ${n} de ${pdf.paginas}`);
         alvo.appendChild(canvas);
       }
-      if (!cancelado) definirAndamento(`${pdf.paginas} página(s). Confira as tarjas e publique.`);
+      if (!cancelado) definirAndamento(`${qtd(pdf.paginas, "página")}. Confira as tarjas e publique.`);
     })().catch(() => !cancelado && definirAndamento("Não foi possível desenhar a prévia. Use “Abrir em outra aba”."));
     return () => {
       cancelado = true;

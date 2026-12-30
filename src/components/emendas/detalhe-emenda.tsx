@@ -50,6 +50,7 @@ import { useDialogos } from "@/components/ui/dialogos";
 import { BarraPorCompra, ChipTipoCompra, SeletorTipoCompra } from "@/components/emendas/tipo-compra-ui";
 import { exigeNumeroDocumento, exigeTipoCompra, tipoDaChave, type TipoCompra } from "@/lib/emendas/tipos-compra";
 import { CLASSE_BOTAO, CLASSE_BOTAO_SECUNDARIO } from "@/components/modulo/ui";
+import { qtd } from "@/lib/plural";
 
 export const CAMPO =
   "w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-cataguases-marinho outline-none focus:border-[#6B4FBB] focus:ring-1 focus:ring-[#6B4FBB]";
@@ -1396,7 +1397,7 @@ function Documentos({
             <li key={t.valor} className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-slate-200 px-3.5 py-3">
               <span className="flex flex-col gap-0.5">
                 <span className="text-sm font-medium text-cataguases-marinho">{t.rotulo}</span>
-                <span className={cn("text-xs", anexos.length ? "text-green-800" : "text-amber-800")}>{anexos.length ? `${anexos.length} anexo(s)` : "Não anexado"}</span>
+                <span className={cn("text-xs", anexos.length ? "text-green-800" : "text-amber-800")}>{anexos.length ? `${qtd(anexos.length, "anexo")}` : "Não anexado"}</span>
               </span>
               {anexos.length > 0 && <ListaAnexos anexos={anexos} podeRemover={podeEditar || gestor} executar={executar} emendaId={emendaId} />}
             </li>

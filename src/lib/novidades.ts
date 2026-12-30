@@ -1622,3 +1622,12 @@ export const NOVIDADES: Novidade[] = [
       "Um único lugar para acessar os sistemas da Prefeitura — hoje Compras/Licitações/Contratos, Numeração de Documentos e Requerimentos da Câmara. O login de cada sistema continua sendo o mesmo que você já usa: a Central só reúne os cards de acesso, sem trocar sua senha nem seus dados. Quem já tinha conta no Compras já entra aqui com o módulo liberado automaticamente; quem só tinha conta no Numera recebe acesso pelo administrador e define uma senha nova por \"Esqueci minha senha\" no primeiro acesso, já que o Numera usa um banco de dados separado.",
   },
 ];
+
+/** Agrupa por mês (AAAA-MM), do mais recente ao mais antigo, mantendo a ordem dos itens. */
+export function novidadesPorMes(lista: Novidade[]): { chave: string; nome: string; itens: Novidade[] }[] {
+  const meses = new Map<string, Novidade[]>();
+  for (const n of lista) meses.set(n.data.slice(0, 7), [...(meses.get(n.data.slice(0, 7)) ?? []), n]);
+  return [...meses.entries()]
+    .sort((a, b) => b[0].localeCompare(a[0]))
+    .map(([chave, itens]) => ({ chave, nome: new Date(`${chave}-15T12:00:00`).toLocaleDateString("pt-BR", { month: "long", year: "numeric" }), itens }));
+}

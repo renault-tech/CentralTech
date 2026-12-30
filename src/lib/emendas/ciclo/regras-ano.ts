@@ -66,6 +66,15 @@ export function inicioDaExecucao(ex: ExercicioComRegras): string {
 }
 
 /**
+ * Exercício que abre quando a pessoa não escolheu nenhum: o do ano corrente. Abrir 2027 em dezembro para preparar as emendas não tira
+ * ninguém da execução de 2026; em 1º de janeiro o padrão muda sozinho. Sem o ano corrente, o aberto mais recente.
+ */
+export function exercicioPadrao<T extends { ano: number; situacao: string }>(exercicios: T[], hoje: string): T | null {
+  const ordenados = [...exercicios].sort((a, b) => b.ano - a.ano);
+  return ordenados.find((e) => e.ano === Number(hoje.slice(0, 4))) ?? ordenados.find((e) => e.situacao === "aberto") ?? ordenados[0] ?? null;
+}
+
+/**
  * O ano ainda não começou para a execução: antes desta data nenhuma emenda pode ser empenhada (a análise e o remanejamento estão em
  * curso), então não empenhar e não ter publicado ainda não é pendência de ninguém.
  */

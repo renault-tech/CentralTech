@@ -5,6 +5,7 @@ import Link from "next/link";
 
 import { importarJsonV1, type ResumoImportacao } from "@/lib/emendas/actions-propostas";
 import { CLASSE_BOTAO } from "@/components/modulo/ui";
+import { qtd } from "@/lib/plural";
 
 /** Importa o JSON exportado do controle em HTML. Nada é gravado direto: tudo vira proposta. */
 export function ImportadorJson() {
@@ -36,7 +37,7 @@ export function ImportadorJson() {
       {resultado && !resultado.sucesso && <p className="mt-3 text-sm text-red-700" role="alert">{resultado.erro}</p>}
       {resultado?.sucesso && (
         <div className="mt-3 rounded-lg border border-green-200 bg-green-50 p-3 text-sm text-green-900" role="status">
-          {resultado.propostas} proposta(s) em {resultado.emendasAfetadas} emenda(s); {resultado.semMudanca} emenda(s) sem diferença
+          {qtd(resultado.propostas, "proposta")} em {qtd(resultado.emendasAfetadas, "emenda")}; {qtd(resultado.semMudanca, "emenda")} sem diferença
           {resultado.emendasIgnoradas.length > 0 && `; ${resultado.emendasIgnoradas.length} do arquivo não existem no sistema`}.{" "}
           <Link href="/emendas/aprovacoes" className="font-medium underline">Revisar e aprovar</Link>
         </div>

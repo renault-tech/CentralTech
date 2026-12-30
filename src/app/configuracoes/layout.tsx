@@ -3,7 +3,7 @@ import { redirect } from "next/navigation";
 
 import { obterUsuarioAtual } from "@/lib/auth/perfil";
 import { CabecalhoHub } from "@/components/layout/cabecalho-hub";
-import { CabecalhoPagina } from "@/components/layout/cabecalho-pagina";
+import { TituloConfiguracoes } from "@/components/layout/titulo-configuracoes";
 import { GradeConfiguracoes } from "@/components/layout/menu-configuracoes";
 import { contarSolicitacoesPendentes } from "@/lib/dados/solicitacoes";
 
@@ -24,15 +24,9 @@ export default async function LayoutConfiguracoes({
     <div className="min-h-dvh bg-slate-50">
       <CabecalhoHub usuario={usuario} />
 
-      <main id="conteudo" className="mx-auto max-w-7xl px-4 py-6 sm:px-6">
-        <CabecalhoPagina
-          titulo="Configurações"
-          subtitulo="Acesso, integrações e auditoria da plataforma."
-        />
-
-        <div className="mt-5">
-          <GradeConfiguracoes area="central" contagens={{ "/configuracoes/solicitacoes": pendentes }}>{children}</GradeConfiguracoes>
-        </div>
+      <main id="conteudo" className="mx-auto max-w-[90rem] px-4 py-4 sm:px-6">
+        <TituloConfiguracoes area="central" />
+        <GradeConfiguracoes area="central" contagens={{ "/configuracoes/solicitacoes": pendentes }}>{children}</GradeConfiguracoes>
       </main>
       <VoltarAoTopo />
     </div>

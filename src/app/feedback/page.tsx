@@ -7,7 +7,7 @@ import { FormularioFiltros } from "@/components/modulo/formulario-filtros";
 import { redirect } from "next/navigation";
 
 import { CabecalhoHub } from "@/components/layout/cabecalho-hub";
-import { CabecalhoPagina } from "@/components/layout/cabecalho-pagina";
+import { TituloCentral } from "@/components/layout/titulo-central";
 import { CartaoFeedback } from "@/components/feedback/cartao-feedback";
 import { obterUsuarioAtual } from "@/lib/auth/perfil";
 import { listarFeedbackGestao, listarMeusFeedbacks, podeGerirFeedback, STATUS_PENDENTES } from "@/lib/dados/feedback";
@@ -49,14 +49,11 @@ export default async function PaginaFeedback({ searchParams }: { searchParams: P
   return (
     <div className="min-h-dvh bg-slate-50">
       <CabecalhoHub usuario={usuario} />
-      <main id="conteudo" className="mx-auto max-w-6xl px-4 py-6 sm:px-6">
-        <CabecalhoPagina
-          titulo="Feedback"
-          subtitulo={aba === "gestao" ? "Sugestões e pedidos de suporte de todos os aplicativos." : "O que você enviou e como está cada pedido."}
-        />
+      <main id="conteudo" className="mx-auto max-w-6xl px-4 py-4 sm:px-6">
+        <TituloCentral titulo="Feedback" info={aba === "gestao" ? "Sugestões e pedidos de suporte de todos os aplicativos." : "O que você enviou e como está cada pedido."} />
 
         {gerencia && (
-          <nav className="mt-6 flex gap-1 border-b border-slate-200" aria-label="Feedback">
+          <nav className="flex gap-1 border-b border-slate-200" aria-label="Feedback">
             {[
               { href: "/feedback", rotulo: "Todos os apps", ativa: aba === "gestao" },
               { href: "/feedback?aba=meus", rotulo: "Meus envios", ativa: aba === "meus" },
@@ -78,7 +75,7 @@ export default async function PaginaFeedback({ searchParams }: { searchParams: P
 
         {aba === "gestao" && (
           <FormularioFiltros
-            className="mt-5 flex flex-wrap items-end gap-3 rounded-xl border border-slate-200 bg-white px-4 py-3"
+            className="mt-3 flex flex-wrap items-end gap-3 rounded-xl border border-slate-200 bg-white px-4 py-3"
             limpar={{ href: "/feedback", className: "text-sm text-slate-500 hover:underline", visivel: Boolean(app || tipo || filtroStatus !== "pendentes") }}
           >
             {[

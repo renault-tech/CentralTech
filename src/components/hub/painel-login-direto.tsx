@@ -14,10 +14,8 @@ export async function PainelLoginDireto() {
         <h2 className="text-sm font-semibold text-cataguases-marinho">Login direto por aplicativo</h2>
       </div>
       <p className="mt-0.5 text-xs text-slate-500">
-        Bloquear desliga o formulário de senha do próprio app — a pessoa passa a precisar entrar por
-        aqui (ou, já logada aqui, entrar automaticamente sem digitar senha de novo). Desligado por
-        padrão em todos; ligue só depois que o &ldquo;já acessou pelo Hub&rdquo; abaixo mostrar
-        que a maioria já migrou.
+        Bloqueado, o aplicativo deixa de aceitar senha própria: a pessoa entra pela Central e abre o aplicativo já conectada. Ligue
+        quando a maioria já estiver entrando por aqui.
       </p>
 
       <div className="mt-4 grid gap-3 sm:grid-cols-3">
@@ -38,14 +36,13 @@ export async function PainelLoginDireto() {
                 <b className="text-slate-700">
                   {a.jaViaHub} de {a.ativos}
                 </b>{" "}
-                usuários ativos já acessaram pelo Hub ({pct}%)
+                pessoas ativas já entraram pela Central ({pct}%)
               </p>
 
               <InterruptorBloqueio modulo={a.modulo} bloqueadoInicial={a.bloqueado} />
               {a.modulo === "numera" && (
                 <p className="mt-2 text-[0.75rem] text-slate-400">
-                  Numera tem projeto Supabase próprio — este interruptor grava lá também
-                  (`app_config.loginDiretoBloqueado`), separado do bookkeeping do Hub.
+                  O bloqueio vale na hora também dentro do Numera.
                 </p>
               )}
             </div>

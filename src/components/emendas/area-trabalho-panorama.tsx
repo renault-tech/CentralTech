@@ -21,6 +21,7 @@ import { classeFinanceira } from "@/lib/emendas/painel-lista";
 import { brl, dataBr } from "@/lib/emendas/regras";
 import { cn } from "@/lib/utils";
 import { Valor } from "@/components/modulo/valor-exato";
+import { palavra, qtd } from "@/lib/plural";
 
 type Grupo = { titulo: string; itens: { c: Cartao; nome: string; apoio: string; tom?: "alerta" | "ok" | "info" | "neutro" }[] };
 
@@ -156,7 +157,7 @@ export function AreaTrabalhoPanorama({ linhas, restos, ano }: { linhas: LinhaPan
                         className={geral ? (i.c === "todas" || i.c === "impedidas" ? "col-span-3" : "col-span-2") : "first:rounded-t-xl last:rounded-b-xl"}
                         conteudo={
                           <>
-                            <CaixaTitulo rotulo={g.titulo} valor={brl(tot.valor)} lado={String(tot.quantidade)} ladoApoio="emenda(s)" corLado={cor} />
+                            <CaixaTitulo rotulo={g.titulo} valor={brl(tot.valor)} lado={String(tot.quantidade)} ladoApoio={palavra(tot.quantidade, "emenda")} corLado={cor} />
                             <CaixaLinhas linhas={[{ rotulo: i.nome, valor: brl(tot.valor) }, { rotulo: "No recorte atual", valor: `${tot.quantidade} de ${recorte.length}` }]} />
                             <CaixaNota>{i.apoio}. Clique para listar estas emendas.</CaixaNota>
                           </>
@@ -171,7 +172,7 @@ export function AreaTrabalhoPanorama({ linhas, restos, ano }: { linhas: LinhaPan
                           >
                             <span className="text-[0.8125rem] text-slate-700">{i.nome}</span>
                             <span className="block text-[1.0625rem] font-semibold leading-tight tabular-nums text-cataguases-marinho"><Valor v={tot.valor} /></span>
-                            <span className="block text-[0.75rem] leading-snug text-slate-600">{tot.quantidade} emenda(s)</span>
+                            <span className="block text-[0.75rem] leading-snug text-slate-600">{qtd(tot.quantidade, "emenda")}</span>
                           </button>
                         ) : (
                           <button
@@ -245,10 +246,10 @@ export function AreaTrabalhoPanorama({ linhas, restos, ano }: { linhas: LinhaPan
             contagem={
               visao === "emendas" ? (
                 <>
-                  <strong className="font-semibold text-cataguases-marinho">{lista.length}</strong> emenda(s)
+                  <strong className="font-semibold text-cataguases-marinho">{lista.length}</strong> {palavra(lista.length, "emenda")}
                 </>
               ) : visao === "restos" ? (
-                `Restos a pagar de exercícios anteriores: ${brl(restos.reduce((x, l) => x + l.aPagar, 0))} em ${restos.length} emenda(s).`
+                `Restos a pagar de exercícios anteriores: ${brl(restos.reduce((x, l) => x + l.aPagar, 0))} em ${qtd(restos.length, "emenda")}.`
               ) : (
                 "Clique num nome para filtrar; passe o mouse num valor para ver os centavos."
               )

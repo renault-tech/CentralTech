@@ -39,9 +39,26 @@ export function textoDoValor(v: Valor, max = 120): string {
   return t.length > max ? `${t.slice(0, max - 1)}…` : t;
 }
 
-/** Nome do campo legível ("vigencia_inicio" → "vigencia inicio"). */
+/** Palavras de campo do banco com o acento de volta (o banco não usa acento). */
+const COM_ACENTO: Record<string, string> = Object.fromEntries(
+  (
+    "ação análise aprovação área até avaliação beneficiário bancária câmara capítulo categoria código competência condição conclusão conferência contábil decisão declaração " +
+    "definição descrição destinação devolução dotação edição endereço execução exercício existência explicação início inscrição instituição justificativa licitação licitatório " +
+    "localização município natureza número observação orçamento orçamentária ordenação órgão parâmetro período permissão placa prestação previsão providência publicação " +
+    "referência regularização relatório responsável restrição retenção saúde sanção seção situação solicitação substituição término título última último unitário usuário vigência veículo índice imóvel " +
+    "município matrícula água funcional programática opção contratação histórico técnico jurídico público pública anuência"
+  )
+    .split(" ")
+    .map((p) => [p.normalize("NFD").replace(/[\u0300-\u036f]/g, ""), p])
+);
+
+/** Nome do campo legível ("vigencia_inicio" → "vigência início", "tipo_execucao" → "tipo execução", "unidade_id" → "unidade"). */
 export function nomeDoCampo(campo: string): string {
-  return campo.replace(/_id$/, "").replace(/_/g, " ");
+  return campo
+    .replace(/_id$/, "")
+    .split("_")
+    .map((p) => COM_ACENTO[p] ?? p)
+    .join(" ");
 }
 
 const CAMPOS_IDENTIFICACAO = ["numero", "placa", "nome", "titulo", "credor", "chave", "numero_termo", "email", "modulo", "ano"];

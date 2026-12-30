@@ -1,5 +1,6 @@
 import { identificacao, mudancas, nomeDaTabela, nomeDoCampo, ROTULO_ACAO, ROTULO_ORIGEM, textoDoValor } from "@/lib/auditoria/diff";
 import { FormularioFiltros } from "@/components/modulo/formulario-filtros";
+import { MostrarMais } from "@/components/modulo/mostrar-mais";
 import { MenuExportar } from "@/components/modulo/menu-exportar";
 import { NOME_MODULO_AUDITORIA, type FiltrosAuditoria, type ModuloAuditoria, type RegistroAuditoria } from "@/lib/dados/auditoria";
 import { ESTILO_CAMPO_PADRAO as CAMPO } from "@/lib/utils";
@@ -106,8 +107,8 @@ export function PainelAuditoria({
         )}
       </div>
 
-      <ol className="mt-2 divide-y divide-slate-100 overflow-hidden rounded-xl border border-slate-200 bg-white">
-        {registros.length === 0 && <li className="px-4 py-10 text-center text-sm text-slate-400">Nenhuma alteração para os filtros escolhidos.</li>}
+      <MostrarMais key={hrefRelatorio("")} como="ol" inicial={40} nome="alterações" className="mt-2 divide-y divide-slate-200/70 overflow-hidden rounded-xl border border-slate-200 bg-white">
+        {registros.length === 0 && <li className="px-4 py-10 text-center text-sm text-slate-600">Nenhuma alteração para os filtros escolhidos.</li>}
         {registros.map((r) => {
           const lista = mudancas(r.acao, r.antes, r.depois);
           const ident = identificacao(r.antes, r.depois);
@@ -160,7 +161,7 @@ export function PainelAuditoria({
             </li>
           );
         })}
-      </ol>
+      </MostrarMais>
     </section>
   );
 }

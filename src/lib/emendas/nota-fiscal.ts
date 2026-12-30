@@ -5,6 +5,7 @@
  */
 
 import { cnpjValido } from "@/lib/emendas/portal-verificacao";
+import { qtd } from "@/lib/plural";
 
 export type NotaLida = {
   numero: string | null;
@@ -149,7 +150,7 @@ export function podeGerarAtesto(
   if (documentosNotaFiscal === 0) return { pode: false, motivo: "Anexe pelo menos uma nota fiscal para gerar o atesto." };
   if (conferidas < documentosNotaFiscal) {
     const faltam = documentosNotaFiscal - conferidas;
-    return { pode: false, motivo: `Confira os dados de ${faltam} nota(s) fiscal(is) antes de gerar o atesto.` };
+    return { pode: false, motivo: `Confira os dados de ${qtd(faltam, "nota fiscal", "notas fiscais")} antes de gerar o atesto.` };
   }
   if (financeiro) {
     const r2 = (n: number) => Math.round(n * 100) / 100;

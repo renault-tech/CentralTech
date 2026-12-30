@@ -11,6 +11,7 @@ import { cn } from "@/lib/utils";
 import type { PerfilEfetivo, PerfilEmendas, Secretaria } from "@/types/emendas";
 import { AvisoOk } from "@/components/ui/toaster";
 import { CLASSE_BOTAO } from "@/components/modulo/ui";
+import { qtd } from "@/lib/plural";
 
 export type UsuarioMatriz = {
   id: string;
@@ -79,7 +80,7 @@ export function MatrizPermissoes({ usuarios, secretarias, masters = [], souAdmin
               ? "Liberado na Central, falta definir o perfil"
               : perfil === "admin" || perfil === "gestor"
                 ? "Todas as secretarias"
-                : `${ne ? `Edita ${ne} · ` : ""}vê ${nv === secretarias.length ? "todas" : `${nv} secretaria(s)`}`;
+                : `${ne ? `Edita ${ne} · ` : ""}vê ${nv === secretarias.length ? "todas" : `${qtd(nv, "secretaria")}`}`;
             const ativo = u.id === selId;
             return (
               <li key={u.id}>

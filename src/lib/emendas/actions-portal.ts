@@ -10,6 +10,7 @@ import { TAG_PORTAL } from "@/lib/emendas/portal-tag";
 import { contarPorGravidade, verificarPortal } from "@/lib/emendas/portal-verificacao";
 import { criarClienteEmendas } from "@/lib/supabase/emendas-cliente";
 import type { Resultado } from "@/lib/emendas/actions";
+import { qtd } from "@/lib/plural";
 
 /**
  * Publicar/retirar o exercício do portal público. Só o administrador da Central (`usuario.admin_hub`). A verificação é
@@ -35,7 +36,7 @@ export async function publicarPortal(dados: { ano: number; ciente?: boolean }): 
   if (!meta) return { sucesso: false, erro: "Exercício não encontrado." };
   const alertas = verificarPortal(pacote.linhas, meta);
   const contagem = contarPorGravidade(alertas);
-  if (contagem.critico > 0 && !a.data.ciente) return { sucesso: false, erro: `Há ${contagem.critico} alerta(s) crítico(s). Marque a ciência para publicar mesmo assim.` };
+  if (contagem.critico > 0 && !a.data.ciente) return { sucesso: false, erro: `Há ${qtd(contagem.critico, "alerta crítico", "alertas críticos")}. Marque a ciência para publicar mesmo assim.` };
 
   const emendas = await criarClienteEmendas();
   const { data, error } = await emendas

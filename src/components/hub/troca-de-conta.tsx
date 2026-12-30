@@ -11,6 +11,7 @@ import { enviarParaGoogle } from "@/lib/documentos/enviar-navegador";
 import type { StatusArmazenamento } from "@/lib/documentos/config";
 import { AvisoOk } from "@/components/ui/toaster";
 import { CLASSE_BOTAO } from "@/components/modulo/ui";
+import { qtd } from "@/lib/plural";
 
 const BOTAO = CLASSE_BOTAO;
 const BOTAO_2 = "inline-flex min-h-9 items-center justify-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3.5 py-1 text-sm text-cataguases-marinho hover:bg-slate-50 disabled:opacity-50";
@@ -55,12 +56,12 @@ export function TrocaDeConta({ status }: { status: StatusArmazenamento }) {
         }
       }
       setProgresso(null);
-      if (falhas.length > 0) return setAviso({ tipo: "erro", texto: `Backup incompleto: não foi possível baixar ${falhas.length} arquivo(s) (${falhas.slice(0, 3).join("; ")}${falhas.length > 3 ? "…" : ""}). Nada foi liberado; tente de novo.` });
+      if (falhas.length > 0) return setAviso({ tipo: "erro", texto: `Backup incompleto: não foi possível baixar ${qtd(falhas.length, "arquivo")} (${falhas.slice(0, 3).join("; ")}${falhas.length > 3 ? "…" : ""}). Nada foi liberado; tente de novo.` });
       const manifesto = montarManifesto({ geradoEm: lista.manifesto.geradoEm, contaOrigem: lista.manifesto.contaOrigem, arquivos, linksExternos: lista.manifesto.linksExternos });
       zip[NOME_MANIFESTO] = strToU8(JSON.stringify(manifesto, null, 2));
       baixar(`backup-documentos-${new Date().toISOString().slice(0, 10)}.zip`, zipSync(zip, { level: 0 }));
       const r = await registrarBackupConcluido(arquivos.length);
-      setAviso(r.sucesso ? { tipo: "ok", texto: `Backup baixado (${arquivos.length} arquivo(s)). Guarde o ZIP: ele é o que será importado na conta nova.` } : { tipo: "erro", texto: r.erro });
+      setAviso(r.sucesso ? { tipo: "ok", texto: `Backup baixado (${qtd(arquivos.length, "arquivo")}). Guarde o ZIP: ele é o que será importado na conta nova.` } : { tipo: "erro", texto: r.erro });
     });
 
   const recomecar = () =>
@@ -73,7 +74,7 @@ export function TrocaDeConta({ status }: { status: StatusArmazenamento }) {
   return (
     <div className="mt-3 rounded-lg border border-amber-200 bg-amber-50/60 p-3 text-sm text-slate-800">
       <p className="font-medium text-cataguases-marinho">Trocar de conta do Google</p>
-      <p className="mt-0.5 text-xs text-slate-600">Há {status.totalEnvios} documento(s) enviado(s) pela plataforma. Escolha o que fazer com eles antes de conectar a outra conta.</p>
+      <p className="mt-0.5 text-xs text-slate-600">Há {qtd(status.totalEnvios, "documento enviado", "documentos enviados")} pela plataforma. Escolha o que fazer com eles antes de conectar a outra conta.</p>
       <fieldset className="mt-2 flex flex-col gap-1.5">
         <label className="flex items-start gap-2">
           <input type="radio" name="troca" checked={modo === "manter"} onChange={() => setModo("manter")} className="mt-1" />
@@ -166,19 +167,19 @@ export function ImportarBackup({ status }: { status: StatusArmazenamento }) {
       setResultado(res);
       setPlano(null);
       setZip(null);
-      setAviso(res.falhas.length === 0 ? { tipo: "ok", texto: `Importação concluída: ${res.feitos} arquivo(s) na conta nova.` } : { tipo: "erro", texto: `${res.feitos} importado(s), ${res.falhas.length} com falha. Repita a importação com o mesmo ZIP: só o que faltou sobe de novo.` });
+      setAviso(res.falhas.length === 0 ? { tipo: "ok", texto: `Importação concluída: ${qtd(res.feitos, "arquivo")} na conta nova.` } : { tipo: "erro", texto: `${qtd(res.feitos, "importado")}, ${res.falhas.length} com falha. Repita a importação com o mesmo ZIP: só o que faltou sobe de novo.` });
     });
 
   if (!status.conectado || !status.pastasProntas || status.foraDaContaAtual === 0) return null;
   return (
     <div className="mt-3 rounded-lg border border-slate-200 bg-slate-50/60 p-3 text-sm text-slate-800">
       <p className="font-medium text-cataguases-marinho">Importar backup</p>
-      <p className="mt-0.5 text-xs text-slate-600">{status.foraDaContaAtual} documento(s) ainda estão na conta anterior. Escolha o ZIP do backup para trazê-los para esta conta, nas pastas certas.</p>
+      <p className="mt-0.5 text-xs text-slate-600">{qtd(status.foraDaContaAtual, "documento")} ainda estão na conta anterior. Escolha o ZIP do backup para trazê-los para esta conta, nas pastas certas.</p>
       <div className="mt-2 flex flex-wrap items-center gap-2">
         <input type="file" accept=".zip,application/zip" disabled={pendente} onChange={(e) => escolher(e.target.files?.[0] ?? null)} className="text-sm text-slate-700 file:mr-2 file:rounded-md file:border file:border-slate-300 file:bg-white file:px-2 file:py-1 file:text-sm" />
         {plano && plano.importar.length > 0 && (
           <button type="button" className={BOTAO} disabled={pendente} onClick={importar}>
-            <Upload className="h-4 w-4" aria-hidden /> Importar {plano.importar.length} arquivo(s)
+            <Upload className="h-4 w-4" aria-hidden /> Importar {qtd(plano.importar.length, "arquivo")}
           </button>
         )}
       </div>
@@ -188,7 +189,7 @@ export function ImportarBackup({ status }: { status: StatusArmazenamento }) {
           {plano.jaNaConta.length > 0 && <li>{plano.jaNaConta.length} já estão na conta atual (serão pulados)</li>}
           {plano.semArquivo.length > 0 && <li>{plano.semArquivo.length} constam no manifesto mas o PDF não veio no ZIP</li>}
           {plano.desconhecidos.length > 0 && <li>{plano.desconhecidos.length} não existem mais na plataforma (ignorados)</li>}
-          {externos > 0 && <li>{externos} documento(s) ligados por link externo não são arquivos da plataforma e não são copiados (copie-os à mão no Drive)</li>}
+          {externos > 0 && <li>{qtd(externos, "documento")} ligados por link externo não são arquivos da plataforma e não são copiados (copie-os à mão no Drive)</li>}
         </ul>
       )}
       {andamento && <p role="status" className="mt-2 text-xs text-slate-600">{andamento}</p>}

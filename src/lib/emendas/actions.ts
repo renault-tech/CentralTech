@@ -26,6 +26,7 @@ import { lerConfigImpedimentos } from "@/lib/emendas/config-impedimentos";
 import { situacaoInicial } from "@/lib/emendas/impedimentos";
 import { escaparLike } from "@/lib/seguranca/escapar-like";
 import { brl, ehGestor, etapaAposExclusao, etapaDoMovimento, modalidadePorNatureza } from "@/lib/emendas/regras";
+import { qtd } from "@/lib/plural";
 
 /**
  * Ações do módulo Emendas. A permissão de verdade está no banco (RLS +
@@ -461,7 +462,7 @@ async function gravarCamposExecucao(emendaId: string, campos: CamposExecucao, ro
     }
     const falha = await proporAlteracoes(emendaId, propostas);
     if (falha) return { sucesso: false, erro: falha };
-    if (propostas.length) aviso = `${propostas.length} alteração(ões) em dado já preenchido enviada(s) para aprovação do gestor.`;
+    if (propostas.length) aviso = `${qtd(propostas.length, "alteração", "alterações")} em dado já preenchido: ${propostas.length === 1 ? "foi" : "foram"} para aprovação do gestor.`;
   }
   const { error } = await emendas.from("execucao").upsert({
     id: emendaId,
