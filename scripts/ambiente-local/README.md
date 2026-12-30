@@ -10,3 +10,8 @@ Serve para usar todas as telas com qualquer perfil, inclusive gravar, e para pro
 6. `.env.local` com `NEXT_PUBLIC_SUPABASE_URL=http://127.0.0.1:3900` e as duas chaves impressas por `node porta.js chaves`. Depois, `npm run dev`.
 
 A chave em `pgrst.conf` e `porta.js` só existe neste ambiente. Dados reais nunca entram no repositório. Sem Google Drive e sem avisos ao vivo aqui.
+
+## Antes de publicar
+
+Compile também numa pasta limpa, com as dependências instaladas do zero (`npm install` e `npm run build` numa cópia do repositório). É o que a
+Vercel faz: uma cópia que reaproveita `node_modules` antigos pode compilar aqui e falhar lá.
