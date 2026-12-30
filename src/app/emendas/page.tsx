@@ -14,6 +14,7 @@ import {
   listarExecucoes,
   listarMovimentos,
   listarVereadores,
+  obterAlcance,
   obterCatalogoEtapas,
   obterContextoEmendas,
   resolverExercicio,
@@ -63,8 +64,8 @@ export default async function PaginaPainelEmendas({
     );
   }
 
-  const [emendas, vereadores, ctx, catalogo, propostasPendentes, documentosAguardando, prazosDoAno] = await medir("painel:emendas+cadastros", () =>
-    Promise.all([listarEmendasEmCache(exercicio.ano), listarVereadores(), obterContextoEmendas(), obterCatalogoEtapas(), contarPropostasPendentes().catch(() => 0), contarEnviosAguardando().catch(() => 0), listarPrazos(exercicio.ano)])
+  const [emendas, vereadores, ctx, catalogo, propostasPendentes, documentosAguardando, prazosDoAno, alcance] = await medir("painel:emendas+cadastros", () =>
+    Promise.all([listarEmendasEmCache(exercicio.ano), listarVereadores(), obterContextoEmendas(), obterCatalogoEtapas(), contarPropostasPendentes().catch(() => 0), contarEnviosAguardando().catch(() => 0), listarPrazos(exercicio.ano), obterAlcance()])
   );
   const ids = emendas.map((e) => e.id);
   const movimentos = await medir("painel:movimentos", () => lerComCache("movimentos", String(exercicio.ano), () => listarMovimentos(ids)));
@@ -102,7 +103,9 @@ export default async function PaginaPainelEmendas({
   const visao = tipoSel === "todas" ? emendas : emendas.filter(pertence);
   const idsVisao = new Set(visao.map((e) => e.id));
   const movimentosVisao = tipoSel === "todas" ? movimentos : movimentos.filter((m) => idsVisao.has(m.emenda_id));
-  const parcial = tipoSel !== "todas";
+  // Quem só acompanha algumas secretarias também tem visão parcial: a meta do município não se compara com as emendas de uma pasta.
+  const parcial = tipoSel !== "todas" || !alcance.tudo;
+  const nomesAlcance = alcance.tudo ? null : alcance.nomes.length <= 3 ? alcance.nomes.join(", ") : `${alcance.nomes.length} secretarias`;
   // A situação de encerramento só se decide na reta final do ano: antes disso, cobrar uma por emenda seria ruído.
   const retaFinal = diasEntre(hoje, limiteDoEmpenho(exercicio)) <= 90;
   const painel = montarPainel({
@@ -111,7 +114,8 @@ export default async function PaginaPainelEmendas({
     emendas: visao,
     resumos,
     movimentos: movimentosVisao,
-    escopo: parcial ? NOME_VISAO[tipoSel] : null,
+    escopo: [nomesAlcance, tipoSel === "todas" ? null : NOME_VISAO[tipoSel]].filter(Boolean).join(" · ") || null,
+    municipioEmTodas: alcance.tudo,
     vereadores: vereadoresAtivos,
     cotaPorVereador: exercicio.cota_por_vereador,
     saudeMinimoPct: exercicio.percentual_saude_min,
@@ -125,7 +129,7 @@ export default async function PaginaPainelEmendas({
     limiteEmpenho: limiteDoEmpenho(exercicio),
     inicioExecucao: antesDaExecucao(exercicio, hoje) ? inicioDaExecucao(exercicio) : null,
     execucoes: execucoes.filter((x) => idsVisao.has(x.id)).map((x) => ({ emenda_id: x.id, vigencia_fim: x.vigencia_fim })),
-    contagens: { propostasPendentes, documentosAguardando, executadasIncompletas, relatoriosGestao, semSituacao: retaFinal ? panorama.linhas.filter((l) => l.empenhado > 0.005 && !l.encerramento && l.situacao !== "impedida").length : 0, paradas },
+    contagens: { propostasPendentes, documentosAguardando, executadasIncompletas, relatoriosGestao, pendencias: alcance.tudo ? 0 : visao.filter((e) => (resumos[e.id]?.abertas ?? 0) > 0).length, semSituacao: retaFinal ? panorama.linhas.filter((l) => l.empenhado > 0.005 && !l.encerramento && l.situacao !== "impedida").length : 0, paradas },
     portalPublicado: admin ? Boolean(exercicio.portal_publicado_em) : null,
     gestor: ctx.situacao === "ok" && ehGestor(ctx.perfil),
   });

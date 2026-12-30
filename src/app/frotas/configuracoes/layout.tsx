@@ -9,7 +9,7 @@ export const dynamic = "force-dynamic";
 /** Configurações do módulo: mesmo desenho das outras áreas (cabeçalho, faixa de abas e índice de cards). Só o Setor de Frotas. */
 export default async function LayoutConfiguracoesFrotas({ children }: { children: React.ReactNode }) {
   const ctx = await obterContextoFrotas();
-  if (ctx.situacao !== "ok" || !ctx.gestor) redirect("/frotas");
+  if (ctx.situacao !== "ok" || !ctx.gestor) redirect("/frotas?aviso=restrito");
 
   return (
     <div className="flex flex-col gap-3">

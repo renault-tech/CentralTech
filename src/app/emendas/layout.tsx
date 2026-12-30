@@ -19,6 +19,7 @@ import { diasParaPrazoEmpenho, nivelDoPrazo, resumoDoPrazoEmpenho, type ResumoPr
 import { listarEmendasEmCache } from "@/lib/emendas/dados";
 import { limiteDoEmpenho } from "@/lib/emendas/ciclo/regras-ano";
 import type { Exercicio } from "@/types/emendas";
+import { AvisoRestrito } from "@/components/modulo/aviso-restrito";
 import { AvisoConexao } from "@/components/modulo/estados-tela";
 import { AvisoExercicioEncerrado, SeletorExercicio } from "@/components/emendas/seletor-exercicio";
 import { contarEnviosAguardando, contarPropostasPendentes, obterCatalogoEtapas, obterContextoEmendas, resolverExercicio } from "@/lib/emendas/dados";
@@ -213,6 +214,7 @@ export default async function LayoutEmendas({ children }: { children: React.Reac
           <AjusteDeRolagem />
           <VoltarAoTopo />
           <AvisoConexao />
+          <AvisoRestrito />
           {aviso}
           <ProvedorCatalogo catalogo={catalogo}>
             {/* A faixa do prazo aparece na linha dos filtros de cada tela (TopoDaArea); no Painel, na faixa da meta legal. */}

@@ -7,6 +7,7 @@ import { cookies } from "next/headers";
 import { AjusteDeRolagem } from "@/components/modulo/ajuste-de-rolagem";
 import { VoltarAoTopo } from "@/components/modulo/voltar-ao-topo";
 import { BarraLateral, type GrupoLateral, type NomeIcone } from "@/components/modulo/barra-lateral";
+import { AvisoRestrito } from "@/components/modulo/aviso-restrito";
 import { AvisoConexao } from "@/components/modulo/estados-tela";
 import { NavModulo } from "@/components/modulo/nav-modulo";
 import { estiloModulo, LARGURA_MODULO } from "@/components/modulo/tema";
@@ -104,6 +105,7 @@ export default async function LayoutFrotas({ children }: { children: React.React
           <AjusteDeRolagem />
           <VoltarAoTopo />
           <AvisoConexao />
+          <AvisoRestrito />
           <ProvedorColunasExportacao iniciais={colunasOcultas}>{children}</ProvedorColunasExportacao>
         </main>
       </div>

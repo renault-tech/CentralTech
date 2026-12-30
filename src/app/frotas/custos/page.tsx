@@ -1,3 +1,4 @@
+import { LinhasAosPoucos } from "@/components/modulo/linhas-aos-poucos";
 import { TabelaAdaptavel } from "@/components/modulo/tabela-adaptavel";
 import Link from "next/link";
 
@@ -60,12 +61,12 @@ export default async function PaginaCustos({ searchParams }: { searchParams: Pro
         acao={ctx.situacao === "ok" && ctx.gestor ? <AtualizarFipe /> : undefined}
       />
 
-      <section aria-label="Indicadores" className={`mb-6 grid gap-3.5 sm:grid-cols-2 ${semComparacao ? "" : "lg:grid-cols-5"}`}>
+      <section aria-label="Indicadores" className={`mb-3 grid grid-cols-2 gap-2 ${semComparacao ? "" : "sm:grid-cols-3 xl:grid-cols-5"}`}>
         {kpis.map((k) => (
-          <div key={k.r} className="min-w-0 rounded-xl border border-slate-200 bg-white p-4">
+          <div key={k.r} className="min-w-0 rounded-xl border border-slate-200 bg-white px-3 py-2.5">
             <span className="text-xs font-medium text-slate-600">{k.r}</span>
-            <span className="mt-1 block truncate text-2xl font-bold tabular-nums tracking-tight text-cataguases-marinho">{k.v}</span>
-            <span className="mt-0.5 block text-xs text-slate-500">{k.n}</span>
+            <span className="block text-lg font-semibold tabular-nums leading-tight text-cataguases-marinho">{k.v}</span>
+            <span className="block text-xs leading-snug text-slate-600">{k.n}</span>
           </div>
         ))}
       </section>
@@ -92,12 +93,12 @@ export default async function PaginaCustos({ searchParams }: { searchParams: Pro
         apoio={semComparacao ? "Do maior gasto para o menor" : `Atenção a partir de ${params.pct_atencao}% do valor no período, avaliar baixa ou troca a partir de ${params.pct_critico}%`}
         semPadding
       >
-        <FormularioFiltros className="flex flex-wrap items-end gap-3 border-b border-slate-100 p-4 sm:px-5" limpar={{ href: "/frotas/custos", className: CLASSE_BOTAO_SECUNDARIO }}>
-          <div className="flex min-w-[200px] flex-[2] flex-col gap-1">
+        <FormularioFiltros className="flex flex-wrap items-end gap-3 border-b border-slate-100 px-4 py-2.5" limpar={{ href: "/frotas/custos", className: CLASSE_BOTAO_SECUNDARIO, visivel: Boolean(filtro.q || filtro.secretaria || filtro.nivel) }}>
+          <div className="flex min-w-0 flex-[2] basis-40 flex-col gap-1">
             <label htmlFor="c-q" className="text-xs font-semibold text-slate-600">Buscar</label>
             <input id="c-q" name="q" defaultValue={filtro.q} placeholder="Placa, modelo, marca ou patrimônio" className={ESTILO_CAMPO_PADRAO} />
           </div>
-          <div className="flex min-w-[150px] flex-1 flex-col gap-1">
+          <div className="flex min-w-0 flex-1 basis-32 flex-col gap-1">
             <label htmlFor="c-p" className="text-xs font-semibold text-slate-600">Período</label>
             <select id="c-p" name="p" defaultValue={periodo} className={ESTILO_CAMPO_PADRAO}>
               {(Object.keys(ROTULO_PERIODO) as PeriodoCusto[]).map((k) => (
@@ -105,7 +106,7 @@ export default async function PaginaCustos({ searchParams }: { searchParams: Pro
               ))}
             </select>
           </div>
-          <div className="flex min-w-[150px] flex-1 flex-col gap-1">
+          <div className="flex min-w-0 flex-1 basis-32 flex-col gap-1">
             <label htmlFor="c-s" className="text-xs font-semibold text-slate-600">Secretaria</label>
             <select id="c-s" name="sec" defaultValue={filtro.secretaria ?? ""} className={ESTILO_CAMPO_PADRAO}>
               <option value="">Todas</option>
@@ -114,7 +115,7 @@ export default async function PaginaCustos({ searchParams }: { searchParams: Pro
               ))}
             </select>
           </div>
-          <div className="flex min-w-[150px] flex-1 flex-col gap-1">
+          <div className="flex min-w-0 flex-1 basis-32 flex-col gap-1">
             <label htmlFor="c-n" className="text-xs font-semibold text-slate-600">Situação do gasto</label>
             <select id="c-n" name="nivel" defaultValue={filtro.nivel ?? ""} className={ESTILO_CAMPO_PADRAO}>
               <option value="">Todas</option>
@@ -134,26 +135,24 @@ export default async function PaginaCustos({ searchParams }: { searchParams: Pro
               <thead className="bg-slate-50 text-xs font-semibold text-slate-600">
                 <tr>
                   {["Veículo", "Secretaria", ...(semComparacao ? [] : ["Valor na FIPE"]), `Manutenção (${ROTULO_PERIODO[periodo].toLowerCase()})`, ...(semComparacao ? [] : ["% do valor"]), "Acumulado", ...(semComparacao ? [] : ["Situação"])].map((t) => (
-                    <th key={t} scope="col" className="px-4 py-2.5 first:sm:pl-5">{t}</th>
+                    <th key={t} scope="col" className="px-4 py-1.5 first:sm:pl-5">{t}</th>
                   ))}
                 </tr>
               </thead>
-              <tbody>
+              <LinhasAosPoucos key={`${periodo}|${filtro.q ?? ""}|${filtro.secretaria ?? ""}|${filtro.nivel ?? ""}`} colunas={semComparacao ? 4 : 7} nome="veículos">
                 {visiveis.map((l) => {
                   const velho = l.valor !== null && l.veiculo.valor_referencia_em !== null && diasEntre(l.veiculo.valor_referencia_em, hoje) > DIAS_VALOR_VELHO;
                   return (
                     <tr key={l.veiculo.id} className="border-t border-slate-100 align-top hover:bg-slate-50">
-                      <td className="px-4 py-2.5 sm:pl-5">
+                      <td className="px-4 py-1.5 sm:pl-5">
                         <Link href={`/frotas/veiculos?editar=${l.veiculo.id}`} className="font-semibold text-cataguases-marinho hover:underline">
                           {l.veiculo.placa ?? "Sem placa"}
                         </Link>
                         <span className="block text-xs text-slate-500">{l.veiculo.modelo} {l.veiculo.ano_modelo ?? ""}</span>
-                        <span className="mt-1 block text-xs text-slate-500">
-                          {l.porAno.map((a) => `${a.ano}: ${brl(a.valor)}`).join(" · ")}
-                        </span>
+                        {l.porAno.length > 1 && <span className="block text-xs text-slate-600">{l.porAno.map((a) => `${a.ano}: ${brl(a.valor)}`).join(" · ")}</span>}
                       </td>
-                      <td className="px-4 py-2.5">{nomeSecretaria.get(l.veiculo.secretaria_id) ?? "—"}</td>
-                      {!semComparacao && (<td className="px-4 py-2.5 tabular-nums">
+                      <td className="px-4 py-1.5">{nomeSecretaria.get(l.veiculo.secretaria_id) ?? "—"}</td>
+                      {!semComparacao && (<td className="px-4 py-1.5 tabular-nums">
                         {l.valor === null ? (
                           <span className="text-slate-500">{l.veiculo.vinculo === "alugado" ? "Alugado" : "Sem valor"}</span>
                         ) : (
@@ -167,8 +166,8 @@ export default async function PaginaCustos({ searchParams }: { searchParams: Pro
                           </>
                         )}
                       </td>)}
-                      <td className="px-4 py-2.5 tabular-nums">{brl(l.custoPeriodo)}</td>
-                      {!semComparacao && (<td className="px-4 py-2.5">
+                      <td className="px-4 py-1.5 tabular-nums">{brl(l.custoPeriodo)}</td>
+                      {!semComparacao && (<td className="px-4 py-1.5">
                         {l.pctPeriodo === null ? (
                           "—"
                         ) : (
@@ -178,7 +177,7 @@ export default async function PaginaCustos({ searchParams }: { searchParams: Pro
                           </span>
                         )}
                       </td>)}
-                      <td className="px-4 py-2.5 tabular-nums">
+                      <td className="px-4 py-1.5 tabular-nums">
                         {brl(l.custoTotal)}
                         <span className="block text-xs text-slate-500">
                           {l.pctTotal !== null ? `${pct(l.pctTotal)} do valor · ` : ""}
@@ -186,13 +185,13 @@ export default async function PaginaCustos({ searchParams }: { searchParams: Pro
                           {l.ultimaData ? ` · último em ${formatarData(l.ultimaData)}` : ""}
                         </span>
                       </td>
-                      {!semComparacao && (<td className="px-4 py-2.5">
+                      {!semComparacao && (<td className="px-4 py-1.5">
                         {l.valor === null ? <span className="text-xs text-slate-500">Sem comparação</span> : <SeloNivel nivel={l.nivel}>{ROTULO_NIVEL[l.nivel]}</SeloNivel>}
                       </td>)}
                     </tr>
                   );
                 })}
-              </tbody>
+              </LinhasAosPoucos>
             </table>
           </TabelaAdaptavel>
         )}

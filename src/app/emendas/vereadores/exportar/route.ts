@@ -1,6 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server";
 
-import { listarEmendasEmCache, listarVereadores, obterContextoEmendas, resolverExercicio } from "@/lib/emendas/dados";
+import { listarEmendasEmCache, listarVereadores, obterAlcance, obterContextoEmendas, resolverExercicio } from "@/lib/emendas/dados";
 import { montarPdfExecutivo } from "@/lib/emendas/pdf-executivo";
 import { relatorioDosVereadores } from "@/lib/emendas/relatorio-executivo";
 import { xlsxDeTabelas } from "@/lib/emendas/xlsx-tabelas";
@@ -14,6 +14,8 @@ export const dynamic = "force-dynamic";
 export async function GET(request: NextRequest) {
   const ctx = await obterContextoEmendas();
   if (ctx.situacao !== "ok") return NextResponse.redirect(new URL("/emendas", request.url));
+  // A cota e o mínimo da Saúde só fazem sentido com todas as emendas do vereador à vista.
+  if (!(await obterAlcance()).tudo) return new NextResponse("Este relatório compara a cota inteira de cada vereador e está disponível para quem acompanha todas as secretarias.", { status: 403 });
   const p = request.nextUrl.searchParams;
   const { exercicio } = await resolverExercicio(p.get("ano"));
   if (!exercicio) return NextResponse.redirect(new URL("/emendas", request.url));

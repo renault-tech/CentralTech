@@ -91,6 +91,27 @@ export const obterContextoEmendas = cache(async (): Promise<ContextoEmendas> => 
   return { situacao: "ok", usuario, perfil, editaveis };
 });
 
+/** Até onde vai a visão da pessoa: `tudo` (gestor e administrador, ou quem vê todas as secretarias) ou só as secretarias em `nomes`. */
+export type Alcance = { tudo: boolean; nomes: string[] };
+
+/**
+ * Meta legal, teto, cota e mínimo da Saúde são do município inteiro: comparados com as emendas de uma ou duas secretarias dariam números
+ * errados. Quem mostra esses números confere o alcance antes.
+ */
+export const obterAlcance = cache(async (): Promise<Alcance> => {
+  const ctx = await obterContextoEmendas();
+  if (ctx.situacao !== "ok" || ctx.editaveis === "todas") return { tudo: true, nomes: [] };
+  const emendas = await criarClienteEmendas();
+  const [{ data, error }, secretarias] = await Promise.all([
+    emendas.from("permissoes").select("secretaria_id").eq("usuario_id", ctx.usuario.id).eq("pode_ver", true),
+    listarSecretarias(),
+  ]);
+  if (error) falhou("alcance", error);
+  const ve = new Set((data ?? []).map((p) => p.secretaria_id));
+  const ativas = secretarias.filter((s) => s.ativo);
+  return { tudo: ativas.every((s) => ve.has(s.id)), nomes: ativas.filter((s) => ve.has(s.id)).map((s) => s.nome) };
+});
+
 export function podeEditarSecretaria(ctx: Extract<ContextoEmendas, { situacao: "ok" }>, secretariaId: string) {
   return ctx.editaveis === "todas" || ctx.editaveis.includes(secretariaId);
 }

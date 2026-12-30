@@ -59,7 +59,7 @@ export function montarMarkdown(itens: ItemExportado[], filtrosTexto: string, ger
         linhas.push(ehImagem(a.arquivo) ? `![${a.arquivo}](anexos/${a.arquivo})` : `- [${a.arquivo}](anexos/${a.arquivo})`, "");
       }
     }
-    if (anexosFalhos > 0) linhas.push(`_${qtd(anexosFalhos, "anexo")} não puderam ser baixados._`, "");
+    if (anexosFalhos > 0) linhas.push(`_${qtd(anexosFalhos, "anexo não pôde ser baixado", "anexos não puderam ser baixados")}._`, "");
   });
   return linhas.join("\n");
 }

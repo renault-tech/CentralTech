@@ -198,7 +198,7 @@ export function PainelRelatorios({
             {compacta(tabelas[1])}
           </div>
         ) : (
-          <section aria-label={t.titulo} className="min-h-0 flex-1 overflow-y-auto rounded-xl border border-slate-200 bg-white print:overflow-visible print:border-0">
+          <section aria-label={t.titulo} className={cn("min-h-0 flex-1 overflow-y-auto rounded-xl border border-slate-200 bg-white print:overflow-visible print:border-0", t.colunas.length > 6 && "rel-larga")}>
             <table className={cn("w-full border-collapse text-[0.8125rem] max-sm:block print:h-auto", linhas.length >= 8 && "sm:h-full")}>
               <thead className="sticky top-0 z-10 bg-slate-50 max-sm:hidden">
                 <tr className="text-left text-slate-600">
@@ -264,6 +264,7 @@ export function PainelRelatorios({
                     {t.colunas.map((c, j) => (
                       <td
                         key={c}
+                        data-rotulo={c}
                         className={cn(
                           "px-2 py-1.5 max-sm:flex max-sm:justify-between max-sm:px-3 max-sm:py-0.5",
                           j !== 0 && !t.monetarias.includes(j) && "max-sm:hidden",

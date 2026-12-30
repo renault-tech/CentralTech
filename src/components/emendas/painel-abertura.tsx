@@ -14,6 +14,7 @@ import { TIPOS_EXECUCAO } from "@/lib/emendas/fases";
 import { diasEntre, type ItemAtencao, type Painel } from "@/lib/emendas/painel-abertura";
 import { brl, brlCurto, dataBr, pct } from "@/lib/emendas/regras";
 import { cn } from "@/lib/utils";
+import { qtd } from "@/lib/plural";
 
 const CARTAO = "emd-entra rounded-2xl border border-slate-200 bg-white p-4 sm:p-5";
 const ROTULO = "text-[0.75rem] font-semibold uppercase tracking-[0.09em] text-slate-600";
@@ -71,14 +72,14 @@ function Frase({ p, diasFim }: { p: Painel; diasFim: number }) {
   const preparo = !ok && m.inicioExecucao;
   const cor = ok ? "#059669" : preparo ? "#6B4FBB" : diasFim > 90 ? "#B45309" : "#B91C1C";
   return (
-    <section role="status" aria-label="Situação do exercício" tabIndex={0} className="group/frase emd-entra relative z-[6] h-8 rounded-[0.875rem]" style={{ ["--i" as string]: 0 }}>
-      <div className="absolute inset-x-0 top-0 rounded-[0.875rem] border px-3.5 text-[0.875rem] transition-shadow duration-200 group-focus-within/frase:shadow-lg group-hover/frase:shadow-lg group-focus/frase:shadow-lg" style={{ background: `color-mix(in srgb, ${cor} 9%, rgb(var(--surface)))`, borderColor: `color-mix(in srgb, ${cor} 35%, transparent)` }}>
-        <div className="flex h-[1.875rem] items-center gap-2.5">
+    <section role="status" aria-label="Situação do exercício" tabIndex={0} className="group/frase emd-entra relative z-[6] rounded-[0.875rem] sm:h-8" style={{ ["--i" as string]: 0 }}>
+      <div className="inset-x-0 top-0 rounded-[0.875rem] border px-3.5 text-[0.875rem] sm:absolute transition-shadow duration-200 group-focus-within/frase:shadow-lg group-hover/frase:shadow-lg group-focus/frase:shadow-lg" style={{ background: `color-mix(in srgb, ${cor} 9%, rgb(var(--surface)))`, borderColor: `color-mix(in srgb, ${cor} 35%, transparent)` }}>
+        <div className="flex min-h-[1.875rem] items-center gap-2.5 max-sm:py-1.5">
           <span aria-hidden className="inline-block h-2.5 w-2.5 flex-none rounded-full" style={{ backgroundColor: cor }} />
-          <span className="min-w-0 flex-1 truncate text-cataguases-marinho">
+          <span className="min-w-0 flex-1 text-cataguases-marinho sm:truncate">
             {ok ? (
               <>
-                <b>Meta legal atingida:</b> o que falta pagar já está empenhado.
+                <b>{m.escopo ? "Tudo empenhado:" : "Meta legal atingida:"}</b> {m.escopo ? "não falta empenhar nada nesta visão." : "o que falta pagar já está empenhado."}
               </>
             ) : preparo ? (
               <>
@@ -86,7 +87,7 @@ function Frase({ p, diasFim }: { p: Painel; diasFim: number }) {
               </>
             ) : (
               <>
-                <b>{diasFim > 90 ? "Execução em curso:" : "Meta legal em risco:"}</b> falta empenhar <Valor v={m.semEmpenho} />
+                <b>{diasFim > 90 ? "Execução em curso:" : m.escopo ? "Prazo de empenho:" : "Meta legal em risco:"}</b> falta empenhar <Valor v={m.semEmpenho} />
                 {(m.minimoAPagar ?? 0) > 0.005 && (
                   <>
                     {" "}
@@ -210,7 +211,7 @@ function Hero({ p, ano }: { p: Painel; ano: number }) {
       <div className={cn("flex flex-wrap justify-between gap-x-5 gap-y-2", temImpedidas ? "items-start" : "items-end")}>
         {temImpedidas ? (
           <div className="mt-1 flex min-w-0 flex-1 basis-[19rem] flex-wrap items-start gap-x-2.5 gap-y-2">
-            <Parcela menor apoio={`${nomeAprovado} · ${p.quantidade} emendas`}>
+            <Parcela menor apoio={`${nomeAprovado} · ${qtd(p.quantidade, "emenda")}`}>
               <Valor v={m.aprovado} rotulo={rotuloAprovado} />
             </Parcela>
             <Parcela sinal={{ texto: "−", nome: "menos" }} menor apoio={`impedidos · ${p.impedidas} ${p.impedidas === 1 ? "emenda" : "emendas"}`}>
@@ -236,7 +237,7 @@ function Hero({ p, ano }: { p: Painel; ano: number }) {
           <p className="mt-1 text-[clamp(1.75rem,3vw,2.625rem)] font-semibold leading-none tracking-[-0.035em] tabular-nums">
             <Valor v={m.aprovado} rotulo={rotuloAprovado} />
             <span className="ml-2 text-[1rem] font-medium tracking-normal text-[#B9C5D8]">
-              {nomeAprovado} · {p.quantidade} emendas
+              {nomeAprovado} · {qtd(p.quantidade, "emenda")}
             </span>{" "}
             <ComoCalcula titulo={rotuloAprovado} valor={brl(m.aprovado)}>{contaAprovado}</ComoCalcula>
           </p>
@@ -294,7 +295,7 @@ function SituacaoEmendas({ p, ano }: { p: Painel; ano: number }) {
     <section aria-label="Situação das emendas" className={CARTAO} style={{ ["--i" as string]: 3 }}>
       <h2 className={ROTULO}>Situação das emendas</h2>
       <p className="mt-1 text-[0.875rem] text-slate-600">
-        {tot.n} emendas a executar · <Valor v={tot.valor} formato="reais" rotulo="Valor a executar" />{p.impedidas > 0 && <> (fora desta conta: {p.impedidas} impedidas, <Valor v={im.impedido} formato="reais" rotulo="Emendas impedidas" />)</>}. Consolida onde está cada real; clicar numa linha abre a lista já filtrada.
+        {qtd(tot.n, "emenda")} a executar · <Valor v={tot.valor} formato="reais" rotulo="Valor a executar" />{p.impedidas > 0 && <> (fora desta conta: {qtd(p.impedidas, "impedida")}, <Valor v={im.impedido} formato="reais" rotulo="Emendas impedidas" />)</>}. Consolida onde está cada real; clicar numa linha abre a lista já filtrada.
       </p>
       <div className="mt-3 flex h-3.5 gap-0.5 overflow-hidden rounded-lg bg-slate-100" role="img" aria-label={faixa.map((x) => `${x.nome}: ${pct(x.v / base, 0)}`).join("; ")}>
         {faixa.map((x) => (
@@ -396,8 +397,8 @@ function MetaLegal({ p }: { p: Painel }) {
     { nome: "Empenhado, falta pagar", v: m.restosAPagar, cor: COR_DINHEIRO.aPagar },
     { nome: "Falta empenhar", v: m.semEmpenho, cor: COR_DINHEIRO.semEmpenhar },
   ];
-  const semLimite = m.escopo ? "O limite é do município inteiro: veja em “Todas”." : "Informe o limite em Configurações › Exercício.";
-  const numeros: { nome: string; valor: number | null; risco?: boolean; apoio?: string; conta: string }[] = [
+  const semLimite = "Informe o limite em Configurações › Exercício.";
+  const todos: { nome: string; valor: number | null; risco?: boolean; apoio?: string; conta: string }[] = [
     { nome: "Pode ficar em restos a pagar", valor: m.tetoRestos, conta: m.tetoRestos != null ? `Limite do exercício: ${m.tetoRestosDescricao ?? "valor informado em Configurações"}. É o máximo empenhado que pode passar para o ano seguinte sem estar pago.` : semLimite },
     { nome: "Meta de pagamento até 31/12", valor: alvo, conta: alvo != null ? `Valor a executar (${brl(m.base)}) menos o que pode ficar em restos a pagar (${brl(m.tetoRestos ?? 0)}). É a marca branca na régua.` : semLimite },
     { nome: "Ainda falta pagar", valor: m.minimoAPagar, risco: (m.minimoAPagar ?? 0) > 0.005, conta: alvo != null ? `Meta de pagamento (${brl(alvo)}) menos o que já foi pago (${brl(m.pago)}).` : semLimite },
@@ -409,10 +410,12 @@ function MetaLegal({ p }: { p: Painel }) {
       conta: `Parte do valor a executar (${brl(m.base)}) ainda sem empenho, que precisa ser empenhada até ${dataBr(m.limiteEmpenho)}. Emendas impedidas não entram.${m.economia > 0.5 ? ` Não entram ${brl(m.economia)} já registrados como economia.` : ""}`,
     },
   ];
+  // Em visão parcial (um tipo ou algumas secretarias) os limites do município não se aplicam: ficam só os números que valem para ela.
+  const numeros = m.escopo ? [{ nome: "Empenhado, falta pagar", valor: m.restosAPagar, conta: "Valor já empenhado que ainda não foi pago. Se não for pago até 31/12, vira restos a pagar." }, todos[3]] : todos;
   return (
-    <section aria-label="Meta legal do exercício" className="mt-3 border-t border-white/15 pt-2.5">
+    <section aria-label={m.escopo ? "Andamento do dinheiro" : "Meta legal do exercício"} className="mt-3 border-t border-white/15 pt-2.5">
       <div className="flex flex-wrap items-baseline justify-between gap-x-4">
-        <h2 className="text-[0.8125rem] font-semibold uppercase tracking-[0.08em] text-[#B9C5D8]">Meta legal do exercício</h2>
+        <h2 className="text-[0.8125rem] font-semibold uppercase tracking-[0.08em] text-[#B9C5D8]">{m.escopo ? "Andamento do dinheiro" : "Meta legal do exercício"}</h2>
         {c.necessarioSemanal !== null && c.necessarioSemanal > 0.005 && (
           <span className="text-[0.8125rem] text-[#C9D3E3]">
             {c.alvo.legal ? "Ritmo para a meta" : "Ritmo para pagar o que é executável"}: <Valor v={c.necessarioSemanal} />/semana (média recente: <Valor v={c.mediaSemanal} />
@@ -535,7 +538,7 @@ function Tipos({ p, ano }: { p: Painel; ano: number }) {
               <div className="min-w-0 flex-1">
                 <p className="flex items-baseline justify-between gap-2 font-semibold text-cataguases-marinho">
                   {info.nome}
-                  <small className="text-[0.78125rem] font-normal text-slate-600">{t.quantidade} emendas</small>
+                  <small className="text-[0.78125rem] font-normal text-slate-600">{qtd(t.quantidade, "emenda")}</small>
                 </p>
                 <p className="mt-0.5 text-[1.375rem] font-semibold leading-tight tracking-[-0.02em] tabular-nums text-cataguases-marinho"><Valor v={t.valor} rotulo="A executar" /> <small className="text-[0.75rem] font-normal tracking-normal text-slate-600">a executar</small></p>
                 <p className="mt-1 flex flex-wrap gap-x-3 text-[0.78125rem] text-slate-600">
@@ -663,7 +666,7 @@ function Funil({ p, ano }: { p: Painel; ano: number }) {
       <ol className="mt-3 flex flex-1 flex-col gap-1">
         {p.funil.map((f, i) => (
           <li key={f.chave} className="flex flex-1">
-            <CaixaInfo as="div" className="flex w-full" conteudo={<CaixaTitulo rotulo={f.nome} valor={`${f.quantidade} emendas`} lado={pct(f.quantidade / total, 0)} ladoApoio="do total" />}>
+            <CaixaInfo as="div" className="flex w-full" conteudo={<CaixaTitulo rotulo={f.nome} valor={qtd(f.quantidade, "emenda")} lado={pct(f.quantidade / total, 0)} ladoApoio="do total" />}>
               <Link href={`/emendas/lista?ano=${ano}`} className="grid w-full grid-cols-[1.375rem_minmax(0,7.5rem)_minmax(0,1fr)_2.5rem] items-center gap-2.5 rounded-xl px-1.5 py-1 transition-colors hover:bg-slate-100">
                 <span className={cn("grid h-[1.375rem] w-[1.375rem] place-items-center rounded-full text-[0.75rem] font-semibold", p.gargalo?.nome === f.nome ? "bg-amber-100 text-amber-800" : "bg-[color-mix(in_srgb,var(--modulo)_12%,transparent)] text-[color:var(--modulo-tinta)]")}>{i + 1}</span>
                 <span className="text-[0.8125rem] leading-tight text-cataguases-marinho">{f.nome}</span>
@@ -948,7 +951,7 @@ export function PainelAbertura({ painel: p, ano, saudacao, dataExtenso, diasFim,
       </header>
       {p.meta.escopo && (
         <p className="-mt-1 text-[0.8125rem] text-slate-600">
-          Mostrando só <b className="font-semibold text-cataguases-marinho">{p.meta.escopo}</b>. Teto e limite de restos valem para o município inteiro: veja em “Todas”.
+          Mostrando só <b className="font-semibold text-cataguases-marinho">{p.meta.escopo}</b>. A meta legal e os limites são do município inteiro{p.meta.municipioEmTodas ? ": veja em “Todas”." : " e não entram aqui."}
         </p>
       )}
 

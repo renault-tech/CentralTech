@@ -103,7 +103,8 @@ export default async function PaginaInicial({
             não são link comum: `abrirModulo` gera um magic link de uso único
             na hora (ver `src/lib/actions/sso.ts`). */}
         <div className="grid gap-2.5 sm:auto-rows-fr sm:gap-[18px] sm:grid-cols-2 lg:grid-cols-3" data-tour="cards-modulos">
-          {modulos.map((m) =>
+          {/* Os liberados vêm primeiro: é o que a pessoa usa todo dia. */}
+          {[...modulos].sort((a, b) => Number(b.temAcesso) - Number(a.temAcesso)).map((m) =>
             m.temAcesso ? (
               <form key={m.chave} action={abrirModulo.bind(null, m.chave)} className="h-full">
                 <button

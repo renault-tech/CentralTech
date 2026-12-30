@@ -21,6 +21,7 @@ import type { ResumoLinha } from "@/lib/emendas/resumo";
 import { cn } from "@/lib/utils";
 import type { EmendaResumo } from "@/types/emendas";
 import { Valor } from "@/components/modulo/valor-exato";
+import { qtd } from "@/lib/plural";
 
 type Base = { emendas: EmendaResumo[]; resumos: Record<string, ResumoLinha>; filtros: FiltrosLista; definir: (m: Record<string, string>) => void };
 
@@ -238,7 +239,7 @@ export function GraficoFiltro({ emendas, resumos, filtros: f, definir, visaoInic
         </div>
       </header>
 
-      <div className="grid min-h-0 flex-1 grid-cols-[minmax(9.5rem,34%)_minmax(0,1fr)]">
+      <div className="emd-grafico-corpo grid min-h-0 flex-1 grid-cols-[minmax(9.5rem,34%)_minmax(0,1fr)]">
         <div className="flex min-h-0 items-center justify-center py-1 pl-2 pr-1">
           <Pizza fatias={fatias} destaque={sobre} selecionada={selecionada} selecionadas={marcadas} aoEscolher={escolher} dinheiro={dinheiro} className="aspect-square h-full max-h-[14.5rem] min-h-0 w-auto max-w-full" rotuloTotal={medida === "aExecutar" ? "a executar" : medida === "pago" ? "pagos" : visao === "pendencia" ? "pendências" : "emendas"} />
         </div>
@@ -247,7 +248,7 @@ export function GraficoFiltro({ emendas, resumos, filtros: f, definir, visaoInic
           {itens.map((i) => {
             const v = valorDe(i);
             const ativo = marcadas.includes(i.chave);
-            const detalhe = `${i.n} emendas, ${brlCurto(i.aExecutar)} a executar, ${brlCurto(i.pago)} pagos${i.comPendencia ? `, ${i.comPendencia} com pendência` : ""}`;
+            const detalhe = `${qtd(i.n, "emenda")}, ${brlCurto(i.aExecutar)} a executar, ${brlCurto(i.pago)} pagos${i.comPendencia ? `, ${i.comPendencia} com pendência` : ""}`;
             const conteudo = (
               <>
                 <CaixaTitulo rotulo={def.rotulo} valor={i.rotulo} lado={`${i.n}`} ladoApoio={total ? `${pct(v / total, 0)} do gráfico` : undefined} />

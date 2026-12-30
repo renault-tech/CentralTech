@@ -92,7 +92,7 @@ export function montarPdf(itens: ItemExportado[], filtrosTexto: string, bytes: M
       y += 2;
     }
     if (omitidos.length > 0) texto(`Anexos não embutidos (formato não suportado): ${omitidos.join(", ")}`, 8.5, "normal", [180, 83, 9]);
-    if (anexosFalhos > 0) texto(`${qtd(anexosFalhos, "anexo")} não puderam ser baixados.`, 8.5, "normal", [180, 83, 9]);
+    if (anexosFalhos > 0) texto(`${qtd(anexosFalhos, "anexo não pôde ser baixado", "anexos não puderam ser baixados")}.`, 8.5, "normal", [180, 83, 9]);
     y += 6;
   });
 

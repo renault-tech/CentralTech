@@ -31,6 +31,8 @@ export type EntradaPainel = {
   aprovadoInformado?: number | null;
   /** Visão parcial (ex.: só execução direta). Quando preenchida, os limites legais não se aplicam a ela. */
   escopo?: string | null;
+  /** Falso para quem só vê algumas secretarias: não há "Todas" onde a conta do município apareça. */
+  municipioEmTodas?: boolean;
   prazoExequibilidade: string | null;
   /** Prazos do exercício ainda não cumpridos (Preparação), já com o nome da área responsável. */
   prazosDoAno?: { titulo: string; area: string; fim: string }[];
@@ -40,6 +42,8 @@ export type EntradaPainel = {
   inicioExecucao?: string | null;
   execucoes: { emenda_id: string; vigencia_fim: string | null }[];
   contagens: {
+    /** Emendas com pendência em aberto; só vem preenchido para quem acompanha algumas secretarias (é o dia a dia delas). */
+    pendencias?: number;
     propostasPendentes: number;
     /** Documentos enviados esperando análise (tarja e publicação). */
     documentosAguardando?: number;
@@ -113,6 +117,7 @@ export type MetaExercicio = {
   minimoAPagar: number | null;
   /** Nome da visão parcial (ex.: "Execução direta"); nulo = exercício inteiro. */
   escopo: string | null;
+  municipioEmTodas: boolean;
   /** Vereadores que ainda têm valor sem empenho. */
   pendentes: { id: string; numero: number; nome: string; semEmpenho: number }[];
   vereadoresOk: number;
@@ -249,6 +254,7 @@ export function montarPainel(e: EntradaPainel): Painel {
   const atencao: ItemAtencao[] = [];
   const add = (i: ItemAtencao) => i.quantidade > 0 && atencao.push(i);
   add({ chave: "altas", titulo: "Pendências de gravidade alta", detalhe: "emendas que pedem providência já", quantidade: altas, gravidade: "alta", href: `/emendas/pendencias?g=alta&${anoQ}` });
+  add({ chave: "pendencias", titulo: "Emendas com pendência para resolver", detalhe: "das secretarias que você acompanha", quantidade: Math.max(0, (e.contagens.pendencias ?? 0) - altas), gravidade: "media", href: `/emendas/pendencias?${anoQ}` });
   add({ chave: "publicidade", titulo: "Executadas sem a divulgação completa", detalhe: "art. 7º da IN TCE-MG 05/2025", quantidade: e.contagens.executadasIncompletas, gravidade: "alta", href: `/emendas/conformidade?x=1&${anoQ}` });
   add({ chave: "propostas", titulo: e.gestor ? "Propostas aguardando a sua aprovação" : "Suas propostas aguardam aprovação", detalhe: "alterações em dado já preenchido", quantidade: e.contagens.propostasPendentes, gravidade: "media", href: `/emendas/aprovacoes` });
   add({ chave: "documentos", titulo: e.gestor ? "Documentos aguardando a sua análise" : "Documentos enviados aguardando análise", detalhe: "tarja e publicação no portal", quantidade: e.contagens.documentosAguardando ?? 0, gravidade: "media", href: `/emendas/aprovacoes` });
@@ -432,6 +438,7 @@ export function montarPainel(e: EntradaPainel): Painel {
     semEmendaCadastrada,
     aprovadoOrigem: aprovadoBase === total && !(e.aprovadoInformado != null && e.aprovadoInformado > 0) ? "emendas" : "informado",
     escopo: e.escopo ?? null,
+    municipioEmTodas: e.municipioEmTodas ?? true,
     minimoAPagar: e.tetoRestos == null ? null : Math.max(0, valorAExecutar - b.pago - e.tetoRestos),
     pendentes: vereadores.filter((v) => v.semEmpenhar >= centavo).map((v) => ({ id: v.id, numero: v.numero, nome: v.nome, semEmpenho: v.semEmpenhar })).sort((a, b) => b.semEmpenho - a.semEmpenho),
     vereadoresOk: vereadores.filter((v) => v.semEmpenhar < centavo).length,

@@ -6,8 +6,8 @@ import { CLASSE_BOTAO_SECUNDARIO } from "@/components/modulo/ui";
 import { cn } from "@/lib/utils";
 
 /**
- * Lista comprida mostrada aos poucos: os primeiros itens e um botão para ver o resto. A página fica do tamanho que dá para ler, e a
- * impressão continua saindo completa.
+ * Lista comprida mostrada aos poucos: os primeiros itens e um botão para ver o resto. A página fica do tamanho que dá
+ * para ler; busca e filtros continuam olhando a lista inteira.
  */
 export function MostrarMais({ children, inicial = 50, passo = 100, nome = "itens", className, como: Lista = "ul" }: { children: React.ReactNode; inicial?: number; passo?: number; nome?: string; className?: string; como?: "ul" | "ol" }) {
   const itens = React.Children.toArray(children);

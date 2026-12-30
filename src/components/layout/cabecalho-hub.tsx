@@ -128,9 +128,9 @@ export function CabecalhoVisual({
             </p>
             {contexto && (
               <>
-                <span aria-hidden className="hidden h-6 w-px bg-white/20 sm:block" />
-                {/* No celular ele vai para a linha das seções (NavModulo): aqui ficava por baixo dos ícones. */}
-                <div className="hidden sm:contents">{contexto}</div>
+                <span aria-hidden className="hidden h-6 w-px bg-white/20 lg:block" />
+                {/* Abaixo de 1024 px ele vai para a linha das seções (NavModulo): aqui ficava por baixo dos ícones. */}
+                <div className="hidden lg:contents">{contexto}</div>
               </>
             )}
             {/* Título da tela (levado até aqui por <TituloNoCabecalho>), sem gastar uma faixa na página. */}

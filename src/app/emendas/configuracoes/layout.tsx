@@ -12,7 +12,7 @@ export const dynamic = "force-dynamic";
 export default async function LayoutConfiguracoesEmendas({ children }: { children: React.ReactNode }) {
   const ctx = await obterContextoEmendas();
   if (ctx.situacao !== "ok") redirect("/emendas");
-  if (!ehGestor(ctx.perfil)) redirect("/emendas");
+  if (!ehGestor(ctx.perfil)) redirect("/emendas?aviso=restrito");
 
   return (
     <div className="flex flex-col gap-3">

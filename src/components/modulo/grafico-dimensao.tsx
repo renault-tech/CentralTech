@@ -97,7 +97,7 @@ export function GraficoDimensao<T>({ itens, dims, medidas, ler, definir, busca, 
         )}
       </header>
 
-      <div className="grid min-h-0 flex-1 grid-cols-[minmax(9.5rem,34%)_minmax(0,1fr)]">
+      <div className="emd-grafico-corpo grid min-h-0 flex-1 grid-cols-[minmax(9.5rem,34%)_minmax(0,1fr)]">
         <div className="flex min-h-0 items-center justify-center py-1 pl-2 pr-1">
           <Pizza fatias={fatias} destaque={sobre} selecionada={selecionada} aoEscolher={escolher} dinheiro={dinheiro} className="aspect-square h-full max-h-[14.5rem] min-h-0 w-auto max-w-full" rotuloTotal={dinheiro ? ativa.rotulo.toLowerCase() : unidades.plural} />
         </div>

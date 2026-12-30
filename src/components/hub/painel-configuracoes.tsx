@@ -32,7 +32,7 @@ type Catalogos = {
 };
 
 /** Largura única da coluna de cada módulo (cabeçalho e linhas alinham sem tabela). */
-const COLUNA_MODULO = "w-[4.75rem] flex-none text-center max-lg:w-auto max-lg:flex-1";
+const COLUNA_MODULO = "w-[4.75rem] flex-none text-center";
 
 export function PainelConfiguracoes({
   usuarios,
@@ -153,7 +153,7 @@ export function PainelConfiguracoes({
             return (
               <li key={u.id} className={cn("px-3 py-2", aberto && "bg-slate-50")}>
                 <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5 lg:flex-nowrap">
-                  <div className="min-w-0 flex-1 basis-64">
+                  <div className="min-w-0 flex-1 basis-48">
                     <p className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-sm font-medium text-slate-800">
                       {u.nome}
                       {u.adminHub && (
@@ -167,7 +167,11 @@ export function PainelConfiguracoes({
                     {u.contratos?.deContratos && !u.contratos.ver && !u.contratos.editar && <AvisoSemLeituraContratos usuarioId={u.id} />}
                     {u.nuncaEntrou && u.ativo && <PrimeiroAcessoPendente usuarioId={u.id} linkInicial={u.linkPrimeiroAcesso} />}
                   </div>
-                  <div className="flex items-center gap-x-3 max-lg:w-full">
+                  {/* Em tela estreita, só os módulos liberados, por nome. */}
+                  <p className="order-last w-full text-xs leading-relaxed text-slate-700 lg:hidden">
+                    {u.adminHub ? "Todos os módulos (administrador)" : u.modulos.length ? TODOS_MODULOS.filter((m) => u.modulos.includes(m.chave)).map((m) => m.nomeCurto).join(" · ") : "Nenhum módulo liberado"}
+                  </p>
+                  <div className="hidden items-center gap-x-3 lg:flex">
                     {TODOS_MODULOS.map((m) => {
                       const liberado = u.modulos.includes(m.chave);
                       // Administrador tem acesso pleno, marcado ou não: o anel tracejado mostra o acesso que vem do cargo.
@@ -187,7 +191,6 @@ export function PainelConfiguracoes({
                           ) : (
                             <span aria-hidden className="inline-flex h-6 w-6 items-center justify-center text-slate-400">–</span>
                           )}
-                          <span aria-hidden className="block text-[0.6875rem] leading-tight text-slate-600 lg:hidden">{m.nomeCurto}</span>
                         </span>
                       );
                     })}
