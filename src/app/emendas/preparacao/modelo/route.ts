@@ -2,6 +2,7 @@ import { NextResponse, type NextRequest } from "next/server";
 
 import { carregarPreparacao } from "@/lib/emendas/ciclo/carregar";
 import { NOME_RESULTADO } from "@/lib/emendas/ciclo/cruzamento";
+import { marcaDaPlanilha } from "@/lib/emendas/ciclo/planilha-em-uso";
 import { NOME_AREA } from "@/lib/emendas/ciclo/prazos";
 import { NOME_GRAVIDADE_PRE } from "@/lib/emendas/ciclo/pre-avaliacao";
 import { obterContextoEmendas, resolverExercicio } from "@/lib/emendas/dados";
@@ -25,6 +26,8 @@ export async function GET(req: NextRequest) {
   const wb = new ExcelJS.Workbook();
   wb.creator = "Central";
   wb.created = new Date();
+  // Diz de qual planilha da Câmara esta saiu: se a Câmara mandar outra no meio do caminho, o envio desta é recusado.
+  wb.keywords = marcaDaPlanilha(p.camara.id);
   const ws = wb.addWorksheet(`Devolutiva ${exercicio.ano}`, { views: [{ state: "frozen", ySplit: 1, xSplit: 1 }] });
   const colunas: [string, number][] = [
     ["Emenda", 9], ["ID", 6], ["Vereador", 26], ["Descrição", 60], ["Valor", 15], ["Destinação", 30], ["Dotação a acrescentar", 34], ["Nova dotação", 26], ["Secretaria", 26], ["Saúde", 8],

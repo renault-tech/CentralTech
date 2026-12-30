@@ -18,7 +18,7 @@ import type { VerificacaoGeral } from "@/lib/emendas/ciclo/pre-avaliacao";
 import { brl, dataBr } from "@/lib/emendas/regras";
 import { cn } from "@/lib/utils";
 
-export type ResumoRemessa = { arquivo: string; em: string; quantidade: number; total: number; avisos: string[]; documento: string | null };
+export type ResumoRemessa = { id: string; arquivo: string; em: string; quantidade: number; total: number; avisos: string[]; documento: string | null };
 export type DadosAndamento = {
   ano: number;
   gestor: boolean;
@@ -34,6 +34,9 @@ export type DadosAndamento = {
   areas: AndamentoArea[];
   porSecretaria: { id: string; nome: string; feitas: number; total: number }[];
   devolutiva: ResumoRemessa | null;
+  /** A Câmara mandou outra planilha: o que foi feito sobre a anterior não vale mais e precisa ser refeito. */
+  trocada: boolean;
+  aRefazer: { devolutiva: { arquivo: string; em: string } | null; avaliacoes: number };
   cruzamento: Omit<Cruzamento, "linhas"> | null;
   /** Emendas que esperam uma correção; as outras entram sem elas. */
   adiadas: { numeros: number[]; motivo: string }[];
@@ -127,7 +130,7 @@ export function AndamentoPreparacao({ d }: { d: DadosAndamento }) {
               </Link>
             </>
           )}
-          {d.gestor && !d.encerrado && <EnviarPlanilha ano={d.ano} origem="camara" substitui={!!d.camara} />}
+          {d.gestor && !d.encerrado && <EnviarPlanilha d={d} origem="camara" />}
         </div>
       )}
 
@@ -138,6 +141,11 @@ export function AndamentoPreparacao({ d }: { d: DadosAndamento }) {
         avaliadas && avaliadas.total > 0 ? d.areas.filter((a) => a.total > 0).map((a) => `${NOME_AREA[a.area]} ${a.feitas}/${a.total}`).join(" · ") : semPlanilha ? "Feita fora da plataforma" : "Começa depois da planilha da Câmara",
         d.camara ? (
           <div className="flex flex-col gap-4">
+            {d.aRefazer.avaliacoes > 0 && (
+              <Refazer>
+                A Câmara mandou outra planilha. {n(d.aRefazer.avaliacoes, "avaliação feita na anterior não vale mais", "avaliações feitas na anterior não valem mais")}: avalie de novo. O que foi escrito aparece em cada emenda, para consulta.
+              </Refazer>
+            )}
             <ul className="grid grid-cols-2 gap-x-6 gap-y-3 sm:grid-cols-[repeat(auto-fit,minmax(min(100%,13rem),1fr))]">
               {d.areas.map((a) => (
                 <li key={a.area}>
@@ -168,13 +176,18 @@ export function AndamentoPreparacao({ d }: { d: DadosAndamento }) {
         "devolutiva",
         4,
         "Devolutiva da Prefeitura",
-        c && d.devolutiva ? resumoCruzado(c.contagem) : semPlanilha ? "Não usada neste exercício" : "Baixe a planilha com os apontamentos, complete e envie de volta",
+        c && d.devolutiva ? resumoCruzado(c.contagem) : semPlanilha ? "Não usada neste exercício" : d.aRefazer.devolutiva ? "A planilha da Câmara mudou: faça a devolutiva de novo" : "Baixe a planilha com os apontamentos, complete e envie de volta",
         <div className="flex flex-col gap-4">
           {c && d.devolutiva && (
             <>
               <ArquivoRecebido r={d.devolutiva} />
               <Comparacao c={c} />
             </>
+          )}
+          {d.aRefazer.devolutiva && (
+            <Refazer>
+              A devolutiva {d.aRefazer.devolutiva.arquivo}, de {dataBr(d.aRefazer.devolutiva.em.slice(0, 10))}, era da planilha anterior da Câmara e não vale mais. Baixe a planilha de novo, passe para ela o que ainda vale e envie.
+            </Refazer>
           )}
           {!d.camara && <p className="text-sm text-slate-600">Primeiro envie a planilha da Câmara: é com ela que a devolutiva é comparada.</p>}
           {d.camara && (
@@ -185,7 +198,7 @@ export function AndamentoPreparacao({ d }: { d: DadosAndamento }) {
               <p className="text-xs text-slate-600">Altere direto nas colunas o que mudou e preencha Impedimento e Justificativa. O que ficar em branco continua como a Câmara mandou.</p>
             </div>
           )}
-          {d.camara && d.gestor && !d.encerrado && <EnviarPlanilha ano={d.ano} origem="devolutiva" substitui={!!d.devolutiva} />}
+          {d.camara && d.gestor && !d.encerrado && <EnviarPlanilha d={d} origem="devolutiva" />}
         </div>
       )}
 
@@ -298,7 +311,24 @@ function ArquivoRecebido({ r }: { r: ResumoRemessa }) {
   );
 }
 
-function EnviarPlanilha({ ano, origem, substitui }: { ano: number; origem: "camara" | "devolutiva"; substitui: boolean }) {
+/** O que o usuário precisa saber antes de trocar a planilha em uso. */
+function consequencia(d: DadosAndamento, origem: "camara" | "devolutiva"): string {
+  if (origem === "devolutiva") return "A devolutiva anterior fica no histórico e a comparação é refeita com a nova.";
+  const feitas = d.areas.reduce((t, a) => t + a.feitas, 0);
+  const perde = [d.devolutiva && "a devolutiva", feitas > 0 && n(feitas, "avaliação das áreas", "avaliações das áreas")].filter(Boolean).join(" e ");
+  return [
+    "A planilha anterior fica no histórico.",
+    perde ? `Deixam de valer e precisam ser refeitas: ${perde}.` : "",
+    d.emendasNoCadastro > 0 ? "As emendas que já estão no cadastro não mudam." : "",
+  ].filter(Boolean).join(" ");
+}
+
+function Refazer({ children }: { children: React.ReactNode }) {
+  return <p className="w-full rounded-lg border border-amber-200 bg-amber-50 px-3 py-2.5 text-[0.8125rem] leading-snug text-amber-950">{children}</p>;
+}
+
+function EnviarPlanilha({ d, origem }: { d: DadosAndamento; origem: "camara" | "devolutiva" }) {
+  const substitui = !!d[origem];
   const { confirmar } = useDialogos();
   const [enviando, iniciar] = React.useTransition();
   const [msg, setMsg] = React.useState<{ tipo: "erro" | "ok"; texto: string } | null>(null);
@@ -306,11 +336,12 @@ function EnviarPlanilha({ ano, origem, substitui }: { ano: number; origem: "cama
   const idDoc = React.useId();
 
   async function escolher(arquivo: File) {
-    if (substitui && !(await confirmar({ titulo: "Trocar a planilha em uso?", mensagem: "A anterior fica no histórico. As avaliações das áreas continuam ligadas ao número de cada emenda.", rotuloConfirmar: "Trocar planilha" }))) return;
+    if (substitui && !(await confirmar({ titulo: "Trocar a planilha em uso?", mensagem: consequencia(d, origem), rotuloConfirmar: "Trocar planilha" }))) return;
     iniciar(async () => {
       setMsg(null);
       const fd = new FormData();
-      fd.set("ano", String(ano));
+      fd.set("ano", String(d.ano));
+      if (d.camara) fd.set("camara", d.camara.id);
       fd.set("origem", origem);
       fd.set("documento", doc);
       fd.set("arquivo", arquivo);
@@ -456,6 +487,7 @@ function CriarEmendas({ d }: { d: DadosAndamento }) {
       <div className="flex flex-col items-start gap-3 text-sm text-slate-700">
         <p className="flex flex-wrap items-center gap-x-4 gap-y-2">
           {adiadas ? "O que estava pronto nas planilhas já está no cadastro." : "Tudo que veio nas planilhas já está no cadastro."} Mudanças daqui para a frente são feitas em cada emenda.
+          {d.trocada && " As que entraram antes da troca da planilha da Câmara continuam com os dados da anterior: confira e ajuste cada uma."}
           <Link href={`/emendas/lista?ano=${d.ano}`} className={CLASSE_BOTAO}>Abrir a lista de {d.ano}</Link>
         </p>
         {aviso}
@@ -471,6 +503,11 @@ function CriarEmendas({ d }: { d: DadosAndamento }) {
         <p className="text-xs text-slate-600">
           Reconhecidas pelo CNPJ, usam o cadastro que já existe: {d.peloCnpj.slice(0, 6).map((m) => `${m.nome} → ${m.noCadastro} (${m.numeros.slice(0, 4).join(", ")})`).join("; ")}{d.peloCnpj.length > 6 ? ` e mais ${d.peloCnpj.length - 6}` : ""}.
         </p>
+      )}
+      {(d.aRefazer.devolutiva || d.aRefazer.avaliacoes > 0) && (
+        <Refazer>
+          A planilha da Câmara mudou. {[d.aRefazer.devolutiva && "A devolutiva", d.aRefazer.avaliacoes > 0 && n(d.aRefazer.avaliacoes, "avaliação", "avaliações")].filter(Boolean).join(" e ")} da planilha anterior não {d.aRefazer.devolutiva && d.aRefazer.avaliacoes > 0 || d.aRefazer.avaliacoes > 1 ? "entram" : "entra"} na conta. Refaça antes de criar as emendas.
+        </Refazer>
       )}
       {!d.devolutiva && <p className="text-xs text-slate-600">Ainda sem devolutiva: entram os dados da Câmara e as avaliações registradas aqui. O melhor é criar depois da devolutiva.</p>}
       {d.cotaProvisoria && (
@@ -488,7 +525,7 @@ function CriarEmendas({ d }: { d: DadosAndamento }) {
             if (!(await confirmar({ titulo: `Criar ${n(faltam, "emenda", "emendas")} em ${d.ano}?`, mensagem: "Emendas que já existem com o mesmo número não são alteradas.", rotuloConfirmar: "Criar emendas" }))) return;
             iniciar(async () => {
               setMsg(null);
-              const r = await montarExercicio(d.ano);
+              const r = await montarExercicio(d.ano, { camaraId: d.camara?.id ?? "", devolutivaId: d.devolutiva?.id ?? null });
               setMsg(r.sucesso ? { tipo: "ok", texto: r.aviso ?? "Emendas criadas." } : { tipo: "erro", texto: r.erro });
             });
           }}

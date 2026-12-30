@@ -19,5 +19,5 @@ export default async function EmendasDaPlanilha({ searchParams }: { searchParams
   const areas: AreaApontamento[] = !aberto || ctx.perfil === "consulta" ? [] : gestor ? ["secretarias", "procuradoria", "controle_interno", "contabilidade"] : ["secretarias"];
   // Nulo = todas; senão, só as secretarias em que a pessoa edita (a RLS confere de novo na gravação).
   const secretarias = gestor ? null : [...new Set(p.linhas.map((l) => l.secretariaId))].filter((s) => podeEditarSecretaria(ctx, s));
-  return <AreaPlanilha linhas={p.linhas} ano={exercicio.ano} areas={areas} secretarias={secretarias} />;
+  return <AreaPlanilha key={p.camara.id} camaraId={p.camara.id} linhas={p.linhas} ano={exercicio.ano} areas={areas} secretarias={secretarias} />;
 }

@@ -206,12 +206,13 @@ export function interpretarLinhas(atual: Registro[], original: Registro[] | null
 /** Lê o .xlsx (ExcelJS) e devolve as linhas interpretadas. A aba "atual" é
  * a última (ou a que tiver "após" no nome); a "original", a primeira — só
  * quando há mais de uma. */
-export async function lerPlanilha(arquivo: ArrayBuffer): Promise<ResultadoLeitura & { abas: string[] }> {
+export async function lerPlanilha(arquivo: ArrayBuffer): Promise<ResultadoLeitura & { abas: string[]; /** Palavras-chave do arquivo: a planilha baixada da plataforma traz nelas de onde saiu. */ marca: string | null }> {
   const ExcelJS = (await import("exceljs")).default;
   const wb = new ExcelJS.Workbook();
   await wb.xlsx.load(arquivo);
 
   const abas = wb.worksheets.map((w) => w.name);
+  const marca = wb.keywords || null;
   const registros = wb.worksheets.map((ws) => {
     // O cabeçalho costuma estar na 1ª linha; aceita título em cima (até a 8ª), procurando a linha que tem "Emenda" e "Valor".
     let linhaCab = 1;
@@ -241,9 +242,9 @@ export async function lerPlanilha(arquivo: ArrayBuffer): Promise<ResultadoLeitur
     return out;
   });
 
-  if (registros.length === 0) return { linhas: [], erros: ["Planilha vazia."], abas };
+  if (registros.length === 0) return { linhas: [], erros: ["Planilha vazia."], abas, marca };
   const idxApos = abas.findIndex((n) => /ap[oó]s/i.test(n));
   const idxAtual = idxApos >= 0 ? idxApos : registros.length - 1;
   const original = registros.length > 1 ? registros[idxAtual === 0 ? 1 : 0] : null;
-  return { ...interpretarLinhas(registros[idxAtual], original), abas };
+  return { ...interpretarLinhas(registros[idxAtual], original), abas, marca };
 }

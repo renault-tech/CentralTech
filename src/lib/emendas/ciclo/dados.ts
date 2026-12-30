@@ -5,6 +5,7 @@ import { cache } from "react";
 import { lerComCache } from "@/lib/emendas/cache-dados";
 import { cotaConfirmada } from "@/lib/emendas/ciclo/definicoes";
 import type { Entendimento } from "@/lib/emendas/ciclo/entendimentos";
+import { planilhasEmUso } from "@/lib/emendas/ciclo/planilha-em-uso";
 import type { Prazo } from "@/lib/emendas/ciclo/prazos";
 import { normalizarNome, type ContextoPre, type HistoricoEntidade, type LinhaRemessa } from "@/lib/emendas/ciclo/pre-avaliacao";
 import type { LinhaDevolutiva } from "@/lib/emendas/ciclo/cruzamento";
@@ -69,9 +70,9 @@ export const listarRemessas = cache(async (ano: number): Promise<RemessaRow[]> =
   return (data ?? []).map((r) => ({ ...r, total: Number(r.total), avisos: Array.isArray(r.avisos) ? r.avisos : [] }));
 });
 
-/** A planilha vigente (Câmara ou devolutiva) com as linhas que a pessoa pode ver. */
+/** A planilha em uso (Câmara, ou a devolutiva feita sobre ela) com as linhas que a pessoa pode ver. */
 export const remessaVigente = cache(async (ano: number, origem: "camara" | "devolutiva"): Promise<RemessaCompleta | null> => {
-  const r = (await listarRemessas(ano)).find((x) => x.origem === origem && x.situacao === "vigente");
+  const r = planilhasEmUso(await listarRemessas(ano))[origem];
   if (!r) return null;
   const db = await criarClienteEmendas();
   const linhas: LinhaDevolutiva[] = [];
@@ -83,11 +84,17 @@ export const remessaVigente = cache(async (ano: number, origem: "camara" | "devo
   return { ...r, linhas };
 });
 
-export const listarAvaliacoes = cache(async (ano: number): Promise<AvaliacaoRow[]> => {
+/** Avaliações feitas sobre uma planilha da Câmara; com `outras`, as das planilhas anteriores do mesmo ano (histórico, não valem). */
+export const listarAvaliacoes = cache(async (ano: number, camaraId: string, outras = false): Promise<AvaliacaoRow[]> => {
   const db = await criarClienteEmendas();
-  const { data, error } = await db.from("avaliacoes").select("*").eq("ano", ano).limit(5000);
-  if (error && !ausente(error)) console.error("[avaliacoes]", error.code, error.message);
-  return data ?? [];
+  const todas: AvaliacaoRow[] = [];
+  for (let de = 0; ; de += 1000) {
+    const base = db.from("avaliacoes").select("*").eq("ano", ano);
+    const { data, error } = await (outras ? base.neq("remessa_id", camaraId) : base.eq("remessa_id", camaraId)).order("avaliado_em", { ascending: false }).order("id").range(de, de + 999);
+    if (error && !ausente(error)) console.error("[avaliacoes]", error.code, error.message);
+    todas.push(...(data ?? []));
+    if ((data ?? []).length < 1000) return todas;
+  }
 });
 
 /** O que aconteceu com cada entidade no exercício anterior: prestação, glosa, impedimento e conta. */
