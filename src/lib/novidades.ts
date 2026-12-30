@@ -14,6 +14,12 @@ export type Novidade = {
 export const NOVIDADES: Novidade[] = [
   {
     data: "2026-12-30",
+    titulo: "Emendas: ano em execução protegido",
+    descricao:
+      "Exercício que já tem empenho ou pagamento não recebe planilha nem muda pela Preparação. Preparar 2027 não altera nada de 2026, mesmo que alguém escolha o ano errado.",
+  },
+  {
+    data: "2026-12-30",
     titulo: "Emendas: trocou a planilha da Câmara, a avaliação recomeça",
     descricao:
       "Se a Câmara mandar outra planilha, a devolutiva e as avaliações feitas sobre a anterior deixam de valer, e a tela avisa o que precisa ser refeito. O que foi escrito antes continua à vista em cada emenda, para consulta. Uma devolutiva baixada da planilha antiga também não é aceita.",

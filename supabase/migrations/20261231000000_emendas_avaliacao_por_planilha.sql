@@ -52,3 +52,17 @@ begin
   return new;
 end $f$;
 revoke all on function emendas.validar_avaliacao() from public, anon, authenticated;
+
+-- Exercício em execução é intocável pela preparação: a planilha da Câmara enviada com o ano errado escolhido criaria emendas, abriria
+-- impedimentos e mudaria a cota do ano em curso. Havendo empenho ou pagamento no ano, nenhuma planilha entra, nem pela API.
+create or replace function emendas.bloquear_preparacao_em_execucao() returns trigger
+language plpgsql security definer set search_path = '' as $f$
+begin
+  if exists (select 1 from emendas.movimentos_financeiros m join emendas.emendas e on e.id = m.emenda_id where e.ano = new.ano) then
+    raise exception 'O exercício % já está em execução e não recebe planilha. Confira o ano escolhido no alto da tela.', new.ano;
+  end if;
+  return new;
+end $f$;
+revoke all on function emendas.bloquear_preparacao_em_execucao() from public, anon, authenticated;
+create or replace trigger bloquear_preparacao_em_execucao before insert or update of ano on emendas.remessas
+  for each row execute function emendas.bloquear_preparacao_em_execucao();

@@ -44,6 +44,7 @@ export default async function PreparacaoDoExercicio({ searchParams }: { searchPa
     ano: exercicio.ano,
     gestor,
     encerrado: exercicio.situacao === "encerrado",
+    emExecucao: emendas.some((e) => Number(e.empenhado) > 0 || Number(e.pago) > 0),
     aDefinir,
     podeDecidir,
     normas: { total: normas.length, aConferir: normas.filter((n) => !n.conferida_em).length },

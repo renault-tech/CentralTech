@@ -8,7 +8,7 @@ import type { Resultado } from "@/lib/emendas/actions";
 import { INFO_CATEGORIA, sugestaoDaCategoria, type CategoriaBeneficiario } from "@/lib/emendas/categorias";
 import { garantirBeneficiarios } from "@/lib/emendas/ciclo/beneficiarios";
 import { cruzar, remanejamentoDaLinha } from "@/lib/emendas/ciclo/cruzamento";
-import { contextoDaPreAvaliacao, listarAvaliacoes, listarRemessas, remessaVigente } from "@/lib/emendas/ciclo/dados";
+import { contextoDaPreAvaliacao, emExecucao, listarAvaliacoes, listarRemessas, remessaVigente } from "@/lib/emendas/ciclo/dados";
 import { conferirMontagem, linhasParaMontar, linhasProntas } from "@/lib/emendas/ciclo/montagem";
 import { planilhaDaMarca, planilhasEmUso } from "@/lib/emendas/ciclo/planilha-em-uso";
 import { tipoDaLinha } from "@/lib/emendas/ciclo/pre-avaliacao";
@@ -59,6 +59,7 @@ export async function receberRemessa(formData: FormData): Promise<Resultado & { 
 
   const { exercicios } = await resolverExercicio(String(ano));
   if (!exercicios.some((e) => e.ano === ano)) return { sucesso: false, erro: `Abra o exercício ${ano} antes de enviar a planilha.` };
+  if (await emExecucao(ano)) return { sucesso: false, erro: `O exercício ${ano} já está em execução e não recebe planilha. Confira o ano escolhido no alto da tela.` };
   const db = await criarClienteEmendas();
   const { data: atuais, error: e0 } = await db.from("remessas").select("id,sha256,camara_id").eq("ano", ano).eq("origem", origem.data).eq("situacao", "vigente");
   if (e0) return { sucesso: false, erro: traduzir(e0) };
@@ -181,6 +182,7 @@ export async function montarExercicio(ano: number, vistas: { camaraId: string; d
   const db = await criarClienteEmendas();
   const nova = conferencia.cotaProvisoria;
   if (nova) {
+    if (await emExecucao(ano)) return { sucesso: false, erro: `O exercício ${ano} já está em execução: a cota dele não é alterada por aqui. Informe a cota em Configurações, Exercício.` };
     const { data: ok, error: e0 } = await db.from("exercicios").update({ cota_por_vereador: nova.para }).eq("ano", ano).select("ano");
     if (e0 || !ok?.length) return { sucesso: false, erro: "A planilha passa da cota do ano anterior e não foi possível ajustar a cota. Informe a cota em Configurações, Exercício." };
   }
@@ -196,7 +198,7 @@ export async function montarExercicio(ano: number, vistas: { camaraId: string; d
   }
 
   // Tipo de execução de cada emenda nova (a rotina do banco só conhece a modalidade).
-  const { data: criadas } = await db.from("emendas").select("id,numero,tipo_execucao").eq("ano", ano);
+  const { data: criadas } = await db.from("v_emendas").select("id,numero,tipo_execucao,empenhado,pago").eq("ano", ano);
   const idDe = new Map((criadas ?? []).map((e) => [e.numero, e]));
   const porTipo = new Map<TipoExecucao, string[]>();
   for (const l of linhas) {
@@ -215,8 +217,9 @@ export async function montarExercicio(ano: number, vistas: { camaraId: string; d
     if (e1) console.error("[montarExercicio] instrumento", e1);
   }
 
-  // Impedimentos: só onde ainda não há um aberto.
-  const impedidas = linhas.filter((l) => l.impedimento && idDe.has(l.numero));
+  // Impedimentos: só onde ainda não há um aberto, e nunca em emenda que já tem empenho ou pagamento (aí se registra na própria emenda).
+  const semExecucao = (n: number) => { const e = idDe.get(n); return !!e && !(Number(e.empenhado) > 0) && !(Number(e.pago) > 0); };
+  const impedidas = linhas.filter((l) => l.impedimento && semExecucao(l.numero));
   let abertas = 0;
   if (impedidas.length) {
     const ids = impedidas.map((l) => idDe.get(l.numero)!.id);

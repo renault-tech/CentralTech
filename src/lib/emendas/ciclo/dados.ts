@@ -61,6 +61,15 @@ export const listarPrazos = cache(async (ano: number): Promise<Prazo[]> => {
   return (data ?? []).map((p) => ({ ...p, chave: p.chave ?? "" }));
 });
 
+/** Já há empenho ou pagamento no ano: a preparação não mexe mais nele (o banco também recusa a planilha). */
+export const emExecucao = cache(async (ano: number): Promise<boolean> => {
+  const db = await criarClienteEmendas();
+  const { count, error } = await db.from("v_emendas").select("id", { head: true, count: "exact" }).eq("ano", ano).or("empenhado.gt.0,pago.gt.0");
+  if (error) console.error("[emExecucao]", error.code, error.message);
+  // Sem resposta do banco, trata como em execução: na dúvida, não altera.
+  return !!error || (count ?? 0) > 0;
+});
+
 export type RemessaCompleta = RemessaRow & { linhas: LinhaDevolutiva[] };
 
 export const listarRemessas = cache(async (ano: number): Promise<RemessaRow[]> => {

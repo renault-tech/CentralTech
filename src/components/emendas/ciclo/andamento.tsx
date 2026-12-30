@@ -23,6 +23,8 @@ export type DadosAndamento = {
   ano: number;
   gestor: boolean;
   encerrado: boolean;
+  /** Já há empenho ou pagamento: nada aqui altera o ano, as mudanças são feitas em cada emenda. */
+  emExecucao: boolean;
   /** O que leis e pareceres ainda podem definir. Não impede nenhum passo. */
   aDefinir: GrupoDefinicoes[];
   podeDecidir: boolean;
@@ -86,7 +88,7 @@ export function AndamentoPreparacao({ d }: { d: DadosAndamento }) {
           {def.total > 0 && (
             <>
               <p>Siga com os outros passos. Quando a lei ou o parecer chegar, cadastre aqui: a plataforma mostra o que muda.</p>
-              <ADefinir ano={d.ano} grupos={d.aDefinir} podeDecidir={d.podeDecidir && !d.encerrado} />
+              <ADefinir ano={d.ano} grupos={d.aDefinir} podeDecidir={d.podeDecidir && !d.encerrado && !d.emExecucao} />
             </>
           )}
           <p>
@@ -130,7 +132,7 @@ export function AndamentoPreparacao({ d }: { d: DadosAndamento }) {
               </Link>
             </>
           )}
-          {d.gestor && !d.encerrado && <EnviarPlanilha d={d} origem="camara" />}
+          {d.gestor && !d.encerrado && (d.emExecucao ? <JaEmExecucao d={d} /> : <EnviarPlanilha d={d} origem="camara" />)}
         </div>
       )}
 
@@ -198,7 +200,7 @@ export function AndamentoPreparacao({ d }: { d: DadosAndamento }) {
               <p className="text-xs text-slate-600">Altere direto nas colunas o que mudou e preencha Impedimento e Justificativa. O que ficar em branco continua como a Câmara mandou.</p>
             </div>
           )}
-          {d.camara && d.gestor && !d.encerrado && <EnviarPlanilha d={d} origem="devolutiva" />}
+          {d.camara && d.gestor && !d.encerrado && (d.emExecucao ? <JaEmExecucao d={d} /> : <EnviarPlanilha d={d} origem="devolutiva" />)}
         </div>
       )}
 
@@ -321,6 +323,10 @@ function consequencia(d: DadosAndamento, origem: "camara" | "devolutiva"): strin
     perde ? `Deixam de valer e precisam ser refeitas: ${perde}.` : "",
     d.emendasNoCadastro > 0 ? "As emendas que já estão no cadastro não mudam." : "",
   ].filter(Boolean).join(" ");
+}
+
+function JaEmExecucao({ d }: { d: DadosAndamento }) {
+  return <p className="text-sm text-slate-700">O exercício {d.ano} já está em execução e não recebe planilha. Para preparar outro ano, escolha-o no alto da tela.</p>;
 }
 
 function Refazer({ children }: { children: React.ReactNode }) {
