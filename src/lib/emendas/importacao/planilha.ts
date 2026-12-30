@@ -37,6 +37,9 @@ export type LinhaImportacao = {
   data_pagamento: string | null;
   pendencias: string[];
   remanejamento: { antes: Record<string, string>; depois: Record<string, string> } | null;
+  /** Colunas da devolutiva da Prefeitura: "Impedimento" (Sim/Não) e "Justificativa". Ausentes ou vazias = null. */
+  impedimento?: boolean | null;
+  justificativa?: string | null;
 };
 
 export type ResultadoLeitura = { linhas: LinhaImportacao[]; erros: string[] };
@@ -53,6 +56,8 @@ const COLUNAS = {
   secretaria: ["secretaria"],
   saude: ["saude", "saúde"],
   status: ["status"],
+  impedimento: ["impedimento", "impedimento (sim/nao)"],
+  justificativa: ["justificativa", "justificativa do impedimento"],
 } as const;
 
 function normalizar(s: string): string {
@@ -75,6 +80,13 @@ function texto(v: unknown): string {
   }
   if (typeof v === "object" && v !== null && "result" in v) return texto((v as { result: unknown }).result);
   return String(v).replace(/\s+/g, " ").trim();
+}
+
+function simOuNao(s: string): boolean | null {
+  const n = normalizar(s);
+  if (/^(sim|s|x|impedida|impedimento)$/.test(n)) return true;
+  if (/^(nao|n|exequivel|sem impedimento)$/.test(n)) return false;
+  return null;
 }
 
 function numero(v: unknown): number | null {
@@ -182,6 +194,8 @@ export function interpretarLinhas(atual: Registro[], original: Registro[] | null
       data_pagamento: st.dataPagamento,
       pendencias: st.pendencias,
       remanejamento,
+      impedimento: simOuNao(texto(campo(r, "impedimento"))),
+      justificativa: texto(campo(r, "justificativa")).slice(0, 4000) || null,
     });
   }
 
@@ -199,13 +213,25 @@ export async function lerPlanilha(arquivo: ArrayBuffer): Promise<ResultadoLeitur
 
   const abas = wb.worksheets.map((w) => w.name);
   const registros = wb.worksheets.map((ws) => {
+    // O cabeçalho costuma estar na 1ª linha; aceita título em cima (até a 8ª), procurando a linha que tem "Emenda" e "Valor".
+    let linhaCab = 1;
+    for (let i = 1; i <= Math.min(8, ws.rowCount); i++) {
+      const nomes: string[] = [];
+      ws.getRow(i).eachCell((c) => {
+        nomes.push(normalizar(texto(c.value)));
+      });
+      if (nomes.includes("emenda") && nomes.includes("valor")) {
+        linhaCab = i;
+        break;
+      }
+    }
     const cab: string[] = [];
-    ws.getRow(1).eachCell({ includeEmpty: true }, (c, col) => {
+    ws.getRow(linhaCab).eachCell({ includeEmpty: true }, (c, col) => {
       cab[col] = texto(c.value);
     });
     const out: Registro[] = [];
     ws.eachRow((row, i) => {
-      if (i === 1) return;
+      if (i <= linhaCab) return;
       const r: Registro = {};
       row.eachCell({ includeEmpty: false }, (c, col) => {
         if (cab[col]) r[cab[col]] = c.value;

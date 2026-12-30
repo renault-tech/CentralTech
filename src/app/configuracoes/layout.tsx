@@ -4,7 +4,7 @@ import { redirect } from "next/navigation";
 import { obterUsuarioAtual } from "@/lib/auth/perfil";
 import { CabecalhoHub } from "@/components/layout/cabecalho-hub";
 import { CabecalhoPagina } from "@/components/layout/cabecalho-pagina";
-import { GradeConfiguracoes, MenuConfiguracoes } from "@/components/layout/menu-configuracoes";
+import { GradeConfiguracoes } from "@/components/layout/menu-configuracoes";
 import { contarSolicitacoesPendentes } from "@/lib/dados/solicitacoes";
 
 export const dynamic = "force-dynamic";
@@ -31,7 +31,7 @@ export default async function LayoutConfiguracoes({
         />
 
         <div className="mt-5">
-          <GradeConfiguracoes menu={<MenuConfiguracoes area="central" contagens={{ "/configuracoes/solicitacoes": pendentes }} />}>{children}</GradeConfiguracoes>
+          <GradeConfiguracoes area="central" contagens={{ "/configuracoes/solicitacoes": pendentes }}>{children}</GradeConfiguracoes>
         </div>
       </main>
       <VoltarAoTopo />

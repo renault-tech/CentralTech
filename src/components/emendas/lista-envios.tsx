@@ -14,8 +14,9 @@ import { compararNotasComEmenda, formatarCnpj } from "@/lib/emendas/nota-fiscal"
 import type { EnvioListado } from "@/lib/emendas/dados-envios";
 import { ROTULO_DRIVE } from "@/lib/emendas/documentos-drive";
 import { dataBr } from "@/lib/emendas/regras";
+import { CLASSE_BOTAO } from "@/components/modulo/ui";
 
-const BOTAO = "inline-flex min-h-9 items-center rounded-lg bg-[#6B4FBB] px-3.5 py-1 text-sm font-medium text-white hover:bg-[#5B3FA8] disabled:opacity-50";
+const BOTAO = CLASSE_BOTAO;
 const BOTAO_2 = "inline-flex min-h-9 items-center rounded-lg border border-slate-300 bg-white px-3.5 py-1 text-sm text-cataguases-marinho hover:bg-slate-50 disabled:opacity-50";
 
 /** Documentos enviados pelas secretarias, esperando decisão. Só o gestor decide; os demais veem o andamento dos próprios. */

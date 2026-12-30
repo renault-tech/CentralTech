@@ -49,14 +49,13 @@ import type { DetalheCompleto } from "@/lib/emendas/detalhe-completo";
 import { useDialogos } from "@/components/ui/dialogos";
 import { BarraPorCompra, ChipTipoCompra, SeletorTipoCompra } from "@/components/emendas/tipo-compra-ui";
 import { exigeNumeroDocumento, exigeTipoCompra, tipoDaChave, type TipoCompra } from "@/lib/emendas/tipos-compra";
+import { CLASSE_BOTAO, CLASSE_BOTAO_SECUNDARIO } from "@/components/modulo/ui";
 
 export const CAMPO =
   "w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-cataguases-marinho outline-none focus:border-[#6B4FBB] focus:ring-1 focus:ring-[#6B4FBB]";
-export const BOTAO_PRIMARIO =
-  "inline-flex min-h-10 items-center justify-center gap-1.5 rounded-lg bg-[#6B4FBB] px-4 py-1.5 text-center text-sm leading-snug font-medium text-white hover:bg-[#5B3FA8] disabled:opacity-50";
+export const BOTAO_PRIMARIO = CLASSE_BOTAO;
 const BOTAO_COMPACTO = "min-h-8 px-3 py-1 text-[0.8125rem]";
-export const BOTAO_SECUNDARIO =
-  "inline-flex min-h-10 items-center justify-center gap-1.5 rounded-lg border border-slate-300 bg-white px-4 py-1.5 text-center text-sm leading-snug text-cataguases-marinho hover:bg-slate-50 disabled:opacity-50";
+export const BOTAO_SECUNDARIO = CLASSE_BOTAO_SECUNDARIO;
 
 const TIPOS_DOC: { valor: TipoDocumento; rotulo: string; modalidade?: "repasse" | "direta" }[] = [
   { valor: "plano_trabalho", rotulo: "Plano de trabalho (IN 05/2025, art. 7º, IX)" },
@@ -380,7 +379,7 @@ export function DetalheEmendaCliente({
           {aba === "documentacao" && (
             <AbaDocumentacao
               exigidos={documentosExigidos(tipoDaEmenda(emenda), { saude: emenda.saude, anuenciaSus: detalhe.execucao?.anuencia_sus ?? null, instrumento: detalhe.execucao?.instrumento ?? null })}
-              comprovacao={[...documentosComprobatorios(tipoDaEmenda(emenda), emenda.ano).map((c) => ({ ...c, obrigatorio: true })), ...(tipoDaEmenda(emenda) === "direta" ? [] : [{ ...PROVA_PRESTACAO, obrigatorio: false }])]}
+              comprovacao={[...documentosComprobatorios(tipoDaEmenda(emenda), envio?.exigeNotas ?? emenda.ano).map((c) => ({ ...c, obrigatorio: true })), ...(tipoDaEmenda(emenda) === "direta" ? [] : [{ ...PROVA_PRESTACAO, obrigatorio: false }])]}
               bloqueioPrestacao={motivoPrestacaoAntecipada(fases)}
               contaIrregular={registroDaLinha(detalhe.acompanhamento)}
               docsDrive={detalhe.docsDrive}
@@ -483,7 +482,7 @@ export function DetalheEmendaCliente({
 
           {aba === "financeiro" && (
             <div className="flex flex-col gap-4">
-              <CartoesFinanceiros emendaId={emenda.id} valor={emenda.valor} empenhado={emenda.empenhado} pago={emenda.pago} etapa={emenda.etapa} conciliacao={detalhe.conciliacao} encerramento={detalhe.encerramento} tipo={tipoDaEmenda(emenda)} ano={emenda.ano} provasLigadas={detalhe.docsDrive.map((d) => d.tipo as string)} gestor={gestor} executar={executar} />
+              <CartoesFinanceiros emendaId={emenda.id} valor={emenda.valor} empenhado={emenda.empenhado} pago={emenda.pago} etapa={emenda.etapa} conciliacao={detalhe.conciliacao} encerramento={detalhe.encerramento} tipo={tipoDaEmenda(emenda)} regraNotas={envio?.exigeNotas ?? emenda.ano} provasLigadas={detalhe.docsDrive.map((d) => d.tipo as string)} gestor={gestor} executar={executar} />
               {tipoDaEmenda(emenda) === "direta" && <BarraPorCompra movimentos={movimentos} catalogo={detalhe.tiposCompra} />}
               <TabelaAdaptavel ate="estreita">
                 <table className="w-full border-collapse text-[0.8125rem]">
@@ -1291,7 +1290,7 @@ function LinhaMovimento({
         <td className="px-3 py-2 text-right align-top"><input inputMode="decimal" className={cn(CAMPO, "w-32 text-right tabular-nums")} value={valorTexto} onChange={(e) => setValorTexto(e.target.value)} aria-label="Valor" placeholder="0,00" disabled={salvando} /></td>
         <td className="px-3 py-2 align-top">
           <div className="flex items-center justify-end gap-1.5">
-            <button type="button" aria-label="Salvar correção" title="Salvar" className="inline-flex h-9 w-9 items-center justify-center rounded-lg bg-[#6B4FBB] text-white shadow-sm hover:bg-[#5B3FA8] disabled:opacity-50" onClick={salvar} disabled={salvando}>
+            <button type="button" aria-label="Salvar correção" title="Salvar" className="inline-flex h-9 w-9 items-center justify-center rounded-lg bg-[color:var(--modulo-texto)] text-white shadow-sm hover:brightness-125 disabled:opacity-50" onClick={salvar} disabled={salvando}>
               <Check className={cn("h-4 w-4", salvando && "animate-pulse")} aria-hidden />
             </button>
             <button type="button" aria-label="Cancelar" title="Cancelar" className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-slate-300 bg-white text-slate-600 hover:bg-slate-50 disabled:opacity-50" onClick={() => setEditando(false)} disabled={salvando}>

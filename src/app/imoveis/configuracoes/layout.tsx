@@ -1,7 +1,7 @@
 import { redirect } from "next/navigation";
 
-import { GradeConfiguracoes, MenuConfiguracoes } from "@/components/layout/menu-configuracoes";
-import { CabecalhoPagina } from "@/components/layout/cabecalho-pagina";
+import { GradeConfiguracoes } from "@/components/layout/menu-configuracoes";
+import { TituloConfiguracoes } from "@/components/layout/titulo-configuracoes";
 import { obterContextoImoveis } from "@/lib/imoveis/dados";
 
 export const dynamic = "force-dynamic";
@@ -11,9 +11,9 @@ export default async function LayoutConfiguracoesImoveis({ children }: { childre
   const ctx = await obterContextoImoveis();
   if (ctx.situacao !== "ok" || !ctx.gestor) redirect("/imoveis");
   return (
-    <div className="flex flex-col gap-5">
-      <CabecalhoPagina titulo="Configurações de Imóveis e Consumo" />
-      <GradeConfiguracoes menu={<MenuConfiguracoes area="imoveis" />}>{children}</GradeConfiguracoes>
+    <div className="flex flex-col gap-3">
+      <TituloConfiguracoes area="imoveis" />
+      <GradeConfiguracoes area="imoveis">{children}</GradeConfiguracoes>
     </div>
   );
 }

@@ -7,7 +7,7 @@ import { z } from "zod";
 import { TAG_PORTAL } from "@/lib/emendas/portal-tag";
 
 import { criarClienteEmendas } from "@/lib/supabase/emendas-cliente";
-import { listarFasesCatalogo, obterCatalogoEtapas, obterContextoEmendas, podeEditarSecretaria } from "@/lib/emendas/dados";
+import { listarFasesCatalogo, obterCatalogoEtapas, obterContextoEmendas, podeEditarSecretaria, regrasDoAno } from "@/lib/emendas/dados";
 import { avancarEtapaPorLancamentos, avancarEtapaPorProcesso } from "@/lib/emendas/etapa-financeira";
 import { proporAlteracoes } from "@/lib/emendas/actions-propostas";
 import { normalizarProcessos } from "@/lib/emendas/processo-licitatorio";
@@ -861,7 +861,7 @@ export async function salvarEncerramento(dados: z.input<typeof esquemaEncerramen
     tipo,
     financeiro: { valor: Number(em.valor), empenhado: t.empenhado, pago: t.pago },
     documentosLigados: (docs ?? []).map((d) => d.tipo as string),
-    ano: Number(em.ano),
+    regraNotas: (await regrasDoAno(Number(em.ano))).exige_notas_atesto,
     devolucaoValor: a.data.devolucaoValor ?? null,
     devolucaoData: a.data.devolucaoData ?? null,
     observacao: a.data.observacao ?? null,

@@ -8,6 +8,7 @@ import { FileSpreadsheet } from "lucide-react";
 import { confirmarImportacao, previaImportacao, type PreviaImportacao } from "@/lib/emendas/actions-config";
 import { brl, dataBr } from "@/lib/emendas/regras";
 import { cn } from "@/lib/utils";
+import { CLASSE_BOTAO } from "@/components/modulo/ui";
 
 /**
  * Importação em três passos (prévia → revisão → confirmação). A prévia não
@@ -90,7 +91,7 @@ export function Importador({ anos }: { anos: number[] }) {
             type="button"
             disabled={!arquivo || processando !== null}
             onClick={gerarPrevia}
-            className="h-10 rounded-lg bg-[#6B4FBB] px-4 text-sm font-medium text-white hover:bg-[#5B3FA8] disabled:opacity-50"
+            className={CLASSE_BOTAO}
           >
             {processando === "previa" ? "Lendo…" : "1. Gerar prévia"}
           </button>
@@ -211,7 +212,7 @@ export function Importador({ anos }: { anos: number[] }) {
               type="button"
               disabled={previa.erros.length > 0 || processando !== null}
               onClick={gravar}
-              className="h-10 rounded-lg bg-[#6B4FBB] px-5 text-sm font-medium text-white hover:bg-[#5B3FA8] disabled:opacity-50"
+              className={CLASSE_BOTAO}
             >
               {processando === "gravando" ? "Gravando…" : `3. Importar ${previa.linhas.length - previa.jaCadastradas.length} emendas`}
             </button>

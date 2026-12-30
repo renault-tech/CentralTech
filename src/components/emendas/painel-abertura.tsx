@@ -12,7 +12,7 @@ import { Valor } from "@/components/modulo/valor-exato";
 import { COR_DINHEIRO } from "@/lib/emendas/cores-financeiras";
 import { TIPOS_EXECUCAO } from "@/lib/emendas/fases";
 import type { ItemAtencao, Painel } from "@/lib/emendas/painel-abertura";
-import { brl, brlCurto, pct } from "@/lib/emendas/regras";
+import { brl, brlCurto, dataBr, pct } from "@/lib/emendas/regras";
 import { cn } from "@/lib/utils";
 
 const CARTAO = "emd-entra rounded-2xl border border-slate-200 bg-white p-4 sm:p-5";
@@ -64,7 +64,7 @@ function Anel({ fracao, cor, rotulo }: { fracao: number; cor: string; rotulo: st
  * Degrau 1: a única faixa de aviso do Painel (nas outras telas o prazo aparece na linha dos filtros). Baixa em repouso; com o mouse
  * (ou o foco) ela se abre por cima do conteúdo, com os números, sem empurrar nada.
  */
-function Frase({ p, diasFim, ano }: { p: Painel; diasFim: number; ano: number }) {
+function Frase({ p, diasFim }: { p: Painel; diasFim: number }) {
   const m = p.meta;
   const ok = m.atingida;
   const cor = ok ? "#059669" : "#B91C1C";
@@ -97,7 +97,7 @@ function Frase({ p, diasFim, ano }: { p: Painel; diasFim: number; ano: number })
             <ul className="space-y-1 pb-2.5 pl-5 pt-1 text-[0.8125rem] leading-snug text-slate-700">
               {!ok && (
                 <li>
-                  Até 31/12/{ano}, todo o valor a executar ({brl(m.base)}: aprovado menos as emendas impedidas) precisa estar pago ou empenhado. Faltam empenhar {brl(m.semEmpenho)}.
+                  Até {dataBr(m.limiteEmpenho)}, todo o valor a executar ({brl(m.base)}: aprovado menos as emendas impedidas) precisa estar pago ou empenhado. Faltam empenhar {brl(m.semEmpenho)}.
                 </li>
               )}
               {(m.minimoAPagar ?? 0) > 0.005 && m.metaDePagamento != null && (
@@ -395,7 +395,7 @@ function MetaLegal({ p }: { p: Painel }) {
       valor: m.semEmpenho,
       risco: m.semEmpenho > 0.005,
       apoio: "Sem empenho + empenhos parciais",
-      conta: `Parte do valor a executar (${brl(m.base)}) ainda sem empenho, que precisa ser empenhada até 31/12. Emendas impedidas não entram.${m.economia > 0.5 ? ` Não entram ${brl(m.economia)} já registrados como economia.` : ""}`,
+      conta: `Parte do valor a executar (${brl(m.base)}) ainda sem empenho, que precisa ser empenhada até ${dataBr(m.limiteEmpenho)}. Emendas impedidas não entram.${m.economia > 0.5 ? ` Não entram ${brl(m.economia)} já registrados como economia.` : ""}`,
     },
   ];
   return (
@@ -941,7 +941,7 @@ export function PainelAbertura({ painel: p, ano, saudacao, dataExtenso, diasFim,
         </p>
       )}
 
-      <Frase p={p} diasFim={diasFim} ano={ano} />
+      <Frase p={p} diasFim={diasFim} />
       <div className="grid gap-3.5 lg:grid-cols-[minmax(0,1fr)_minmax(17rem,22rem)]">
         <Hero p={p} ano={ano} />
         <Atencao itens={p.atencao} />

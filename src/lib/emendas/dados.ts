@@ -10,6 +10,7 @@ import { temAcessoAoModulo } from "@/lib/sso/gerar-link";
 import { type DocumentoDrive } from "@/lib/emendas/documentos-drive";
 import { cookies } from "next/headers";
 import type { Conciliacao } from "@/lib/emendas/conciliacao";
+import { regrasDoExercicio, type RegrasAno } from "@/lib/emendas/ciclo/regras-ano";
 import { COOKIE_EXERCICIO } from "@/lib/emendas/exercicio-cookie";
 import type { Encerramento } from "@/lib/emendas/encerramento";
 import type { AcompanhamentoConta } from "@/lib/emendas/conta-irregular";
@@ -104,6 +105,11 @@ export const listarExercicios = cache(
 );
 
 /** Exercício pedido na URL, senão o mais recente aberto, senão o mais recente. */
+/** Regras em vigor no exercício (o que foi configurado, por cima do padrão do ano). */
+export async function regrasDoAno(ano: number): Promise<RegrasAno> {
+  return regrasDoExercicio((await listarExercicios()).find((e) => e.ano === ano) ?? { ano });
+}
+
 export async function resolverExercicio(anoParam?: string | null): Promise<{ exercicio: Exercicio | null; exercicios: Exercicio[] }> {
   const exercicios = await listarExercicios();
   // Prioridade: ano na URL → exercício escolhido no seletor (cookie) → o mais recente aberto → o mais recente.

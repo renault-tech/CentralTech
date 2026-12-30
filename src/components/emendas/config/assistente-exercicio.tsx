@@ -2,7 +2,7 @@
 
 import * as React from "react";
 import Link from "next/link";
-import { CheckCircle2, ChevronRight, CircleDashed, Lock, LockOpen, Rocket } from "lucide-react";
+import { ChevronRight, Lock, LockOpen, Rocket } from "lucide-react";
 
 import { BOTAO, CAMPO, Erro, Secao, useSalvar } from "@/components/emendas/config/editores";
 import { abrirExercicio, fecharExercicio, reabrirExercicio } from "@/lib/emendas/actions-config";
@@ -14,84 +14,35 @@ export type DadosAssistente = {
   ano: number;
   situacao: "aberto" | "encerrado";
   anosExistentes: number[];
-  parametrosCompletos: boolean;
-  faltaParametro: string[];
-  vereadoresAtivos: number;
-  emendas: number;
-  remanejadas: number;
-  /** Exercício imediatamente anterior, se existir: quanto falta definir antes de fechá-lo. */
+  exercicios: { ano: number; situacao: "aberto" | "encerrado" }[];
+  /** O exercício a encerrar: o próprio selecionado, com o que ainda falta definir. */
   anterior: { ano: number; situacao: "aberto" | "encerrado"; semSituacao: number; restosAPagar: number } | null;
 };
 
-type Passo = { n: number; titulo: string; ok: boolean; texto: string; href?: string; acao?: string };
+const NOME_SITUACAO = { aberto: "Aberto", encerrado: "Encerrado" } as const;
 
-/**
- * Assistente de exercício (Configurações › Exercício): mostra, passo a passo, o que falta para o exercício selecionado estar pronto
- * (parâmetros, vereadores, emendas aprovadas, ajustes pós-exequibilidade) e permite abrir um ano novo copiando o anterior e fechar o
- * anterior com a conferência do que ficou sem situação. Cada passo leva à tela onde se resolve.
- */
-export function AssistenteExercicio({ dados }: { dados: DadosAssistente }) {
-  const passos: Passo[] = [
-    { n: 1, titulo: "Exercício criado", ok: true, texto: `O exercício ${dados.ano} existe e está ${dados.situacao === "aberto" ? "aberto" : "encerrado"}.` },
-    {
-      n: 2,
-      titulo: "Parâmetros do ano",
-      ok: dados.parametrosCompletos,
-      texto: dados.parametrosCompletos ? "Cota por vereador, LOA, lei e prazo de exequibilidade preenchidos." : `Falta: ${dados.faltaParametro.join(", ")}. Preencha nos quadros abaixo.`,
-    },
-    {
-      n: 3,
-      titulo: "Vereadores",
-      ok: dados.vereadoresAtivos > 0,
-      texto: `${dados.vereadoresAtivos} vereador(es) ativo(s). Quem saiu ou entrou se ajusta em Vereadores (o cadastro vale para todos os anos).`,
-      href: "/emendas/configuracoes/vereadores",
-      acao: "Conferir vereadores",
-    },
-    {
-      n: 4,
-      titulo: "Emendas aprovadas (planilha)",
-      ok: dados.emendas > 0,
-      texto: dados.emendas > 0 ? `${dados.emendas} emenda(s) cadastradas em ${dados.ano}.` : `Nenhuma emenda em ${dados.ano} ainda. Importe a planilha das emendas aprovadas: a prévia confere vereadores, cota e destinações antes de gravar.`,
-      href: `/emendas/configuracoes/importar?ano=${dados.ano}`,
-      acao: "Importar planilha",
-    },
-    {
-      n: 5,
-      titulo: "Ajustes depois da exequibilidade",
-      ok: dados.remanejadas > 0,
-      texto: dados.remanejadas > 0 ? `${dados.remanejadas} emenda(s) já remanejada(s). Se a planilha mudar de novo, compare e aplique só o que mudou.` : "Se a planilha mudar depois da análise de exequibilidade, importe a versão atualizada: a plataforma mostra só o que mudou, e cada ajuste vira remanejamento com ato e motivo.",
-      href: `/emendas/configuracoes/importar?ano=${dados.ano}#ajustes`,
-      acao: "Importar ajustes",
-    },
-  ];
-
+/** Abrir e encerrar exercícios. O passo a passo da virada do ano mora em Emendas › Preparação. */
+export function AberturaDeExercicio({ dados }: { dados: DadosAssistente }) {
   return (
-    <Secao titulo={`Assistente do exercício ${dados.ano}`} apoio="O que falta para este ano estar pronto, na ordem em que costuma ser feito. Cada passo leva à tela onde se resolve.">
-      <ol className="flex flex-col gap-2">
-        {passos.map((p) => (
-          <li key={p.n} className="flex flex-wrap items-start gap-3 rounded-lg border border-slate-200 px-3 py-2.5">
-            <span className="mt-0.5 shrink-0" aria-hidden>
-              {p.ok ? <CheckCircle2 className="h-5 w-5 text-green-700" /> : <CircleDashed className="h-5 w-5 text-amber-600" />}
-            </span>
-            <div className="min-w-0 flex-1">
-              <p className="text-sm font-medium text-cataguases-marinho">
-                {p.n}. {p.titulo} <span className="sr-only">{p.ok ? "(feito)" : "(pendente)"}</span>
-              </p>
-              <p className="text-xs text-slate-600">{p.texto}</p>
-            </div>
-            {p.href && (
-              <Link href={p.href} className="inline-flex min-h-9 items-center gap-1 rounded-lg border border-slate-300 bg-white px-3 text-xs font-medium text-cataguases-marinho hover:bg-slate-50">
-                {p.acao} <ChevronRight className="h-3.5 w-3.5" aria-hidden />
+    <div className="grid grid-cols-1 items-start gap-3 lg:grid-cols-2">
+      <Secao titulo="Exercícios">
+        <ul className="flex flex-col divide-y divide-slate-100">
+          {[...dados.exercicios].sort((a, b) => b.ano - a.ano).map((e) => (
+            <li key={e.ano} className="flex flex-wrap items-center gap-x-3 gap-y-1 py-2 text-sm">
+              <span className="w-12 font-semibold tabular-nums text-cataguases-marinho">{e.ano}</span>
+              <span className={cn("rounded-full px-2.5 py-0.5 text-xs font-semibold", e.situacao === "aberto" ? "bg-green-100 text-green-900" : "bg-slate-100 text-slate-700")}>{NOME_SITUACAO[e.situacao]}</span>
+              <Link href={`/emendas/preparacao?ano=${e.ano}`} className="ml-auto inline-flex min-h-10 items-center gap-1 text-[0.8125rem] font-medium text-[color:var(--modulo-tinta)] hover:underline sm:min-h-0">
+                Preparação de {e.ano} <ChevronRight className="h-3.5 w-3.5" aria-hidden />
               </Link>
-            )}
-          </li>
-        ))}
-        <li className="rounded-lg border border-slate-200 px-3 py-2.5">
-          <FecharAnterior dados={dados} />
-        </li>
-      </ol>
-      <NovoExercicio anos={dados.anosExistentes} />
-    </Secao>
+            </li>
+          ))}
+        </ul>
+        <NovoExercicio anos={dados.anosExistentes} />
+      </Secao>
+      <Secao titulo="Encerrar um exercício" apoio="Encerrado, o ano só recebe pagamentos de restos a pagar. Dá para reabrir.">
+        <FecharAnterior dados={dados} />
+      </Secao>
+    </div>
   );
 }
 
@@ -104,7 +55,7 @@ function FecharAnterior({ dados }: { dados: DadosAssistente }) {
   if (!a)
     return (
       <p className="text-sm text-slate-600">
-        <span className="font-medium text-cataguases-marinho">6. Fechar o exercício anterior:</span> não há exercício anterior a {dados.ano}.
+        Nenhum exercício para encerrar.
       </p>
     );
   const pendente = a.semSituacao > 0;
@@ -112,7 +63,7 @@ function FecharAnterior({ dados }: { dados: DadosAssistente }) {
     <div className="flex flex-col gap-2">
       <p className="flex flex-wrap items-center gap-2 text-sm font-medium text-cataguases-marinho">
         {a.situacao === "encerrado" ? <Lock className="h-4 w-4 text-slate-500" aria-hidden /> : <LockOpen className="h-4 w-4 text-amber-600" aria-hidden />}
-        6. Fechar o exercício {a.ano}
+        Exercício {a.ano}
         <span className={cn("rounded-full px-2 py-0.5 text-[0.75rem] font-medium", a.situacao === "encerrado" ? "bg-slate-100 text-slate-700" : "bg-amber-50 text-amber-900")}>{a.situacao === "encerrado" ? "encerrado" : "aberto"}</span>
       </p>
       <p className="text-xs text-slate-600">
@@ -169,7 +120,7 @@ function NovoExercicio({ anos }: { anos: number[] }) {
       <p className="flex items-center gap-2 text-sm font-medium text-cataguases-marinho">
         <Rocket className="h-4 w-4 text-[#5B3FA8]" aria-hidden /> Abrir um novo exercício
       </p>
-      <p className="text-xs text-slate-600">Copia do ano escolhido a cota por vereador, o mínimo da Saúde, a RCL e os dados do Município. LOA, lei e prazo de exequibilidade são de cada ano e ficam em branco.</p>
+      <p className="text-xs text-slate-600">Copia do ano escolhido a cota (para você conferir), o mínimo da saúde, os percentuais e os dados do Município. Leis, prazos e entendimentos são de cada ano.</p>
       <div className="flex flex-wrap items-end gap-2">
         <label className="flex flex-col gap-1 text-xs font-medium text-slate-700">
           Ano

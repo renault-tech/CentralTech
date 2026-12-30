@@ -1,0 +1,72 @@
+import { redirect } from "next/navigation";
+
+import { AbrirProximo } from "@/components/emendas/ciclo/abrir-proximo";
+import { AndamentoPreparacao, type DadosAndamento, type ResumoRemessa } from "@/components/emendas/ciclo/andamento";
+import { PrazosPorArea } from "@/components/emendas/ciclo/prazos-por-area";
+import { TituloTela } from "@/components/modulo/titulo-tela";
+import { Mensagem } from "@/components/modulo/ui";
+import { carregarPreparacao } from "@/lib/emendas/ciclo/carregar";
+import { cicloDisponivel, listarEntendimentos, listarNormas, listarPrazos, type RemessaCompleta } from "@/lib/emendas/ciclo/dados";
+import { andamentoPorArea } from "@/lib/emendas/ciclo/linhas";
+import { listarEmendasEmCache, obterContextoEmendas, resolverExercicio } from "@/lib/emendas/dados";
+import { ehGestor } from "@/lib/emendas/regras";
+
+export const metadata = { title: "Preparação do exercício · Emendas" };
+
+const resumoDe = (r: RemessaCompleta | null | undefined): ResumoRemessa | null => (r ? { arquivo: r.arquivo_nome, em: r.criado_em, quantidade: r.quantidade, total: r.total, avisos: r.avisos, documento: r.documento } : null);
+
+export default async function PreparacaoDoExercicio({ searchParams }: { searchParams: Promise<{ ano?: string }> }) {
+  const { ano } = await searchParams;
+  const [ctx, { exercicio, exercicios }, disponivel] = await Promise.all([obterContextoEmendas(), resolverExercicio(ano), cicloDisponivel()]);
+  if (ctx.situacao !== "ok" || !exercicio) redirect("/emendas");
+  const gestor = ehGestor(ctx.perfil);
+  const hoje = new Date().toLocaleDateString("sv-SE", { timeZone: "America/Sao_Paulo" });
+  const proximo = Math.max(...exercicios.map((e) => e.ano)) + 1;
+
+  if (!disponivel)
+    return (
+      <>
+        <TituloTela titulo="Preparação do exercício" />
+        <Mensagem tipo="aviso">A preparação do exercício ainda não foi ativada no banco de dados. Assim que a atualização for aplicada, esta tela passa a funcionar.</Mensagem>
+      </>
+    );
+
+  const [p, prazos, normas, entendimentos, emendas] = await Promise.all([carregarPreparacao(exercicio), listarPrazos(exercicio.ano), listarNormas(exercicio.ano), listarEntendimentos(exercicio.ano), listarEmendasEmCache(exercicio.ano)]);
+  const cfg = `/emendas/configuracoes/exercicio?ano=${exercicio.ano}`;
+  const falta: DadosAndamento["faltaNoAno"] = [];
+  if (!(Number(exercicio.cota_por_vereador) > 0)) falta.push({ texto: "cota por vereador", href: `${cfg}&s=limites` });
+  if (!exercicio.rcl) falta.push({ texto: "receita corrente líquida", href: `${cfg}&s=limites` });
+  if (!exercicio.loa_publicada_em && !exercicio.data_aprovacao_loa) falta.push({ texto: "publicação da LOA", href: `${cfg}&s=regras` });
+  if (!normas.length) falta.push({ texto: "leis e normas", href: `/emendas/configuracoes/leis?ano=${exercicio.ano}` });
+  const { areas, porSecretaria } = p ? andamentoPorArea(p.linhas) : { areas: [], porSecretaria: [] };
+
+  const dados: DadosAndamento = {
+    ano: exercicio.ano,
+    gestor,
+    encerrado: exercicio.situacao === "encerrado",
+    faltaNoAno: falta,
+    normas: { total: normas.length, aConferir: normas.filter((n) => !n.conferida_em).length },
+    entendimentos: { vigentes: entendimentos.filter((e) => e.situacao === "vigente").length, rascunhos: entendimentos.filter((e) => e.situacao === "rascunho").length },
+    camara: resumoDe(p?.camara),
+    gerais: gestor ? p?.pre.gerais ?? [] : [],
+    contagem: p?.pre.contagem ?? null,
+    areas,
+    porSecretaria,
+    devolutiva: resumoDe(p?.devolutiva),
+    cruzamento: p ? { contagem: p.cruzamento.contagem, totalCamara: p.cruzamento.totalCamara, totalFinal: p.cruzamento.totalFinal, totalImpedido: p.cruzamento.totalImpedido, saudeCamara: p.cruzamento.saudeCamara, saudeFinal: p.cruzamento.saudeFinal, porVereador: p.cruzamento.porVereador } : null,
+    bloqueios: p?.conferencia.bloqueios ?? [],
+    beneficiariosNovos: p?.conferencia.novosBeneficiarios.length ?? 0,
+    emendasNoCadastro: emendas.length,
+  };
+
+  return (
+    <div className="flex flex-col gap-3">
+      <TituloTela titulo={`Preparação de ${exercicio.ano}`} subtitulo="Da planilha da Câmara às emendas prontas para executar." />
+      {gestor && emendas.length > 0 && !exercicios.some((e) => e.ano > exercicio.ano) && <AbrirProximo ano={proximo} copiarDe={proximo - 1} />}
+      <div className="grid grid-cols-1 items-start gap-3 xl:grid-cols-[minmax(0,1fr)_24rem]">
+        <AndamentoPreparacao key={exercicio.ano} d={dados} />
+        <PrazosPorArea ano={exercicio.ano} prazos={prazos} hoje={hoje} gestor={gestor} temLoa={!!exercicio.loa_publicada_em} areaInicial={gestor ? null : "secretarias"} />
+      </div>
+    </div>
+  );
+}

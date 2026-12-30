@@ -9,6 +9,7 @@ import {
   CalendarClock,
   CarFront,
   CheckCheck,
+  ClipboardList,
   ChevronDown,
   Droplets,
   ExternalLink,
@@ -65,6 +66,7 @@ const ICONES: Record<string, LucideIcon> = {
   vencimentos: CalendarClock,
   chave: KeyRound,
   notas: StickyNote,
+  preparacao: ClipboardList,
 };
 export type NomeIcone = keyof typeof ICONES;
 

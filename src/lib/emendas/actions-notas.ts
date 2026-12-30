@@ -4,9 +4,9 @@ import { z } from "zod";
 
 import { tokenDeAcesso } from "@/lib/documentos/config";
 import { baixar } from "@/lib/documentos/google";
-import { obterContextoEmendas, podeEditarSecretaria } from "@/lib/emendas/dados";
+import { obterContextoEmendas, podeEditarSecretaria, regrasDoAno } from "@/lib/emendas/dados";
 import { revalidarCaminho as revalidatePath } from "@/lib/emendas/invalidar";
-import { exigeNotasNoAtesto, lerNotaFiscalDoTexto, podeGerarAtesto, validarNota, type NotaConferida, type NotaLida } from "@/lib/emendas/nota-fiscal";
+import { lerNotaFiscalDoTexto, podeGerarAtesto, validarNota, type NotaConferida, type NotaLida } from "@/lib/emendas/nota-fiscal";
 import { tipoDaEmenda } from "@/lib/emendas/fases";
 import { ehGestor } from "@/lib/emendas/regras";
 import { excedeuLimite, ipDoCliente } from "@/lib/seguranca/limite-requisicoes";
@@ -38,8 +38,9 @@ export async function listarNotasDaEmenda(emendaId: string): Promise<EstadoNotas
   const conf = new Map((notas.data ?? []).map((n) => [n.id as string, { id: n.id as string, numero: n.numero as string, emissao: n.emissao as string, valor: Number(n.valor), fornecedor: n.fornecedor as string, cnpj: (n.cnpj as string | null) ?? null } satisfies NotaConferida]));
   const lista: NotaDaEmenda[] = (docs.data ?? []).map((d) => ({ documentoId: d.id as string, titulo: String(d.titulo), conferida: conf.get(d.id as string) ?? null }));
   const confs = lista.filter((n) => n.conferida);
-  const estado = podeGerarAtesto(lista.length, confs.length, { totalNotas: confs.reduce((t, n) => t + (n.conferida?.valor ?? 0), 0), pago: Number(em.data.pago ?? 0), empenhado: Number(em.data.empenhado ?? 0) }, Number(em.data.ano));
-  return { direta, atestoGeradoEm: (ex.data?.atesto_gerado_em as string | null) ?? null, podeGerarAtesto: ehGestor(ctx.perfil) || podeEditarSecretaria(ctx, em.data.secretaria_id as string), podeConferir: ehGestor(ctx.perfil), notas: lista, podeGerar: estado.pode, exigeNotas: exigeNotasNoAtesto(Number(em.data.ano)), motivo: estado.motivo, valorEmenda: Number(em.data.valor ?? 0), empenhado: Number(em.data.empenhado ?? 0), pago: Number(em.data.pago ?? 0) };
+  const exigeNotas = (await regrasDoAno(Number(em.data.ano))).exige_notas_atesto;
+  const estado = podeGerarAtesto(lista.length, confs.length, { totalNotas: confs.reduce((t, n) => t + (n.conferida?.valor ?? 0), 0), pago: Number(em.data.pago ?? 0), empenhado: Number(em.data.empenhado ?? 0) }, exigeNotas);
+  return { direta, atestoGeradoEm: (ex.data?.atesto_gerado_em as string | null) ?? null, podeGerarAtesto: ehGestor(ctx.perfil) || podeEditarSecretaria(ctx, em.data.secretaria_id as string), podeConferir: ehGestor(ctx.perfil), notas: lista, podeGerar: estado.pode, exigeNotas, motivo: estado.motivo, valorEmenda: Number(em.data.valor ?? 0), empenhado: Number(em.data.empenhado ?? 0), pago: Number(em.data.pago ?? 0) };
 }
 
 export type LeituraNota = { sucesso: true; semTexto: boolean; nota: NotaLida } | { sucesso: false; erro: string };

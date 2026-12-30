@@ -3,8 +3,9 @@
 import * as React from "react";
 
 import { abrirPdf, renderizarPagina } from "@/lib/documentos/pdf-cliente";
+import { CLASSE_BOTAO } from "@/components/modulo/ui";
 
-const BOTAO = "inline-flex min-h-9 items-center justify-center rounded-lg bg-[#6B4FBB] px-4 py-1 text-sm font-medium text-white hover:bg-[#5B3FA8] disabled:opacity-50";
+const BOTAO = CLASSE_BOTAO;
 const BOTAO_2 = "inline-flex min-h-9 items-center justify-center rounded-lg border border-slate-300 bg-white px-3.5 py-1 text-sm text-cataguases-marinho hover:bg-slate-50 disabled:opacity-50";
 
 /**

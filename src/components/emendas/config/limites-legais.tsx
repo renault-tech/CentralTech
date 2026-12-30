@@ -99,7 +99,7 @@ export function EditorLimitesLegais({ exercicio, somaEmendas }: { exercicio: Exe
       </dl>
 
       <p className="mt-2 text-xs text-slate-500">
-        Para trazer as emendas do ano por planilha, use <Link href="/emendas/configuracoes/importar" className="underline underline-offset-2">Configurações › Importar</Link>; o total delas aparece acima. O número e a data da lei ficam em &ldquo;Datas&rdquo;.
+        Para trazer as emendas do ano por planilha, use <Link href="/emendas/configuracoes/importar" className="underline underline-offset-2">Configurações › Importar</Link>; o total delas aparece acima. O número e a data da lei ficam em &ldquo;Regras e datas&rdquo;.
       </p>
 
       <div className="mt-3 flex items-center gap-3">

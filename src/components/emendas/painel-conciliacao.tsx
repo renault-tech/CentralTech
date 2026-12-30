@@ -6,6 +6,7 @@ import { CheckCircle2, Undo2 } from "lucide-react";
 import { BOTAO_PRIMARIO, BOTAO_SECUNDARIO, CAMPO } from "@/components/emendas/detalhe-emenda";
 import { DicaAjuda } from "@/components/emendas/dica-ajuda";
 import { desfazerConciliacao, desfazerEncerramento, salvarConciliacao, salvarEncerramento } from "@/lib/emendas/actions";
+import type { RegraNotas } from "@/lib/emendas/nota-fiscal";
 import { COR_SITUACAO, documentosComprobatorios, justificativaObrigatoria, rotuloSituacao, type Encerramento, type SituacaoEncerramento, type TipoExecucaoEnc } from "@/lib/emendas/encerramento";
 import { situacaoConciliacao, type Conciliacao } from "@/lib/emendas/conciliacao";
 import { brl, dataBr } from "@/lib/emendas/regras";
@@ -116,11 +117,11 @@ export function CartoesFinanceiros({
   encerramento,
   tipo,
   provasLigadas,
-  ano,
+  regraNotas,
   gestor,
   executar,
 }: {
-  ano?: number | null;
+  regraNotas?: RegraNotas;
   emendaId: string;
   valor: number;
   empenhado: number;
@@ -139,7 +140,7 @@ export function CartoesFinanceiros({
   const semEmpenhar = Math.round((valor - empenhado) * 100) / 100;
   const acima = semEmpenhar < -0.005;
   const semSaldoPendente = semEmpenhar <= 0.005 && aPagar <= 0.005;
-  const form = { emendaId, tipo, provasLigadas, ano, gestor, executar, valor, empenhado, pago };
+  const form = { emendaId, tipo, provasLigadas, regraNotas, gestor, executar, valor, empenhado, pago };
   return (
     <div className="emd-fin flex flex-col gap-2">
       {encerramento && <FaixaEncerramento enc={encerramento} tipo={tipo} gestor={gestor} emendaId={emendaId} executar={executar} />}
@@ -170,7 +171,7 @@ export function CartoesFinanceiros({
 
 type Sit = ReturnType<typeof situacaoConciliacao>;
 
-type PropsForm = { ano?: number | null; emendaId: string; tipo: TipoExecucaoEnc; provasLigadas: string[]; gestor: boolean; executar: Executar; valor: number; empenhado: number; pago: number };
+type PropsForm = { regraNotas?: RegraNotas; emendaId: string; tipo: TipoExecucaoEnc; provasLigadas: string[]; gestor: boolean; executar: Executar; valor: number; empenhado: number; pago: number };
 
 function AcaoSaldo({ sit, c, falta, empenhado, aPagar, situacaoEnc, gestor, semEncerramento, form }: { sit: Sit; c: Conciliacao | null; falta: number; empenhado: number; aPagar: number; situacaoEnc: SituacaoEncerramento | null; gestor: boolean; semEncerramento: boolean; form: PropsForm }) {
   const { pendente, erro, enviar } = useEnvio(form.executar);
@@ -225,14 +226,14 @@ const DESCRICAO_SITUACAO: Record<SituacaoEncerramento, (tipo: TipoExecucaoEnc) =
 };
 
 /** Janela de encerramento: situação, comprovante (nota fiscal ou prestação de contas), devolução no repasse e observação. */
-function FormEncerramento({ emendaId, tipo, provasLigadas, ano, executar, opcoes, fechar }: PropsForm & { opcoes: SituacaoEncerramento[]; fechar: () => void }) {
+function FormEncerramento({ emendaId, tipo, provasLigadas, regraNotas, executar, opcoes, fechar }: PropsForm & { opcoes: SituacaoEncerramento[]; fechar: () => void }) {
   const { pendente, erro, enviar } = useEnvio(executar);
   const [situacao, setSituacao] = React.useState<SituacaoEncerramento>(opcoes[0]);
   const [obs, setObs] = React.useState("");
   const [dev, setDev] = React.useState("");
   const [devData, setDevData] = React.useState("");
   const [devDoc, setDevDoc] = React.useState("");
-  const provas = documentosComprobatorios(tipo, ano);
+  const provas = documentosComprobatorios(tipo, regraNotas);
   const faltam = provas.filter((p) => !provasLigadas.includes(p.tipo));
   const exigeProva = situacao === "cumprida" || situacao === "cumprida_economia";
   const comDevolucao = situacao === "cumprida_economia" && tipo !== "direta";

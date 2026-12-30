@@ -20,6 +20,9 @@ import {
 } from "@/lib/emendas/dados";
 import { alertas as calcularAlertas } from "@/lib/emendas/regras";
 import { diasEntre, montarPainel } from "@/lib/emendas/painel-abertura";
+import { listarPrazos } from "@/lib/emendas/ciclo/dados";
+import { NOME_AREA } from "@/lib/emendas/ciclo/prazos";
+import { limiteDoEmpenho } from "@/lib/emendas/ciclo/regras-ano";
 import { calcularLimites } from "@/lib/emendas/limites-exercicio";
 import { carregarPanorama } from "@/lib/emendas/panorama-dados";
 import { totaisPorCartao } from "@/lib/emendas/encerramento";
@@ -61,8 +64,8 @@ export default async function PaginaPainelEmendas({
     );
   }
 
-  const [emendas, vereadores, ctx, catalogo, propostasPendentes, documentosAguardando] = await medir("painel:emendas+cadastros", () =>
-    Promise.all([listarEmendasEmCache(exercicio.ano), listarVereadores(), obterContextoEmendas(), obterCatalogoEtapas(), contarPropostasPendentes().catch(() => 0), contarEnviosAguardando().catch(() => 0)])
+  const [emendas, vereadores, ctx, catalogo, propostasPendentes, documentosAguardando, prazosDoAno] = await medir("painel:emendas+cadastros", () =>
+    Promise.all([listarEmendasEmCache(exercicio.ano), listarVereadores(), obterContextoEmendas(), obterCatalogoEtapas(), contarPropostasPendentes().catch(() => 0), contarEnviosAguardando().catch(() => 0), listarPrazos(exercicio.ano)])
   );
   const ids = emendas.map((e) => e.id);
   const movimentos = await medir("painel:movimentos", () => lerComCache("movimentos", String(exercicio.ano), () => listarMovimentos(ids)));
@@ -117,6 +120,8 @@ export default async function PaginaPainelEmendas({
     tetoDescricao: parcial ? null : limites.tetoDescricao,
     aprovadoInformado: parcial ? null : exercicio.aprovado_loa_valor == null ? null : Number(exercicio.aprovado_loa_valor),
     prazoExequibilidade: exercicio.prazo_exequibilidade,
+    prazosDoAno: prazosDoAno.filter((p) => !p.concluido_em).map((p) => ({ titulo: p.titulo, area: NOME_AREA[p.area], fim: p.fim })),
+    limiteEmpenho: limiteDoEmpenho(exercicio),
     execucoes: execucoes.filter((x) => idsVisao.has(x.id)).map((x) => ({ emenda_id: x.id, vigencia_fim: x.vigencia_fim })),
     contagens: { propostasPendentes, documentosAguardando, executadasIncompletas, relatoriosGestao, semSituacao: totaisPorCartao(panorama.linhas).sem_situacao.quantidade, paradas },
     portalPublicado: admin ? Boolean(exercicio.portal_publicado_em) : null,

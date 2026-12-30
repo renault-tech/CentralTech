@@ -32,6 +32,10 @@ export type EntradaPainel = {
   /** Visão parcial (ex.: só execução direta). Quando preenchida, os limites legais não se aplicam a ela. */
   escopo?: string | null;
   prazoExequibilidade: string | null;
+  /** Prazos do exercício ainda não cumpridos (Preparação), já com o nome da área responsável. */
+  prazosDoAno?: { titulo: string; area: string; fim: string }[];
+  /** Último dia para empenhar (AAAA-MM-DD); vazio = 31/12. */
+  limiteEmpenho?: string;
   execucoes: { emenda_id: string; vigencia_fim: string | null }[];
   contagens: {
     propostasPendentes: number;
@@ -96,6 +100,8 @@ export type MetaExercicio = {
   aprovadoAcimaDoTeto: number | null;
   /** Aprovado − obrigação legal: positivo = aprovou acima, negativo = aprovou abaixo, nulo = obrigação não calculada. */
   diferencaParaObrigacao: number | null;
+  /** Último dia para empenhar, AAAA-MM-DD. */
+  limiteEmpenho: string;
   /** Parte do valor aprovado que ainda não tem emenda cadastrada (aprovado informado − soma das emendas). */
   semEmendaCadastrada: number;
   aprovadoOrigem: "informado" | "emendas";
@@ -382,7 +388,11 @@ export function montarPainel(e: EntradaPainel): Painel {
     const ns = numeros.sort((a, b) => a - b);
     prazos.push({ dias: diasEntre(e.hoje, data), titulo: ns.length === 1 ? "Vigência do termo termina" : `Vigência de ${ns.length} termos termina`, detalhe: `Emenda${ns.length > 1 ? "s" : ""} ${ns.slice(0, 4).join(", ")}${ns.length > 4 ? "…" : ""}` });
   }
-  if (e.prazoExequibilidade) {
+  for (const p of e.prazosDoAno ?? []) {
+    const d = diasEntre(e.hoje, p.fim);
+    if (d >= 0 && d <= 60) prazos.push({ dias: d, titulo: p.titulo, detalhe: p.area });
+  }
+  if (e.prazoExequibilidade && !e.prazosDoAno?.length) {
     const d = diasEntre(e.hoje, e.prazoExequibilidade);
     if (d >= 0 && d <= 60) prazos.push({ dias: d, titulo: "Prazo de exequibilidade", detalhe: "pareceres das secretarias sobre as emendas" });
   }
@@ -395,6 +405,7 @@ export function montarPainel(e: EntradaPainel): Painel {
   const semEmendaCadastrada = Math.max(0, aprovadoBase - total);
   const semEmp = semEmpenhar + semEmendaCadastrada;
   const meta: MetaExercicio = {
+    limiteEmpenho: e.limiteEmpenho ?? fim,
     aprovado: aprovadoBase,
     base: valorAExecutar,
     pago: b.pago,

@@ -13,6 +13,7 @@ import { criarClienteEmendas } from "@/lib/supabase/emendas-cliente";
 import { obterContextoEmendas } from "@/lib/emendas/dados";
 import { exigirDecisor } from "@/lib/emendas/master";
 import { ehGestor } from "@/lib/emendas/regras";
+import { garantirBeneficiarios } from "@/lib/emendas/ciclo/beneficiarios";
 import { validarDocumento } from "@/lib/emendas/documentos";
 import { CATEGORIAS, tipoDaCategoria } from "@/lib/emendas/categorias";
 import { lerPlanilha, type LinhaImportacao } from "@/lib/emendas/importacao/planilha";
@@ -792,6 +793,8 @@ export async function confirmarImportacao(formData: FormData): Promise<
   const r = await lerArquivo(formData);
   if ("erro" in r) return { sucesso: false, erro: r.erro as string };
   if (r.leitura.erros.length) return { sucesso: false, erro: "A planilha tem linhas com erro — corrija e gere a prévia de novo." };
+  const benef = await garantirBeneficiarios(r.leitura.linhas);
+  if (benef.erro) return { sucesso: false, erro: benef.erro };
 
   const payload = r.leitura.linhas.map((l) => ({
     numero: l.numero,
@@ -800,7 +803,7 @@ export async function confirmarImportacao(formData: FormData): Promise<
     objeto: l.objeto,
     descricao: l.descricao,
     valor: l.valor,
-    beneficiario: l.beneficiario,
+    beneficiario: benef.nome(l.beneficiario),
     unidade_codigo: l.unidade_codigo,
     saude: l.saude,
     funcional: l.funcional,
@@ -852,8 +855,10 @@ export async function abrirExercicio(dados: z.input<typeof esquemaAbrirExercicio
     base = {
       cota_por_vereador: origem.cota_por_vereador,
       percentual_saude_min: origem.percentual_saude_min,
-      rcl: origem.rcl,
+      // A RCL anda um ano junto com o exercício: a que serviu aos restos a pagar (ano - 1) passa a ser a base do teto do ano seguinte.
+      rcl: a.data.ano === a.data.copiarDe + 1 ? origem.rcl_restos : null,
       percentual_rcl: origem.percentual_rcl,
+      restos_teto_pct: origem.restos_teto_pct,
       municipio_nome: origem.municipio_nome,
       municipio_cnpj: origem.municipio_cnpj,
       unidade_parlamentar: origem.unidade_parlamentar,
@@ -863,7 +868,7 @@ export async function abrirExercicio(dados: z.input<typeof esquemaAbrirExercicio
   const { error } = await emendas.from("exercicios").insert({ ano: a.data.ano, situacao: "aberto", ...base });
   if (error) return { sucesso: false, erro: traduzir(error) };
   revalidar();
-  return { sucesso: true, aviso: `Exercício ${a.data.ano} aberto. Confira a cota por vereador e preencha a LOA e o prazo de exequibilidade.` };
+  return { sucesso: true, aviso: `Exercício ${a.data.ano} aberto. Confira a cota por vereador e os limites, e informe a publicação da LOA.` };
 }
 
 const esquemaFecharExercicio = z.object({
@@ -975,10 +980,12 @@ export async function aplicarAjustes(formData: FormData): Promise<{ sucesso: tru
 
   const linhasNovas = c.leitura.linhas.filter((l) => c.comparacao.novas.includes(l.numero) && novasMarcadas.has(l.numero));
   if (linhasNovas.length) {
+    const benef = await garantirBeneficiarios(linhasNovas);
+    if (benef.erro) return { sucesso: false, erro: `${itens.length ? `${itens.length} remanejamento(s) já aplicados. ` : ""}${benef.erro}` };
     const emendas = await criarClienteEmendas();
     const payload = linhasNovas.map((l) => ({
       numero: l.numero, numero_vereador: l.numero_vereador, vereador_numero: l.vereador_numero, objeto: l.objeto, descricao: l.descricao, valor: l.valor,
-      beneficiario: l.beneficiario, unidade_codigo: l.unidade_codigo, saude: l.saude, funcional: l.funcional, natureza: l.natureza, dotacao_texto: l.dotacao_texto,
+      beneficiario: benef.nome(l.beneficiario), unidade_codigo: l.unidade_codigo, saude: l.saude, funcional: l.funcional, natureza: l.natureza, dotacao_texto: l.dotacao_texto,
       ficha: l.ficha, status_original: l.status_original, etapa: l.etapa, empenho: l.empenho, data_pagamento: l.data_pagamento, remanejamento: null,
     }));
     const { error } = await emendas.rpc("importar", { p_ano: c.ano, p_emendas: payload });

@@ -11,8 +11,9 @@ import { apontarPasta, definirPermissaoDocumentos, desconectarDrive, dadosDoSele
 import type { PastaStatus, StatusArmazenamento } from "@/lib/documentos/config";
 import type { LinhaPermissaoDocumentos } from "@/lib/dados/documentos-config";
 import { AvisoOk } from "@/components/ui/toaster";
+import { CLASSE_BOTAO } from "@/components/modulo/ui";
 
-const BOTAO = "inline-flex min-h-9 items-center justify-center gap-1.5 rounded-lg bg-cataguases-marinho px-3.5 py-1 text-sm font-medium text-white hover:brightness-125 disabled:opacity-50";
+const BOTAO = CLASSE_BOTAO;
 const BOTAO_2 = "inline-flex min-h-9 items-center justify-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3.5 py-1 text-sm text-cataguases-marinho hover:bg-slate-50 disabled:opacity-50";
 const CARTAO = "rounded-xl border border-slate-200 bg-white p-4 sm:p-5";
 

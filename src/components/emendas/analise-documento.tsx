@@ -15,8 +15,9 @@ import { abrirPdf, gerarPdfTratado, renderizarPagina, type PdfAberto } from "@/l
 import { ROTULO_DADO, acrescentarSugestoes, buscarTexto, caixaDeDoisPontos, chaveDoTexto, sugerirIdenticos, caixaUtil, faltaConferir, mesclarSugestoes, sugerirTarjas, type Caixa, type Tarja } from "@/lib/documentos/tarja";
 import { decidirDocumentoEnviado } from "@/lib/emendas/actions-envio";
 import { concluirPublicacao, iniciarPublicacao, publicarOriginal } from "@/lib/emendas/actions-publicacao";
+import { CLASSE_BOTAO } from "@/components/modulo/ui";
 
-const BOTAO = "inline-flex min-h-10 items-center justify-center rounded-lg bg-[#6B4FBB] px-4 py-1 text-sm font-medium text-white hover:bg-[#5B3FA8] disabled:opacity-50";
+const BOTAO = CLASSE_BOTAO;
 const BOTAO_2 = "inline-flex min-h-10 items-center justify-center rounded-lg border border-slate-300 bg-white px-4 py-1 text-sm text-cataguases-marinho hover:bg-slate-50 disabled:opacity-50";
 const BOTAO_NAV = "inline-flex min-h-8 items-center justify-center rounded-md border border-slate-300 bg-white px-2.5 py-0.5 text-xs text-cataguases-marinho hover:bg-slate-50 disabled:opacity-50";
 const DPI_TELA = 110;

@@ -17,6 +17,7 @@ import {
   type TabelaPrevia,
   type TipoArquivo,
 } from "@/lib/modulo/previa-arquivo";
+import { CLASSE_BOTAO } from "@/components/modulo/ui";
 
 /** O que vai ser exportado: ou um endereço do servidor (gera o arquivo) ou um arquivo já pronto no navegador. */
 export type OrigemExportacao = { url: string; titulo?: string } | { arquivo: { nome: string; blob: Blob }; titulo?: string };
@@ -24,7 +25,7 @@ export type OrigemExportacao = { url: string; titulo?: string } | { arquivo: { n
 type Pronto = { nome: string; blob: Blob; tipo: TipoArquivo; bytes: Uint8Array };
 
 const LIMITE_PAGINAS_PREVIA = 12;
-const BOTAO = "inline-flex min-h-10 items-center justify-center gap-1.5 rounded-lg bg-[color:var(--modulo-texto,#0C1D33)] px-4 py-1 text-sm font-medium text-white hover:opacity-90 disabled:opacity-50";
+const BOTAO = CLASSE_BOTAO;
 const BOTAO_2 = "inline-flex min-h-10 items-center justify-center rounded-lg border border-slate-300 bg-white px-4 py-1 text-sm text-cataguases-marinho hover:bg-slate-50";
 
 /**

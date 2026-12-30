@@ -1,0 +1,469 @@
+"use client";
+
+import * as React from "react";
+import Link from "next/link";
+import { AlertTriangle, ArrowRight, Check, ChevronDown, CircleHelp, Download, FileSpreadsheet, Loader2 } from "lucide-react";
+
+import { BotaoExportarPrevia } from "@/components/modulo/previa-exportacao";
+import { TabelaAdaptavel } from "@/components/modulo/tabela-adaptavel";
+import { CLASSE_BOTAO, CLASSE_BOTAO_SECUNDARIO, Mensagem } from "@/components/modulo/ui";
+import { useDialogos } from "@/components/ui/dialogos";
+import { montarExercicio, receberRemessa } from "@/lib/emendas/ciclo/actions-remessas";
+import { NOME_CRUZADA, type Cruzamento, type SituacaoCruzada } from "@/lib/emendas/ciclo/cruzamento";
+import type { AndamentoArea } from "@/lib/emendas/ciclo/linhas";
+import { NOME_AREA } from "@/lib/emendas/ciclo/prazos";
+import type { VerificacaoGeral } from "@/lib/emendas/ciclo/pre-avaliacao";
+import { brl, dataBr } from "@/lib/emendas/regras";
+import { cn } from "@/lib/utils";
+
+export type ResumoRemessa = { arquivo: string; em: string; quantidade: number; total: number; avisos: string[]; documento: string | null };
+export type DadosAndamento = {
+  ano: number;
+  gestor: boolean;
+  encerrado: boolean;
+  /** O que falta configurar no ano, com o lugar de resolver. */
+  faltaNoAno: { texto: string; href: string }[];
+  normas: { total: number; aConferir: number };
+  entendimentos: { vigentes: number; rascunhos: number };
+  camara: ResumoRemessa | null;
+  gerais: VerificacaoGeral[];
+  contagem: { alta: number; media: number; baixa: number; limpas: number } | null;
+  areas: AndamentoArea[];
+  porSecretaria: { id: string; nome: string; feitas: number; total: number }[];
+  devolutiva: ResumoRemessa | null;
+  cruzamento: Omit<Cruzamento, "linhas"> | null;
+  bloqueios: { numeros: number[]; motivo: string }[];
+  beneficiariosNovos: number;
+  emendasNoCadastro: number;
+};
+
+type Estado = "feito" | "agora" | "depois";
+const n = (q: number, s: string, p: string) => `${q.toLocaleString("pt-BR")} ${q === 1 ? s : p}`;
+
+/** Passo a passo da virada do exercício: cada passo mostra a situação numa linha e abre no lugar o que há para fazer. */
+export function AndamentoPreparacao({ d }: { d: DadosAndamento }) {
+  const avaliadas = d.areas.find((a) => a.area === "secretarias");
+  const pronto: Record<string, boolean> = {
+    ano: d.faltaNoAno.length === 0,
+    camara: !!d.camara,
+    areas: !!avaliadas && avaliadas.total > 0 && d.areas.every((a) => a.feitas >= a.total),
+    devolutiva: !!d.devolutiva,
+    cadastro: d.emendasNoCadastro > 0,
+  };
+  const ordem = ["ano", "camara", "areas", "devolutiva", "cadastro"] as const;
+  // Ano que já tem emendas e nunca recebeu planilha (2026): as etapas do meio não aconteceram aqui e não são pendência.
+  const semPlanilha = d.emendasNoCadastro > 0 && !d.camara;
+  const atual = ordem.find((k) => !pronto[k] && !(semPlanilha && k !== "ano")) ?? null;
+  const [aberto, setAberto] = React.useState<string | null>(semPlanilha ? null : atual);
+  const estado = (k: string): Estado => (pronto[k] ? "feito" : k === atual ? "agora" : "depois");
+  const passo = (k: (typeof ordem)[number], numero: number, titulo: string, resumo: React.ReactNode, conteudo: React.ReactNode) => (
+    <Passo key={k} numero={numero} titulo={titulo} estado={estado(k)} resumo={resumo} aberto={aberto === k} aoAlternar={() => setAberto(aberto === k ? null : k)}>
+      {conteudo}
+    </Passo>
+  );
+  const c = d.cruzamento;
+
+  return (
+    <ol className="flex min-w-0 flex-col overflow-hidden rounded-xl border border-slate-200 bg-white" data-tour="passos-ciclo">
+      {passo(
+        "ano",
+        1,
+        `Regras e leis de ${d.ano}`,
+        d.faltaNoAno.length ? `Falta: ${d.faltaNoAno.map((f) => f.texto).join(", ")}` : `${n(d.normas.total, "norma", "normas")} e ${n(d.entendimentos.vigentes, "entendimento em vigor", "entendimentos em vigor")}`,
+        <div className="flex flex-col gap-3 text-sm text-slate-700">
+          {d.faltaNoAno.length > 0 && (
+            <ul className="flex flex-col gap-1">
+              {d.faltaNoAno.map((f) => (
+                <li key={f.texto}>
+                  <Link href={f.href} className="inline-flex min-h-10 items-center gap-1.5 font-medium text-[color:var(--modulo-tinta)] underline-offset-2 hover:underline sm:min-h-0">
+                    Informar {f.texto} <ArrowRight className="h-3.5 w-3.5" aria-hidden />
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          )}
+          <p>
+            Leis: {n(d.normas.total, "cadastrada", "cadastradas")}
+            {d.normas.aConferir > 0 && `, ${d.normas.aConferir} a conferir`}. Entendimentos: {d.entendimentos.vigentes} em vigor
+            {d.entendimentos.rascunhos > 0 && `, ${n(d.entendimentos.rascunhos, "rascunho", "rascunhos")}`}.
+          </p>
+          {d.gestor && (
+            <div className="flex flex-wrap gap-2">
+              <Link href={`/emendas/configuracoes/leis?ano=${d.ano}`} className={CLASSE_BOTAO_SECUNDARIO}>Leis e normas</Link>
+              <Link href={`/emendas/configuracoes/entendimentos?ano=${d.ano}`} className={CLASSE_BOTAO_SECUNDARIO}>Entendimentos</Link>
+              <Link href={`/emendas/configuracoes/exercicio?ano=${d.ano}&s=regras`} className={CLASSE_BOTAO_SECUNDARIO}>Regras do ano</Link>
+            </div>
+          )}
+        </div>
+      )}
+
+      {passo(
+        "camara",
+        2,
+        "Planilha da Câmara e pré-avaliação",
+        d.camara && d.contagem ? `${n(d.camara.quantidade, "emenda", "emendas")}, ${brl(d.camara.total)} · ${d.contagem.alta} com impedimento provável, ${d.contagem.media} a ajustar` : semPlanilha ? "Não usada: as emendas já estavam cadastradas" : "Envie a planilha das emendas aprovadas",
+        <div className="flex flex-col gap-4">
+          {d.camara && d.contagem && (
+            <>
+              <ArquivoRecebido r={d.camara} />
+              <ul className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,17rem),1fr))] gap-x-6 gap-y-2.5">
+                {d.gerais.map((g) => (
+                  <li key={g.chave} className="flex items-start gap-2">
+                    <Sinal ok={g.ok} />
+                    <div className="min-w-0 text-[0.8125rem] leading-snug">
+                      <p className="font-medium text-cataguases-marinho">{g.titulo}</p>
+                      <p className="text-slate-600">{g.detalhe}</p>
+                    </div>
+                  </li>
+                ))}
+              </ul>
+              <Contagem c={d.contagem} />
+              <Link href="/emendas/preparacao/emendas" className={cn(CLASSE_BOTAO, "self-start")}>
+                Ver as {n(d.camara.quantidade, "emenda", "emendas")} avaliadas
+              </Link>
+            </>
+          )}
+          {d.gestor && !d.encerrado && <EnviarPlanilha ano={d.ano} origem="camara" substitui={!!d.camara} />}
+        </div>
+      )}
+
+      {passo(
+        "areas",
+        3,
+        "Avaliação das áreas",
+        avaliadas && avaliadas.total > 0 ? d.areas.filter((a) => a.total > 0).map((a) => `${NOME_AREA[a.area]} ${a.feitas}/${a.total}`).join(" · ") : semPlanilha ? "Feita fora da plataforma" : "Começa depois da planilha da Câmara",
+        d.camara ? (
+          <div className="flex flex-col gap-4">
+            <ul className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,13rem),1fr))] gap-x-6 gap-y-3">
+              {d.areas.map((a) => (
+                <li key={a.area}>
+                  <Barra nome={NOME_AREA[a.area]} feitas={a.feitas} total={a.total} vazio="Nada para esta área" href={`/emendas/preparacao/emendas?av=falta_${a.area}`} />
+                </li>
+              ))}
+            </ul>
+            {d.porSecretaria.length > 1 && (
+              <div>
+                <h4 className="mb-1.5 text-xs font-semibold text-slate-600">Por secretaria</h4>
+                <ul className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,13rem),1fr))] gap-x-6 gap-y-2.5">
+                  {d.porSecretaria.map((s) => (
+                    <li key={s.id}>
+                      <Barra nome={s.nome} feitas={s.feitas} total={s.total} href={`/emendas/preparacao/emendas?sec=${s.id}&av=falta_secretarias`} />
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
+            <p className="text-xs text-slate-600">As secretarias avaliam todas as emendas da pasta. As outras áreas, só as que têm apontamento para elas.</p>
+          </div>
+        ) : (
+          <p className="text-sm text-slate-600">Assim que a planilha chegar, cada secretaria vê e avalia as emendas da própria pasta.</p>
+        )
+      )}
+
+      {passo(
+        "devolutiva",
+        4,
+        "Devolutiva da Prefeitura",
+        c && d.devolutiva ? resumoCruzado(c.contagem) : semPlanilha ? "Não usada neste exercício" : "Baixe a planilha com os apontamentos, complete e envie de volta",
+        <div className="flex flex-col gap-4">
+          {c && d.devolutiva && (
+            <>
+              <ArquivoRecebido r={d.devolutiva} />
+              <Comparacao c={c} />
+            </>
+          )}
+          {!d.camara && <p className="text-sm text-slate-600">Primeiro envie a planilha da Câmara: é com ela que a devolutiva é comparada.</p>}
+          {d.camara && (
+            <div className="flex flex-col items-start gap-2">
+              <BotaoExportarPrevia url={`/emendas/preparacao/modelo?ano=${d.ano}`} titulo={`Devolutiva ${d.ano}`} className={CLASSE_BOTAO_SECUNDARIO}>
+                <Download className="h-4 w-4" aria-hidden /> Baixar planilha com os apontamentos
+              </BotaoExportarPrevia>
+              <p className="text-xs text-slate-600">Altere direto nas colunas o que mudou e preencha Impedimento e Justificativa. O que ficar em branco continua como a Câmara mandou.</p>
+            </div>
+          )}
+          {d.camara && d.gestor && !d.encerrado && <EnviarPlanilha ano={d.ano} origem="devolutiva" substitui={!!d.devolutiva} />}
+        </div>
+      )}
+
+      {passo(
+        "cadastro",
+        5,
+        `Emendas no exercício ${d.ano}`,
+        d.emendasNoCadastro > 0 ? `${n(d.emendasNoCadastro, "emenda cadastrada", "emendas cadastradas")}` : c ? (d.bloqueios.length ? n(d.bloqueios.length, "ponto a resolver antes de criar", "pontos a resolver antes de criar") : "Pronto para criar") : "Último passo: criar as emendas a partir das planilhas",
+        <CriarEmendas d={d} />
+      )}
+    </ol>
+  );
+}
+
+function resumoCruzado(c: Record<SituacaoCruzada, number>): string {
+  return (["remanejada", "ajustada", "impedida", "incluida", "retirada", "mantida"] as const).filter((k) => c[k] > 0).map((k) => `${c[k]} ${NOME_CRUZADA[k].toLowerCase()}${c[k] > 1 && k !== "mantida" ? "s" : ""}`).join(" · ");
+}
+
+function Passo({ numero, titulo, estado, resumo, aberto, aoAlternar, children }: { numero: number; titulo: string; estado: Estado; resumo: React.ReactNode; aberto: boolean; aoAlternar: () => void; children: React.ReactNode }) {
+  const id = React.useId();
+  return (
+    <li className="border-b border-slate-200 last:border-b-0">
+      <h3>
+        <button type="button" aria-expanded={aberto} aria-controls={id} onClick={aoAlternar} className="flex w-full items-center gap-3 px-4 py-3 text-left transition-colors hover:bg-slate-50 sm:px-5">
+          <span
+            aria-hidden
+            className={cn(
+              "grid h-7 w-7 flex-none place-items-center rounded-full border-2 text-xs font-bold tabular-nums",
+              estado === "feito" && "border-emerald-600 bg-emerald-600 text-white",
+              estado === "agora" && "border-[color:var(--modulo)] text-[color:var(--modulo-tinta)]",
+              estado === "depois" && "border-slate-200 bg-slate-100 text-slate-500"
+            )}
+          >
+            {estado === "feito" ? <Check className="h-4 w-4" strokeWidth={3} /> : numero}
+          </span>
+          <span className="min-w-0 flex-1">
+            <span className="block text-[0.9375rem] font-semibold leading-snug text-cataguases-marinho">
+              {titulo}
+              <span className="sr-only">{estado === "feito" ? " (feito)" : estado === "agora" ? " (passo atual)" : ""}</span>
+            </span>
+            <span className="block text-[0.8125rem] leading-snug text-slate-600">{resumo}</span>
+          </span>
+          <ChevronDown aria-hidden className={cn("h-4 w-4 flex-none text-slate-500 transition-transform duration-200 motion-reduce:transition-none", aberto && "rotate-180")} />
+        </button>
+      </h3>
+      <div id={id} hidden={!aberto} className="px-4 pb-5 pt-1 sm:pl-[3.75rem] sm:pr-5">
+        {aberto && children}
+      </div>
+    </li>
+  );
+}
+
+function Sinal({ ok }: { ok: boolean | null }) {
+  if (ok === null) return <CircleHelp className="mt-0.5 h-4 w-4 flex-none text-slate-400" aria-label="Sem dado para conferir" />;
+  return ok ? <Check className="mt-0.5 h-4 w-4 flex-none text-emerald-600" strokeWidth={3} aria-label="Conferido" /> : <AlertTriangle className="mt-0.5 h-4 w-4 flex-none text-red-600" aria-label="Atenção" />;
+}
+
+function Contagem({ c }: { c: NonNullable<DadosAndamento["contagem"]> }) {
+  const itens = [
+    { v: c.alta, r: "impedimento provável", cor: "#DC2626", href: "?g=alta" },
+    { v: c.media, r: "a ajustar", cor: "#D97706", href: "?g=media" },
+    { v: c.baixa, r: "a conferir", cor: "#2563EB", href: "?g=baixa" },
+    { v: c.limpas, r: "sem apontamento", cor: "#059669", href: "?g=nada" },
+  ];
+  const total = itens.reduce((t, i) => t + i.v, 0) || 1;
+  return (
+    <div>
+      <div className="flex h-2.5 overflow-hidden rounded-full bg-slate-100" aria-hidden>
+        {itens.map((i) => i.v > 0 && <span key={i.r} className="emd-preenche h-full" style={{ width: `${(i.v / total) * 100}%`, background: i.cor }} />)}
+      </div>
+      <ul className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-[0.8125rem]">
+        {itens.map((i) => (
+          <li key={i.r}>
+            <Link href={`/emendas/preparacao/emendas${i.href}`} className="inline-flex min-h-10 items-center gap-1.5 text-slate-700 underline-offset-2 hover:underline sm:min-h-0">
+              <span aria-hidden className="h-2.5 w-2.5 rounded-full" style={{ background: i.cor }} />
+              <b className="font-semibold tabular-nums text-cataguases-marinho">{i.v}</b> {i.r}
+            </Link>
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}
+
+function ArquivoRecebido({ r }: { r: ResumoRemessa }) {
+  return (
+    <div className="text-[0.8125rem] text-slate-600">
+      <p className="flex items-start gap-2">
+        <FileSpreadsheet className="mt-0.5 h-4 w-4 flex-none text-emerald-700" aria-hidden />
+        <span className="min-w-0 break-words">
+          <span className="font-medium text-cataguases-marinho">{r.arquivo}</span>, recebida em {dataBr(r.em.slice(0, 10))}
+          {r.documento && `, ${r.documento}`}
+        </span>
+      </p>
+      {r.avisos.length > 0 && (
+        <details className="mt-1.5 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-amber-900">
+          <summary className="cursor-pointer font-medium">{n(r.avisos.length, "linha não pôde ser lida", "linhas não puderam ser lidas")}</summary>
+          <ul className="mt-1 list-disc pl-5">
+            {r.avisos.slice(0, 30).map((a) => (
+              <li key={a}>{a}</li>
+            ))}
+          </ul>
+        </details>
+      )}
+    </div>
+  );
+}
+
+function EnviarPlanilha({ ano, origem, substitui }: { ano: number; origem: "camara" | "devolutiva"; substitui: boolean }) {
+  const { confirmar } = useDialogos();
+  const [enviando, iniciar] = React.useTransition();
+  const [msg, setMsg] = React.useState<{ tipo: "erro" | "ok"; texto: string } | null>(null);
+  const [doc, setDoc] = React.useState("");
+  const idDoc = React.useId();
+
+  async function escolher(arquivo: File) {
+    if (substitui && !(await confirmar({ titulo: "Trocar a planilha em uso?", mensagem: "A anterior fica no histórico. As avaliações das áreas continuam ligadas ao número de cada emenda.", rotuloConfirmar: "Trocar planilha" }))) return;
+    iniciar(async () => {
+      setMsg(null);
+      const fd = new FormData();
+      fd.set("ano", String(ano));
+      fd.set("origem", origem);
+      fd.set("documento", doc);
+      fd.set("arquivo", arquivo);
+      const r = await receberRemessa(fd);
+      setMsg(r.sucesso ? { tipo: "ok", texto: r.aviso ?? "Planilha recebida." } : { tipo: "erro", texto: r.erro });
+    });
+  }
+
+  return (
+    <div className={cn("flex flex-col gap-2.5", substitui && "border-t border-slate-200 pt-3")}>
+      <div className="flex flex-wrap items-end gap-2.5">
+        <div className="flex min-w-0 flex-1 basis-56 flex-col gap-1">
+          <label htmlFor={idDoc} className="text-xs font-medium text-slate-600">
+            {origem === "camara" ? "Ofício da Câmara (opcional)" : "Ofício ou processo da devolutiva (opcional)"}
+          </label>
+          <input id={idDoc} value={doc} maxLength={120} onChange={(e) => setDoc(e.target.value)} className="min-h-10 w-full max-w-sm rounded-[0.625rem] border border-slate-300 bg-white px-2.5 text-sm text-cataguases-marinho outline-none focus:border-[color:var(--modulo)] focus:ring-2 focus:ring-[color:var(--modulo)]/25 sm:min-h-9" />
+        </div>
+        <label className={cn(substitui ? CLASSE_BOTAO_SECUNDARIO : CLASSE_BOTAO, "cursor-pointer focus-within:ring-2 focus-within:ring-[color:var(--modulo-tinta)] focus-within:ring-offset-2", enviando && "pointer-events-none opacity-60")}>
+          <input type="file" accept=".xlsx" className="sr-only" disabled={enviando} onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ""; if (f) void escolher(f); }} />
+          {enviando ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden /> : <FileSpreadsheet className="h-4 w-4" aria-hidden />}
+          {enviando ? "Lendo a planilha…" : substitui ? "Enviar outra versão" : "Enviar planilha (.xlsx)"}
+        </label>
+      </div>
+      {msg && <Mensagem tipo={msg.tipo}>{msg.texto}</Mensagem>}
+    </div>
+  );
+}
+
+function Barra({ nome, feitas, total, href, vazio }: { nome: string; feitas: number; total: number; href: string; vazio?: string }) {
+  const pct = total ? (feitas / total) * 100 : 0;
+  const miolo = (
+    <>
+      <span className="flex items-baseline justify-between gap-2 text-[0.8125rem]">
+        <span className="min-w-0 truncate text-slate-700">{nome}</span>
+        <span className="flex-none tabular-nums text-slate-600">{total ? `${feitas} de ${total}` : vazio}</span>
+      </span>
+      <span className="mt-1 block h-1.5 overflow-hidden rounded-full bg-slate-100" aria-hidden>
+        <span className="emd-preenche block h-full rounded-full" style={{ width: `${pct}%`, background: pct >= 100 ? "#059669" : "var(--modulo)" }} />
+      </span>
+    </>
+  );
+  return total > feitas ? (
+    <Link href={href} className="-mx-1.5 block rounded-md px-1.5 py-1 hover:bg-slate-50" title="Ver as que faltam">
+      {miolo}
+    </Link>
+  ) : (
+    <div className="py-1">{miolo}</div>
+  );
+}
+
+function Comparacao({ c }: { c: Omit<Cruzamento, "linhas"> }) {
+  const mudou = c.porVereador.filter((v) => Math.abs(v.camara - v.final) > 0.005 || v.impedido > 0.005);
+  const ordem: SituacaoCruzada[] = ["remanejada", "ajustada", "impedida", "incluida", "retirada", "mantida"];
+  return (
+    <div className="flex flex-col gap-3">
+      <ul className="flex flex-wrap gap-x-5 gap-y-1 text-[0.8125rem] text-slate-700">
+        {ordem.filter((k) => c.contagem[k] > 0).map((k) => (
+          <li key={k}>
+            <Link href={`/emendas/preparacao/emendas?sit=${k}`} className="inline-flex min-h-10 items-center gap-1 underline-offset-2 hover:underline sm:min-h-0">
+              <b className="font-semibold tabular-nums text-cataguases-marinho">{c.contagem[k]}</b> {NOME_CRUZADA[k].toLowerCase()}
+            </Link>
+          </li>
+        ))}
+      </ul>
+      <dl className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,12rem),1fr))] gap-x-6 gap-y-2 text-[0.8125rem]">
+        <Par rotulo="Total das emendas" antes={c.totalCamara} depois={c.totalFinal} />
+        <Par rotulo="Saúde" antes={c.saudeCamara} depois={c.saudeFinal} />
+        <div>
+          <dt className="text-slate-600">Impedidas</dt>
+          <dd className="font-semibold tabular-nums text-cataguases-marinho">{brl(c.totalImpedido)}</dd>
+        </div>
+      </dl>
+      {mudou.length > 0 && (
+        <TabelaAdaptavel ate="estreita">
+          <table className="w-full text-[0.8125rem]">
+            <caption className="sr-only">Vereadores com mudança entre a planilha da Câmara e a devolutiva</caption>
+            <thead>
+              <tr className="text-left text-xs text-slate-600">
+                <th className="py-1.5 font-medium">Vereador</th>
+                <th className="py-1.5 text-right font-medium">Câmara</th>
+                <th className="py-1.5 text-right font-medium">Devolutiva</th>
+                <th className="py-1.5 text-right font-medium">Impedido</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-slate-100">
+              {mudou.map((v) => (
+                <tr key={v.numero}>
+                  <td className="py-1.5 text-cataguases-marinho">{v.nome}</td>
+                  <td className="py-1.5 text-right tabular-nums">{brl(v.camara)}</td>
+                  <td className="py-1.5 text-right tabular-nums">{brl(v.final)}</td>
+                  <td className={cn("py-1.5 text-right tabular-nums", v.impedido > 0 && "font-medium text-red-700")}>{brl(v.impedido)}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </TabelaAdaptavel>
+      )}
+    </div>
+  );
+}
+
+function Par({ rotulo, antes, depois }: { rotulo: string; antes: number; depois: number }) {
+  const igual = Math.abs(antes - depois) < 0.005;
+  return (
+    <div>
+      <dt className="text-slate-600">{rotulo}</dt>
+      <dd className="tabular-nums text-cataguases-marinho">
+        {igual ? (
+          <b className="font-semibold">{brl(depois)}</b>
+        ) : (
+          <>
+            <span className="text-slate-500 line-through">{brl(antes)}</span> <b className="font-semibold">{brl(depois)}</b>
+          </>
+        )}
+      </dd>
+    </div>
+  );
+}
+
+function CriarEmendas({ d }: { d: DadosAndamento }) {
+  const { confirmar } = useDialogos();
+  const [ocupado, iniciar] = React.useTransition();
+  const [msg, setMsg] = React.useState<{ tipo: "erro" | "ok"; texto: string } | null>(null);
+  const c = d.cruzamento;
+  if (!c) return <p className="text-sm text-slate-600">{d.emendasNoCadastro > 0 ? <Link href={`/emendas/lista?ano=${d.ano}`} className="font-medium text-[color:var(--modulo-tinta)] hover:underline">Abrir a lista de emendas de {d.ano}</Link> : "Envie a planilha da Câmara para começar."}</p>;
+  const vao = Object.entries(c.contagem).reduce((t, [k, v]) => t + (k === "retirada" ? 0 : v), 0);
+  return (
+    <div className="flex flex-col items-start gap-3 text-sm text-slate-700">
+      <p>
+        {n(vao, "emenda entra", "emendas entram")} no cadastro de {d.ano}, {brl(c.totalFinal)}. O que mudou da Câmara para a devolutiva fica no histórico de cada emenda, e as impedidas já nascem com o impedimento aberto.
+        {d.beneficiariosNovos > 0 && ` ${n(d.beneficiariosNovos, "beneficiário novo será cadastrado", "beneficiários novos serão cadastrados")}.`}
+      </p>
+      {!d.devolutiva && <p className="text-xs text-slate-600">Ainda sem devolutiva: entram os dados da Câmara e as avaliações registradas aqui. O melhor é criar depois da devolutiva.</p>}
+      {d.bloqueios.length > 0 && (
+        <ul className="flex w-full flex-col gap-1.5 rounded-lg border border-red-200 bg-red-50 px-3 py-2.5 text-red-900">
+          {d.bloqueios.map((b) => (
+            <li key={b.motivo}>
+              {b.motivo}
+              {b.numeros.length > 0 && <span className="text-red-800"> Emendas {b.numeros.slice(0, 12).join(", ")}{b.numeros.length > 12 ? ` e mais ${b.numeros.length - 12}` : ""}.</span>}
+            </li>
+          ))}
+        </ul>
+      )}
+      {d.gestor && !d.encerrado && (
+        <button
+          type="button"
+          className={CLASSE_BOTAO}
+          disabled={ocupado || d.bloqueios.length > 0}
+          onClick={async () => {
+            if (!(await confirmar({ titulo: `Criar ${vao} emendas em ${d.ano}?`, mensagem: "Emendas que já existem com o mesmo número não são alteradas.", rotuloConfirmar: "Criar emendas" }))) return;
+            iniciar(async () => {
+              setMsg(null);
+              const r = await montarExercicio(d.ano);
+              setMsg(r.sucesso ? { tipo: "ok", texto: r.aviso ?? "Emendas criadas." } : { tipo: "erro", texto: r.erro });
+            });
+          }}
+        >
+          {ocupado ? "Criando…" : `Criar as emendas de ${d.ano}`}
+        </button>
+      )}
+      {msg && <Mensagem tipo={msg.tipo}>{msg.texto}</Mensagem>}
+    </div>
+  );
+}

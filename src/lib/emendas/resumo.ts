@@ -1,3 +1,4 @@
+import type { Entendimento } from "@/lib/emendas/ciclo/entendimentos";
 import { situacaoEfetivaDoEncerramento, type SituacaoEncerramento } from "@/lib/emendas/encerramento";
 /**
  * Junta fases e pendências de várias emendas de uma vez (lista, painel e tela de
@@ -95,7 +96,9 @@ export type EntradaResumos = {
   encerramentos: { id: string; situacao: string; definida_em: string; observacao: string | null }[];
   /** Conta irregular (prestação reforçada) e glosa de cada emenda; só há linha onde algo foi registrado. */
   acompanhamentos: AcompanhamentoConta[];
-  exercicio: Pick<Exercicio, "data_aprovacao_loa" | "parecer_juridico_data" | "prazo_exequibilidade" | "numero_lei_loa" | "municipio_nome" | "municipio_cnpj" | "unidade_parlamentar"> | null;
+  exercicio: Pick<Exercicio, "data_aprovacao_loa" | "parecer_juridico_data" | "prazo_exequibilidade" | "numero_lei_loa" | "municipio_nome" | "municipio_cnpj" | "unidade_parlamentar" | "regras" | "loa_publicada_em"> | null;
+  /** Entendimentos da Procuradoria e do Controle Interno vigentes no exercício. */
+  entendimentos: Entendimento[];
   /** Partido por vereador (id → partido). */
   partidos: Map<string, string | null>;
   /** Vereadores fora do exercício (id → saída), para sinalizar emendas que seguem em execução. */
@@ -227,6 +230,7 @@ export function calcularEmendas(e: EntradaResumos): Map<string, CalculoEmenda> {
           relatorios: relatoriosDeGestao(movs.get(emenda.id) ?? [], docs.get(emenda.id) ?? [], e.hoje),
           contaRepetida: repetidas.has(emenda.id),
         },
+        entendimentos: e.entendimentos,
         hoje: e.hoje,
       });
     anexarAlertas(fases, pend);

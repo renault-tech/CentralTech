@@ -135,15 +135,17 @@ export function compararNotasComEmenda(totalNotas: number, valorEmenda: number, 
  */
 export const ANO_EXIGE_NOTAS = 2027;
 /** Até 2026 o atesto sai sem as notas fiscais (decisão do dono, 04/12/2026: não dá para reunir as notas neste exercício); a partir de 2027 volta a exigir. */
-export const exigeNotasNoAtesto = (ano: number | null | undefined) => ano === null || ano === undefined || ano >= ANO_EXIGE_NOTAS;
+export const exigeNotasNoAtesto = (regra: RegraNotas) => (typeof regra === "boolean" ? regra : regra === null || regra === undefined || regra >= ANO_EXIGE_NOTAS);
+/** O ano (vale o padrão dele) ou a regra já resolvida do exercício (`regrasDoExercicio(ex).exige_notas_atesto`). Sem nada: exige. */
+export type RegraNotas = number | boolean | null | undefined;
 
 export function podeGerarAtesto(
   documentosNotaFiscal: number,
   conferidas: number,
   financeiro?: { totalNotas: number; pago: number; empenhado: number },
-  ano?: number | null,
+  regra?: RegraNotas,
 ): { pode: boolean; motivo: string | null } {
-  if (!exigeNotasNoAtesto(ano)) return { pode: true, motivo: null };
+  if (!exigeNotasNoAtesto(regra)) return { pode: true, motivo: null };
   if (documentosNotaFiscal === 0) return { pode: false, motivo: "Anexe pelo menos uma nota fiscal para gerar o atesto." };
   if (conferidas < documentosNotaFiscal) {
     const faltam = documentosNotaFiscal - conferidas;

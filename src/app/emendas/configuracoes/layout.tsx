@@ -1,7 +1,7 @@
 import { redirect } from "next/navigation";
 
-import { GradeConfiguracoes, MenuConfiguracoes } from "@/components/layout/menu-configuracoes";
-import { TituloTela } from "@/components/modulo/titulo-tela";
+import { GradeConfiguracoes } from "@/components/layout/menu-configuracoes";
+import { TituloConfiguracoes } from "@/components/layout/titulo-configuracoes";
 import { obterContextoEmendas } from "@/lib/emendas/dados";
 import { ehGestor } from "@/lib/emendas/regras";
 
@@ -14,11 +14,10 @@ export default async function LayoutConfiguracoesEmendas({ children }: { childre
   if (ctx.situacao !== "ok") redirect("/emendas");
   if (!ehGestor(ctx.perfil)) redirect("/emendas");
 
-
   return (
-    <div className="flex flex-col gap-5">
-      <TituloTela titulo="Configurações de Emendas" />
-      <GradeConfiguracoes menu={<MenuConfiguracoes area="emendas" />}>{children}</GradeConfiguracoes>
+    <div className="flex flex-col gap-3">
+      <TituloConfiguracoes area="emendas" />
+      <GradeConfiguracoes area="emendas">{children}</GradeConfiguracoes>
     </div>
   );
 }

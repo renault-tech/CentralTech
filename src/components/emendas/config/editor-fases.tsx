@@ -9,10 +9,11 @@ import type { UsoEtapa } from "@/lib/emendas/dados";
 import { COR_FASE_DINHEIRO, ETAPAS_FIXAS, NOME_MODALIDADE, validarFluxo, type CatalogoEtapas } from "@/lib/emendas/regras";
 import { cn } from "@/lib/utils";
 import type { Modalidade } from "@/types/emendas";
+import { CLASSE_BOTAO } from "@/components/modulo/ui";
 
 const CAMPO =
   "w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-sm text-cataguases-marinho outline-none focus:border-[#6B4FBB] focus:ring-1 focus:ring-[#6B4FBB] disabled:bg-slate-50";
-const BOTAO = "inline-flex min-h-9 py-1 items-center gap-1.5 rounded-lg bg-[#6B4FBB] px-3.5 text-sm font-medium text-white hover:bg-[#5B3FA8] disabled:opacity-50";
+const BOTAO = CLASSE_BOTAO;
 const BOTAO_ICONE =
   "inline-flex h-8 w-8 items-center justify-center rounded-md border border-slate-200 bg-white text-slate-600 hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-30";
 

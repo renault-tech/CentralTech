@@ -4,6 +4,7 @@ import * as React from "react";
 import Link from "next/link";
 
 import { importarJsonV1, type ResumoImportacao } from "@/lib/emendas/actions-propostas";
+import { CLASSE_BOTAO } from "@/components/modulo/ui";
 
 /** Importa o JSON exportado do controle em HTML. Nada é gravado direto: tudo vira proposta. */
 export function ImportadorJson() {
@@ -28,7 +29,7 @@ export function ImportadorJson() {
       </p>
       <div className="mt-3 flex flex-wrap items-center gap-3">
         <input type="file" accept=".json,application/json" onChange={(e) => { setArquivo(e.target.files?.[0] ?? null); setResultado(null); }} className="text-sm" />
-        <button type="button" disabled={!arquivo || pendente} onClick={enviar} className="inline-flex min-h-9 py-1 items-center rounded-lg bg-[#6B4FBB] px-3.5 text-sm font-medium text-white hover:bg-[#5B3FA8] disabled:opacity-50">
+        <button type="button" disabled={!arquivo || pendente} onClick={enviar} className={CLASSE_BOTAO}>
           {pendente ? "Analisando…" : "Gerar propostas"}
         </button>
       </div>
