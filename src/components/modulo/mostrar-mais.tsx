@@ -19,7 +19,7 @@ export function MostrarMais({ children, inicial = 50, passo = 100, nome = "itens
         {itens.slice(0, vistos)}
       </Lista>
       {resto > 0 && (
-        <button type="button" onClick={() => setVistos((v) => v + passo)} className={cn(CLASSE_BOTAO_SECUNDARIO, "mt-3 w-full sm:w-auto")}>
+        <button type="button" onClick={() => setVistos((v) => v + passo)} className={cn(CLASSE_BOTAO_SECUNDARIO, "m-3 max-w-[calc(100%-1.5rem)]")}>
           {resto > passo ? `Mostrar mais ${passo} de ${resto.toLocaleString("pt-BR")} ${nome}` : `Mostrar ${resto === 1 ? "o último" : `os últimos ${resto}`}`}
         </button>
       )}

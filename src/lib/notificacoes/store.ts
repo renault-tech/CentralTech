@@ -2,7 +2,7 @@
 
 import * as React from "react";
 
-import { criarClienteNavegador } from "@/lib/supabase/client";
+import type { criarClienteNavegador } from "@/lib/supabase/client";
 import type { AppNotificacao, NotificacaoHub } from "@/types/database";
 
 /**
@@ -31,6 +31,16 @@ let iniciadoPara: string | null = null;
 let releitura: ReturnType<typeof setTimeout> | null = null;
 let canal: ReturnType<ReturnType<typeof criarClienteNavegador>["channel"]> | null = null;
 
+/** O cliente do Supabase é o maior pedaço de código da página (≈ 90 kB): só é baixado depois que a tela já apareceu. */
+const cliente = async () => (await import("@/lib/supabase/client")).criarClienteNavegador();
+
+/** Espera o navegador ficar livre (ou 1,5 s): os avisos nunca disputam com o desenho da tela. */
+const quandoLivre = () =>
+  new Promise<void>((ok) => {
+    if (typeof window.requestIdleCallback === "function") window.requestIdleCallback(() => ok(), { timeout: 1500 });
+    else setTimeout(ok, 400);
+  });
+
 function publicar(parcial: Partial<EstadoNotificacoes>) {
   estado = { ...estado, ...parcial };
   for (const o of ouvintes) o();
@@ -38,7 +48,7 @@ function publicar(parcial: Partial<EstadoNotificacoes>) {
 
 async function recarregar() {
   const para = iniciadoPara;
-  const supabase = criarClienteNavegador();
+  const supabase = await cliente();
   const [{ data: lista }, { data: resumo }] = await Promise.all([
     supabase.from("notificacoes").select("*").order("criado_em", { ascending: false }).limit(30),
     supabase.rpc("resumo_notificacoes"),
@@ -60,17 +70,20 @@ async function iniciar(usuarioId: string) {
   // canal da anterior e zera o estado antes de carregar — senão a lista e o
   // contador dela apareceriam por instantes para a nova.
   if (iniciadoPara !== null) {
-    if (canal) void criarClienteNavegador().removeChannel(canal);
+    const antigo = canal;
+    if (antigo) void cliente().then((c) => c.removeChannel(antigo));
     canal = null;
     if (releitura) clearTimeout(releitura);
     estado = VAZIO;
     for (const o of ouvintes) o();
   }
   iniciadoPara = usuarioId;
+  await quandoLivre();
   await recarregar();
 
-  const supabase = criarClienteNavegador();
+  const supabase = await cliente();
   const { data } = await supabase.auth.getSession();
+  if (iniciadoPara !== usuarioId) return; // outra pessoa entrou enquanto carregava
   if (data.session) supabase.realtime.setAuth(data.session.access_token);
 
   canal = supabase
@@ -112,7 +125,6 @@ export function useNotificacoes(usuarioId: string): EstadoNotificacoes {
 
 /** Marca como lidas (todas, as de um módulo ou ids específicos) e relê. */
 export async function marcarComoLidas(filtro: { ids?: string[]; app?: AppNotificacao } = {}) {
-  const supabase = criarClienteNavegador();
   // Atualiza na hora, sem esperar o servidor (a releitura confirma).
   publicar({
     lista: estado.lista.map((n) =>
@@ -121,6 +133,7 @@ export async function marcarComoLidas(filtro: { ids?: string[]; app?: AppNotific
         : n
     ),
   });
+  const supabase = await cliente();
   await supabase.rpc("marcar_notificacoes_lidas", { p_ids: filtro.ids ?? null, p_app: filtro.app ?? null });
   await recarregar();
 }

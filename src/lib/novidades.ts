@@ -13,6 +13,54 @@ export type Novidade = {
 
 export const NOVIDADES: Novidade[] = [
   {
+    data: "2026-12-30",
+    titulo: "Emendas: preparação do próximo exercício",
+    descricao:
+      "A nova tela Preparação conduz o ano novo em cinco passos: regras e leis, planilha da Câmara com pré-avaliação automática, avaliação de cada área, devolutiva da Prefeitura e criação das emendas. A plataforma cruza as duas planilhas e mostra o que foi remanejado, ajustado ou impedido antes de gravar.",
+  },
+  {
+    data: "2026-12-30",
+    titulo: "Emendas: leis e entendimentos de cada ano",
+    descricao:
+      "Em Configurações há lugar para a LOA, a LDO, o PPA, a Lei Orgânica e outras normas, e para os entendimentos da Procuradoria e do Controle Interno, com o parecer anexado. Cada exercício tem os seus, ligados às regras que a plataforma confere.",
+  },
+  {
+    data: "2026-12-30",
+    titulo: "Emendas: prazos por área",
+    descricao:
+      "Cada etapa do ano tem área responsável, data de início e de fim. Procuradoria, Controle Interno, Contabilidade, secretarias, Câmara e Convênios acompanham os próprios prazos na Preparação e no Painel.",
+  },
+  {
+    data: "2026-12-30",
+    titulo: "Emendas: as cobranças respeitam o calendário",
+    descricao:
+      "Antes do início da execução, a falta de empenho deixa de aparecer como pendência. O Painel mostra o exercício em preparação e só fala em risco quando o prazo aperta.",
+  },
+  {
+    data: "2026-12-30",
+    titulo: "Emendas: conta certa para cada secretaria",
+    descricao:
+      "Quem acompanha só algumas secretarias passou a ver no Painel e em Vereadores os números delas. Antes, o valor do município inteiro era comparado com as emendas de uma pasta.",
+  },
+  {
+    data: "2026-12-30",
+    titulo: "Configurações mais enxutas",
+    descricao:
+      "O título foi para o alto da tela, as opções ficaram agrupadas, cada pessoa ocupa uma linha em Usuários e acessos, e o histórico aparece em partes, com os nomes dos campos legíveis.",
+  },
+  {
+    data: "2026-12-30",
+    titulo: "Telas melhores em tablet, meia tela e celular",
+    descricao:
+      "O exercício não fica mais por cima dos ícones, os gráficos e as tabelas de relatório cabem sem rolar para o lado e o menu do módulo ocupa uma linha só.",
+  },
+  {
+    data: "2026-12-30",
+    titulo: "Telas mais leves",
+    descricao:
+      "A lista de Emendas chega com quase 40% menos dados e o código dos avisos só é baixado depois que a tela aparece. Abrir uma emenda por link leva a lista até ela.",
+  },
+  {
     data: "2026-12-22",
     titulo: "Emendas: etiqueta “Restos a pagar”",
     descricao: "A emenda encerrada em restos a pagar ganha etiqueta azul na lista e uma faixa no resumo e na página, com o valor que falta pagar. Quando o empenho é todo pago, ela passa sozinha a “Cumprida”.",

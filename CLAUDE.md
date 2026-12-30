@@ -3069,3 +3069,24 @@ Planilha "Situação por emenda IPM 23-12-2026" (Drive), comparada linha a linha
 - **Resultado**: empenhado R$ 4.177.304,53, igual ao IPM em cada empenho. Pago R$ 3.175.635,73 contra R$ 3.165.894,07 no IPM: a diferença de R$ 9.741,66 são os pagamentos das emendas 31 (R$ 5.083,80) e 119 (R$ 4.657,86) lançados pela equipe em 23/12 à tarde, depois da leitura do IPM (manhã). **Mantidos.**
 - **Pagamentos pequenos** (emendas 28, 46, 76, 203: R$ 4,84 a R$ 198,00) são cerca de 1,2% do liquidado: aparentam retenção de imposto, não quitação.
 - **Pendente (dono/equipe)**: fundamento dos empenhos 13737 (emenda 4) e 13720 (emenda 13), gravados como "Compra direta (a confirmar)"; nº do termo das emendas 93, 126 e 162 digitado como "2026" em 23/12 (o IPM cita Contrato de Programa 04/2026); as emendas 126 e 162 ficaram com a mesma conta 575265715-2.
+
+## Preparação do exercício e revisão geral (30/12/2026)
+
+- **Ciclo do ano** (`/emendas/preparacao`; `lib/emendas/ciclo/`; migration `20261230000000`): regras e leis → planilha da Câmara (pré-avaliação por
+  `pre-avaliacao.ts`) → avaliação de cada área → devolutiva da Prefeitura (cruzamento em `cruzamento.ts`) → criação das emendas (`montagem.ts` +
+  `emendas.importar`), com remanejamento e impedimento já registrados e o instrumento certo para consórcio/ente público. Leis, entendimentos (Procuradoria e
+  Controle Interno, com parecer anexado) e prazos por área são **de cada exercício**. A planilha não é guardada, só as linhas lidas e a assinatura do arquivo.
+  Sem a migration, `cicloDisponivel()` mantém o resto do módulo funcionando. **Regra nova da pré-avaliação = um caso em `pre-avaliacao.ts` + rótulo em `REGRAS_PRE`.**
+- **Calendário** (`ciclo/regras-ano.ts`): `antesDaExecucao` suspende sem empenho, empenho parcial, sem andamento e publicidade em emenda sem empenho;
+  `exercicioPadrao` abre o ano corrente, não o mais recente aberto. **Cobrança nova que depende da época do ano = usar essas funções.**
+- **Alcance** (`obterAlcance()`, `dados.ts`): meta legal, teto, cota e mínimo da Saúde são do município inteiro. Quem só vê algumas secretarias não os recebe
+  (Painel, Vereadores e a exportação dela). **Número do município numa tela = conferir `alcance.tudo` antes.** Era um erro real: a Educação lia "falta empenhar R$ 5 mi".
+- **Instalação nova** (migration `20261229000000`): o que só existia em produção passou para o repositório; as migrations criam o banco do zero sem erro. Ambiente
+  completo e isolado em `scripts/ambiente-local/` (usar para testar gravação e perfis; a conta de teste da produção continua só leitura).
+- **Troca de exercício**: o layout não relê a URL; `SeletorExercicio` pede `router.refresh()` quando o ano muda (selos e prazo ficavam no ano anterior).
+- **Kit**: `TituloCentral` e `TituloConfiguracoes` (título no cabeçalho), `SubAbas`, `MostrarMais`/`LinhasAosPoucos` (lista comprida aos poucos), `usePrimeiraLeva`
+  (24 linhas na chegada, o resto em seguida), `mostrarEscolhido`, `qtd()`/`palavra()` de `lib/plural.ts` (**nunca "emenda(s)"**), `FichaGrupo` (vereador e
+  secretaria são a mesma página), `AvisoRestrito` (`?aviso=restrito` explica por que a tela voltou). Abaixo de 1024 px o menu do módulo é uma linha ("Seções").
+- **Cliente do Supabase no navegador só por `import()`** (90 kB comprimidos): nunca importar `lib/supabase/client` direto num componente comum.
+- **Conferido** na cópia local com dados reais lidos: 80 telas em 1440, 820 e 390 px, claro e escuro, como administrador, gestor, secretaria e consulta; ciclo
+  completo de 2027 e 2028 pela tela. **Não conferido**: anexo de lei/parecer no Google Drive, avisos ao vivo, logs da Vercel (a conexão perdeu a permissão).

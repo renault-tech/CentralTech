@@ -63,7 +63,8 @@ export default async function PreparacaoDoExercicio({ searchParams }: { searchPa
   return (
     <div className="flex flex-col gap-3">
       <TituloTela titulo={`Preparação de ${exercicio.ano}`} subtitulo="Da planilha da Câmara às emendas prontas para executar." />
-      {gestor && emendas.length > 0 && !exercicios.some((e) => e.ano > exercicio.ano) && <AbrirProximo ano={proximo} copiarDe={proximo - 1} />}
+      {/* Só convida para o ano seguinte ao de hoje: abrir 2029 estando em 2027 seria ruído. */}
+      {gestor && proximo <= Number(hoje.slice(0, 4)) + 1 && emendas.length > 0 && !exercicios.some((e) => e.ano > exercicio.ano) && <AbrirProximo ano={proximo} copiarDe={proximo - 1} />}
       <div className="grid grid-cols-1 items-start gap-3 lg:grid-cols-[minmax(0,1fr)_minmax(20rem,26rem)]">
         <AndamentoPreparacao key={exercicio.ano} d={dados} />
         <PrazosPorArea ano={exercicio.ano} prazos={prazos} hoje={hoje} gestor={gestor} temLoa={!!exercicio.loa_publicada_em} areaInicial={gestor ? null : "secretarias"} />

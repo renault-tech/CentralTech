@@ -104,7 +104,7 @@ export async function ConsolidadoContas({ tipo, searchParams }: { tipo: TipoUnid
           <span>Valor mensal · {nome}</span>
           <span className="font-medium normal-case tracking-normal"><Valor v={totalAno} /> em 12 meses</span>
         </h2>
-        <div className="flex h-[11rem]">
+        <div className="flex h-[14rem]">
           <GraficoMeses
             atual={meses[meses.length - 1]}
             series={[{ nome, cor }]}

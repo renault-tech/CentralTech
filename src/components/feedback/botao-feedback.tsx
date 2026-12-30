@@ -9,7 +9,6 @@ import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { enviarFeedback } from "@/lib/actions/feedback";
 import { APPS_FEEDBACK, ORDEM_APPS, ROTULO_TIPO } from "@/lib/feedback/apps";
-import { criarClienteNavegador } from "@/lib/supabase/client";
 import { CLASSE_ICONE_CABECALHO } from "@/components/layout/cabecalho-estilos";
 import { cn, ESTILO_CAMPO_PADRAO as ESTILO_CAMPO } from "@/lib/utils";
 import type { AppFeedback, TipoFeedback } from "@/types/database";
@@ -68,7 +67,7 @@ export function BotaoFeedback({ appInicial = "hub" }: { appInicial?: AppFeedback
     setEnviando(true);
     setErro(null);
     try {
-      const supabase = criarClienteNavegador();
+      const supabase = (await import("@/lib/supabase/client")).criarClienteNavegador();
       const {
         data: { user },
       } = await supabase.auth.getUser();

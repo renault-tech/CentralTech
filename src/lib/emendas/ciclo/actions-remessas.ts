@@ -5,6 +5,7 @@ import { createHash } from "node:crypto";
 import { z } from "zod";
 
 import type { Resultado } from "@/lib/emendas/actions";
+import { INFO_CATEGORIA, sugestaoDaCategoria, type CategoriaBeneficiario } from "@/lib/emendas/categorias";
 import { garantirBeneficiarios } from "@/lib/emendas/ciclo/beneficiarios";
 import { cruzar, remanejamentoDaLinha } from "@/lib/emendas/ciclo/cruzamento";
 import { contextoDaPreAvaliacao, listarAvaliacoes, remessaVigente } from "@/lib/emendas/ciclo/dados";
@@ -179,6 +180,16 @@ export async function montarExercicio(ano: number): Promise<(Resultado & { relat
     if (e && !e.tipo_execucao) porTipo.set(tipoDaLinha(l.final, ctx.beneficiarios), [...(porTipo.get(tipoDaLinha(l.final, ctx.beneficiarios)) ?? []), e.id]);
   }
   for (const [tipo, ids] of porTipo) await db.from("emendas").update({ tipo_execucao: tipo }).in("id", ids);
+
+  // Consórcio e ente público não assinam termo de fomento: a emenda nova já nasce com o instrumento certo (o mesmo que o cadastro manual sugere).
+  const novasIds = new Set([...porTipo.values()].flat());
+  const comConvenio = (Object.keys(INFO_CATEGORIA) as CategoriaBeneficiario[]).filter((x) => sugestaoDaCategoria(x).instrumento === "convenio");
+  const { data: deConvenio } = await db.from("v_emendas").select("id").eq("ano", ano).in("beneficiario_categoria", comConvenio);
+  const semInstrumento = (deConvenio ?? []).filter((e) => novasIds.has(e.id)).map((e) => ({ id: e.id, instrumento: "convenio" as const }));
+  if (semInstrumento.length) {
+    const { error: e1 } = await db.from("execucao").upsert(semInstrumento, { ignoreDuplicates: true });
+    if (e1) console.error("[montarExercicio] instrumento", e1);
+  }
 
   // Impedimentos: só onde ainda não há um aberto.
   const impedidas = linhas.filter((l) => l.impedimento && idDe.has(l.numero));

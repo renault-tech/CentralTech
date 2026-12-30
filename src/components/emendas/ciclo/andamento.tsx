@@ -135,7 +135,7 @@ export function AndamentoPreparacao({ d }: { d: DadosAndamento }) {
         avaliadas && avaliadas.total > 0 ? d.areas.filter((a) => a.total > 0).map((a) => `${NOME_AREA[a.area]} ${a.feitas}/${a.total}`).join(" · ") : semPlanilha ? "Feita fora da plataforma" : "Começa depois da planilha da Câmara",
         d.camara ? (
           <div className="flex flex-col gap-4">
-            <ul className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,13rem),1fr))] gap-x-6 gap-y-3">
+            <ul className="grid grid-cols-2 gap-x-6 gap-y-3 sm:grid-cols-[repeat(auto-fit,minmax(min(100%,13rem),1fr))]">
               {d.areas.map((a) => (
                 <li key={a.area}>
                   <Barra nome={NOME_AREA[a.area]} feitas={a.feitas} total={a.total} vazio="Nada para esta área" href={`/emendas/preparacao/emendas?av=falta_${a.area}`} />
@@ -145,7 +145,7 @@ export function AndamentoPreparacao({ d }: { d: DadosAndamento }) {
             {d.porSecretaria.length > 1 && (
               <div>
                 <h4 className="mb-1.5 text-xs font-semibold text-slate-600">Por secretaria</h4>
-                <ul className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,13rem),1fr))] gap-x-6 gap-y-2.5">
+                <ul className="grid grid-cols-2 gap-x-6 gap-y-2.5 sm:grid-cols-[repeat(auto-fit,minmax(min(100%,13rem),1fr))]">
                   {d.porSecretaria.map((s) => (
                     <li key={s.id}>
                       <Barra nome={s.nome} feitas={s.feitas} total={s.total} href={`/emendas/preparacao/emendas?sec=${s.id}&av=falta_secretarias`} />

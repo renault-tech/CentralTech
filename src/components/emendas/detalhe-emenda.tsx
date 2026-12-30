@@ -40,7 +40,6 @@ import { motivoPrestacaoAntecipada } from "@/lib/emendas/travas-documentos";
 import { TIPOS_EXECUCAO, motivoBloqueioConclusao, tipoDaEmenda, totaisFinanceiros, type FaseCalculada } from "@/lib/emendas/fases";
 import { abertas, type Pendencia } from "@/lib/emendas/pendencias";
 import { NOME_MODALIDADE, brl, dataBr, infoEtapa, modalidadePorNatureza, proximasEtapas, trilha } from "@/lib/emendas/regras";
-import { criarClienteNavegador } from "@/lib/supabase/client";
 import { CATEGORIAS, INFO_CATEGORIA, tipoDaCategoria, type CategoriaBeneficiario } from "@/lib/emendas/categorias";
 import { cn } from "@/lib/utils";
 import type { DetalheEmenda } from "@/lib/emendas/dados";
@@ -1374,7 +1373,7 @@ function Documentos({
     setEnviando(true);
     const nomeSeguro = arquivo.name.normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/[^\w.-]+/g, "_").slice(-120);
     const caminho = `${emendaId}/${crypto.randomUUID()}-${nomeSeguro}`;
-    const { error } = await criarClienteNavegador().storage.from("emendas-documentos").upload(caminho, arquivo, { contentType: arquivo.type || undefined });
+    const { error } = await (await import("@/lib/supabase/client")).criarClienteNavegador().storage.from("emendas-documentos").upload(caminho, arquivo, { contentType: arquivo.type || undefined });
     if (error) {
       setEnviando(false);
       return setErro("Não foi possível enviar o arquivo (sem permissão nesta secretaria?).");

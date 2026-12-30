@@ -33,6 +33,8 @@ import { ordenarEmendasLista } from "@/lib/emendas/ordenacao-lista";
 import { filtrarEmendasLista, lerFiltrosLista, paramsDeExportacao } from "@/lib/emendas/painel-lista";
 import { brl, etapasEmOrdem, numeroVereador } from "@/lib/emendas/regras";
 import type { ResumoLinha } from "@/lib/emendas/resumo";
+import { mostrarEscolhido } from "@/lib/modulo/mostrar-escolhido";
+import { usePrimeiraLeva } from "@/lib/modulo/use-primeira-leva";
 import { cn } from "@/lib/utils";
 import type { EmendaResumo } from "@/types/emendas";
 import { Valor } from "@/components/modulo/valor-exato";
@@ -200,6 +202,7 @@ export function AreaTrabalhoEmendas({ emendas: emendasServidor, resumos: resumos
   const semTipo = filtrarEmendasLista(emendas, resumos, f, ["t"]);
   const todasEtapas = etapasEmOrdem(catalogo, new Set(emendas.map((r) => r.etapa)));
   const ordenadas = ordenarEmendasLista(filtradas, f.ordem, f.q, resumos, todasEtapas.map((e) => e.chave));
+  const leva = usePrimeiraLeva(escolhidaId ? ordenadas.findIndex((e) => e.id === escolhidaId) : -1);
   const total = baseDeExecucao(filtradas);
   const chips = chipsDosFiltros(f, emendas, catalogo);
   const paineisDeGraficos = (
@@ -225,8 +228,7 @@ export function AreaTrabalhoEmendas({ emendas: emendasServidor, resumos: resumos
   // A seleção rola até ficar visível na lista.
   React.useEffect(() => {
     if (!escolhidaId) return;
-    const t = setTimeout(() => listaRef.current?.querySelector(`[data-id="${CSS.escape(escolhidaId)}"]`)?.scrollIntoView({ block: "nearest", behavior: "smooth" }), 120);
-    return () => clearTimeout(t);
+    return mostrarEscolhido(() => listaRef.current, escolhidaId);
   }, [escolhidaId]);
 
   function teclasDaLista(ev: React.KeyboardEvent) {
@@ -334,7 +336,7 @@ export function AreaTrabalhoEmendas({ emendas: emendasServidor, resumos: resumos
                 <button type="button" onClick={limparTudo} className="rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-sm font-medium text-cataguases-marinho hover:bg-slate-50">Limpar filtros</button>
               </div>
             )}
-            {ordenadas.map((r) => (
+            {ordenadas.slice(0, leva).map((r) => (
               <LinhaEmenda key={r.id} notas={notasPorEmenda[r.id] ?? 0} r={r} res={resumos[r.id]} sel={r.id === escolhidaId} primeiraSemSelecao={!escolhidaId && r === ordenadas[0]} catalogo={catalogo} escolher={escolher} />
             ))}
           </div>
