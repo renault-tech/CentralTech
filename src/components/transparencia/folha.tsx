@@ -20,7 +20,13 @@ export function Folha({ aberta, aoFechar, titulo, subtitulo, children, rotulo }:
     document.body.style.overflow = "hidden";
     ref.current?.focus();
     const tecla = (e: KeyboardEvent) => {
-      if (e.key === "Escape") aoFechar();
+      // com duas folhas abertas (a emenda e, por cima, o boletim), só a de cima responde
+      const folhas = document.querySelectorAll(".portal-folha");
+      if (folhas[folhas.length - 1] !== ref.current) return;
+      if (e.key === "Escape") {
+        e.preventDefault();
+        aoFechar();
+      }
       if (e.key === "Tab" && ref.current) {
         const foco = ref.current.querySelectorAll<HTMLElement>('a[href],button:not([disabled]),input,select,textarea,[tabindex]:not([tabindex="-1"])');
         if (!foco.length) return;
@@ -51,7 +57,7 @@ export function Folha({ aberta, aoFechar, titulo, subtitulo, children, rotulo }:
         <header className="flex items-start gap-3 border-b border-[var(--p-linha)] px-6 pb-4 pt-4 md:pt-6">
           <div className="min-w-0 flex-1">
             {subtitulo && <div className="mb-1">{subtitulo}</div>}
-            <h2 className="text-xl font-semibold leading-tight tracking-tight text-[var(--p-tinta)]">{titulo}</h2>
+            <h2 className="pt-serif text-xl font-semibold leading-tight text-[var(--p-tinta)]">{titulo}</h2>
           </div>
           <button type="button" onClick={aoFechar} className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-[var(--p-superficie-2)] text-[var(--p-tinta-2)] hover:text-[var(--p-tinta)]" aria-label="Fechar">
             <X className="h-5 w-5" aria-hidden />

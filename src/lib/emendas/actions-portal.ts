@@ -4,6 +4,10 @@ import { revalidateTag, updateTag } from "next/cache";
 import { revalidarCaminho as revalidatePath } from "@/lib/emendas/invalidar";
 import { z } from "zod";
 
+import { enderecosDoBoletim, enviarMensagem } from "@/lib/emendas/boletim-envio";
+import { edicaoDeAbertura, edicaoDeNovidades } from "@/lib/emendas/portal-boletim";
+import { novidadesDeExemplo } from "@/lib/emendas/portal-novidades";
+import { origemDaRequisicao } from "@/lib/origem";
 import { obterContextoEmendas } from "@/lib/emendas/dados";
 import { metaDoPortal, pacoteDoPortal } from "@/lib/emendas/portal";
 import { TAG_PORTAL } from "@/lib/emendas/portal-tag";
@@ -66,4 +70,22 @@ export async function retirarPortal(dados: { ano: number }): Promise<Resultado> 
   revalidatePath("/emendas/portal");
   revalidatePath("/transparencia/emendas");
   return { sucesso: true };
+}
+
+/** Manda as duas edições do boletim (primeira e novidades), com os dados reais, só para o e-mail do próprio administrador. */
+export async function enviarBoletimDeTeste(dados: { ano: number }): Promise<Resultado & { aviso?: string }> {
+  const a = esquema.safeParse(dados);
+  if (!a.success) return { sucesso: false, erro: "Dados inválidos" };
+  const ctx = await administrador();
+  if (!ctx) return { sucesso: false, erro: "Só o administrador da Central envia o teste." };
+  const { linhas } = await pacoteDoPortal(a.data.ano);
+  if (!linhas.length) return { sucesso: false, erro: "O exercício não tem emendas." };
+  const base = enderecosDoBoletim(await origemDaRequisicao(), "teste");
+  const comum = { ano: a.data.ano, linhas, interesse: {}, frequencia: "semanal", enderecos: { ...base, preferencias: base.portal, cancelar: base.portal }, agora: new Date() };
+  const [um, dois] = await Promise.all([
+    enviarMensagem(ctx.usuario.email, edicaoDeAbertura(comum)),
+    enviarMensagem(ctx.usuario.email, edicaoDeNovidades({ ...comum, novidades: novidadesDeExemplo(linhas, 12) })),
+  ]);
+  if (!um.ok || !dois.ok) return { sucesso: false, erro: `O envio falhou: ${um.erro ?? dois.erro}` };
+  return { sucesso: true, aviso: `Enviado para ${ctx.usuario.email}.` };
 }

@@ -7,7 +7,7 @@ export function objetoResumido(objeto: string | null | undefined, max = 90): str
   let t = (objeto ?? "").replace(/\s+/g, " ").trim();
   if (!t) return "";
   t = t.replace(/^Refor[çc]o da dota[çc][ãa]o or[çc]ament[áa]ria (para|de) /i, "");
-  const corte = t.search(/(,\s*(?:CNPJ|cujo|cuja|inscrit|situad|com o (?:intuito|objetivo)|visando|a fim|para atender)\b)|(\.\s)|(;\s)|(\s\()/i);
+  const corte = t.search(/(,\s*(?:CNPJ|cujo|cuja|inscrit|situad|com o (?:intuito|objetivo)|visando|a fim|para atender|conforme (?:a )?demanda)\b)|((?<!\b(?:Dr|Dra|Sr|Sra|Prof|Profa|Av|Pe|Cel|Ten|Sta|Sto|n|art))\.\s)|(;\s)|(\s\()/i);
   if (corte > 15) t = t.slice(0, corte);
   t = t.replace(/[\s,.;:–-]+$/, "");
   t = t.charAt(0).toUpperCase() + t.slice(1);

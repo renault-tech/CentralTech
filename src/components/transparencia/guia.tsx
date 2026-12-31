@@ -19,7 +19,7 @@ function Bloco({ titulo, children }: { titulo: string; children: React.ReactNode
 export function GuiaPortal({ aoIniciarTour }: { aoIniciarTour: () => void }) {
   return (
     <div>
-      <button type="button" onClick={aoIniciarTour} className="portal-botao mb-6 w-full">
+      <button type="button" onClick={aoIniciarTour} className="pt-botao grande mb-6">
         Fazer o tour guiado (1 minuto)
       </button>
 
@@ -42,7 +42,8 @@ export function GuiaPortal({ aoIniciarTour }: { aoIniciarTour: () => void }) {
             </li>
           ))}
         </ul>
-        <p>As três partes sempre somam o valor a executar: o indicado pelos vereadores menos as emendas com impedimento, que ficam fora da conta enquanto o impedimento durar. Passe o mouse (ou toque) em qualquer barra para ver os valores exatos.</p>
+        <p>As partes sempre somam o valor a executar: o indicado pelos vereadores menos as emendas com impedimento, que ficam fora da conta enquanto o impedimento durar.</p>
+        <p>Na Visão geral, o desenho mostra esse caminho da esquerda para a direita. Toque em “A pagar”, “Ainda não empenhado” ou “Com impedimento” para ver só essas emendas.</p>
       </Bloco>
 
       <Bloco titulo="Situação de cada emenda">
@@ -70,9 +71,9 @@ export function GuiaPortal({ aoIniciarTour }: { aoIniciarTour: () => void }) {
       </Bloco>
 
       <Bloco titulo="Filtrar, ordenar e comparar">
-        <p>Use as listas no topo: exercício, vereador, secretaria, tipo, situação e área. Tudo na página — números, gráficos e lista — muda na hora.</p>
+        <p>Use a coluna “Filtrar” (no celular, o botão “Filtrar” embaixo da tela). Números, gráficos e lista mudam na hora.</p>
         <p>Clicar numa barra (de um vereador, de uma secretaria, de um tipo ou de uma situação) também filtra. Clique de novo para tirar o filtro.</p>
-        <p>O endereço da página guarda os filtros: copie o link para compartilhar exatamente o que você está vendo.</p>
+        <p>Na aba Emendas, “Baixar” gera a planilha só do que está filtrado, “Copiar link” guarda os filtros no endereço e “Imprimir” gera a lista em papel ou PDF.</p>
       </Bloco>
 
       <Bloco titulo="Detalhe de uma emenda">
@@ -80,14 +81,13 @@ export function GuiaPortal({ aoIniciarTour }: { aoIniciarTour: () => void }) {
           Toque numa emenda da lista para ver tudo o que a Instrução Normativa TCE-MG nº 05/2025 (art. 7º) manda divulgar: partido, lei do orçamento, objeto detalhado, localidade, cronograma,
           instrumentos e processo, recebedor e CNPJ, gestor responsável, GND, banco e conta, anuência do SUS, datas de cada empenho e pagamento, plano de trabalho e relatório de gestão.
         </p>
-        <p>Quando um item ainda não foi informado pela gestão, ele aparece como &ldquo;Não informado&rdquo; — nada é escondido.</p>
+        <p>Quando um item ainda não foi informado pela gestão, ele aparece como “Ainda não informado” ou “A divulgar antes da execução”. Nada é escondido.</p>
       </Bloco>
 
       <Bloco titulo="Glossário">
         <dl className="grid gap-2">
           {[
             ["Empenho", "Reserva do dinheiro no orçamento para uma despesa específica. É o primeiro passo legal do gasto."],
-            ["Liquidação", "Conferência de que o bem foi entregue ou o serviço foi prestado."],
             ["Pagamento", "Saída do dinheiro da conta da Prefeitura para quem forneceu ou para a entidade."],
             ["OSC", "Organização da sociedade civil (entidade sem fins lucrativos), que recebe por termo de fomento ou colaboração."],
             ["GND", "Grupo de natureza da despesa: separa despesas correntes (custeio) de investimentos (capital)."],
@@ -103,8 +103,9 @@ export function GuiaPortal({ aoIniciarTour }: { aoIniciarTour: () => void }) {
         </dl>
       </Bloco>
 
-      <Bloco titulo="Dados abertos e boletim">
-        <p>No fim da página você baixa tudo em CSV (abre no Excel) ou JSON, para análise própria. Também pode cadastrar seu e-mail para receber, uma vez por dia, só o que mudou.</p>
+      <Bloco titulo="Receber por e-mail">
+        <p>Em “Receber novidades” você escolhe acompanhar todas as emendas, as de um vereador, as de uma secretaria ou uma emenda só, e recebe no dia em que algo mudar ou um resumo por semana.</p>
+        <p>O e-mail traz o que mudou, os valores e o link de cada emenda. Dá para mudar a escolha ou cancelar em qualquer mensagem.</p>
       </Bloco>
 
       <Bloco titulo="Dúvidas e pedidos de informação">
