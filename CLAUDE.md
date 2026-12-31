@@ -3113,7 +3113,7 @@ Substitui, no que divergir, as seções "Portal da Transparência refeito" (11/1
   completa da emenda aberta: `.pt-so-impressao`). `generateMetadata` dá título próprio ao link de uma emenda.
 - **CSS** (`portal.css`) reescrito: as quebras de coluna olham a largura útil (`@container vista`), não a janela, para valer com a letra maior. Celular: abas e
   filtros na barra de baixo, letra/tema/guia/dados em "⋯"; nada flutua sobre o conteúdo.
-- **Boletim** (migration `20261230010000`: aplicar ANTES do deploy): a pessoa escolhe todas, um vereador, uma secretaria ou uma emenda, e a frequência (no dia ou às
+- **Boletim** (migration `20261230010000`, aplicada em 31/12/2026): a pessoa escolhe todas, um vereador, uma secretaria ou uma emenda, e a frequência (no dia ou às
   segundas). `registrar_novidades` guarda o que mudou por exercício e cada assinante recebe a partir da última novidade que viu (`ultima_novidade_id`): falha de
   envio não perde nem repete. Primeira edição na confirmação; e-mail em HTML + texto, cancelamento em um clique (`List-Unsubscribe`, rota
   `/api/transparencia/boletim/cancelar`; GET nunca cancela). Teste para o próprio e-mail em Emendas › Portal público (só administrador); exemplo público em
