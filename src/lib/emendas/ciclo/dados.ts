@@ -5,6 +5,7 @@ import { cache } from "react";
 import { lerComCache } from "@/lib/emendas/cache-dados";
 import { cotaConfirmada } from "@/lib/emendas/ciclo/definicoes";
 import type { Entendimento } from "@/lib/emendas/ciclo/entendimentos";
+import { planilhasEmUso } from "@/lib/emendas/ciclo/planilha-em-uso";
 import type { Prazo } from "@/lib/emendas/ciclo/prazos";
 import { normalizarNome, type ContextoPre, type HistoricoEntidade, type LinhaRemessa } from "@/lib/emendas/ciclo/pre-avaliacao";
 import type { LinhaDevolutiva } from "@/lib/emendas/ciclo/cruzamento";
@@ -60,6 +61,18 @@ export const listarPrazos = cache(async (ano: number): Promise<Prazo[]> => {
   return (data ?? []).map((p) => ({ ...p, chave: p.chave ?? "" }));
 });
 
+/**
+ * Já há lançamento financeiro no ano: a preparação não mexe mais nele. Mesma regra do gatilho `bloquear_preparacao_em_execucao`: conta
+ * qualquer lançamento, inclusive empenho já anulado, para a tela, o servidor e o banco nunca discordarem.
+ */
+export const emExecucao = cache(async (ano: number): Promise<boolean> => {
+  const db = await criarClienteEmendas();
+  const { data, error } = await db.from("movimentos_financeiros").select("id,emendas!inner(ano)").eq("emendas.ano", ano).limit(1);
+  if (error) console.error("[emExecucao]", error.code, error.message);
+  // Sem resposta do banco, trata como em execução: na dúvida, não altera.
+  return !!error || (data ?? []).length > 0;
+});
+
 export type RemessaCompleta = RemessaRow & { linhas: LinhaDevolutiva[] };
 
 export const listarRemessas = cache(async (ano: number): Promise<RemessaRow[]> => {
@@ -69,9 +82,9 @@ export const listarRemessas = cache(async (ano: number): Promise<RemessaRow[]> =
   return (data ?? []).map((r) => ({ ...r, total: Number(r.total), avisos: Array.isArray(r.avisos) ? r.avisos : [] }));
 });
 
-/** A planilha vigente (Câmara ou devolutiva) com as linhas que a pessoa pode ver. */
+/** A planilha em uso (Câmara, ou a devolutiva feita sobre ela) com as linhas que a pessoa pode ver. */
 export const remessaVigente = cache(async (ano: number, origem: "camara" | "devolutiva"): Promise<RemessaCompleta | null> => {
-  const r = (await listarRemessas(ano)).find((x) => x.origem === origem && x.situacao === "vigente");
+  const r = planilhasEmUso(await listarRemessas(ano))[origem];
   if (!r) return null;
   const db = await criarClienteEmendas();
   const linhas: LinhaDevolutiva[] = [];
@@ -83,11 +96,17 @@ export const remessaVigente = cache(async (ano: number, origem: "camara" | "devo
   return { ...r, linhas };
 });
 
-export const listarAvaliacoes = cache(async (ano: number): Promise<AvaliacaoRow[]> => {
+/** Avaliações feitas sobre uma planilha da Câmara; com `outras`, as das planilhas anteriores do mesmo ano (histórico, não valem). */
+export const listarAvaliacoes = cache(async (ano: number, camaraId: string, outras = false): Promise<AvaliacaoRow[]> => {
   const db = await criarClienteEmendas();
-  const { data, error } = await db.from("avaliacoes").select("*").eq("ano", ano).limit(5000);
-  if (error && !ausente(error)) console.error("[avaliacoes]", error.code, error.message);
-  return data ?? [];
+  const todas: AvaliacaoRow[] = [];
+  for (let de = 0; ; de += 1000) {
+    const base = db.from("avaliacoes").select("*").eq("ano", ano);
+    const { data, error } = await (outras ? base.neq("remessa_id", camaraId) : base.eq("remessa_id", camaraId)).order("avaliado_em", { ascending: false }).order("id").range(de, de + 999);
+    if (error && !ausente(error)) console.error("[avaliacoes]", error.code, error.message);
+    todas.push(...(data ?? []));
+    if ((data ?? []).length < 1000) return todas;
+  }
 });
 
 /** O que aconteceu com cada entidade no exercício anterior: prestação, glosa, impedimento e conta. */

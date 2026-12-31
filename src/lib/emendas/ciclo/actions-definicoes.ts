@@ -5,6 +5,7 @@ import { z } from "zod";
 import { baixarPdfDoDrive } from "@/lib/documentos/baixar-documento";
 import type { Resultado } from "@/lib/emendas/actions";
 import { lerEConfirmar, remarcarPrazos } from "@/lib/emendas/ciclo/confirmar";
+import { emExecucao } from "@/lib/emendas/ciclo/dados";
 import { CHAVES_APLICAVEIS, textoDoValor } from "@/lib/emendas/ciclo/definicoes";
 import { lerDefinicoes, type Achado, type ChaveLida } from "@/lib/emendas/ciclo/leitor-leis";
 import { textoDoPdf } from "@/lib/emendas/ciclo/texto-pdf";
@@ -35,6 +36,9 @@ export async function aplicarDefinicao(dados: z.input<typeof esquema>): Promise<
   const d = await exigirDecisor("configuram exercícios");
   if (d.erro !== undefined) return { sucesso: false, erro: d.erro };
   const { ano, chave, valor } = a.data;
+
+  // Ano em execução não muda com um clique de "usar o que a lei diz": quem precisar corrige de propósito em Configurações.
+  if (await emExecucao(ano)) return { sucesso: false, erro: `O exercício ${ano} já está em execução. Se um valor dele estiver errado, corrija em Configurações, Exercício.` };
 
   const mudanca: Record<string, unknown> = {};
   const regra: Record<string, unknown> = {};

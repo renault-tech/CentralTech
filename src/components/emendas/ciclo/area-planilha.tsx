@@ -78,7 +78,7 @@ function renderLinha(l: LinhaPreparacao) {
 }
 
 /** Quem pode avaliar por qual área vem da página; as funções de linha são de módulo, então viaja por contexto. */
-const PermissaoAvaliar = React.createContext<{ ano: number; areas: AreaApontamento[]; secretarias: string[] | null }>({ ano: 0, areas: [], secretarias: [] });
+const PermissaoAvaliar = React.createContext<{ ano: number; camaraId: string; areas: AreaApontamento[]; secretarias: string[] | null }>({ ano: 0, camaraId: "", areas: [], secretarias: [] });
 
 function renderResumo(l: LinhaPreparacao) {
   return <ResumoLinha key={l.numero} l={l} />;
@@ -155,7 +155,20 @@ function ResumoLinha({ l }: { l: LinhaPreparacao }) {
             ))}
           </ul>
         )}
-        {minhas.length > 0 ? <FormAvaliacao l={l} areas={minhas} /> : l.avaliacoes.length === 0 && <p className="text-sm text-slate-600">Ainda sem avaliação.</p>}
+        {l.anteriores.length > 0 && (
+          <div className="mb-3 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-[0.8125rem] text-amber-950">
+            <p className="font-medium">Avaliada na planilha anterior. Não vale mais: avalie de novo.</p>
+            <ul className="mt-1 flex flex-col gap-1">
+              {l.anteriores.map((a) => (
+                <li key={a.area}>
+                  {NOME_AREA[a.area]}: {NOME_RESULTADO[a.resultado].toLowerCase()}{a.texto ? `. ${a.texto}` : ""}{" "}
+                  <span className="text-xs text-amber-900">({a.autor ? `${a.autor}, ` : ""}{dataBr(a.em.slice(0, 10))})</span>
+                </li>
+              ))}
+            </ul>
+          </div>
+        )}
+        {minhas.length > 0 ? <FormAvaliacao l={l} areas={minhas} /> : l.avaliacoes.length === 0 && l.anteriores.length === 0 && <p className="text-sm text-slate-600">Ainda sem avaliação.</p>}
       </Bloco>
 
       <Bloco titulo="Emenda">
@@ -167,7 +180,7 @@ function ResumoLinha({ l }: { l: LinhaPreparacao }) {
 }
 
 function FormAvaliacao({ l, areas }: { l: LinhaPreparacao; areas: AreaApontamento[] }) {
-  const { ano } = React.useContext(PermissaoAvaliar);
+  const { ano, camaraId } = React.useContext(PermissaoAvaliar);
   const primeira = areas.find((a) => devedoras(l).includes(a)) ?? areas[0];
   const [area, setArea] = React.useState<AreaApontamento>(primeira);
   const atual = l.avaliacoes.find((a) => a.area === area);
@@ -193,7 +206,7 @@ function FormAvaliacao({ l, areas }: { l: LinhaPreparacao; areas: AreaApontament
         ev.preventDefault();
         if (!resultado) return;
         iniciar(async () => {
-          const r = await registrarAvaliacao({ ano, numeros: [l.numero], area, resultado, texto });
+          const r = await registrarAvaliacao({ ano, camaraId, numeros: [l.numero], area, resultado, texto });
           setMsg(r.sucesso ? { tipo: "ok", texto: r.aviso ?? "Avaliação registrada." } : { tipo: "erro", texto: r.erro });
         });
       }}
@@ -231,8 +244,8 @@ function FormAvaliacao({ l, areas }: { l: LinhaPreparacao; areas: AreaApontament
   );
 }
 
-export function AreaPlanilha({ linhas, ano, areas, secretarias }: { linhas: LinhaPreparacao[]; ano: number; areas: AreaApontamento[]; secretarias: string[] | null }) {
-  const permissao = React.useMemo(() => ({ ano, areas, secretarias }), [ano, areas, secretarias]);
+export function AreaPlanilha({ linhas, ano, camaraId, areas, secretarias }: { linhas: LinhaPreparacao[]; ano: number; camaraId: string; areas: AreaApontamento[]; secretarias: string[] | null }) {
+  const permissao = React.useMemo(() => ({ ano, camaraId, areas, secretarias }), [ano, camaraId, areas, secretarias]);
   return (
     <PermissaoAvaliar.Provider value={permissao}>
       <AreaTrabalhoLista

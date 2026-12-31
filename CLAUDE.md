@@ -3096,6 +3096,14 @@ Planilha "Situação por emenda IPM 23-12-2026" (Drive), comparada linha a linha
   SÓ PROPÕE (`aplicarDefinicao`). Sem LOA: prazos com `estimativaDaLoa`, refeitos por `remarcarPrazos` (só os que ninguém ajustou); cota não confirmada vira a
   maior soma da planilha; emenda sem CNPJ, vereador ou unidade fica em `adiadas` e as outras entram. **Dado novo que depende de lei = um `item(...)` em
   `definicoesDoExercicio`, nunca um bloqueio.** O leitor foi calibrado com textos de exemplo: ajustar com as primeiras leis reais.
+- **Devolutiva e avaliação pertencem à planilha da Câmara, não ao ano** (alerta P1 do Codex na PR 183; migration `20261231000000`): `remessas.camara_id`
+  (só na devolutiva) e `avaliacoes.remessa_id`. `ciclo/planilha-em-uso.ts` (puro, testado) é a ÚNICA regra do que vale; trocou a planilha, as antigas ficam no
+  histórico e aparecem como "não vale mais". Quem envia, avalia ou cria manda junto a planilha que estava na tela, e o servidor recusa se ela mudou; a planilha
+  baixada leva a marca de origem em `wb.keywords`. **Dado novo feito sobre a planilha = guardar o id dela.** Exercício criado por SQL só aparece após o cache de 5 min.
+- **Ano em execução é intocável pela preparação (ordem do dono, 30/12/2026: os dados de 2026 não mudam)**: com qualquer lançamento financeiro no ano
+  (inclusive empenho anulado), o gatilho `bloquear_preparacao_em_execucao` recusa planilha no banco e `emExecucao(ano)`, com a mesma regra, recusa planilha, criação
+  das emendas (`montarExercicio`) e `aplicarDefinicao` no servidor; emenda que faltar entra por Nova emenda. Antes disso uma planilha enviada com o ano errado criava emendas e impedimentos em 2026 (ano não aberto na URL cai no padrão, que
+  é o corrente). **Ação nova da preparação que grave no exercício = conferir `emExecucao` antes.**
 
 ## Portal das emendas — caminho do dinheiro, documentos fiéis e boletim refeito (31/12/2026)
 

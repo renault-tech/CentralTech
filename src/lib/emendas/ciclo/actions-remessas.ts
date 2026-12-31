@@ -8,8 +8,9 @@ import type { Resultado } from "@/lib/emendas/actions";
 import { INFO_CATEGORIA, sugestaoDaCategoria, type CategoriaBeneficiario } from "@/lib/emendas/categorias";
 import { garantirBeneficiarios } from "@/lib/emendas/ciclo/beneficiarios";
 import { cruzar, remanejamentoDaLinha } from "@/lib/emendas/ciclo/cruzamento";
-import { contextoDaPreAvaliacao, listarAvaliacoes, remessaVigente } from "@/lib/emendas/ciclo/dados";
+import { contextoDaPreAvaliacao, emExecucao, listarAvaliacoes, listarRemessas, remessaVigente } from "@/lib/emendas/ciclo/dados";
 import { conferirMontagem, linhasParaMontar, linhasProntas } from "@/lib/emendas/ciclo/montagem";
+import { planilhaDaMarca, planilhasEmUso } from "@/lib/emendas/ciclo/planilha-em-uso";
 import { tipoDaLinha } from "@/lib/emendas/ciclo/pre-avaliacao";
 import { listarUnidades, obterContextoEmendas, resolverExercicio } from "@/lib/emendas/dados";
 import { lerPlanilha } from "@/lib/emendas/importacao/planilha";
@@ -29,6 +30,8 @@ function traduzir(e: { code?: string; message?: string } | null): string {
   if (e?.message && /^[A-ZÁÉÍÓÚÂÊÔÃÕÇ]/.test(e.message) && !/^(new row|null value|insert|update|permission)/i.test(e.message)) return e.message;
   return "Não foi possível salvar. Tente novamente.";
 }
+
+const TROCADA = "A planilha da Câmara foi trocada enquanto esta tela estava aberta. Atualize a página antes de continuar.";
 
 export async function receberRemessa(formData: FormData): Promise<Resultado & { avisos?: string[] }> {
   const ano = Number(formData.get("ano"));
@@ -56,11 +59,20 @@ export async function receberRemessa(formData: FormData): Promise<Resultado & { 
 
   const { exercicios } = await resolverExercicio(String(ano));
   if (!exercicios.some((e) => e.ano === ano)) return { sucesso: false, erro: `Abra o exercício ${ano} antes de enviar a planilha.` };
+  if (await emExecucao(ano)) return { sucesso: false, erro: `O exercício ${ano} já está em execução e não recebe planilha. Confira o ano escolhido no alto da tela.` };
   const db = await criarClienteEmendas();
-  const { data: atuais, error: e0 } = await db.from("remessas").select("id,sha256").eq("ano", ano).eq("origem", origem.data).eq("situacao", "vigente");
+  const { data: atuais, error: e0 } = await db.from("remessas").select("id,sha256,camara_id").eq("ano", ano).eq("origem", origem.data).eq("situacao", "vigente");
   if (e0) return { sucesso: false, erro: traduzir(e0) };
-  if (atuais?.some((r) => r.sha256 === sha256)) return { sucesso: false, erro: "Este mesmo arquivo já é a planilha em uso." };
-  if (origem.data === "devolutiva" && !(await remessaVigente(ano, "camara"))) return { sucesso: false, erro: "Envie primeiro a planilha da Câmara: é com ela que a devolutiva é comparada." };
+  // A devolutiva fica presa à planilha da Câmara com que é comparada: trocou a da Câmara, a devolutiva deixa de valer.
+  let camaraId: string | null = null;
+  if (origem.data === "devolutiva") {
+    camaraId = planilhasEmUso(await listarRemessas(ano)).camara?.id ?? null;
+    if (!camaraId) return { sucesso: false, erro: "Envie primeiro a planilha da Câmara: é com ela que a devolutiva é comparada." };
+    if (formData.get("camara") !== camaraId) return { sucesso: false, erro: TROCADA };
+    const deOnde = planilhaDaMarca(leitura.marca);
+    if (deOnde && deOnde !== camaraId) return { sucesso: false, erro: "Este arquivo foi baixado com outra planilha da Câmara. Baixe de novo a planilha com os apontamentos e passe para ela o que você preencheu." };
+  }
+  if (atuais?.some((r) => r.sha256 === sha256 && r.camara_id === camaraId)) return { sucesso: false, erro: "Este mesmo arquivo já é a planilha em uso." };
 
   const unidades = await listarUnidades();
   const secretariaDe = new Map(unidades.map((u) => [u.codigo, u.secretaria_id]));
@@ -68,7 +80,7 @@ export async function receberRemessa(formData: FormData): Promise<Resultado & { 
   // anterior continua valendo.
   const { data: nova, error: e1 } = await db
     .from("remessas")
-    .insert({ ano, origem: origem.data, arquivo_nome: arquivo.name.slice(0, 200), sha256, situacao: "substituida", total: Math.round(leitura.linhas.reduce((t, l) => t + l.valor, 0) * 100) / 100, quantidade: leitura.linhas.length, avisos: leitura.erros.slice(0, 200), documento })
+    .insert({ ano, origem: origem.data, arquivo_nome: arquivo.name.slice(0, 200), sha256, situacao: "substituida", total: Math.round(leitura.linhas.reduce((t, l) => t + l.valor, 0) * 100) / 100, quantidade: leitura.linhas.length, avisos: leitura.erros.slice(0, 200), documento, camara_id: camaraId })
     .select("id");
   const id = nova?.[0]?.id;
   if (e1 || !id) return { sucesso: false, erro: traduzir(e1) };
@@ -100,12 +112,14 @@ export async function receberRemessa(formData: FormData): Promise<Resultado & { 
     return { sucesso: false, erro: traduzir(e2) };
   }
   revalidatePath("/emendas", "layout");
-  return { sucesso: true, aviso: `${leitura.linhas.length} emendas lidas.${leitura.erros.length ? ` ${leitura.erros.length} linhas ficaram de fora por erro.` : ""}`, avisos: leitura.erros };
+  return { sucesso: true, aviso: `${leitura.linhas.length} emendas lidas.${leitura.erros.length ? ` ${leitura.erros.length} linhas ficaram de fora por erro.` : ""}${origem.data === "camara" && atuais?.length ? " O que foi feito sobre a planilha anterior não vale mais." : ""}`, avisos: leitura.erros };
 }
 
 const esquemaAvaliacao = z
   .object({
     ano: z.number().int().min(2020).max(2100),
+    /** A planilha da Câmara que estava na tela de quem avaliou. */
+    camaraId: z.uuid(),
     numeros: z.array(z.number().int().positive()).min(1).max(300),
     area: z.enum(["secretarias", "procuradoria", "controle_interno", "contabilidade"]),
     resultado: z.enum(["exequivel", "ajuste", "impedimento"]),
@@ -122,13 +136,14 @@ export async function registrarAvaliacao(dados: z.input<typeof esquemaAvaliacao>
   if (a.data.area !== "secretarias" && !ehGestor(ctx.perfil)) return { sucesso: false, erro: "Só gestores registram a avaliação desta área." };
   const remessa = await remessaVigente(a.data.ano, "camara");
   if (!remessa) return { sucesso: false, erro: "Não há planilha da Câmara em uso neste exercício." };
+  if (remessa.id !== a.data.camaraId) return { sucesso: false, erro: TROCADA };
   const unidades = new Map((await listarUnidades()).map((u) => [u.codigo, u.secretaria_id]));
   const alvo = remessa.linhas.filter((l) => a.data.numeros.includes(l.numero));
   if (alvo.length !== a.data.numeros.length) return { sucesso: false, erro: "Alguma emenda não está na planilha em uso ou não é da sua secretaria." };
   const db = await criarClienteEmendas();
   const { error } = await db.from("avaliacoes").upsert(
-    alvo.map((l) => ({ ano: a.data.ano, numero: l.numero, area: a.data.area, secretaria_id: unidades.get(l.unidade_codigo) ?? null, resultado: a.data.resultado, texto: a.data.texto, autor: ctx.usuario.id })),
-    { onConflict: "ano,numero,area" }
+    alvo.map((l) => ({ ano: a.data.ano, remessa_id: remessa.id, numero: l.numero, area: a.data.area, secretaria_id: unidades.get(l.unidade_codigo) ?? null, resultado: a.data.resultado, texto: a.data.texto, autor: ctx.usuario.id })),
+    { onConflict: "remessa_id,numero,area" }
   );
   if (error) return { sucesso: false, erro: traduzir(error) };
   revalidatePath("/emendas/preparacao");
@@ -140,8 +155,10 @@ export type RelatorioMontagem = { criadas: number; jaExistiam: number; remanejad
 /**
  * Cria as emendas do exercício a partir das planilhas cruzadas: a devolutiva por cima da Câmara, o que mudou vira remanejamento no
  * histórico e o que foi impedido nasce com o impedimento aberto. Emenda que já existe não é alterada; rodar de novo não duplica.
+ * Ano que já tem lançamento financeiro não recebe emenda por aqui: o que faltar é cadastrado em Nova emenda.
+ * `vistas` = as planilhas que estavam na tela de quem mandou criar: se uma delas foi trocada nesse meio-tempo, nada é criado.
  */
-export async function montarExercicio(ano: number): Promise<Resultado & { relatorio?: RelatorioMontagem }> {
+export async function montarExercicio(ano: number, vistas: { camaraId: string; devolutivaId: string | null }): Promise<Resultado & { relatorio?: RelatorioMontagem }> {
   if (!Number.isInteger(ano)) return { sucesso: false, erro: "Exercício inválido." };
   const d = await exigirDecisor("montam o exercício");
   if (d.erro !== undefined) return { sucesso: false, erro: d.erro };
@@ -149,8 +166,12 @@ export async function montarExercicio(ano: number): Promise<Resultado & { relato
   const ex = exercicios.find((e) => e.ano === ano);
   if (!ex) return { sucesso: false, erro: `O exercício ${ano} não existe.` };
   if (ex.situacao === "encerrado") return { sucesso: false, erro: `O exercício ${ano} está encerrado.` };
-  const [camara, devolutiva, avaliacoes, ctx] = await Promise.all([remessaVigente(ano, "camara"), remessaVigente(ano, "devolutiva"), listarAvaliacoes(ano), contextoDaPreAvaliacao(ex)]);
+  if (await emExecucao(ano)) return { sucesso: false, erro: `O exercício ${ano} já está em execução e não recebe emendas pela Preparação. Cadastre o que falta em Nova emenda.` };
+  const [camara, devolutiva, ctx] = await Promise.all([remessaVigente(ano, "camara"), remessaVigente(ano, "devolutiva"), contextoDaPreAvaliacao(ex)]);
   if (!camara) return { sucesso: false, erro: "Envie primeiro a planilha da Câmara." };
+  if (camara.id !== vistas?.camaraId) return { sucesso: false, erro: TROCADA };
+  if ((devolutiva?.id ?? null) !== vistas.devolutivaId) return { sucesso: false, erro: "A devolutiva mudou enquanto esta tela estava aberta. Atualize a página antes de continuar." };
+  const avaliacoes = await listarAvaliacoes(ano, camara.id);
   const c = cruzar(camara.linhas, devolutiva?.linhas ?? null, avaliacoes);
   // O que depende de correção fica para depois e não segura o resto: criar de novo inclui só as que faltam.
   const conferencia = conferirMontagem(c, ctx);
@@ -178,7 +199,7 @@ export async function montarExercicio(ano: number): Promise<Resultado & { relato
   }
 
   // Tipo de execução de cada emenda nova (a rotina do banco só conhece a modalidade).
-  const { data: criadas } = await db.from("emendas").select("id,numero,tipo_execucao").eq("ano", ano);
+  const { data: criadas } = await db.from("v_emendas").select("id,numero,tipo_execucao").eq("ano", ano);
   const idDe = new Map((criadas ?? []).map((e) => [e.numero, e]));
   const porTipo = new Map<TipoExecucao, string[]>();
   for (const l of linhas) {

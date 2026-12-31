@@ -576,6 +576,8 @@ export type RemessaRow = {
   quantidade: number;
   avisos: string[];
   documento: string | null;
+  /** Só na devolutiva: a planilha da Câmara com que foi comparada. */
+  camara_id: string | null;
   criado_por: string | null;
   criado_em: string;
 };
@@ -583,6 +585,8 @@ export type RemessaLinhaRow = { id: string; remessa_id: string; numero: number; 
 export type AvaliacaoRow = {
   id: string;
   ano: number;
+  /** A planilha da Câmara avaliada: trocou a planilha, a avaliação não vale mais. */
+  remessa_id: string;
   numero: number;
   area: "secretarias" | "procuradoria" | "controle_interno" | "contabilidade";
   secretaria_id: string | null;
@@ -609,7 +613,7 @@ export type DatabaseEmendas = {
       prazos: Tabela<PrazoRow, "ano" | "area" | "titulo" | "fim", "id" | "criado_em">;
       remessas: Tabela<RemessaRow, "ano" | "origem" | "arquivo_nome" | "sha256", "criado_em">;
       remessa_linhas: Tabela<RemessaLinhaRow, "remessa_id" | "numero" | "ordem" | "dados", "id">;
-      avaliacoes: Tabela<AvaliacaoRow, "ano" | "numero" | "area" | "resultado" | "autor", "id" | "avaliado_em">;
+      avaliacoes: Tabela<AvaliacaoRow, "ano" | "remessa_id" | "numero" | "area" | "resultado" | "autor", "id" | "avaliado_em">;
       vereadores: Tabela<Vereador, "numero" | "nome", "id" | "criado_em">;
       secretarias: Tabela<Secretaria, "nome", "id">;
       unidades_orcamentarias: Tabela<UnidadeOrcamentaria, "codigo" | "nome" | "secretaria_id", "id">;

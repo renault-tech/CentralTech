@@ -6,7 +6,7 @@ import { PrazosPorArea } from "@/components/emendas/ciclo/prazos-por-area";
 import { TituloTela } from "@/components/modulo/titulo-tela";
 import { Mensagem } from "@/components/modulo/ui";
 import { carregarPreparacao } from "@/lib/emendas/ciclo/carregar";
-import { cicloDisponivel, listarEntendimentos, listarNormas, listarPrazos, type RemessaCompleta } from "@/lib/emendas/ciclo/dados";
+import { cicloDisponivel, emExecucao, listarEntendimentos, listarNormas, listarPrazos, type RemessaCompleta } from "@/lib/emendas/ciclo/dados";
 import { definicoesDoExercicio } from "@/lib/emendas/ciclo/definicoes";
 import { andamentoPorArea } from "@/lib/emendas/ciclo/linhas";
 import { listarEmendasEmCache, obterContextoEmendas, resolverExercicio } from "@/lib/emendas/dados";
@@ -15,7 +15,7 @@ import { ehGestor } from "@/lib/emendas/regras";
 
 export const metadata = { title: "Preparação do exercício · Emendas" };
 
-const resumoDe = (r: RemessaCompleta | null | undefined): ResumoRemessa | null => (r ? { arquivo: r.arquivo_nome, em: r.criado_em, quantidade: r.quantidade, total: r.total, avisos: r.avisos, documento: r.documento } : null);
+const resumoDe = (r: RemessaCompleta | null | undefined): ResumoRemessa | null => (r ? { id: r.id, arquivo: r.arquivo_nome, em: r.criado_em, quantidade: r.quantidade, total: r.total, avisos: r.avisos, documento: r.documento } : null);
 
 export default async function PreparacaoDoExercicio({ searchParams }: { searchParams: Promise<{ ano?: string }> }) {
   const { ano } = await searchParams;
@@ -33,7 +33,7 @@ export default async function PreparacaoDoExercicio({ searchParams }: { searchPa
       </>
     );
 
-  const [p, prazos, normas, entendimentos, emendas, podeDecidir] = await Promise.all([carregarPreparacao(exercicio), listarPrazos(exercicio.ano), listarNormas(exercicio.ano), listarEntendimentos(exercicio.ano), listarEmendasEmCache(exercicio.ano), exigirDecisor("configuram exercícios").then((d) => d.erro === undefined)]);
+  const [p, prazos, normas, entendimentos, emendas, podeDecidir, executando] = await Promise.all([carregarPreparacao(exercicio), listarPrazos(exercicio.ano), listarNormas(exercicio.ano), listarEntendimentos(exercicio.ano), listarEmendasEmCache(exercicio.ano), exigirDecisor("configuram exercícios").then((d) => d.erro === undefined), emExecucao(exercicio.ano)]);
   // Quantas emendas da planilha dependem de cada ponto que a Procuradoria ou o Controle Interno ainda não definiu.
   const porRegra: Record<string, number> = {};
   for (const l of p?.linhas ?? []) for (const r of new Set(l.apontamentos.map((a) => a.regra))) porRegra[r] = (porRegra[r] ?? 0) + 1;
@@ -44,6 +44,7 @@ export default async function PreparacaoDoExercicio({ searchParams }: { searchPa
     ano: exercicio.ano,
     gestor,
     encerrado: exercicio.situacao === "encerrado",
+    emExecucao: executando,
     aDefinir,
     podeDecidir,
     normas: { total: normas.length, aConferir: normas.filter((n) => !n.conferida_em).length },
@@ -54,6 +55,8 @@ export default async function PreparacaoDoExercicio({ searchParams }: { searchPa
     areas,
     porSecretaria,
     devolutiva: resumoDe(p?.devolutiva),
+    trocada: p?.trocada ?? false,
+    aRefazer: { devolutiva: p?.aRefazer.devolutiva ? { arquivo: p.aRefazer.devolutiva.arquivo_nome, em: p.aRefazer.devolutiva.criado_em } : null, avaliacoes: p?.aRefazer.avaliacoes ?? 0 },
     cruzamento: p ? { contagem: p.cruzamento.contagem, totalCamara: p.cruzamento.totalCamara, totalFinal: p.cruzamento.totalFinal, totalImpedido: p.cruzamento.totalImpedido, saudeCamara: p.cruzamento.saudeCamara, saudeFinal: p.cruzamento.saudeFinal, porVereador: p.cruzamento.porVereador } : null,
     adiadas: p?.conferencia.adiadas ?? [],
     cotaProvisoria: p?.conferencia.cotaProvisoria ?? null,

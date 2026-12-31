@@ -25,18 +25,22 @@ export type LinhaPreparacao = {
   dispensados: { titulo: string; por: string }[];
   pior: Gravidade | null;
   avaliacoes: AvaliacaoVista[];
+  /** Feitas sobre a planilha que a Câmara trocou: não valem, só orientam quem vai avaliar de novo. */
+  anteriores: AvaliacaoVista[];
   situacao: SituacaoCruzada;
   mudancas: MudancaCruzada[];
   impedimento: string | null;
   alerta: string | null;
 };
 
+type AvaliacaoLida = { numero: number; area: AreaApontamento; resultado: ResultadoAvaliacao; texto: string | null; autor: string; avaliado_em: string };
 export type BaseDaRegra = Map<string, { referencia: string; norma: string; texto: string }[]>;
 
 export function montarLinhasPreparacao(e: {
   pre: PreAvaliacao;
   cruzamento: Cruzamento;
-  avaliacoes: { numero: number; area: AreaApontamento; resultado: ResultadoAvaliacao; texto: string | null; autor: string; avaliado_em: string }[];
+  avaliacoes: AvaliacaoLida[];
+  anteriores?: AvaliacaoLida[];
   secretarias: { id: string; nome: string }[];
   entendimentos: Entendimento[];
   bases: BaseDaRegra;
@@ -44,6 +48,7 @@ export function montarLinhasPreparacao(e: {
 }): LinhaPreparacao[] {
   const nomeSec = new Map(e.secretarias.map((s) => [s.id, s.nome]));
   const cruz = new Map(e.cruzamento.linhas.map((l) => [l.numero, l]));
+  const vistas = (lista: AvaliacaoLida[], numero: number): AvaliacaoVista[] => lista.filter((v) => v.numero === numero).map((v) => ({ area: v.area, resultado: v.resultado, texto: v.texto, autor: e.nomes[v.autor] ?? null, em: v.avaliado_em }));
   return e.pre.linhas.map((a) => {
     const c = cruz.get(a.linha.numero);
     const { cobrancas, dispensadas } = aplicarEntendimentos(a.apontamentos, e.entendimentos, a.tipo);
@@ -64,7 +69,8 @@ export function montarLinhasPreparacao(e: {
       apontamentos: cobrancas.map((x) => ({ ...x, bases: e.bases.get(x.regra) ?? [], entendimentos: x.entendimentos ?? [] })),
       dispensados: dispensadas.map((d) => ({ titulo: d.cobranca.titulo, por: d.por.titulo })),
       pior: piorGravidade(cobrancas),
-      avaliacoes: e.avaliacoes.filter((v) => v.numero === a.linha.numero).map((v) => ({ area: v.area, resultado: v.resultado, texto: v.texto, autor: e.nomes[v.autor] ?? null, em: v.avaliado_em })),
+      avaliacoes: vistas(e.avaliacoes, a.linha.numero),
+      anteriores: vistas(e.anteriores ?? [], a.linha.numero),
       situacao: c?.situacao ?? "mantida",
       mudancas: c?.mudancas ?? [],
       impedimento: c?.impedimento ?? null,
