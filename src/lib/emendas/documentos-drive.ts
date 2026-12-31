@@ -18,6 +18,12 @@ export const TIPOS_DRIVE_MULTIPLOS: readonly TipoDrive[] = ["nota_fiscal", "outr
 /** Só estes tipos podem aparecer no portal sem login. Certidões, RG, orçamentos e demais anexos nunca entram. */
 export const TIPOS_DRIVE_PUBLICOS: readonly TipoDrive[] = ["termo", "plano_trabalho", "extrato", "anuencia_sus", "relatorio_gestao", "convenio", "termo_aditivo", "outro_publico"];
 
+/**
+ * O que a consulta sem login entrega de fato: os públicos menos `outro_publico` (documento complementar, sem exigência
+ * legal; passa por tarja, mas não vai ao portal).
+ */
+export const TIPOS_DRIVE_PORTAL: readonly TipoDrive[] = TIPOS_DRIVE_PUBLICOS.filter((t) => t !== "outro_publico");
+
 export const ROTULO_DRIVE: Record<TipoDrive, string> = {
   termo: "Termo de fomento",
   plano_trabalho: "Plano de trabalho",

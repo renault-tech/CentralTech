@@ -1,24 +1,25 @@
 "use client";
 
-import { Check, FileText, Info, Minus } from "lucide-react";
+import * as React from "react";
+import { AlertTriangle, Check, Circle, CircleDot, ExternalLink, FileText, Info, Link2, Mail, Printer } from "lucide-react";
 
-import { JanelaFicha } from "@/components/modulo/janela-ficha";
-import { INFO_CATEGORIA } from "@/lib/emendas/categorias";
-import { ROTULO_DRIVE, montarFicha, urlDocumento } from "@/lib/emendas/documentos-drive";
 import { TIPOS_EXECUCAO } from "@/lib/emendas/fases";
+import { objetoResumido } from "@/lib/emendas/objeto-resumido";
 import { partes, situacaoPublica } from "@/lib/emendas/portal-agregados";
+import { documentosDaEmenda } from "@/lib/emendas/portal-documentos";
 import type { LinhaPortal } from "@/lib/emendas/portal-tipos";
-import { brl, dataBr, pct } from "@/lib/emendas/regras";
+import { brl, dataBr } from "@/lib/emendas/regras";
 
-import { BarraExecucao, Legenda } from "./graficos";
+import { BarraExecucao, SERIES } from "./graficos";
 import { SeloSituacao } from "./selos";
+import { CabecalhoImpresso, parcela } from "./vistas";
 
-const NOME_MOV = { empenho: "Empenho", liquidacao: "Liquidação", pagamento: "Pagamento", anulacao: "Anulação" } as const;
+const NOME_MOV = { empenho: "Empenho", liquidacao: "Liquidação", pagamento: "Pagamento", anulacao: "Anulação de empenho" } as const;
 const SUS = { sim: "Sim, houve anuência prévia do gestor do SUS", nao: "Não houve anuência prévia", nao_se_aplica: "Não se aplica" } as const;
 
 export const ABAS_DETALHE = [
   { chave: "resumo", nome: "Resumo" },
-  { chave: "quem", nome: "Quem e por quem" },
+  { chave: "envolvidos", nome: "Envolvidos" },
   { chave: "dinheiro", nome: "Dinheiro" },
   { chave: "documentos", nome: "Documentos" },
 ] as const;
@@ -30,7 +31,7 @@ const vazio = (v: React.ReactNode) => v === null || v === undefined || v === "";
 
 /**
  * Mostra só os campos preenchidos; os que faltam vão para um aviso único no fim do grupo,
- * em vez de uma fileira de "Não informado".
+ * em vez de uma fileira de "Não informado". Nada é escondido: o que falta é dito.
  */
 function Campos({ itens, semExecucao }: { itens: Item[]; semExecucao: boolean }) {
   const cheios = itens.filter((i) => !vazio(i.valor));
@@ -39,28 +40,33 @@ function Campos({ itens, semExecucao }: { itens: Item[]; semExecucao: boolean })
   return (
     <>
       {cheios.length > 0 && (
-        <dl className="grid gap-x-6 gap-y-3 sm:grid-cols-2">
+        <dl className="pt-campos">
           {cheios.map((i) => (
-            <div key={i.rotulo} className={i.largo ? "sm:col-span-2" : undefined}>
-              <dt className="flex items-baseline gap-1.5 text-[0.75rem] text-[var(--p-tinta-3)]">
+            <div key={i.rotulo} className={i.largo ? "largo" : undefined}>
+              <dt>
                 {i.rotulo}
-                {i.inciso && <span className="whitespace-nowrap text-[0.6875rem] tracking-wide opacity-75">art. 7º, {i.inciso}</span>}
+                {i.inciso && <span title={`IN TCE-MG 05/2025, ${i.inciso}`}>{i.inciso.replace("art. 7º, ", "")}</span>}
               </dt>
-              <dd className="mt-0.5 text-[0.90625rem] font-medium leading-snug text-[var(--p-tinta)]">{i.valor}</dd>
+              <dd>{i.valor}</dd>
             </div>
           ))}
         </dl>
       )}
       {antes.length > 0 && (
-        <p className="mt-4 flex gap-2 rounded-xl border border-[var(--p-linha)] bg-[var(--p-superficie-2)] p-3 text-[0.8125rem] leading-snug text-[var(--p-tinta-2)]">
-          <Info className="mt-0.5 h-4 w-4 shrink-0 text-[var(--p-tinta-3)]" aria-hidden />
+        <p className="pt-aviso-campo">
+          <Info className="mt-0.5 h-4 w-4 shrink-0" aria-hidden />
           <span>
-            <strong className="font-semibold text-[var(--p-tinta)]">A divulgar antes da execução:</strong> {antes.map((i) => i.rotulo.toLowerCase()).join(", ")} (IN TCE-MG 05/2025, art. 7º, § 2º).
+            <strong>A divulgar antes da execução:</strong> {antes.map((i) => i.rotulo.toLowerCase()).join(", ")}.
           </span>
         </p>
       )}
       {faltam.length > 0 && (
-        <p className="mt-3 text-[0.78125rem] italic text-[var(--p-tinta-3)]">Ainda não informado: {faltam.map((i) => i.rotulo.toLowerCase()).join(", ")}.</p>
+        <p className="pt-aviso-campo">
+          <Info className="mt-0.5 h-4 w-4 shrink-0" aria-hidden />
+          <span>
+            <strong>Ainda não informado:</strong> {faltam.map((i) => i.rotulo.toLowerCase()).join(", ")}.
+          </span>
+        </p>
       )}
     </>
   );
@@ -68,224 +74,297 @@ function Campos({ itens, semExecucao }: { itens: Item[]; semExecucao: boolean })
 
 function Secao({ titulo, children }: { titulo: string; children: React.ReactNode }) {
   return (
-    <section className="border-t border-[var(--p-linha)] py-5 first:border-t-0 first:pt-0">
-      <h3 className="portal-rotulo mb-3">{titulo}</h3>
+    <section className="pt-secao">
+      <h3>{titulo}</h3>
       {children}
     </section>
   );
 }
 
-export function DetalheEmenda({ l, nomeEtapa, aba }: { l: LinhaPortal; nomeEtapa: (c: string) => string; aba: AbaDetalhe }) {
-  const p = partes(l);
-  const semExecucao = l.empenhado <= 0.004 && l.pago <= 0.004;
+const semExecucao = (l: LinhaPortal) => l.empenhado <= 0.004 && l.pago <= 0.004;
+const periodo = (a: string | null, b: string | null) => (a || b ? `${a ? dataBr(a) : "—"} a ${b ? dataBr(b) : "—"}` : null);
+
+/* ———————— o caminho desta emenda, da lei ao relatório ———————— */
+
+type Passo = { nome: string; estado: "feito" | "andamento" | "falta" | "parado"; texto: string };
+
+function passosDaEmenda(l: LinhaPortal, dataLoa: string | null): Passo[] {
+  const data = (t: "empenho" | "pagamento", qual: "primeira" | "ultima") => {
+    const ds = l.movimentos.filter((m) => m.tipo === t && m.data).map((m) => m.data!).sort();
+    return ds.length ? dataBr(qual === "primeira" ? ds[0] : ds[ds.length - 1]) : null;
+  };
+  const impedida = l.situacao === "impedida";
   const repasse = l.tipo !== "direta";
-  const recebedor = l.beneficiario ?? (l.tipo === "direta" ? l.municipio : null);
-  const cronograma =
-    l.inicioPrevisto || l.terminoPrevisto
-      ? `${l.inicioPrevisto ? dataBr(l.inicioPrevisto) : "—"} a ${l.terminoPrevisto ? dataBr(l.terminoPrevisto) : "—"}`
-      : l.vigenciaInicio || l.vigenciaFim
-        ? `${l.vigenciaInicio ? dataBr(l.vigenciaInicio) : "—"} a ${l.vigenciaFim ? dataBr(l.vigenciaFim) : "—"} (vigência do termo)`
-        : null;
-  const planos = l.documentos.filter((d) => d.tipo === "plano_trabalho");
-  const relatorios = l.documentos.filter((d) => d.tipo === "relatorio_gestao");
-  const anuencias = l.documentos.filter((d) => d.tipo === "anuencia_sus");
+  const passos: Passo[] = [{ nome: "Aprovada no orçamento", estado: "feito", texto: [l.leiLoa, dataLoa ? dataBr(dataLoa) : null].filter(Boolean).join(", ") || `Exercício ${l.ano}` }];
+  if (impedida) {
+    passos.push({ nome: l.impedimento ?? "Com impedimento", estado: "parado", texto: "Execução suspensa enquanto o impedimento durar" });
+    return passos;
+  }
+  const instrumento = repasse ? l.termo : (l.processo ?? l.contrato);
+  passos.push({
+    nome: repasse ? (l.instrumento === "convenio" ? "Convênio assinado" : "Termo assinado") : "Processo de compra",
+    estado: instrumento ? "feito" : semExecucao(l) ? "falta" : "andamento",
+    texto: instrumento ? `nº ${instrumento}${repasse && l.extratoPublicadoEm ? `, publicado em ${dataBr(l.extratoPublicadoEm)}` : ""}` : semExecucao(l) ? "Em preparação" : "Número ainda não informado",
+  });
+  passos.push({
+    nome: "Empenho",
+    estado: l.empenhado <= 0.004 ? "falta" : l.aEmpenhar > 0.004 ? "andamento" : "feito",
+    texto: l.empenhado <= 0.004 ? "Ainda não reservado" : [brl(l.empenhado), data("empenho", "primeira") && `desde ${data("empenho", "primeira")}`].filter(Boolean).join(", "),
+  });
+  const paga = situacaoPublica(l) === "paga";
+  passos.push({
+    nome: "Pagamento",
+    estado: paga ? "feito" : l.pago > 0.004 ? "andamento" : "falta",
+    texto: l.pago <= 0.004 ? "Ainda não pago" : [brl(l.pago), data("pagamento", "ultima") && `último em ${data("pagamento", "ultima")}`].filter(Boolean).join(", "),
+  });
+  const rel = documentosDaEmenda(l).find((d) => d.tipo === "relatorio_gestao")!;
+  passos.push({ nome: "Relatório de gestão", estado: rel.arquivos.length ? "feito" : "falta", texto: rel.arquivos.length ? "Publicado" : rel.falta });
+  return passos;
+}
+const ICONE_PASSO = { feito: Check, andamento: CircleDot, falta: Circle, parado: AlertTriangle } as const;
+const NOME_ESTADO = { feito: "concluído", andamento: "em andamento", falta: "ainda não", parado: "parado" } as const;
 
-  if (aba === "quem")
-    return (
-      <div className="text-[var(--p-tinta)]">
-        <Secao titulo="Quem indicou">
-          <Campos
-            semExecucao={semExecucao}
-            itens={[
-              { rotulo: "Vereador(a)", inciso: "I", valor: l.vereador },
-              { rotulo: "Partido", inciso: "I", valor: l.partido },
-              { rotulo: "Unidade parlamentar", inciso: "I", valor: l.unidadeParlamentar },
-              { rotulo: "Emenda no orçamento", inciso: "II", valor: `nº ${l.numero}/${l.ano}${l.leiLoa ? ` · ${l.leiLoa}` : ""}` },
-            ]}
-          />
-        </Secao>
-        <Secao titulo="Para quem e por quem">
-          <Campos
-            semExecucao={semExecucao}
-            itens={[
-              { rotulo: "Tipo de execução", valor: TIPOS_EXECUCAO[l.tipo].nome },
-              { rotulo: "Órgão executor", inciso: "V", valor: `${l.secretaria} · ${l.unidade}` },
-              { rotulo: "Recebedor / beneficiário final", inciso: "XI", valor: recebedor },
-              { rotulo: "CNPJ do recebedor", inciso: "XI", valor: l.cnpj },
-              ...(l.categoriaBeneficiario ? [{ rotulo: "Natureza do beneficiário", valor: INFO_CATEGORIA[l.categoriaBeneficiario].nome }] : []),
-              { rotulo: "Município", inciso: "XII", valor: l.municipio ? `${l.municipio}${l.municipioCnpj ? ` · CNPJ ${l.municipioCnpj}` : ""}` : null },
-              { rotulo: "Gestor responsável (Prefeitura)", inciso: "XIV", valor: l.gestorPrefeitura, antes: true },
-              ...(repasse ? [{ rotulo: "Gestor responsável (entidade)", inciso: "XIV", valor: l.gestorEntidade, antes: true }] : []),
-              ...(l.saude ? [{ rotulo: "Anuência prévia do SUS", inciso: "XVII", valor: l.anuenciaSus ? SUS[l.anuenciaSus] : null, largo: true, antes: true }] : []),
-            ]}
-          />
-        </Secao>
-      </div>
-    );
+/* ———————— partes do detalhe (as mesmas na tela e na ficha impressa) ———————— */
 
-  if (aba === "dinheiro")
-    return (
-      <div className="text-[var(--p-tinta)]">
-        <Secao titulo="Linha do tempo do dinheiro">
-          <p className="mb-3 text-[0.75rem] text-[var(--p-tinta-3)]">Datas de disponibilização do recurso (art. 7º, XIII): o empenho reserva o valor, a liquidação confere a entrega e o pagamento transfere.</p>
-          {l.movimentos.length === 0 ? (
-            <p className="text-[0.875rem] text-[var(--p-tinta-2)]">Ainda sem movimentação financeira.</p>
-          ) : (
-            <ol className="relative ml-1.5 border-l border-[var(--p-linha-forte)]">
-              {l.movimentos.map((m, i) => (
-                <li key={i} className="relative pb-4 pl-5 last:pb-0">
-                  <span
-                    aria-hidden
-                    className="absolute -left-[5px] top-1.5 h-2.5 w-2.5 rounded-full ring-4 ring-[var(--p-superficie)]"
-                    style={{ background: m.tipo === "pagamento" ? "var(--s-pago)" : m.tipo === "anulacao" ? "var(--e-impedida)" : "var(--s-apagar)" }}
-                  />
-                  <div className="flex flex-wrap items-baseline justify-between gap-x-3">
-                    <span className="text-[0.875rem] font-semibold">{NOME_MOV[m.tipo]}</span>
-                    <span className="text-[0.875rem] font-semibold tabular-nums">
-                      {m.tipo === "anulacao" ? "− " : ""}
-                      {brl(m.valor)}
-                    </span>
-                  </div>
-                  <p className="text-[0.78125rem] text-[var(--p-tinta-3)]">
-                    {m.data ? dataBr(m.data) : "data não informada"}
-                    {m.numero ? ` · nº ${m.numero}` : ""}
-                  </p>
-                </li>
-              ))}
-            </ol>
-          )}
-        </Secao>
-        <Secao titulo="Orçamento e instrumentos">
-          <Campos
-            semExecucao={semExecucao}
-            itens={[
-              { rotulo: "Funcional programática", valor: l.funcional },
-              { rotulo: "Natureza da despesa", valor: l.natureza },
-              { rotulo: "Grupo de natureza (GND)", inciso: "XV", valor: l.gnd ? `${l.gnd}${l.categoria ? ` · ${l.categoria}` : ""}` : null },
-              { rotulo: "Fonte de recurso", valor: l.fonteRecurso, antes: true },
-              ...(repasse ? [{ rotulo: l.instrumento === "convenio" ? "Convênio / contrato de rateio" : "Termo de fomento", inciso: "VIII", valor: l.termo, antes: true }] : []),
-              { rotulo: "Processo administrativo", inciso: "VIII", valor: l.processo, antes: true },
-              ...(l.contrato || !repasse ? [{ rotulo: "Contrato", inciso: "VIII", valor: l.contrato, antes: true }] : []),
-              ...(repasse ? [{ rotulo: l.instrumento === "convenio" ? "Publicado em" : "Extrato publicado em", valor: l.extratoPublicadoEm ? dataBr(l.extratoPublicadoEm) : null, antes: true }] : []),
-              ...(repasse ? [{ rotulo: "Banco e conta dos recursos", inciso: "XVI", valor: l.conta, largo: true, antes: true }] : []),
-              ...(l.planoOutrasFontes != null && l.planoOutrasFontes > 0 ? [{ rotulo: "Outras fontes previstas no plano", inciso: "IX", valor: brl(l.planoOutrasFontes) }] : []),
-            ]}
-          />
-          {repasse && l.contaNota && (
-            <p className="mt-3 text-[0.8125rem] text-[var(--p-tinta-2)]" role="note">
-              {l.contaNota}
-            </p>
-          )}
-        </Secao>
-      </div>
-    );
-
-  if (aba === "documentos")
-    return (
-      <div className="text-[var(--p-tinta)]">
-        <Secao titulo="Documentos exigidos">
-          <ul className="flex flex-col gap-2">
-            {repasse || planos.length ? <ItemDocumento rotulo="Plano de trabalho" inciso="IX" docs={planos} vazio={semExecucao ? "Será anexado antes da execução (IN TCE-MG 05/2025, art. 7º, § 2º)." : undefined} /> : null}
-            <ItemDocumento rotulo="Relatório de gestão" inciso="X" docs={relatorios} vazio="Disponibilizado até 30 de junho do ano seguinte ao recebimento dos recursos." />
-            {anuencias.length > 0 && <ItemDocumento rotulo="Anuência do SUS" inciso="XVII" docs={anuencias} />}
-          </ul>
-        </Secao>
-        {l.docsDrive.length > 0 && (
-          <Secao titulo="Documentos de publicação">
-            <ul className="flex flex-col gap-2">
-              {l.docsDrive.map((d) => {
-                const url = urlDocumento({ id: d.id, drive_file_id: d.fileId, no_app: d.noApp }, true);
-                return (
-                  <li key={d.id} className="flex flex-wrap items-center gap-3 rounded-2xl border border-[var(--p-linha)] p-3">
-                    <FileText className="h-5 w-5 shrink-0 text-[var(--p-acento-texto)]" aria-hidden />
-                    <div className="min-w-0 flex-1">
-                      <p className="text-[0.875rem] font-semibold">{ROTULO_DRIVE[d.tipo]}</p>
-                      <p className="text-[0.75rem] text-[var(--p-tinta-3)]">{montarFicha(d, l).titulo}</p>
-                    </div>
-                    <JanelaFicha rotuloTipo={ROTULO_DRIVE[d.tipo]} ficha={montarFicha(d, l)} driveFileId={d.fileId} urlArquivo={url} versao={d.versao} rotuloBotao="Ver ficha" classeBotao="portal-botao-sec !min-h-9 !px-3 !text-[0.8125rem]" />
-                    <a href={url} target="_blank" rel="noopener noreferrer" className="portal-botao-sec !min-h-9 !px-3 !text-[0.8125rem]">
-                      Ver original
-                    </a>
-                  </li>
-                );
-              })}
-            </ul>
-          </Secao>
-        )}
-      </div>
-    );
-
+function Resumo({ l, dataLoa }: { l: LinhaPortal; dataLoa: string | null }) {
+  const p = partes(l);
+  const repasse = l.tipo !== "direta";
+  const cronograma = periodo(l.inicioPrevisto, l.terminoPrevisto) ?? periodo(l.vigenciaInicio, l.vigenciaFim);
+  const impedida = l.situacao === "impedida";
+  const s = situacaoPublica(l);
   return (
-    <div className="text-[var(--p-tinta)]">
-      <div className="mb-5 rounded-2xl bg-[var(--p-superficie-2)] p-4">
-        <div className="flex flex-wrap items-baseline justify-between gap-2">
-          <p className="pt-serif text-[1.875rem] font-semibold tracking-tight tabular-nums">{brl(l.valor)}</p>
-          <SeloSituacao s={situacaoPublica(l)} />
+    <>
+      <div className="pt-valor">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <p className="total">{brl(l.valor)}</p>
+          <SeloSituacao s={s} />
         </div>
-        <div className="mt-3">
-          <BarraExecucao p={p} altura={12} titulo={`Emenda nº ${l.numero}`} />
-        </div>
-        <dl className="mt-3 grid grid-cols-3 gap-2 text-[0.8125rem]">
-          {(
-            [
-              ["Pago", p.pago],
-              ["Empenhado, a pagar", p.aPagar],
-              ["Ainda não empenhado", p.aEmpenhar],
-            ] as const
-          ).map(([k, v]) => (
-            <div key={k}>
-              <dt className="text-[var(--p-tinta-3)]">{k}</dt>
-              <dd className="font-semibold tabular-nums">{brl(v)}</dd>
-              <dd className="text-[0.75rem] text-[var(--p-tinta-3)] tabular-nums">{pct(v / (l.valor || 1))}</dd>
-            </div>
-          ))}
-        </dl>
-        <div className="mt-3">
-          <Legenda />
-        </div>
-        {p.impedido > 0 && <p className="mt-3 text-[0.8125rem] text-[var(--p-tinta-2)]">Emenda com impedimento: enquanto ele durar, o valor fica fora do total a executar.</p>}
+        {!impedida && (
+          <>
+            <BarraExecucao p={p} altura={10} titulo={`Emenda nº ${l.numero}`} />
+            <dl>
+              {SERIES.filter((x) => p[x.chave] > 0.004).map((x) => (
+                <div key={x.chave}>
+                  <dt>
+                    <i className={x.classe} aria-hidden /> {x.nome}
+                  </dt>
+                  <dd>
+                    {brl(p[x.chave])} <span>{parcela(p[x.chave], l.valor)}</span>
+                  </dd>
+                </div>
+              ))}
+            </dl>
+          </>
+        )}
+        {l.empenhado > l.valor + 0.004 && <p className="pt-nota">O empenhado passa do valor da emenda; a diferença é paga com outro recurso do Município.</p>}
       </div>
-      <Secao titulo="O quê">
-        {l.descricao && l.descricao !== l.objeto && <p className="mb-4 whitespace-pre-line text-[0.90625rem] leading-relaxed text-[var(--p-tinta-2)]">{l.descricao}</p>}
+      <Secao titulo="Caminho desta emenda">
+        <ol className="pt-passos">
+          {passosDaEmenda(l, dataLoa).map((x) => {
+            const Icone = ICONE_PASSO[x.estado];
+            return (
+              <li key={x.nome} data-estado={x.estado}>
+                <span className="ico">
+                  <Icone className="h-3.5 w-3.5" aria-hidden />
+                </span>
+                <span className="nome">
+                  {x.nome} <span className="sr-only">({NOME_ESTADO[x.estado]})</span>
+                </span>
+                <span className="texto">{x.texto}</span>
+              </li>
+            );
+          })}
+        </ol>
+      </Secao>
+      <Secao titulo="Para que serve">
+        <p className="pt-descricao">{l.descricao || l.objeto}</p>
         <Campos
-          semExecucao={semExecucao}
+          semExecucao={semExecucao(l)}
           itens={[
-            { rotulo: "Localidade beneficiada", inciso: "VI", valor: l.localidade },
-            { rotulo: "Cronograma previsto", inciso: "VII", valor: cronograma, antes: true },
-            { rotulo: "Fase atual", valor: nomeEtapa(l.etapa) },
-            { rotulo: "Área", valor: l.saude ? "Saúde (ações e serviços públicos de saúde)" : "Demais áreas" },
-            ...(repasse || l.planoMetas ? [{ rotulo: "Finalidade e metas (plano de trabalho)", inciso: "IX", valor: l.planoMetas ? <span className="whitespace-pre-line">{l.planoMetas}</span> : null, largo: true, antes: true }] : []),
-            ...(l.impedimento ? [{ rotulo: "Impedimento", valor: l.impedimento, largo: true }] : []),
+            { rotulo: "Localidade beneficiada", inciso: "art. 7º, VI", valor: l.localidade },
+            { rotulo: "Cronograma previsto", inciso: "art. 7º, VII", valor: cronograma, antes: true },
+            ...(repasse || l.planoMetas ? [{ rotulo: "Finalidade e metas", inciso: "art. 7º, IX", valor: l.planoMetas ? <span className="whitespace-pre-line">{l.planoMetas}</span> : null, largo: true, antes: true }] : []),
           ]}
         />
       </Secao>
+    </>
+  );
+}
+
+function Envolvidos({ l }: { l: LinhaPortal }) {
+  const repasse = l.tipo !== "direta";
+  return (
+    <>
+      <Secao titulo="Quem indicou">
+        <Campos
+          semExecucao={semExecucao(l)}
+          itens={[
+            { rotulo: "Vereador(a)", inciso: "art. 7º, I", valor: l.vereador },
+            { rotulo: "Partido", inciso: "art. 7º, I", valor: l.partido },
+            { rotulo: "Unidade parlamentar", inciso: "art. 7º, I", valor: l.unidadeParlamentar },
+            { rotulo: "Emenda e lei que a aprovou", inciso: "art. 7º, II", valor: `nº ${l.numero}/${l.ano}${l.leiLoa ? ` · ${l.leiLoa}` : ""}` },
+          ]}
+        />
+      </Secao>
+      <Secao titulo="Quem executa">
+        <Campos
+          semExecucao={semExecucao(l)}
+          itens={[
+            { rotulo: "Órgão executor", inciso: "art. 7º, V", valor: `${l.secretaria} · ${l.unidade}`, largo: true },
+            { rotulo: "Município", inciso: "art. 7º, XII", valor: l.municipio ? `${l.municipio}${l.municipioCnpj ? ` · CNPJ ${l.municipioCnpj}` : ""}` : null, largo: true },
+            { rotulo: "Gestor responsável na Prefeitura", inciso: "art. 7º, XIV", valor: l.gestorPrefeitura, antes: true },
+            ...(repasse ? [{ rotulo: "Gestor responsável na entidade", inciso: "art. 7º, XIV", valor: l.gestorEntidade, antes: true }] : []),
+          ]}
+        />
+      </Secao>
+      <Secao titulo="Quem recebe">
+        <Campos
+          semExecucao={semExecucao(l)}
+          itens={[
+            { rotulo: "Beneficiário", inciso: "art. 7º, XI", valor: l.beneficiario ?? (repasse ? null : l.municipio) },
+            { rotulo: "CNPJ do recebedor", inciso: "art. 7º, XI", valor: l.cnpj },
+            ...(l.saude && repasse ? [{ rotulo: "Anuência prévia do SUS", inciso: "art. 7º, XVII", valor: l.anuenciaSus ? SUS[l.anuenciaSus] : null, largo: true, antes: true }] : []),
+          ]}
+        />
+      </Secao>
+    </>
+  );
+}
+
+function Dinheiro({ l, todos }: { l: LinhaPortal; todos?: boolean }) {
+  const repasse = l.tipo !== "direta";
+  const [abertos, setAbertos] = React.useState(false);
+  const mostrar = todos || abertos ? l.movimentos : l.movimentos.slice(0, 8);
+  return (
+    <>
+      <Secao titulo="Empenhos e pagamentos">
+        {l.movimentos.length === 0 ? (
+          <p className="text-[0.875rem] text-[var(--p-tinta-2)]">Ainda sem movimentação financeira.</p>
+        ) : (
+          <>
+            <ol className="pt-movimentos">
+              {mostrar.map((m, i) => (
+                <li key={i} data-tipo={m.tipo}>
+                  <span className="nome">{NOME_MOV[m.tipo]}</span>
+                  <span className="valor">
+                    {m.tipo === "anulacao" ? "− " : ""}
+                    {brl(m.valor)}
+                  </span>
+                  <span className="quando">
+                    {m.data ? dataBr(m.data) : "data não informada"}
+                    {m.numero ? ` · nº ${m.numero}` : ""}
+                  </span>
+                </li>
+              ))}
+            </ol>
+            {l.movimentos.length > mostrar.length && (
+              <button type="button" className="pt-link mt-2" onClick={() => setAbertos(true)}>
+                Ver os {l.movimentos.length} lançamentos
+              </button>
+            )}
+          </>
+        )}
+      </Secao>
+      <Secao titulo="Instrumento e conta">
+        <Campos
+          semExecucao={semExecucao(l)}
+          itens={[
+            ...(repasse ? [{ rotulo: l.instrumento === "convenio" ? "Convênio ou contrato de rateio" : "Termo de fomento", inciso: "art. 7º, VIII", valor: l.termo, antes: true }] : []),
+            // No repasse, o número do termo é também o do processo administrativo.
+            ...(repasse && !l.processo ? [] : [{ rotulo: "Processo administrativo", inciso: "art. 7º, VIII", valor: l.processo, antes: true }]),
+            ...(l.contrato ? [{ rotulo: "Contrato", inciso: "art. 7º, VIII", valor: l.contrato }] : []),
+            ...(repasse ? [{ rotulo: "Banco e conta dos recursos", inciso: "art. 7º, XVI", valor: l.conta, largo: true, antes: true }] : []),
+            ...(l.planoOutrasFontes ? [{ rotulo: "Outras fontes previstas no plano", inciso: "art. 7º, IX", valor: brl(l.planoOutrasFontes) }] : []),
+          ]}
+        />
+        {repasse && l.contaNota && (
+          <p className="pt-aviso-campo" role="note">
+            <Info className="mt-0.5 h-4 w-4 shrink-0" aria-hidden />
+            <span>{l.contaNota}</span>
+          </p>
+        )}
+      </Secao>
+      <Secao titulo="No orçamento">
+        <Campos
+          semExecucao={semExecucao(l)}
+          itens={[
+            { rotulo: "Grupo de natureza da despesa", inciso: "art. 7º, XV", valor: l.gnd ? `${l.gnd}${l.categoria ? ` · ${l.categoria}` : ""}` : null },
+            { rotulo: "Natureza da despesa", valor: l.natureza },
+            { rotulo: "Identificador contábil", inciso: "art. 5º", valor: l.identificadorContabil ?? l.fonteRecurso, largo: true, antes: true },
+            ...(l.funcional ? [{ rotulo: "Funcional programática", valor: l.funcional, largo: true }] : []),
+          ]}
+        />
+      </Secao>
+    </>
+  );
+}
+
+function Documentos({ l }: { l: LinhaPortal }) {
+  return (
+    <Secao titulo="Documentos publicados">
+      <ul className="pt-documentos">
+        {documentosDaEmenda(l).map((d) => (
+          <li key={d.tipo} data-tem={d.arquivos.length ? "1" : "0"}>
+            <span className="ico">{d.arquivos.length ? <FileText className="h-[18px] w-[18px]" aria-hidden /> : <Circle className="h-[18px] w-[18px]" aria-hidden />}</span>
+            <span className="min-w-0 flex-1">
+              <b>{d.nome}</b>
+              <small>{d.arquivos.length ? d.base : d.falta}</small>
+            </span>
+            <span className="flex flex-wrap justify-end gap-1.5">
+              {d.arquivos.map((a, i) => (
+                <a key={a.id} href={a.url} target="_blank" rel="noopener noreferrer" className="pt-botao sec pequeno">
+                  Abrir{a.competencia ? ` ${a.competencia}` : d.arquivos.length > 1 ? ` ${i + 1}` : ""} <ExternalLink className="h-3.5 w-3.5" aria-hidden />
+                  <span className="sr-only">
+                    {d.nome} da emenda {l.numero} (abre em outra aba)
+                  </span>
+                </a>
+              ))}
+            </span>
+          </li>
+        ))}
+      </ul>
+      <p className="pt-nota">CPF, RG e endereço de pessoas físicas são retirados da versão pública (Lei 13.709/2018).</p>
+    </Secao>
+  );
+}
+
+export function DetalheEmenda({ l, aba, dataLoa }: { l: LinhaPortal; aba: AbaDetalhe; dataLoa: string | null }) {
+  return (
+    <div id="pt-painel-detalhe" role="tabpanel" aria-labelledby={`pt-aba-${aba}`} key={`${l.numero}-${aba}`} className="pt-detalhe-conteudo">
+      {aba === "resumo" && <Resumo l={l} dataLoa={dataLoa} />}
+      {aba === "envolvidos" && <Envolvidos l={l} />}
+      {aba === "dinheiro" && <Dinheiro l={l} />}
+      {aba === "documentos" && <Documentos l={l} />}
     </div>
   );
 }
 
-function ItemDocumento({ rotulo, inciso, docs, vazio: textoVazio }: { rotulo: string; inciso: string; docs: LinhaPortal["documentos"]; vazio?: string }) {
+/** Compartilhar, imprimir e acompanhar: as três coisas que se faz com uma emenda depois de ler. */
+export function AcoesDetalhe({ aoCompartilhar, aoAcompanhar }: { aoCompartilhar: () => void; aoAcompanhar: () => void }) {
   return (
-    <li className="flex items-start gap-3 rounded-2xl border border-[var(--p-linha)] p-3">
-      <span className={`mt-0.5 grid h-7 w-7 shrink-0 place-items-center rounded-full ${docs.length ? "bg-[var(--p-acento-suave)] text-[var(--p-acento-texto)]" : "bg-[var(--p-superficie-2)] text-[var(--p-tinta-3)]"}`}>
-        {docs.length ? <Check className="h-4 w-4" aria-hidden /> : <Minus className="h-4 w-4" aria-hidden />}
-      </span>
-      <div className="min-w-0 flex-1">
-        <p className="text-[0.875rem] font-semibold">
-          {rotulo} <span className="text-[0.75rem] font-normal text-[var(--p-tinta-3)]">art. 7º, {inciso}</span>
-        </p>
-        {docs.length === 0 ? (
-          <p className="text-[0.8125rem] text-[var(--p-tinta-3)]">{textoVazio ?? "Ainda não disponibilizado."}</p>
-        ) : (
-          <div className="mt-1.5 flex flex-wrap gap-2">
-            {docs.map((d) => (
-              <a key={d.id} href={`/transparencia/emendas/documento/${d.id}`} target="_blank" rel="noopener" className="portal-botao-sec !min-h-9 !px-3 !text-[0.8125rem]">
-                <FileText className="h-4 w-4" aria-hidden />
-                {d.competencia ? `${d.competencia} · ` : ""}Abrir PDF
-              </a>
-            ))}
-          </div>
-        )}
-      </div>
-    </li>
+    <div className="pt-detalhe-acoes">
+      <button type="button" onClick={aoAcompanhar} title="Receber um e-mail quando esta emenda mudar">
+        <Mail className="h-4 w-4" aria-hidden /> Acompanhar
+      </button>
+      <button type="button" onClick={aoCompartilhar} title="Enviar ou copiar o link desta emenda">
+        <Link2 className="h-4 w-4" aria-hidden /> Compartilhar
+      </button>
+      <button type="button" onClick={() => window.print()} title="Imprimir a ficha ou salvar em PDF">
+        <Printer className="h-4 w-4" aria-hidden /> Imprimir
+      </button>
+    </div>
+  );
+}
+
+/** Ficha completa da emenda, só na impressão (ou "salvar em PDF"): todas as partes, uma depois da outra. */
+export function FichaImpressa({ l, dataLoa, geradoEm }: { l: LinhaPortal; dataLoa: string | null; geradoEm: string }) {
+  return (
+    <div className="pt-so-impressao ficha">
+      <CabecalhoImpresso titulo={objetoResumido(l.objeto, 160)} subtitulo={`Emenda impositiva nº ${l.numero}/${l.ano} · ${TIPOS_EXECUCAO[l.tipo].nome}`} geradoEm={geradoEm} />
+      <Resumo l={l} dataLoa={dataLoa} />
+      <Envolvidos l={l} />
+      <Dinheiro l={l} todos />
+      <Documentos l={l} />
+    </div>
   );
 }

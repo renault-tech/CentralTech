@@ -50,7 +50,7 @@ export function useDica() {
     (conteudo: React.ReactNode) => ({
       onPointerMove: (e: React.PointerEvent) => e.pointerType !== "touch" && set({ x: e.clientX, y: e.clientY, conteudo }),
       onPointerLeave: () => set(null),
-      onFocus: (e: React.FocusEvent<HTMLElement>) => {
+      onFocus: (e: React.FocusEvent<Element>) => {
         const r = e.currentTarget.getBoundingClientRect();
         set({ x: r.left + Math.min(r.width, 240) / 2, y: r.bottom, conteudo });
       },

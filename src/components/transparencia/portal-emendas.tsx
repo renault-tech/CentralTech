@@ -2,25 +2,27 @@
 
 import * as React from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import { ArrowLeft, ArrowRight, CircleHelp, Download, Eye, Mail, PanelLeftClose, PanelLeftOpen, PlayCircle, Search, SlidersHorizontal, X } from "lucide-react";
+import { ArrowLeft, ArrowRight, CircleHelp, Download, Eye, Mail, MoreVertical, PanelLeftClose, PanelLeftOpen, PlayCircle, Search, SlidersHorizontal, X } from "lucide-react";
 
 import { Brasao } from "@/components/brasao";
 import { AlternarTema } from "@/components/layout/alternar-tema";
 import { atualizarFiltrosNaUrl } from "@/lib/filtros-url";
 import { ORDEM_TIPOS, TIPOS_EXECUCAO } from "@/lib/emendas/fases";
-import { agrupar, FILTROS_VAZIOS, filtrar, ORDENS, ordenar, pagamentosPorMes, SITUACOES_PUBLICAS, situacaoPublica, totais, type Filtros, type Ordem } from "@/lib/emendas/portal-agregados";
+import { objetoResumido } from "@/lib/emendas/objeto-resumido";
+import { agrupar, FILTROS_VAZIOS, filtrar, NOME_PARTE, ORDENS, ordenar, pagamentosPorMes, SITUACOES_PUBLICAS, situacaoPublica, totais, ultimosLancamentos, type Filtros, type Ordem, type ParteDoDinheiro } from "@/lib/emendas/portal-agregados";
+import { paraCsv } from "@/lib/emendas/portal-csv";
 import type { LinhaPortal } from "@/lib/emendas/portal-tipos";
 import { dataBr } from "@/lib/emendas/regras";
 import { tourPorId } from "@/lib/tours/tours";
 
-import { CadastroBoletim } from "./boletim";
-import { ABAS_DETALHE, DetalheEmenda, type AbaDetalhe } from "./detalhe-emenda";
+import { CadastroBoletim, type Escolha } from "./boletim";
+import { ABAS_DETALHE, AcoesDetalhe, DetalheEmenda, FichaImpressa, type AbaDetalhe } from "./detalhe-emenda";
 import { ProvedorDica } from "./dica";
 import { Folha } from "./folha";
 import { TamanhoDaLetra } from "./tamanho-letra";
 import { GuiaPortal } from "./guia";
 import { COR_SITUACAO } from "./selos";
-import { ListaEmendas, POR_PAGINA, VereadoresSecretarias, VisaoGeral, type Agrupamento } from "./vistas";
+import { ListaEmendas, ListaImpressa, POR_PAGINA, VereadoresSecretarias, VisaoGeral, type Agrupamento } from "./vistas";
 
 export type MetaPublica = {
   cota: number;
@@ -47,9 +49,9 @@ type Aba = "geral" | "emendas" | "quem";
 const ABAS: { chave: Aba; nome: string; curto: string }[] = [
   { chave: "geral", nome: "Visão geral", curto: "Visão geral" },
   { chave: "emendas", nome: "Emendas", curto: "Emendas" },
-  { chave: "quem", nome: "Vereadores e secretarias", curto: "Vereadores e secretarias" },
+  { chave: "quem", nome: "Vereadores e secretarias", curto: "Vereadores" },
 ];
-const ROTULO_FILTRO: Record<keyof Filtros, string> = { busca: "Busca", vereador: "Vereador", secretaria: "Secretaria", tipo: "Tipo", situacao: "Situação", area: "Área" };
+const ROTULO_FILTRO: Record<keyof Filtros, string> = { busca: "Busca", vereador: "Vereador", secretaria: "Secretaria", tipo: "Tipo", situacao: "Situação", area: "Área", parte: "Com valor" };
 const CHAVE_TOUR = "portal-emendas-tour-visto";
 const CHAVE_FILTROS = "portal-filtros-recolhidos";
 const EVENTO_FILTROS = "portal-filtros-mudou";
@@ -120,6 +122,7 @@ function Portal({ linhas, versao, geradoEm, etapas, ano, anos, meta, previa }: P
     tipo: params.get("tipo") ?? "",
     situacao: params.get("situacao") ?? "",
     area: params.get("area") ?? "",
+    parte: params.get("parte") ?? "",
   }));
   const [ordem, setOrdem] = React.useState<Ordem>(() => (ORDENS.some((o) => o.chave === params.get("ordem")) ? (params.get("ordem") as Ordem) : "valor_desc"));
   const [aberta, setAberta] = React.useState<number | null>(() => (params.get("emenda") ? Number(params.get("emenda")) : null));
@@ -135,7 +138,9 @@ function Portal({ linhas, versao, geradoEm, etapas, ano, anos, meta, previa }: P
   const [filtrosAbertos, setFiltrosAbertos] = React.useState(false);
   const [guia, setGuia] = React.useState(false);
   const [info, setInfo] = React.useState(false);
-  const [boletim, setBoletim] = React.useState(false);
+  /** Folha do boletim: aberta com o que a pessoa já estava olhando pré-escolhido. */
+  const [boletim, setBoletim] = React.useState<Partial<Escolha> | null>(null);
+  const [mais, setMais] = React.useState(false);
   const [recolhidos, recolher] = useFiltrosRecolhidos();
   const [aviso, setAviso] = React.useState<string | null>(null);
   const [consultadoEm, setConsultadoEm] = React.useState<string | null>(null);
@@ -150,7 +155,7 @@ function Portal({ linhas, versao, geradoEm, etapas, ano, anos, meta, previa }: P
   };
   const limpar = () => {
     setF(FILTROS_VAZIOS);
-    url({ q: undefined, vereador: undefined, secretaria: undefined, tipo: undefined, situacao: undefined, area: undefined });
+    url({ q: undefined, vereador: undefined, secretaria: undefined, tipo: undefined, situacao: undefined, area: undefined, parte: undefined });
   };
   const irPara = (a: Aba) => {
     setAba(a);
@@ -162,6 +167,11 @@ function Portal({ linhas, versao, geradoEm, etapas, ano, anos, meta, previa }: P
   const abrir = (n: number | null) => {
     setAberta(n);
     url({ emenda: n ? String(n) : undefined });
+  };
+  const abrirDaVisaoGeral = (n: number) => {
+    setAba("emendas");
+    setAberta(n);
+    url({ aba: "emendas", emenda: String(n) });
   };
 
   // ——— atualização ao vivo: consulta a versão e recarrega só os dados quando muda ———
@@ -204,7 +214,8 @@ function Portal({ linhas, versao, geradoEm, etapas, ano, anos, meta, previa }: P
   const iniciarTour = React.useCallback(async () => {
     setGuia(false);
     setInfo(false);
-    setBoletim(false);
+    setBoletim(null);
+    setMais(false);
     const tour = tourPorId("portal-emendas");
     if (!tour) return;
     const { executarTour } = await import("@/components/ajuda/executar-tour");
@@ -235,9 +246,11 @@ function Portal({ linhas, versao, geradoEm, etapas, ano, anos, meta, previa }: P
   const semVereador = React.useMemo(() => filtrar(linhas, { ...f, vereador: "" }), [linhas, f]);
   const semSecretaria = React.useMemo(() => filtrar(linhas, { ...f, secretaria: "" }), [linhas, f]);
   const semTipo = React.useMemo(() => filtrar(linhas, { ...f, tipo: "" }), [linhas, f]);
-  const tSituacao = React.useMemo(() => totais(filtrar(linhas, { ...f, situacao: "" })), [linhas, f]);
+  const semParte = React.useMemo(() => totais(filtrar(linhas, { ...f, parte: "" })), [linhas, f]);
+  const lancamentos = React.useMemo(() => ultimosLancamentos(filtradas, 14), [filtradas]);
   const grupos = React.useMemo(() => {
-    if (agrupamento === "vereador") return agrupar(semVereador, (l) => l.vereador).sort((a, b) => b.pago / (b.total || 1) - a.pago / (a.total || 1) || b.total - a.total);
+    // Vereadores em ordem alfabética: quem indica não controla o ritmo do pagamento, então nada de ranking entre eles.
+    if (agrupamento === "vereador") return agrupar(semVereador, (l) => l.vereador).sort((a, b) => a.nome.localeCompare(b.nome, "pt-BR"));
     if (agrupamento === "secretaria") return agrupar(semSecretaria, (l) => l.secretaria);
     return agrupar(semTipo, (l) => l.tipo);
   }, [agrupamento, semVereador, semSecretaria, semTipo]);
@@ -267,10 +280,10 @@ function Portal({ linhas, versao, geradoEm, etapas, ano, anos, meta, previa }: P
     [lista, indice]
   );
   React.useEffect(() => {
-    if (!emendaAberta) return;
+    if (!emendaAberta || aba !== "emendas") return;
     const tecla = (e: KeyboardEvent) => {
       const alvo = e.target as HTMLElement;
-      if (/INPUT|SELECT|TEXTAREA/.test(alvo.tagName)) return;
+      if (e.defaultPrevented || /INPUT|SELECT|TEXTAREA/.test(alvo.tagName) || (largo && document.querySelector(".portal-folha"))) return;
       if (e.key === "ArrowRight") navegar(1);
       else if (e.key === "ArrowLeft") navegar(-1);
       else if (e.key === "Escape" && largo) abrir(null);
@@ -278,12 +291,50 @@ function Portal({ linhas, versao, geradoEm, etapas, ano, anos, meta, previa }: P
     window.addEventListener("keydown", tecla);
     return () => window.removeEventListener("keydown", tecla);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [emendaAberta, navegar, largo]);
+  }, [emendaAberta, aba, navegar, largo]);
 
   const valorFiltro = (k: keyof Filtros, v: string) =>
-    k === "tipo" ? (TIPOS_EXECUCAO[v as keyof typeof TIPOS_EXECUCAO]?.nome ?? v) : k === "situacao" ? (SITUACOES_PUBLICAS.find((s) => s.chave === v)?.nome ?? v) : k === "area" ? (v === "saude" ? "Saúde" : "Demais áreas") : v;
+    k === "tipo" ? (TIPOS_EXECUCAO[v as keyof typeof TIPOS_EXECUCAO]?.nome ?? v) : k === "situacao" ? (SITUACOES_PUBLICAS.find((s) => s.chave === v)?.nome ?? v) : k === "area" ? (v === "saude" ? "Saúde" : "Demais áreas") : k === "parte" ? (NOME_PARTE[v as ParteDoDinheiro]?.toLowerCase() ?? v) : v;
   const escolherGrupo = (chave: string) => mudar(agrupamento, chave);
   const selecionadoGrupo = agrupamento === "vereador" ? f.vereador : agrupamento === "secretaria" ? f.secretaria : f.tipo;
+  /** Frase curta do recorte, para o título da Visão geral e para o papel. */
+  const partido = f.vereador ? linhas.find((l) => l.vereador === f.vereador)?.partido : null;
+  const frase = (ks: typeof ativos) => ks.map((k) => (k === "vereador" ? [f.vereador, partido].filter(Boolean).join(" · ") : k === "busca" ? `“${f.busca}”` : k === "parte" ? `Com valor ${valorFiltro(k, f[k])}` : valorFiltro(k, f[k]))).join(" · ") || null;
+  const recorte = frase(ativos);
+  const recorteSemParte = frase(ativos.filter((k) => k !== "parte"));
+
+  const endereco = () => {
+    const p = new URLSearchParams(window.location.search);
+    p.delete("previa");
+    p.set("ano", String(ano));
+    return p;
+  };
+  const copiar = async (texto: string) => {
+    try {
+      await navigator.clipboard.writeText(texto);
+      setAviso("Link copiado");
+    } catch {
+      setAviso("Não foi possível copiar o link");
+    }
+  };
+  const copiarLink = () => copiar(`${window.location.origin}${pathname}?${endereco()}`);
+  const compartilhar = async () => {
+    if (!emendaAberta) return;
+    const link = `${window.location.origin}${pathname}?ano=${ano}&emenda=${emendaAberta.numero}`;
+    // No celular abre o menu do aparelho (WhatsApp, e-mail…); no computador copia.
+    if (navigator.share && window.matchMedia("(pointer: coarse)").matches) await navigator.share({ title: `Emenda nº ${emendaAberta.numero}/${ano}`, text: objetoResumido(emendaAberta.objeto, 160), url: link }).catch(() => {});
+    else await copiar(link);
+  };
+  const baixarLista = () => {
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(new Blob([paraCsv(lista, nomeEtapa, window.location.origin)], { type: "text/csv;charset=utf-8" }));
+    a.download = `emendas-${ano}${ativos.length ? "-selecao" : ""}.csv`;
+    a.click();
+    window.setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+  };
+  const abrirBoletim = () => setBoletim(f.vereador ? { oque: "vereador", vereador: f.vereador } : f.secretaria ? { oque: "secretaria", secretaria: f.secretaria } : {});
+  const acompanhar = () => emendaAberta && setBoletim({ oque: "emenda", emenda: String(emendaAberta.numero) });
+
   const detalheAoLado = largo && aba === "emendas" && !!emendaAberta;
 
   const navDetalhe = emendaAberta && (
@@ -297,18 +348,66 @@ function Portal({ linhas, versao, geradoEm, etapas, ano, anos, meta, previa }: P
       <span className="text-[0.75rem] tabular-nums text-[var(--p-tinta-3)]">{indice >= 0 ? `${indice + 1} de ${lista.length}` : "fora do recorte"}</span>
     </div>
   );
+  /** ← → entre as partes do detalhe (sem passar para a emenda vizinha, que é o que as setas fazem fora daqui). */
+  const trocarAba = (e: React.KeyboardEvent) => {
+    const passo = e.key === "ArrowRight" ? 1 : e.key === "ArrowLeft" ? -1 : 0;
+    if (!passo) return;
+    e.preventDefault();
+    const i = ABAS_DETALHE.findIndex((a) => a.chave === abaDetalhe);
+    const nova = ABAS_DETALHE[(i + passo + ABAS_DETALHE.length) % ABAS_DETALHE.length].chave;
+    setAbaDetalhe(nova);
+    document.getElementById(`pt-aba-${nova}`)?.focus();
+  };
   const abasDetalhe = (
-    <div className="pt-detalhe-abas" role="tablist" aria-label="Partes do detalhe">
+    <div className="pt-detalhe-abas" role="tablist" aria-label="Partes do detalhe" onKeyDown={trocarAba}>
       {ABAS_DETALHE.map((a) => (
-        <button key={a.chave} type="button" role="tab" className="pt-detalhe-aba" aria-selected={abaDetalhe === a.chave} onClick={() => setAbaDetalhe(a.chave)}>
+        <button key={a.chave} id={`pt-aba-${a.chave}`} type="button" role="tab" className="pt-detalhe-aba" aria-selected={abaDetalhe === a.chave} aria-controls="pt-painel-detalhe" tabIndex={abaDetalhe === a.chave ? 0 : -1} onClick={() => setAbaDetalhe(a.chave)}>
           {a.nome}
         </button>
       ))}
     </div>
   );
 
+  const campoBusca = (
+    <label className="pt-busca">
+      <span className="sr-only">Buscar emenda</span>
+      <Search className="h-4 w-4" aria-hidden />
+      <input type="search" value={f.busca} onChange={(e) => mudar("busca", e.target.value)} placeholder="Bairro, entidade ou nº" className="portal-campo" />
+    </label>
+  );
+  const chips = (
+    <>
+      {ativos.map((k) => (
+        <span key={k} className="pt-chip" title={`${ROTULO_FILTRO[k]}: ${valorFiltro(k, f[k])}`}>
+          <span className="rot">{ROTULO_FILTRO[k]}:</span> <strong>{valorFiltro(k, f[k])}</strong>
+          <button type="button" onClick={() => mudar(k, "")} aria-label={`Remover filtro ${ROTULO_FILTRO[k]}`}>
+            <X className="h-3 w-3" aria-hidden />
+          </button>
+        </span>
+      ))}
+      {ativos.length > 1 && (
+        <button type="button" className="pt-link ml-1 flex-none" onClick={limpar}>
+          Limpar
+        </button>
+      )}
+    </>
+  );
+  const textoDados = (
+    <div className="flex flex-wrap gap-2">
+      <a href={`/transparencia/emendas/dados?ano=${ano}&formato=csv`} className="pt-botao">
+        <Download className="h-4 w-4" aria-hidden /> CSV (Excel)
+      </a>
+      <a href={`/transparencia/emendas/dados?ano=${ano}&formato=json`} className="pt-botao sec">
+        <Download className="h-4 w-4" aria-hidden /> JSON
+      </a>
+    </div>
+  );
+
   return (
-    <div className="portal-raiz pt-app">
+    <div className="portal-raiz pt-app" data-impressao={emendaAberta && aba === "emendas" ? "ficha" : "lista"}>
+      <a href="#portal-conteudo" className="pt-pular">
+        Pular para o conteúdo
+      </a>
       <a href="#conteudo-portal" className="sr-only focus:not-sr-only focus:fixed focus:left-3 focus:top-3 focus:z-[100] focus:rounded-full focus:bg-white focus:px-4 focus:py-2 focus:text-black">
         Pular para o conteúdo
       </a>
@@ -328,48 +427,37 @@ function Portal({ linhas, versao, geradoEm, etapas, ano, anos, meta, previa }: P
               <small>Portal da Transparência</small>
             </div>
           </div>
-          <nav className="pt-abas" role="tablist" aria-label="Seções do portal">
+          <nav className="pt-abas" aria-label="Seções do portal">
             {ABAS.map((a) => (
-              <button key={a.chave} type="button" role="tab" className="pt-aba" aria-selected={aba === a.chave} onClick={() => irPara(a.chave)}>
+              <button key={a.chave} type="button" className="pt-aba" aria-current={aba === a.chave ? "page" : undefined} onClick={() => irPara(a.chave)}>
                 {a.nome}
               </button>
             ))}
           </nav>
           <div className="pt-ativos pt-ativos-topo" aria-label="Filtros aplicados">
-            {ativos.length === 0 ? null : (
-              <>
-                {ativos.map((k) => (
-                  <span key={k} className="pt-chip">
-                    {ROTULO_FILTRO[k]}: <strong className="font-semibold">{valorFiltro(k, f[k])}</strong>
-                    <button type="button" onClick={() => mudar(k, "")} aria-label={`Remover filtro ${ROTULO_FILTRO[k]}`}>
-                      <X className="h-3 w-3" aria-hidden />
-                    </button>
-                  </span>
-                ))}
-                <button type="button" className="pt-link ml-1 flex-none" onClick={limpar}>
-                  Limpar tudo
-                </button>
-              </>
-            )}
+            {ativos.length > 0 && chips}
           </div>
           <div className="pt-acoes">
             <span className="pt-carimbo" title="Os dados se atualizam sozinhos, sem recarregar a página">
               <span className="portal-pulso" aria-hidden /> Atualizado em {dataHora(geradoAgora)}
             </span>
-            <button type="button" className="pt-pilula ouro" onClick={() => setBoletim(true)} data-tour="portal-boletim">
+            <button type="button" className="pt-pilula ouro" onClick={abrirBoletim} data-tour="portal-boletim" aria-label="Receber novidades por e-mail">
               <Mail className="h-4 w-4" aria-hidden />
               <span className="pt-esconde-celular">Receber novidades</span>
-              <span className="sr-only">Receber novidades por e-mail</span>
             </button>
-            <button type="button" className="pt-pilula" onClick={() => setInfo(true)} data-tour="portal-dados" title="Baixar os dados e saber mais">
+            <button type="button" className="pt-pilula pt-so-largo" onClick={() => setInfo(true)} data-tour="portal-dados" aria-label="Dados abertos" title="Baixar os dados e saber mais">
               <Download className="h-4 w-4" aria-hidden />
               <span className="pt-esconde-medio">Dados abertos</span>
-              <span className="sr-only">Dados abertos</span>
             </button>
-            <button type="button" className="pt-pilula so-icone" onClick={() => setGuia(true)} data-tour="portal-ajuda" aria-label="Guia de uso" title="Guia de uso">
+            <button type="button" className="pt-pilula so-icone pt-so-largo" onClick={() => setGuia(true)} data-tour="portal-ajuda" aria-label="Guia de uso" title="Guia de uso">
               <CircleHelp className="h-4 w-4" aria-hidden />
             </button>
-            <AlternarTema />
+            <button type="button" className="pt-pilula so-icone pt-so-celular" onClick={() => setMais(true)} aria-label="Mais opções">
+              <MoreVertical className="h-4 w-4" aria-hidden />
+            </button>
+            <span className="pt-so-largo">
+              <AlternarTema />
+            </span>
           </div>
         </div>
         <TamanhoDaLetra />
@@ -394,11 +482,7 @@ function Portal({ linhas, versao, geradoEm, etapas, ano, anos, meta, previa }: P
               <X className="h-4 w-4" aria-hidden />
             </button>
           </div>
-          <label className="relative block">
-            <span className="sr-only">Buscar emenda</span>
-            <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[var(--p-tinta-3)]" aria-hidden />
-            <input type="search" value={f.busca} onChange={(e) => mudar("busca", e.target.value)} placeholder="Objeto, entidade, bairro, nº" className="portal-campo !pl-9" />
-          </label>
+          <div className="pt-busca-lateral">{campoBusca}</div>
           {anos.length > 1 && (
             <Seletor id="f-ano" rotulo="Exercício" valor={String(ano)} aoMudar={(v) => url({ ano: v })} opcoes={anos.map((a) => [String(a), String(a)])} />
           )}
@@ -435,46 +519,34 @@ function Portal({ linhas, versao, geradoEm, etapas, ano, anos, meta, previa }: P
 
         {/* ——— Conteúdo ——— */}
         <main id="conteudo-portal" className="pt-main">
-          <div className="pt-ativos pt-ativos-celular" aria-label="Filtros aplicados" aria-live="polite">
-            {ativos.length === 0 ? (
-              <span className="vazio">Nenhum filtro aplicado. Clique num gráfico, num cartão ou use os filtros ao lado.</span>
-            ) : (
-              <>
-                {ativos.map((k) => (
-                  <span key={k} className="pt-chip">
-                    {ROTULO_FILTRO[k]}: <strong className="font-semibold">{valorFiltro(k, f[k])}</strong>
-                    <button type="button" onClick={() => mudar(k, "")} aria-label={`Remover filtro ${ROTULO_FILTRO[k]}`}>
-                      <X className="h-3 w-3" aria-hidden />
-                    </button>
-                  </span>
-                ))}
-                <button type="button" className="pt-link ml-1 flex-none" onClick={limpar}>
-                  Limpar tudo
-                </button>
-              </>
-            )}
-          </div>
-          <div className="pt-vista" ref={vistaRef}>
+          {ativos.length > 0 && (
+            <div className="pt-ativos pt-ativos-celular" aria-label="Filtros aplicados">
+              {chips}
+            </div>
+          )}
+          <div className="pt-vista" ref={vistaRef} id="portal-conteudo" tabIndex={-1}>
+            {aba !== "geral" && <h1 className="sr-only">Emendas impositivas de {ano}: {aba === "emendas" ? "lista de emendas" : "vereadores e secretarias"}</h1>}
             <div className={`pt-vista-in${aba !== "emendas" ? " pt-cheia" : ""}`}>
               {aba === "geral" && (
                 <VisaoGeral
                   ano={ano}
-                  t={t}
-                  tSituacao={tSituacao}
-                  situacao={f.situacao}
-                  aoSituacao={(s) => mudar("situacao", s)}
-                  nVereadores={new Set(filtradas.map((l) => l.vereador)).size}
-                  cota={meta.cota}
-                  saude={cotaTotal > 0 ? { pct: saudeTotal / cotaTotal, minimo: meta.saudeMinPct } : null}
+                  t={semParte}
+                  selecao={t}
+                  recorte={recorteSemParte}
+                  nVereadores={vereadores.length}
+                  saude={cotaTotal > 0 && !ativos.length ? { pct: saudeTotal / cotaTotal, minimo: meta.saudeMinPct } : null}
+                  parte={f.parte}
+                  aoParte={(p) => mudar("parte", p)}
                   agrupamento={agrupamento}
                   aoAgrupamento={setAgrupamento}
                   grupos={grupos}
                   selecionado={selecionadoGrupo}
                   aoEscolher={escolherGrupo}
                   curva={curva}
+                  lancamentos={lancamentos}
                   mesAtual={hojeMes}
                   aoVerEmendas={() => irPara("emendas")}
-                  aoDados={() => setInfo(true)}
+                  aoAbrirEmenda={abrirDaVisaoGeral}
                 />
               )}
               {aba === "emendas" && (
@@ -490,6 +562,9 @@ function Portal({ linhas, versao, geradoEm, etapas, ano, anos, meta, previa }: P
                   aberta={aberta}
                   aoAbrir={(n) => abrir(aberta === n && largo ? null : n)}
                   aoLimpar={limpar}
+                  aoBaixar={baixarLista}
+                  aoCopiarLink={copiarLink}
+                  busca={campoBusca}
                 />
               )}
               {aba === "quem" && (
@@ -524,26 +599,27 @@ function Portal({ linhas, versao, geradoEm, etapas, ano, anos, meta, previa }: P
                 <span aria-hidden className="h-2 w-2 rounded-full" style={{ background: `var(--t-${emendaAberta.tipo})` }} />
                 Emenda nº {emendaAberta.numero}/{emendaAberta.ano} · {TIPOS_EXECUCAO[emendaAberta.tipo].nome}
               </p>
-              <h2 className="mt-1">{emendaAberta.objeto}</h2>
+              <h2 className="mt-1">{objetoResumido(emendaAberta.objeto, 160)}</h2>
+              <AcoesDetalhe aoCompartilhar={compartilhar} aoAcompanhar={acompanhar} />
             </div>
             {abasDetalhe}
             <div className="pt-detalhe-corpo">
-              <DetalheEmenda l={emendaAberta} nomeEtapa={nomeEtapa} aba={abaDetalhe} />
+              <DetalheEmenda l={emendaAberta} aba={abaDetalhe} dataLoa={meta.dataLoa} />
             </div>
           </aside>
         )}
       </div>
 
-      {/* ——— Celular: barra de abas e botão de filtros ——— */}
-      <button type="button" className="pt-botao-filtros" onClick={() => setFiltrosAbertos(true)}>
-        <SlidersHorizontal className="mr-2 h-4 w-4" aria-hidden /> Filtros{ativos.length ? ` (${ativos.length})` : ""}
-      </button>
-      <nav className="pt-barra-baixo" role="tablist" aria-label="Seções do portal">
+      {/* ——— Celular: abas e filtros na mesma barra (nada flutua por cima do conteúdo) ——— */}
+      <nav className="pt-barra-baixo" aria-label="Seções do portal">
         {ABAS.map((a) => (
-          <button key={a.chave} type="button" role="tab" aria-selected={aba === a.chave} onClick={() => irPara(a.chave)}>
+          <button key={a.chave} type="button" aria-current={aba === a.chave ? "page" : undefined} aria-label={a.nome} onClick={() => irPara(a.chave)}>
             {a.curto}
           </button>
         ))}
+        <button type="button" className="filtros" onClick={() => setFiltrosAbertos(true)} aria-expanded={filtrosAbertos}>
+          <SlidersHorizontal className="h-4 w-4" aria-hidden /> Filtrar{ativos.length ? ` (${ativos.length})` : ""}
+        </button>
       </nav>
       {filtrosAbertos && <div className="portal-veu pt-so-celular" style={{ zIndex: 74 }} onClick={() => setFiltrosAbertos(false)} aria-hidden />}
 
@@ -565,8 +641,9 @@ function Portal({ linhas, versao, geradoEm, etapas, ano, anos, meta, previa }: P
         {emendaAberta && (
           <>
             {navDetalhe}
-            <div className="-mx-6 mb-4">{abasDetalhe}</div>
-            <DetalheEmenda l={emendaAberta} nomeEtapa={nomeEtapa} aba={abaDetalhe} />
+            <AcoesDetalhe aoCompartilhar={compartilhar} aoAcompanhar={acompanhar} />
+            <div className="-mx-6 mb-4 mt-3">{abasDetalhe}</div>
+            <DetalheEmenda l={emendaAberta} aba={abaDetalhe} dataLoa={meta.dataLoa} />
           </>
         )}
       </Folha>
@@ -575,23 +652,37 @@ function Portal({ linhas, versao, geradoEm, etapas, ano, anos, meta, previa }: P
         <GuiaPortal aoIniciarTour={iniciarTour} />
       </Folha>
 
-      <Folha aberta={boletim} aoFechar={() => setBoletim(false)} rotulo="Receber novidades por e-mail" titulo="Receber novidades" subtitulo={<span className="portal-rotulo">Boletim por e-mail</span>}>
-        <CadastroBoletim vereadores={vereadores} vereadorAtual={f.vereador} />
+      <Folha aberta={!!boletim} aoFechar={() => setBoletim(null)} rotulo="Receber novidades por e-mail" titulo="Receber novidades">
+        {boletim && <CadastroBoletim vereadores={vereadores} secretarias={secretarias} numeros={linhas.map((l) => l.numero)} ano={ano} inicial={boletim} previa={previa} />}
+      </Folha>
+
+      <Folha aberta={mais} aoFechar={() => setMais(false)} rotulo="Mais opções" titulo="Mais opções">
+        <div className="pt-mais">
+          <section>
+            <h3>Tamanho da letra</h3>
+            <TamanhoDaLetra />
+          </section>
+          <section>
+            <h3>Claro ou escuro</h3>
+            <div className="pt-tema">
+              <AlternarTema />
+            </div>
+          </section>
+          <button type="button" className="pt-botao sec" onClick={() => (setMais(false), setGuia(true))}>
+            <CircleHelp className="h-4 w-4" aria-hidden /> Guia de uso
+          </button>
+          <button type="button" className="pt-botao sec" onClick={() => (setMais(false), setInfo(true))}>
+            <Download className="h-4 w-4" aria-hidden /> Dados abertos e informações
+          </button>
+        </div>
       </Folha>
 
       <Folha aberta={info} aoFechar={() => setInfo(false)} rotulo="Dados abertos e informações" titulo="Dados abertos e informações" subtitulo={<span className="portal-rotulo">Exercício {ano}</span>}>
         <div className="flex flex-col gap-6 text-[0.875rem] leading-relaxed text-[var(--p-tinta-2)]">
           <section>
             <h3 className="mb-2 text-[1rem] font-semibold text-[var(--p-tinta)]">Baixar os dados</h3>
-            <p className="mb-3">Todas as emendas do exercício {ano}, com os mesmos campos desta página, para abrir no Excel ou analisar.</p>
-            <div className="flex flex-wrap gap-2">
-              <a href={`/transparencia/emendas/dados?ano=${ano}&formato=csv`} className="pt-botao">
-                <Download className="h-4 w-4" aria-hidden /> CSV (Excel)
-              </a>
-              <a href={`/transparencia/emendas/dados?ano=${ano}&formato=json`} className="pt-botao sec">
-                <Download className="h-4 w-4" aria-hidden /> JSON
-              </a>
-            </div>
+            <p className="mb-3">Todas as emendas de {ano}, com os mesmos campos desta página. Para baixar só uma parte, filtre e use “Baixar” na aba Emendas.</p>
+            {textoDados}
           </section>
           <section>
             <h3 className="mb-2 text-[1rem] font-semibold text-[var(--p-tinta)]">Sobre estas informações</h3>
@@ -606,7 +697,7 @@ function Portal({ linhas, versao, geradoEm, etapas, ano, anos, meta, previa }: P
           </section>
           <section>
             <h3 className="mb-2 text-[1rem] font-semibold text-[var(--p-tinta)]">Privacidade e dúvidas</h3>
-            <p>Não são divulgados CPF, endereço nem outros dados pessoais de pessoas físicas (Lei 13.709/2018). Gestores aparecem pelo nome, no exercício da função, como exige a norma.</p>
+            <p>CPF, endereço e outros dados pessoais não são divulgados (Lei 13.709/2018). Gestores aparecem pelo nome, no exercício da função, como exige a norma.</p>
             <p className="mt-2">Pedidos de informação: e-SIC ou Ouvidoria da Prefeitura (Lei 12.527/2011).</p>
             <button type="button" onClick={iniciarTour} className="mt-3 inline-flex items-center gap-1.5 font-semibold text-[var(--p-acento-texto)] hover:underline">
               <PlayCircle className="h-4 w-4" aria-hidden /> Fazer o tour guiado
@@ -614,6 +705,8 @@ function Portal({ linhas, versao, geradoEm, etapas, ano, anos, meta, previa }: P
           </section>
         </div>
       </Folha>
+
+      {emendaAberta && aba === "emendas" ? <FichaImpressa l={emendaAberta} dataLoa={meta.dataLoa} geradoEm={geradoAgora} /> : <ListaImpressa lista={lista} ano={ano} recorte={recorte} geradoEm={geradoAgora} />}
 
       {aviso && (
         <div role="status" className="portal-aviso">

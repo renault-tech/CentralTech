@@ -13,6 +13,12 @@ export type Novidade = {
 
 export const NOVIDADES: Novidade[] = [
   {
+    data: "2026-12-31",
+    titulo: "Portal das emendas: o caminho do dinheiro e boletim por e-mail",
+    descricao:
+      "O portal do cidadão ficou mais claro. A abertura mostra o caminho do dinheiro, do valor indicado ao pago, e cada parte filtra as emendas. Cada emenda traz o seu passo a passo, os documentos publicados e botões para acompanhar, compartilhar e imprimir. O boletim por e-mail foi refeito: a pessoa escolhe todas as emendas, um vereador, uma secretaria ou uma emenda, e recebe no dia ou por semana. Em Emendas › Portal público, o administrador pode enviar um teste para o próprio e-mail.",
+  },
+  {
     data: "2026-12-30",
     titulo: "Emendas: nada para à espera de lei ou parecer",
     descricao:

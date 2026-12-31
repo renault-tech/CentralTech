@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import { agrupar, filtrar, FILTROS_VAZIOS, ordenar, pagamentosPorMes, partes, situacaoPublica, totais } from "@/lib/emendas/portal-agregados";
-import { diferencas, estadoDe, htmlDoBoletim } from "@/lib/emendas/portal-boletim";
+import { estadoFinanceiro } from "@/lib/emendas/estado-financeiro";
 import type { LinhaPortal } from "@/lib/emendas/portal-tipos";
 import { cnpjValido, contarPorGravidade, itensFaltando, verificarPortal, type MetaVerificacao } from "@/lib/emendas/portal-verificacao";
 
@@ -9,13 +9,18 @@ const base: LinhaPortal = {
   numero: 1, ano: 2026, vereador: "Ana", partido: "XYZ", unidadeParlamentar: "Câmara", leiLoa: "Lei 1/2025", municipio: "Cataguases", municipioCnpj: "11.222.333/0001-81",
   objeto: "Reforma da praça do bairro Centro", descricao: "Reforma completa da praça", localidade: "Centro", valor: 1000, saude: false, tipo: "osc",
   secretaria: "Obras", unidade: "02.01 U", funcional: null, natureza: "3.3.50.43", gnd: "GND 3", categoria: "Despesa corrente",
-  beneficiario: "Associação", cnpj: "11.222.333/0001-81", etapa: "paga", situacao: "normal", empenhado: 1000, liquidado: 1000, pago: 1000, ultimoPagamento: "2026-05-01",
+  beneficiario: "Associação", cnpj: "11.222.333/0001-81", etapa: "paga", situacao: "normal", empenhado: 1000, liquidado: 1000, pago: 1000, ultimoPagamento: "2026-05-01", aPagar: 0, aEmpenhar: 0, naoUtilizado: 0,
   movimentos: [{ tipo: "empenho", data: "2026-02-01", valor: 1000, numero: "55" }, { tipo: "pagamento", data: "2026-05-01", valor: 1000, numero: "9" }],
   termo: "9/2026", processo: "2026/0062", contrato: null, inicioPrevisto: "2026-02-01", terminoPrevisto: "2026-12-31", vigenciaInicio: null, vigenciaFim: null, extratoPublicadoEm: "2026-02-10",
   conta: "CAIXA AG 0108 CONTA 1234-5", contaNota: null, gestorPrefeitura: "Fulano", gestorEntidade: "Beltrano", anuenciaSus: null, identificadorContabil: "EM-1", fonteRecurso: "1500",
   planoMetas: null, planoOutrasFontes: null, documentos: [{ id: "d1", tipo: "plano_trabalho", rotulo: "Plano de trabalho", competencia: null, nome: "p.pdf" }], docsDrive: [], impedimento: null,
 };
-const l = (o: Partial<LinhaPortal>): LinhaPortal => ({ ...base, ...o });
+/** Como na montagem real: a pagar e a empenhar saem da regra única do módulo. */
+const l = (o: Partial<LinhaPortal>): LinhaPortal => {
+  const x = { ...base, ...o };
+  const f = estadoFinanceiro(x);
+  return { ...x, aPagar: f.aPagar, aEmpenhar: f.faltaEmpenhar, naoUtilizado: 0, ...o };
+};
 const meta: MetaVerificacao = { ano: 2026, cota: 5000, saudeMinPct: 50, leiLoa: "Lei 1/2025", municipio: "Cataguases", municipioCnpj: "11.222.333/0001-81", unidadeParlamentar: "Câmara", vereadoresSemPartido: [] };
 
 describe("agregados do portal", () => {
@@ -26,7 +31,7 @@ describe("agregados do portal", () => {
     expect(situacaoPublica(l({ pago: 0, empenhado: 0 }))).toBe("aguardando");
     expect(situacaoPublica(l({ situacao: "impedida" }))).toBe("impedida");
     const p = partes(l({ pago: 200, empenhado: 700 }));
-    expect(p).toEqual({ pago: 200, aPagar: 500, aEmpenhar: 300, total: 1000, indicado: 1000, impedido: 0 });
+    expect(p).toEqual({ pago: 200, aPagar: 500, aEmpenhar: 300, naoUtilizado: 0, total: 1000, indicado: 1000, impedido: 0 });
     expect(p.pago + p.aPagar + p.aEmpenhar).toBe(p.total);
   });
   it("totais, grupos e filtros batem", () => {
@@ -113,17 +118,3 @@ describe("verificação antes de publicar", () => {
   });
 });
 
-describe("boletim por e-mail", () => {
-  it("só o que mudou: nova emenda, pagamento, fase e impedimento", () => {
-    const antes = [estadoDe(l({ numero: 1, pago: 0, empenhado: 1000 })), estadoDe(l({ numero: 2, etapa: "indicada", pago: 0, empenhado: 0 })), estadoDe(l({ numero: 3 }))];
-    const agora = [l({ numero: 1 }), l({ numero: 2, etapa: "empenhada", pago: 0, empenhado: 0, situacao: "impedida" }), l({ numero: 3 }), l({ numero: 4 })];
-    const m = diferencas(antes, agora, (c) => c.toUpperCase());
-    expect(m.map((x) => `${x.numero}:${x.tipo}`)).toEqual(["1:pagamento", "2:fase", "2:impedimento", "4:nova"]);
-  });
-  it("e-mail escapa o texto vindo do cadastro", () => {
-    const { html } = htmlDoBoletim({ ano: 2026, mudancas: [{ tipo: "nova", numero: 1, vereador: "<b>x</b>", objeto: "a & b", valor: 1 }], urlPortal: "https://p", urlCancelar: "https://c" });
-    expect(html).not.toContain("<b>x</b>");
-    expect(html).toContain("a &amp; b");
-    expect(html).toContain("https://c");
-  });
-});

@@ -1,16 +1,12 @@
-import { NOTA_PUBLICA_CONTA, mascararConta } from "@/lib/emendas/conta-irregular";
-import { ehCategoria } from "@/lib/emendas/categorias";
 import "server-only";
 
 import { unstable_cache } from "next/cache";
 
 import { resumirProcessos } from "@/lib/emendas/compras";
-import { gndDaNatureza, identificadorDaFicha } from "@/lib/emendas/conformidade";
-import { tipoDaEmenda } from "@/lib/emendas/fases";
 import { createHash } from "node:crypto";
 
+import { montarLinhas, type EmendaBruta } from "@/lib/emendas/portal-montagem";
 import { criarClienteAdminBruto } from "@/lib/supabase/admin";
-import type { TipoExecucao } from "@/types/emendas";
 
 /**
  * Dados do portal público de transparência. Rota SEM login: por isso a leitura é feita
@@ -27,14 +23,14 @@ export { TAG_PORTAL };
 export { TIPOS_DOCUMENTO_PUBLICO, ROTULO_DOC } from "@/lib/emendas/portal-tipos";
 export type { DocumentoPortal, DocDrivePortal, MovimentoPortal, LinhaPortal } from "@/lib/emendas/portal-tipos";
 import { ROTULO_DOC, TIPOS_DOCUMENTO_PUBLICO, type DocDrivePortal, type DocumentoPortal, type LinhaPortal, type MovimentoPortal } from "@/lib/emendas/portal-tipos";
-import { TIPOS_DRIVE_PUBLICOS, idDriveValido } from "@/lib/emendas/documentos-drive";
+import { TIPOS_DRIVE_PORTAL, idDriveValido } from "@/lib/emendas/documentos-drive";
 
 async function carregar(ano: number): Promise<LinhaPortal[]> {
   const db = criarClienteAdminBruto().schema("emendas");
   const { data: emendas, error } = await db
     .from("v_emendas")
     .select(
-      "id,ano,numero,objeto,descricao,valor,saude,modalidade,tipo_execucao,etapa,situacao,vereador_nome,secretaria_nome,unidade_codigo,unidade_nome,funcional_programatica,ficha,natureza_despesa,beneficiario_nome,beneficiario_cnpj,beneficiario_categoria,empenhado,liquidado,pago,ultimo_pagamento"
+      "id,ano,numero,objeto,descricao,valor,saude,modalidade,tipo_execucao,etapa,situacao,vereador_nome,secretaria_nome,unidade_codigo,unidade_nome,funcional_programatica,ficha,natureza_despesa,beneficiario_nome,beneficiario_cnpj,beneficiario_categoria,empenhado,liquidado,pago,ultimo_pagamento,situacao_encerramento,saldo_registrado,anulacao_solicitada"
     )
     .eq("ano", ano)
     .neq("situacao", "cancelada")
@@ -67,7 +63,7 @@ async function carregar(ano: number): Promise<LinhaPortal[]> {
       db.from("movimentos_financeiros").select("emenda_id,tipo,data,valor,numero").in("emenda_id", lote).in("tipo", ["empenho", "liquidacao", "pagamento", "anulacao"]).order("data"),
       db.from("documentos").select("id,emenda_id,tipo,competencia,nome_arquivo").in("emenda_id", lote).in("tipo", [...TIPOS_DOCUMENTO_PUBLICO]).order("criado_em"),
       // Lista fechada de tipos e só o que a gestão marcou como público; certidão, RG etc. nunca estão nesta tabela como público.
-      db.from("documentos_drive").select("id,emenda_id,tipo,titulo,drive_file_id,drive_versao,no_app,item_chave").in("emenda_id", lote).is("substituido_em", null).eq("publico", true).in("tipo", [...TIPOS_DRIVE_PUBLICOS]).order("titulo"),
+      db.from("documentos_drive").select("id,emenda_id,tipo,titulo,drive_file_id,drive_versao,no_app,item_chave").in("emenda_id", lote).is("substituido_em", null).eq("publico", true).in("tipo", [...TIPOS_DRIVE_PORTAL]).order("titulo"),
       // Só o sinal (sim/não) de prestação reforçada: nada do motivo, da glosa ou da entidade vai ao público.
       db.from("acompanhamentos").select("id").in("id", lote).not("conta_irregular_em", "is", null),
     ]);
@@ -92,70 +88,7 @@ async function carregar(ano: number): Promise<LinhaPortal[]> {
   // Processo e contrato ligados ao Compras valem como o número do processo/contrato: não se pede de novo.
   const compras = await resumirProcessos([...execucao.values()].map((r) => r.processo_id as string | null).filter((v): v is string => !!v)).catch(() => new Map());
 
-  const NOME_IMPEDIMENTO: Record<string, string> = { tecnico: "Impedimento técnico", legal: "Impedimento legal", recusa: "Recusa da entidade" };
-  return emendas.map((e) => {
-    const x = execucao.get(e.id as string);
-    const imp = impedimentos.get(e.id as string);
-    const tipo = tipoDaEmenda({ tipo_execucao: e.tipo_execucao as TipoExecucao | null, modalidade: e.modalidade as "repasse" | "direta" });
-    const g = gndDaNatureza(e.natureza_despesa as string | null);
-    const municipioCnpj = (ex?.municipio_cnpj as string | null) ?? null;
-    const s = (v: unknown) => (v === null || v === undefined || v === "" ? null : String(v));
-    return {
-      numero: e.numero as number,
-      ano: e.ano as number,
-      vereador: e.vereador_nome as string,
-      partido: partidos.get(e.vereador_nome as string) ?? null,
-      unidadeParlamentar: (ex?.unidade_parlamentar as string | null) ?? null,
-      leiLoa: (ex?.numero_lei_loa as string | null) ?? null,
-      municipio: (ex?.municipio_nome as string | null) ?? null,
-      municipioCnpj,
-      objeto: e.objeto as string,
-      descricao: (e.descricao as string) ?? "",
-      localidade: s(x?.localidade),
-      valor: Number(e.valor),
-      saude: !!e.saude,
-      tipo,
-      secretaria: e.secretaria_nome as string,
-      unidade: `${e.unidade_codigo} ${e.unidade_nome}`,
-      funcional: (e.funcional_programatica as string | null) ?? null,
-      natureza: (e.natureza_despesa as string | null) ?? null,
-      gnd: g ? `GND ${g.gnd} — ${g.nome}` : null,
-      categoria: g?.categoria === "corrente" ? "Despesa corrente" : g?.categoria === "capital" ? "Despesa de capital" : null,
-      beneficiario: (e.beneficiario_nome as string | null) ?? null,
-      categoriaBeneficiario: ehCategoria(e.beneficiario_categoria) ? e.beneficiario_categoria : null,
-      cnpj: tipo === "direta" && !e.beneficiario_cnpj ? municipioCnpj : ((e.beneficiario_cnpj as string | null) ?? null),
-      etapa: e.etapa as string,
-      situacao: e.situacao as LinhaPortal["situacao"],
-      empenhado: Number(e.empenhado),
-      liquidado: Number(e.liquidado),
-      pago: Number(e.pago),
-      ultimoPagamento: (e.ultimo_pagamento as string | null) ?? null,
-      movimentos: movimentos.get(e.id as string) ?? [],
-      termo: s(x?.numero_termo),
-      instrumento: x?.instrumento === "convenio" ? "convenio" : "termo_fomento",
-      processo: s(x?.processo_licitatorio) ?? (x?.processo_id ? (compras.get(x.processo_id as string)?.numero_licitacao ?? compras.get(x.processo_id as string)?.numero ?? null) : null),
-      contrato: s(x?.numero_contrato) ?? (x?.processo_id ? (compras.get(x.processo_id as string)?.contrato_numero ?? null) : null),
-      inicioPrevisto: s(x?.inicio_previsto),
-      terminoPrevisto: s(x?.termino_previsto),
-      vigenciaInicio: s(x?.vigencia_inicio),
-      vigenciaFim: s(x?.vigencia_fim),
-      extratoPublicadoEm: s(x?.data_publicacao_extrato),
-      extratoSaneadorEm: s(x?.data_extrato_saneador),
-      conta: contaReforcada.has(e.id as string) ? mascararConta(s(x?.conta_bancaria)) : s(x?.conta_bancaria),
-      contaNota: contaReforcada.has(e.id as string) ? NOTA_PUBLICA_CONTA : null,
-      gestorPrefeitura: s(x?.gestor_pmc),
-      gestorEntidade: s(x?.gestor_osc),
-      anuenciaSus: (x?.anuencia_sus as LinhaPortal["anuenciaSus"]) ?? null,
-      identificadorContabil: identificadorDaFicha(e.ficha as string | null, e.natureza_despesa as string | null) ?? s(x?.identificador_contabil),
-      fonteRecurso: s(x?.fonte_recurso),
-      planoMetas: s(x?.plano_metas),
-      planoOutrasFontes: x?.plano_outras_fontes != null ? Number(x.plano_outras_fontes) : null,
-      documentos: documentos.get(e.id as string) ?? [],
-      docsDrive: docsDrive.get(e.id as string) ?? [],
-      anuenciaSusData: s(x?.anuencia_sus_data),
-      impedimento: imp ? NOME_IMPEDIMENTO[imp] ?? "Impedimento" : null,
-    };
-  });
+  return montarLinhas({ emendas: emendas as EmendaBruta[], ex: ex ?? null, partidos, execucao, impedimentos, movimentos, documentos, docsDrive, contaReforcada, compras });
 }
 
 export type PacotePortal = { linhas: LinhaPortal[]; geradoEm: string; versao: string };
@@ -221,34 +154,6 @@ async function carregarMeta(ano: number): Promise<MetaPortal | null> {
     unidadeParlamentar: (ex.unidade_parlamentar as string | null) ?? null,
     vereadoresSemPartido: (vers ?? []).filter((v) => !String(v.partido ?? "").trim()).map((v) => v.nome as string),
   };
-}
-
-/** CSV de dados abertos (UTF-8 com BOM, separador `;`, decimais com vírgula — abre direto no Excel brasileiro). */
-export function paraCsv(linhas: LinhaPortal[], nomeEtapa: (chave: string) => string): string {
-  const cab = ["Ano","Emenda","Vereador","Partido","Unidade parlamentar","Lei da LOA","Município","CNPJ do Município","Objeto","Descrição","Localidade","Valor","Saúde","Tipo de execução","Secretaria","Unidade orçamentária","Funcional programática","Natureza da despesa","GND","Categoria","Beneficiário/recebedor","CNPJ do recebedor","Fase","Situação","Empenhado","Liquidado","Pago","Datas de disponibilização","Termo","Processo","Contrato","Início previsto","Término previsto","Vigência início","Vigência fim","Extrato publicado em","Banco e conta","Gestor na Prefeitura","Gestor na entidade","Anuência do SUS","Identificador contábil","Fonte de recurso","Finalidade e metas","Outras fontes (R$)","Plano de trabalho (link)","Relatórios de gestão (links)","Impedimento"];
-  const num = (v: number) => v.toFixed(2).replace(".", ",");
-  const cel = (v: string | number | null) => {
-    const t = v === null ? "" : /^[=+\-@\t\r]/.test(String(v)) && !/^-?\d+(,\d+)?$/.test(String(v)) ? `'${v}` : String(v);
-    return /[;"\n\r]/.test(t) ? `"${t.replace(/"/g, '""')}"` : t;
-  };
-  const nomeTipo = { direta: "Execução direta", osc: "Repasse a OSC", ente: "Entes e conveniadas" } as const;
-  const nomeMov = { empenho: "Empenho", liquidacao: "Liquidação", pagamento: "Pagamento", anulacao: "Anulação" } as const;
-  const sus = { sim: "Sim", nao: "Não", nao_se_aplica: "Não se aplica" } as const;
-  const link = (d: DocumentoPortal) => `/transparencia/emendas/documento/${d.id}`;
-  const corpo = linhas.map((l) =>
-    [
-      l.ano, l.numero, l.vereador, l.partido, l.unidadeParlamentar, l.leiLoa, l.municipio, l.municipioCnpj, l.objeto, l.descricao, l.localidade, num(l.valor), l.saude ? "Sim" : "Não",
-      nomeTipo[l.tipo], l.secretaria, l.unidade, l.funcional, l.natureza, l.gnd, l.categoria, l.beneficiario, l.cnpj, nomeEtapa(l.etapa), l.situacao === "impedida" ? "Impedida" : "Normal",
-      num(l.empenhado), num(l.liquidado), num(l.pago),
-      l.movimentos.map((m) => `${nomeMov[m.tipo]} ${m.data ?? "sem data"}${m.numero ? ` (${m.numero})` : ""}`).join(" | "),
-      l.termo, l.processo, l.contrato, l.inicioPrevisto, l.terminoPrevisto, l.vigenciaInicio, l.vigenciaFim, l.extratoPublicadoEm, l.conta, l.gestorPrefeitura, l.gestorEntidade,
-      l.anuenciaSus ? sus[l.anuenciaSus] : null, l.identificadorContabil, l.fonteRecurso, l.planoMetas, l.planoOutrasFontes != null ? num(l.planoOutrasFontes) : null,
-      l.documentos.filter((d) => d.tipo === "plano_trabalho").map(link).join(" | "),
-      l.documentos.filter((d) => d.tipo === "relatorio_gestao").map((d) => `${d.competencia ?? ""}: ${link(d)}`).join(" | "),
-      l.impedimento,
-    ].map(cel).join(";")
-  );
-  return "﻿" + [cab.join(";"), ...corpo].join("\r\n");
 }
 
 export async function nomesDasEtapas(): Promise<Record<string, string>> {

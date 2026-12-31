@@ -1,21 +1,24 @@
 "use client";
 
 import * as React from "react";
-import { ArrowRight, Download, X } from "lucide-react";
+import { ArrowRight, Download, Link2, Printer, X } from "lucide-react";
 
+import { objetoResumido } from "@/lib/emendas/objeto-resumido";
 import { ORDEM_TIPOS, TIPOS_EXECUCAO } from "@/lib/emendas/fases";
-import { agrupar, ORDENS, partes, SITUACOES_PUBLICAS, situacaoPublica, totais, type Grupo, type Ordem, type PontoMes, type Totais } from "@/lib/emendas/portal-agregados";
+import { agrupar, ORDENS, partes, situacaoPublica, totais, type Grupo, type Lancamento, type Ordem, type ParteDoDinheiro, type PontoMes, type Totais } from "@/lib/emendas/portal-agregados";
 import type { LinhaPortal } from "@/lib/emendas/portal-tipos";
-import { brl, brlCurto, pct } from "@/lib/emendas/regras";
+import { brl, brlCurto, dataBr, pct } from "@/lib/emendas/regras";
+import { qtd } from "@/lib/plural";
 
+import { CaminhoDoDinheiro } from "./caminho-dinheiro";
 import { LinhaDica, useDica } from "./dica";
 import { BarraExecucao, CurvaPagamentos, SERIES, useContagem } from "./graficos";
-import { COR_SITUACAO, ICONE_SITUACAO, SeloSituacao } from "./selos";
+import { SeloSituacao } from "./selos";
 
 /** "R$ 2,69 milhões" / "R$ 425 mil": o mesmo formato nos dois números da frase do herói. */
 export function brlFrase(v: number): string {
-  if (Math.abs(v) >= 1e6) return `R$ ${(v / 1e6).toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} milhões`;
-  if (Math.abs(v) >= 1e3) return `R$ ${Math.round(v / 1e3).toLocaleString("pt-BR")} mil`;
+  if (Math.abs(v) >= 1e6) return `R$\u00a0${(v / 1e6).toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}\u00a0${Math.abs(v) < 2e6 ? "milhão" : "milhões"}`;
+  if (Math.abs(v) >= 1e4) return `R$\u00a0${Math.round(v / 1e3).toLocaleString("pt-BR")}\u00a0mil`;
   return brl(v);
 }
 
@@ -27,153 +30,117 @@ const iniciais = (nome: string) =>
     .map((p) => p[0])
     .join("")
     .toUpperCase();
-const pctPago = (g: Grupo) => (g.total > 0 ? g.pago / g.total : 0);
+/** Parcela do total sem arredondar para 0% nem para 100% o que não é. */
+export function parcela(v: number, total: number): string {
+  const x = total > 0 ? v / total : 0;
+  if (x > 0.000001 && x < 0.01) return "<1%";
+  if (x > 0.99 && x < 0.99999) return ">99%";
+  return pct(x, 0);
+}
+/** Como o título da Visão geral lê cada parte do caminho do dinheiro. */
+const FRASE_PARTE: Record<ParteDoDinheiro, string> = {
+  pago: "já pagos",
+  aPagar: "empenhados, ainda a pagar",
+  aEmpenhar: "ainda não empenhados",
+  naoUtilizado: "não utilizados",
+  impedido: "com impedimento",
+};
+const pctPago = (g: Grupo) => parcela(g.pago, g.total);
+const porNome = (a: Grupo, b: Grupo) => a.nome.localeCompare(b.nome, "pt-BR");
 
 /* ————————————————— Visão geral ————————————————— */
 
 export type Agrupamento = "vereador" | "secretaria" | "tipo";
+const AGRUPAMENTOS: [Agrupamento, string][] = [
+  ["vereador", "Vereador"],
+  ["secretaria", "Secretaria"],
+  ["tipo", "Tipo"],
+];
 
 export function VisaoGeral(props: {
   ano: number;
+  /** Totais do recorte SEM o filtro de parte: o desenho mostra o caminho inteiro, com a parte escolhida em destaque. */
   t: Totais;
-  tSituacao: Totais;
-  situacao: string;
-  aoSituacao: (s: string) => void;
+  /** Totais do que está selecionado de fato. */
+  selecao: Totais;
+  /** Quem ou o quê está em foco ("Flávio Alves de Sousa · Avante"); nulo = todas as emendas. */
+  recorte: string | null;
   nVereadores: number;
-  cota: number;
   saude: { pct: number; minimo: number } | null;
+  parte: string;
+  aoParte: (p: string) => void;
   agrupamento: Agrupamento;
   aoAgrupamento: (a: Agrupamento) => void;
   grupos: Grupo[];
   selecionado: string;
   aoEscolher: (chave: string) => void;
   curva: { pontos: PontoMes[]; semData: number };
+  lancamentos: Lancamento[];
   mesAtual: number;
   aoVerEmendas: () => void;
-  aoDados: () => void;
+  aoAbrirEmenda: (n: number) => void;
 }) {
-  const { t, tSituacao } = props;
-  const pago = useContagem(t.pago);
+  const { t } = props;
+  const parte = props.parte as ParteDoDinheiro | "";
+  const destaque = useContagem(parte ? t[parte] : t.pago);
   const dica = useDica();
-  const total = t.total || 1;
-  const nomeGrupo = (g: Grupo) => (props.agrupamento === "tipo" ? TIPOS_EXECUCAO[g.chave as keyof typeof TIPOS_EXECUCAO]?.nome ?? g.nome : g.nome);
+  const nomeGrupo = (g: Grupo) => (props.agrupamento === "tipo" ? (TIPOS_EXECUCAO[g.chave as keyof typeof TIPOS_EXECUCAO]?.nome ?? g.nome) : g.nome);
   return (
     <>
       <section className="pt-heroi portal-heroi" aria-label="Resumo do exercício" data-tour="portal-heroi">
-        <div className="min-w-0">
-          <p className="pt-heroi-kick">Emendas impositivas · exercício {props.ano}</p>
+        <div className="pt-heroi-texto">
+          <p className="kick">{props.recorte ?? `Emendas impositivas de ${props.ano}`}</p>
           <h1 aria-live="polite">
-            <em className="tabular-nums">{brlFrase(pago)}</em> já pagos{" "}
-            <br />
-            de <span className="tabular-nums">{brlFrase(t.total)}</span> a executar
+            {parte ? (
+              <>
+                <em className="tabular-nums" data-parte={parte}>
+                  {brlFrase(destaque)}
+                </em>{" "}
+                {FRASE_PARTE[parte]}
+              </>
+            ) : t.total > 0 ? (
+              <>
+                <em className="tabular-nums">{brlFrase(destaque)}</em> pagos de <span className="tabular-nums">{brlFrase(t.total)}</span>
+              </>
+            ) : (
+              "Nenhum valor a executar neste recorte"
+            )}
           </h1>
-          <p className="pt-heroi-texto">
-            {t.quantidade} emenda{t.quantidade === 1 ? "" : "s"} {t.impedido > 0 && <> · indicados {brlFrase(t.indicado)}, menos {brlFrase(t.impedido)} de {t.porSituacao.impedida.quantidade} com impedimento</>} · do valor a executar, {pct(t.pago / total, 0)} já foi pago e {pct(t.aPagar / total, 0)} está empenhado, aguardando pagamento.
+          <p className="apoio">
+            {props.recorte || parte ? `${qtd(props.selecao.quantidade, "emenda")} neste recorte.` : `${qtd(t.quantidade, "emenda")} indicadas por ${qtd(props.nVereadores, "vereador", "vereadores")}.`}{" "}
+            <button type="button" className="pt-link-claro" onClick={props.aoVerEmendas}>
+              Ver {props.selecao.quantidade === 1 ? "a emenda" : "todas"} <ArrowRight className="inline h-3.5 w-3.5" aria-hidden />
+            </button>
           </p>
-          <div className="mt-4" data-tour="portal-execucao">
-            <BarraExecucao p={t} altura={14} titulo={`Emendas de ${props.ano}`} />
-            <ul className="mt-2.5 flex flex-wrap gap-x-5 gap-y-1 text-[0.8125rem] text-white/80">
-              {SERIES.map((s) => (
-                <li key={s.chave} className="flex items-center gap-2" {...dica(<p className="max-w-[240px]"><strong>{s.nome}:</strong> {s.explica}</p>)} tabIndex={0}>
-                  <span aria-hidden className={`inline-block h-2.5 w-2.5 rounded-[3px] ${s.classe}`} />
-                  {s.nome} <strong className="font-semibold text-white tabular-nums">{pct(t[s.chave] / total, 0)}</strong>
-                </li>
-              ))}
-            </ul>
-          </div>
-        </div>
-        <div className="pt-heroi-blocos">
-          <div className="pt-heroi-bloco">
-            <small>Emendas</small>
-            <b>{t.quantidade}</b>
-          </div>
-          <div className="pt-heroi-bloco">
-            <small>Vereadores</small>
-            <b>{props.nVereadores}</b>
-          </div>
-          <div className="pt-heroi-bloco">
-            <small>Cota por vereador</small>
-            <b>{props.cota > 0 ? brlCurto(props.cota) : "—"}</b>
-          </div>
           {props.saude && (
-            <div
-              className="pt-heroi-bloco pt-saude"
-              tabIndex={0}
-              {...dica(<p className="max-w-[260px]">Valor das emendas de saúde sobre a soma das cotas dos vereadores, no exercício inteiro. O mínimo legal é {String(props.saude.minimo).replace(".", ",")}%.</p>)}
-            >
-              <div className="flex items-baseline justify-between gap-3">
-                <small>Saúde, sobre as cotas do exercício</small>
-                <b className="!text-[1rem]">{pct(props.saude.pct, 1)}</b>
-              </div>
-              <div className="pt-medidor" role="img" aria-label={`Saúde: ${pct(props.saude.pct, 1)} das cotas; mínimo ${props.saude.minimo}%`}>
+            <div className="pt-saude" tabIndex={0} {...dica(<p className="max-w-[260px]">Valor das emendas de saúde sobre a soma das cotas dos vereadores, no exercício inteiro. O mínimo é {String(props.saude.minimo).replace(".", ",")}%.</p>)}>
+              <span>
+                Saúde <b>{pct(props.saude.pct, 1)}</b>
+              </span>
+              <span className="pt-medidor" role="img" aria-label={`Saúde: ${pct(props.saude.pct, 1)} das cotas; mínimo ${props.saude.minimo}%`}>
                 <i style={{ width: `${Math.min(100, props.saude.pct * 100)}%` }} />
-                <u style={{ left: `${props.saude.minimo}%` }}>
-                  <span>mín. {String(props.saude.minimo).replace(".", ",")}%</span>
-                </u>
-              </div>
+                <u style={{ left: `${props.saude.minimo}%` }} />
+              </span>
+              <small>mínimo {String(props.saude.minimo).replace(".", ",")}%</small>
             </div>
           )}
+        </div>
+        <div className="pt-heroi-fluxo" data-tour="portal-execucao">
+          <CaminhoDoDinheiro t={t} parte={props.parte} aoParte={props.aoParte} />
         </div>
       </section>
 
       <div className="pt-colunas">
-        <section className="pt-cartao" aria-labelledby="t-situacao">
-          <div className="pt-cartao-cab">
-            <h3 id="t-situacao">Situação das emendas</h3>
-            <button type="button" className="pt-ver" onClick={props.aoVerEmendas}>
-              Ver {t.quantidade === 1 ? "a emenda" : `as ${t.quantidade}`} <ArrowRight className="h-3.5 w-3.5" aria-hidden />
-            </button>
-          </div>
-          <p className="pt-sub">Clique numa situação para filtrar.</p>
-          <ul className="pt-situacoes-lista">
-            {SITUACOES_PUBLICAS.map((s) => {
-              const d = tSituacao.porSituacao[s.chave];
-              const Icone = ICONE_SITUACAO[s.chave];
-              const sel = props.situacao === s.chave;
-              return (
-                <li key={s.chave}>
-                  <button
-                    type="button"
-                    className="pt-situacao"
-                    aria-pressed={sel}
-                    onClick={() => props.aoSituacao(sel ? "" : s.chave)}
-                    {...dica(
-                      <div>
-                        <p className="mb-1 font-semibold">{s.nome}</p>
-                        <p className="mb-1.5 text-[var(--p-tinta-3)]">{s.explicacao}</p>
-                        <LinhaDica rotulo="Emendas" valor={String(d.quantidade)} forte />
-                        <LinhaDica rotulo="Valor indicado" valor={brl(d.valor)} />
-                      </div>
-                    )}
-                  >
-                    <span className="ico" style={{ background: `color-mix(in srgb, ${COR_SITUACAO[s.chave]} 14%, transparent)`, color: COR_SITUACAO[s.chave] }}>
-                      <Icone className="h-[18px] w-[18px]" aria-hidden />
-                    </span>
-                    <b className="n">{d.quantidade}</b>
-                    <span className="l">{s.nome}</span>
-                    <span className="v">{brlCurto(d.valor)}</span>
-                  </button>
-                </li>
-              );
-            })}
-          </ul>
-        </section>
-
         <section className="pt-cartao" aria-labelledby="t-grupos" data-tour="portal-vereadores">
-          <h3 id="t-grupos">A executar e pago, por…</h3>
-          <p className="pt-sub">O percentual é a parte já paga.</p>
-          <div className="pt-seg" role="group" aria-label="Agrupar por">
-            {(
-              [
-                ["vereador", "Vereador"],
-                ["secretaria", "Secretaria"],
-                ["tipo", "Tipo"],
-              ] as const
-            ).map(([k, n]) => (
-              <button key={k} type="button" aria-pressed={props.agrupamento === k} onClick={() => props.aoAgrupamento(k)}>
-                {n}
-              </button>
-            ))}
+          <div className="pt-cartao-cab">
+            <h2 id="t-grupos">Execução por</h2>
+            <div className="pt-seg" role="group" aria-label="Agrupar por">
+              {AGRUPAMENTOS.map(([k, n]) => (
+                <button key={k} type="button" aria-pressed={props.agrupamento === k} onClick={() => props.aoAgrupamento(k)}>
+                  {n}
+                </button>
+              ))}
+            </div>
           </div>
           <ul className="pt-ranking" aria-label={`Execução por ${props.agrupamento}`}>
             {props.grupos.map((g) => {
@@ -189,22 +156,19 @@ export function VisaoGeral(props: {
                       <div>
                         <p className="mb-1 font-semibold">{nomeGrupo(g)}</p>
                         <LinhaDica rotulo="A executar" valor={brl(g.total)} forte />
-                        {g.impedido > 0 && <LinhaDica rotulo="Com impedimento (fora da conta)" valor={brl(g.impedido)} />}
-                        {SERIES.map((s) => (
+                        {SERIES.filter((s) => g[s.chave] > 0.004).map((s) => (
                           <LinhaDica key={s.chave} cor={s.cor} rotulo={s.nome} valor={brl(g[s.chave])} />
                         ))}
-                        <p className="mt-1.5 text-xs text-[var(--p-tinta-3)]">Clique para {sel ? "tirar o filtro" : "filtrar o painel"}.</p>
+                        {g.impedido > 0 && <LinhaDica rotulo="Com impedimento (fora da conta)" valor={brl(g.impedido)} />}
+                        <p className="mt-1.5 text-xs text-[var(--p-tinta-3)]">Clique para {sel ? "tirar o filtro" : "ver só estas emendas"}.</p>
                       </div>
                     )}
                   >
-                    <span className="nome">
-                      {nomeGrupo(g)}
-                      <small>
-                        {g.quantidade} emenda{g.quantidade === 1 ? "" : "s"} · {brlCurto(g.total)}
-                      </small>
+                    <span className="nome">{nomeGrupo(g)}</span>
+                    <span className="valores">
+                      {brlCurto(g.total)} · <b>{pctPago(g)} pago</b>
                     </span>
-                    <BarraExecucao p={g} altura={9} titulo={nomeGrupo(g)} />
-                    <span className="pct">{pct(pctPago(g), 0)}</span>
+                    <BarraExecucao p={g} altura={8} titulo={nomeGrupo(g)} semDica />
                   </button>
                 </li>
               );
@@ -215,43 +179,55 @@ export function VisaoGeral(props: {
 
         <section className="pt-cartao" aria-labelledby="t-curva" data-tour="portal-curva">
           <div className="pt-cartao-cab">
-            <h3 id="t-curva">Pagamentos em {props.ano}</h3>
-            <button type="button" className="pt-ver" onClick={props.aoDados} title="Baixar em CSV ou JSON">
-              Baixar dados <Download className="h-3.5 w-3.5" aria-hidden />
-            </button>
+            <h2 id="t-curva">Pagamentos no ano</h2>
+            <span className="pt-numero">{brlCurto(props.selecao.pago)}</span>
           </div>
-          <p className="pt-sub">Soma acumulada, mês a mês.</p>
-          <dl className="mb-3 grid grid-cols-2 gap-3">
-            <div>
-              <dt className="text-[0.75rem] text-[var(--p-tinta-3)]">Pago com data em {props.ano}</dt>
-              <dd className="pt-serif text-[1.375rem] font-semibold tabular-nums">{brlCurto(props.curva.pontos.at(-1)?.acumulado ?? 0)}</dd>
-            </div>
-            <div>
-              <dt className="text-[0.75rem] text-[var(--p-tinta-3)]">Ainda não pago</dt>
-              <dd className="pt-serif text-[1.375rem] font-semibold tabular-nums">{brlCurto(t.total - t.pago)}</dd>
-            </div>
-          </dl>
-          <CurvaPagamentos pontos={props.curva.pontos} total={t.total} ano={props.ano} mesAtual={props.mesAtual} />
-          {props.curva.semData > 0.005 && <p className="mt-2 text-[0.75rem] text-[var(--p-tinta-3)]">{brl(props.curva.semData)} em pagamentos sem data informada ou de outro ano entram no total pago, mas não na curva.</p>}
+          <CurvaPagamentos pontos={props.curva.pontos} total={props.selecao.total} ano={props.ano} mesAtual={props.mesAtual} semData={props.curva.semData} />
+          {props.curva.semData > 0.005 && (
+            <p className="pt-nota">
+              <i className="tracejado" aria-hidden /> {brlCurto(props.curva.semData)} foram pagos sem data informada: entram no total, não em um mês.
+            </p>
+          )}
+        </section>
+
+        <section className="pt-cartao" aria-labelledby="t-ultimos">
+          <div className="pt-cartao-cab">
+            <h2 id="t-ultimos">Últimos lançamentos</h2>
+          </div>
+          <ol className="pt-ultimos">
+            {props.lancamentos.map((x) => (
+              <li key={`${x.data}-${x.tipo}-${x.numero}`}>
+                <button type="button" onClick={() => props.aoAbrirEmenda(x.numero)}>
+                  <span className="quando">
+                    <b>{x.data.slice(8)}</b>
+                    {MES[Number(x.data.slice(5, 7)) - 1]}
+                  </span>
+                  <span className="min-w-0">
+                    <span className="oque" data-tipo={x.tipo}>
+                      {x.tipo === "pagamento" ? "Pagamento" : "Empenho"} de {brl(x.valor)}
+                    </span>
+                    <span className="qual">
+                      Emenda nº {x.numero} · {objetoResumido(x.objeto)}
+                    </span>
+                  </span>
+                </button>
+              </li>
+            ))}
+            {props.lancamentos.length === 0 && <li className="p-6 text-center text-[0.875rem] text-[var(--p-tinta-3)]">Ainda sem empenho ou pagamento neste recorte.</li>}
+          </ol>
         </section>
       </div>
     </>
   );
 }
+const MES = ["jan", "fev", "mar", "abr", "mai", "jun", "jul", "ago", "set", "out", "nov", "dez"];
 
 /* ————————————————— Lista de emendas ————————————————— */
 
 export const POR_PAGINA = 40;
 
 export function ListaEmendas({
-  lista,
-  limite,
-  aoMais,
-  ordem,
-  aoOrdem,
-  aberta,
-  aoAbrir,
-  aoLimpar,
+  lista, limite, aoMais, ordem, aoOrdem, aberta, aoAbrir, aoLimpar, aoBaixar, aoCopiarLink, busca,
 }: {
   lista: LinhaPortal[];
   limite: number;
@@ -261,13 +237,21 @@ export function ListaEmendas({
   aberta: number | null;
   aoAbrir: (n: number) => void;
   aoLimpar: () => void;
+  aoBaixar: () => void;
+  aoCopiarLink: () => void;
+  /** Campo de busca (no celular ele fica aqui; no computador, na coluna de filtros). */
+  busca: React.ReactNode;
 }) {
-  const t = totais(lista);
+  const t = React.useMemo(() => totais(lista), [lista]);
   return (
-    <div data-tour="portal-lista">
+    <div className="pt-lista-caixa" data-tour="portal-lista">
+      <div className="pt-busca-celular">{busca}</div>
       <div className="pt-ferramentas">
-        <label>
-          <span className="sr-only">Ordenar</span>
+        <p className="resumo" aria-live="polite">
+          <strong>{qtd(lista.length, "emenda")}</strong> · {brlCurto(t.total)} a executar · {brlCurto(t.pago)} pagos
+        </p>
+        <label className="ordem">
+          <span>Ordem</span>
           <select className="portal-campo" value={ordem} onChange={(e) => aoOrdem(e.target.value as Ordem)}>
             {ORDENS.map((o) => (
               <option key={o.chave} value={o.chave}>
@@ -276,46 +260,22 @@ export function ListaEmendas({
             ))}
           </select>
         </label>
-        <p className="resumo" aria-live="polite">
-          <strong className="text-[var(--p-tinta)]">{lista.length}</strong> emenda{lista.length === 1 ? "" : "s"} · {brlCurto(t.total)} a executar · {brlCurto(t.pago)} pagos{t.impedido > 0 ? ` · ${brlCurto(t.impedido)} com impedimento` : ""}
-        </p>
-        <p className="pt-legenda-tipos" aria-label="Cor da faixa à esquerda: tipo de execução">
-          {ORDEM_TIPOS.map((x) => (
-            <span key={x}>
-              <i style={{ background: `var(--t-${x})` }} aria-hidden />
-              {TIPOS_EXECUCAO[x].nome}
-            </span>
-          ))}
-        </p>
+        <div className="acoes" role="group" aria-label="Esta lista">
+          <button type="button" onClick={aoBaixar} disabled={!lista.length} title="Baixar esta lista (abre no Excel)">
+            <Download className="h-4 w-4" aria-hidden /> <span>Baixar</span>
+          </button>
+          <button type="button" onClick={aoCopiarLink} title="Copiar o endereço com os filtros desta tela">
+            <Link2 className="h-4 w-4" aria-hidden /> <span>Copiar link</span>
+          </button>
+          <button type="button" onClick={() => window.print()} title="Imprimir ou salvar em PDF">
+            <Printer className="h-4 w-4" aria-hidden /> <span>Imprimir</span>
+          </button>
+        </div>
       </div>
       <ul className="pt-lista">
-        {lista.slice(0, limite).map((l) => {
-          const p = partes(l);
-          return (
-            <li key={l.numero}>
-              <button type="button" className="pt-item" aria-current={aberta === l.numero} onClick={() => aoAbrir(l.numero)}>
-                <span className="tipo" style={{ background: `var(--t-${l.tipo})` }} title={TIPOS_EXECUCAO[l.tipo].nome} aria-hidden />
-                <span className="num tabular-nums" aria-label={`Emenda número ${l.numero}`}>
-                  {l.numero}
-                </span>
-                <span className="min-w-0">
-                  <span className="tit">{l.objeto}</span>
-                  <span className="meta">
-                    {l.vereador} · {l.beneficiario ?? l.secretaria}
-                    {l.beneficiario ? ` · ${l.secretaria}` : ""}
-                  </span>
-                </span>
-                <span className="valor">
-                  <b>{brl(l.valor)}</b>
-                  <BarraExecucao p={p} altura={6} titulo={`Emenda nº ${l.numero}`} />
-                </span>
-                <span className="situ">
-                  <SeloSituacao s={situacaoPublica(l)} pequeno />
-                </span>
-              </button>
-            </li>
-          );
-        })}
+        {lista.slice(0, limite).map((l) => (
+          <Linha key={l.numero} l={l} aberta={aberta === l.numero} aoAbrir={aoAbrir} />
+        ))}
         {lista.length === 0 && (
           <li className="p-12 text-center">
             <p className="text-[1rem] font-semibold">Nenhuma emenda neste recorte</p>
@@ -328,27 +288,110 @@ export function ListaEmendas({
       {lista.length > limite && (
         <div className="p-4 text-center">
           <button type="button" onClick={aoMais} className="pt-botao sec">
-            Mostrar mais ({lista.length - limite} restantes)
+            Mostrar mais {Math.min(POR_PAGINA, lista.length - limite)} de {lista.length - limite}
           </button>
         </div>
       )}
+      <p className="pt-legenda-tipos" aria-label="Cor da faixa à esquerda de cada emenda: tipo de execução">
+        {ORDEM_TIPOS.map((x) => (
+          <span key={x}>
+            <i style={{ background: `var(--t-${x})` }} aria-hidden />
+            {TIPOS_EXECUCAO[x].nome}
+          </span>
+        ))}
+      </p>
     </div>
+  );
+}
+
+const Linha = React.memo(function Linha({ l, aberta, aoAbrir }: { l: LinhaPortal; aberta: boolean; aoAbrir: (n: number) => void }) {
+  return (
+    <li>
+      <button type="button" className="pt-item" aria-current={aberta} data-emenda={l.numero} onClick={() => aoAbrir(l.numero)}>
+        <span className="tipo" style={{ background: `var(--t-${l.tipo})` }} title={TIPOS_EXECUCAO[l.tipo].nome} aria-hidden />
+        <span className="num" aria-label={`Emenda número ${l.numero}`}>
+          {l.numero}
+        </span>
+        <span className="min-w-0">
+          <span className="tit">{objetoResumido(l.objeto, 160)}</span>
+          <span className="meta">
+            {l.vereador} · {l.beneficiario ?? l.secretaria}
+          </span>
+        </span>
+        <span className="valor">
+          <b>{brl(l.valor)}</b>
+          <BarraExecucao p={partes(l)} altura={6} titulo={`Emenda nº ${l.numero}`} />
+        </span>
+        <span className="situ">
+          <SeloSituacao s={situacaoPublica(l)} pequeno />
+        </span>
+      </button>
+    </li>
+  );
+});
+
+/** Versão só de impressão da lista (o PDF que a pessoa salva): cabeçalho com o recorte e todas as linhas, sem depender do "Mostrar mais". */
+export function ListaImpressa({ lista, ano, recorte, geradoEm }: { lista: LinhaPortal[]; ano: number; recorte: string | null; geradoEm: string }) {
+  const t = totais(lista);
+  return (
+    <div className="pt-so-impressao">
+      <CabecalhoImpresso titulo={`Emendas impositivas de ${ano}`} subtitulo={recorte ?? "Todas as emendas"} geradoEm={geradoEm} />
+      <p className="totais">
+        {qtd(lista.length, "emenda")} · A executar {brl(t.total)} · Empenhado {brl(t.pago + t.aPagar)} · Pago {brl(t.pago)}
+        {t.impedido > 0 ? ` · Com impedimento ${brl(t.impedido)}` : ""}
+      </p>
+      <table>
+        <thead>
+          <tr>
+            <th>Nº</th>
+            <th>Objeto</th>
+            <th>Vereador</th>
+            <th>Secretaria</th>
+            <th className="n">Valor</th>
+            <th className="n">Empenhado</th>
+            <th className="n">Pago</th>
+          </tr>
+        </thead>
+        <tbody>
+          {lista.map((l) => (
+            <tr key={l.numero}>
+              <td>{l.numero}</td>
+              <td>
+                {l.objeto}
+                {l.impedimento ? " (com impedimento)" : ""}
+              </td>
+              <td>{l.vereador}</td>
+              <td>{l.secretaria}</td>
+              <td className="n">{brl(l.valor)}</td>
+              <td className="n">{brl(l.empenhado)}</td>
+              <td className="n">{brl(l.pago)}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  );
+}
+
+export function CabecalhoImpresso({ titulo, subtitulo, geradoEm }: { titulo: string; subtitulo: string; geradoEm: string }) {
+  return (
+    <header>
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img src="/brasao-email.png" alt="" width={44} height={48} />
+      <div>
+        <p>Prefeitura de Cataguases · Portal da Transparência</p>
+        <h1>{titulo}</h1>
+        <p>{subtitulo}</p>
+      </div>
+      <p className="data">Dados de {dataBr(new Date(geradoEm).toLocaleDateString("sv-SE", { timeZone: "America/Sao_Paulo" }))}</p>
+    </header>
   );
 }
 
 /* ————————————————— Vereadores e secretarias ————————————————— */
 
 export function VereadoresSecretarias({
-  linhasSemVereador,
-  linhasSemSecretaria,
-  filtradas,
-  vereador,
-  secretaria,
-  aoVereador,
-  aoSecretaria,
-  aoVerEmendas,
-  ladoCelular,
-  aoLadoCelular,
+  linhasSemVereador, linhasSemSecretaria, filtradas, vereador, secretaria, aoVereador, aoSecretaria, aoVerEmendas, ladoCelular, aoLadoCelular,
 }: {
   linhasSemVereador: LinhaPortal[];
   linhasSemSecretaria: LinhaPortal[];
@@ -361,10 +404,11 @@ export function VereadoresSecretarias({
   ladoCelular: "vereador" | "secretaria";
   aoLadoCelular: (l: "vereador" | "secretaria") => void;
 }) {
-  const vereadores = React.useMemo(() => agrupar(linhasSemVereador, (l) => l.vereador, (l) => l.partido).sort((a, b) => pctPago(b) - pctPago(a) || b.total - a.total), [linhasSemVereador]);
-  const secretarias = React.useMemo(() => agrupar(linhasSemSecretaria, (l) => l.secretaria).sort((a, b) => pctPago(b) - pctPago(a) || b.total - a.total), [linhasSemSecretaria]);
+  // Ordem alfabética dos dois lados: quem indica não controla o ritmo do pagamento, então nada de ranking entre vereadores.
+  const vereadores = React.useMemo(() => agrupar(linhasSemVereador, (l) => l.vereador, (l) => l.partido).sort(porNome), [linhasSemVereador]);
+  const secretarias = React.useMemo(() => agrupar(linhasSemSecretaria, (l) => l.secretaria).sort(porNome), [linhasSemSecretaria]);
   const { total, pago } = totais(filtradas);
-  const resumo = `${filtradas.length} emenda${filtradas.length === 1 ? "" : "s"} · ${brlCurto(total)} · ${pct(total ? pago / total : 0, 0)} já pago`;
+  const resumo = vereador && secretaria ? `Ver ${qtd(filtradas.length, "emenda")}` : `${qtd(filtradas.length, "emenda")} · ${brlCurto(total)} · ${parcela(pago, total)} pago`;
 
   return (
     <>
@@ -377,24 +421,15 @@ export function VereadoresSecretarias({
         </button>
       </div>
       <div className="pt-duo">
-        <Lado titulo="Vereadores" papel="QUEM INDICA" grupos={vereadores} selecionado={vereador} aoEscolher={aoVereador} filtroOutro={secretaria} aoTirarOutro={() => aoSecretaria("")} visivel={ladoCelular === "vereador"} resumo={vereador ? resumo : null} aoVerEmendas={aoVerEmendas} />
-        <Lado titulo="Secretarias" papel="QUEM EXECUTA" grupos={secretarias} selecionado={secretaria} aoEscolher={aoSecretaria} filtroOutro={vereador} aoTirarOutro={() => aoVereador("")} visivel={ladoCelular === "secretaria"} resumo={secretaria && !vereador ? resumo : null} aoVerEmendas={aoVerEmendas} />
+        <Lado titulo="Vereadores" papel="quem indica" grupos={vereadores} selecionado={vereador} aoEscolher={aoVereador} filtroOutro={secretaria} aoTirarOutro={() => aoSecretaria("")} visivel={ladoCelular === "vereador"} resumo={vereador ? resumo : null} aoVerEmendas={aoVerEmendas} />
+        <Lado titulo="Secretarias" papel="quem executa" grupos={secretarias} selecionado={secretaria} aoEscolher={aoSecretaria} filtroOutro={vereador} aoTirarOutro={() => aoVereador("")} visivel={ladoCelular === "secretaria"} resumo={secretaria && !vereador ? resumo : null} aoVerEmendas={aoVerEmendas} />
       </div>
     </>
   );
 }
 
 function Lado({
-  titulo,
-  papel,
-  grupos,
-  selecionado,
-  aoEscolher,
-  filtroOutro,
-  aoTirarOutro,
-  visivel,
-  resumo,
-  aoVerEmendas,
+  titulo, papel, grupos, selecionado, aoEscolher, filtroOutro, aoTirarOutro, visivel, resumo, aoVerEmendas,
 }: {
   titulo: string;
   papel: string;
@@ -445,14 +480,14 @@ function Lado({
                     <b>{g.nome}</b>
                     <small>
                       {g.detalhe ? `${g.detalhe} · ` : ""}
-                      {g.quantidade} emenda{g.quantidade === 1 ? "" : "s"}
+                      {qtd(g.quantidade, "emenda")}
                     </small>
                   </span>
                 </span>
                 <BarraExecucao p={g} altura={8} titulo={g.nome} />
                 <span className="rodape">
                   <span>{brlCurto(g.total)} a executar</span>
-                  <b className="tabular-nums">{pct(pctPago(g), 0)} pago</b>
+                  <b className="tabular-nums">{pctPago(g)} pago</b>
                 </span>
               </button>
             );
