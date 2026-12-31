@@ -208,7 +208,7 @@ export function AndamentoPreparacao({ d }: { d: DadosAndamento }) {
         "cadastro",
         5,
         `Emendas no exercício ${d.ano}`,
-        d.emendasNoCadastro > 0 ? `${n(d.emendasNoCadastro, "emenda cadastrada", "emendas cadastradas")}${adiadas ? ` · ${n(adiadas, "espera", "esperam")} correção` : ""}` : c ? (adiadas ? `Pronto para criar. ${n(adiadas, "emenda fica", "emendas ficam")} para depois` : "Pronto para criar") : "Último passo: criar as emendas a partir das planilhas",
+        d.emendasNoCadastro > 0 ? `${n(d.emendasNoCadastro, "emenda cadastrada", "emendas cadastradas")}${adiadas && !d.emExecucao ? ` · ${n(adiadas, "espera", "esperam")} correção` : ""}` : c ? (adiadas ? `Pronto para criar. ${n(adiadas, "emenda fica", "emendas ficam")} para depois` : "Pronto para criar") : "Último passo: criar as emendas a partir das planilhas",
         <CriarEmendas d={d} />
       )}
     </ol>
@@ -476,9 +476,12 @@ function CriarEmendas({ d }: { d: DadosAndamento }) {
   const vao = Object.entries(c.contagem).reduce((t, [k, v]) => t + (k === "retirada" ? 0 : v), 0);
   const adiadas = new Set(d.adiadas.flatMap((a) => a.numeros)).size;
   const faltam = vao - adiadas - d.emendasNoCadastro;
+  const fora = Math.max(0, vao - d.emendasNoCadastro);
   const aviso = adiadas > 0 && (
     <div className="w-full rounded-lg border border-amber-200 bg-amber-50 px-3 py-2.5 text-amber-950">
-      <p className="mb-1.5 font-medium">{n(adiadas, "emenda fica", "emendas ficam")} para depois. As outras não esperam por {adiadas === 1 ? "ela" : "elas"}.</p>
+      <p className="mb-1.5 font-medium">
+        {d.emExecucao ? `${n(adiadas, "emenda da planilha ainda precisa", "emendas da planilha ainda precisam")} de correção.` : `${n(adiadas, "emenda fica", "emendas ficam")} para depois. As outras não esperam por ${adiadas === 1 ? "ela" : "elas"}. Depois do primeiro empenho do ano, o que faltar é cadastrado em Nova emenda.`}
+      </p>
       <ul className="flex flex-col gap-1.5">
         {d.adiadas.map((b) => (
           <li key={b.motivo}>
@@ -488,6 +491,20 @@ function CriarEmendas({ d }: { d: DadosAndamento }) {
       </ul>
     </div>
   );
+  if (d.emExecucao)
+    return (
+      <div className="flex flex-col items-start gap-3 text-sm text-slate-700">
+        <p>
+          O exercício {d.ano} já está em execução: daqui para a frente as mudanças são feitas em cada emenda.
+          {fora > 0 && ` ${n(fora, "emenda da planilha não entrou e pode ser cadastrada", "emendas da planilha não entraram e podem ser cadastradas")} em Nova emenda.`}
+        </p>
+        <p className="flex flex-wrap gap-2">
+          <Link href={`/emendas/lista?ano=${d.ano}`} className={CLASSE_BOTAO}>Abrir a lista de {d.ano}</Link>
+          {fora > 0 && d.gestor && <Link href={`/emendas/nova?ano=${d.ano}`} className={CLASSE_BOTAO_SECUNDARIO}>Nova emenda</Link>}
+        </p>
+        {fora > 0 && aviso}
+      </div>
+    );
   if (faltam <= 0 && d.emendasNoCadastro > 0)
     return (
       <div className="flex flex-col items-start gap-3 text-sm text-slate-700">

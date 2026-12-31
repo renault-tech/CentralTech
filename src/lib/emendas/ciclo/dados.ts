@@ -61,13 +61,16 @@ export const listarPrazos = cache(async (ano: number): Promise<Prazo[]> => {
   return (data ?? []).map((p) => ({ ...p, chave: p.chave ?? "" }));
 });
 
-/** Já há empenho ou pagamento no ano: a preparação não mexe mais nele (o banco também recusa a planilha). */
+/**
+ * Já há lançamento financeiro no ano: a preparação não mexe mais nele. Mesma regra do gatilho `bloquear_preparacao_em_execucao`: conta
+ * qualquer lançamento, inclusive empenho já anulado, para a tela, o servidor e o banco nunca discordarem.
+ */
 export const emExecucao = cache(async (ano: number): Promise<boolean> => {
   const db = await criarClienteEmendas();
-  const { count, error } = await db.from("v_emendas").select("id", { head: true, count: "exact" }).eq("ano", ano).or("empenhado.gt.0,pago.gt.0");
+  const { data, error } = await db.from("movimentos_financeiros").select("id,emendas!inner(ano)").eq("emendas.ano", ano).limit(1);
   if (error) console.error("[emExecucao]", error.code, error.message);
   // Sem resposta do banco, trata como em execução: na dúvida, não altera.
-  return !!error || (count ?? 0) > 0;
+  return !!error || (data ?? []).length > 0;
 });
 
 export type RemessaCompleta = RemessaRow & { linhas: LinhaDevolutiva[] };

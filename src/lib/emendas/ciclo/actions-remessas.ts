@@ -155,6 +155,7 @@ export type RelatorioMontagem = { criadas: number; jaExistiam: number; remanejad
 /**
  * Cria as emendas do exercício a partir das planilhas cruzadas: a devolutiva por cima da Câmara, o que mudou vira remanejamento no
  * histórico e o que foi impedido nasce com o impedimento aberto. Emenda que já existe não é alterada; rodar de novo não duplica.
+ * Ano que já tem lançamento financeiro não recebe emenda por aqui: o que faltar é cadastrado em Nova emenda.
  * `vistas` = as planilhas que estavam na tela de quem mandou criar: se uma delas foi trocada nesse meio-tempo, nada é criado.
  */
 export async function montarExercicio(ano: number, vistas: { camaraId: string; devolutivaId: string | null }): Promise<Resultado & { relatorio?: RelatorioMontagem }> {
@@ -165,6 +166,7 @@ export async function montarExercicio(ano: number, vistas: { camaraId: string; d
   const ex = exercicios.find((e) => e.ano === ano);
   if (!ex) return { sucesso: false, erro: `O exercício ${ano} não existe.` };
   if (ex.situacao === "encerrado") return { sucesso: false, erro: `O exercício ${ano} está encerrado.` };
+  if (await emExecucao(ano)) return { sucesso: false, erro: `O exercício ${ano} já está em execução e não recebe emendas pela Preparação. Cadastre o que falta em Nova emenda.` };
   const [camara, devolutiva, ctx] = await Promise.all([remessaVigente(ano, "camara"), remessaVigente(ano, "devolutiva"), contextoDaPreAvaliacao(ex)]);
   if (!camara) return { sucesso: false, erro: "Envie primeiro a planilha da Câmara." };
   if (camara.id !== vistas?.camaraId) return { sucesso: false, erro: TROCADA };
@@ -182,7 +184,6 @@ export async function montarExercicio(ano: number, vistas: { camaraId: string; d
   const db = await criarClienteEmendas();
   const nova = conferencia.cotaProvisoria;
   if (nova) {
-    if (await emExecucao(ano)) return { sucesso: false, erro: `O exercício ${ano} já está em execução: a cota dele não é alterada por aqui. Informe a cota em Configurações, Exercício.` };
     const { data: ok, error: e0 } = await db.from("exercicios").update({ cota_por_vereador: nova.para }).eq("ano", ano).select("ano");
     if (e0 || !ok?.length) return { sucesso: false, erro: "A planilha passa da cota do ano anterior e não foi possível ajustar a cota. Informe a cota em Configurações, Exercício." };
   }
@@ -198,7 +199,7 @@ export async function montarExercicio(ano: number, vistas: { camaraId: string; d
   }
 
   // Tipo de execução de cada emenda nova (a rotina do banco só conhece a modalidade).
-  const { data: criadas } = await db.from("v_emendas").select("id,numero,tipo_execucao,empenhado,pago").eq("ano", ano);
+  const { data: criadas } = await db.from("v_emendas").select("id,numero,tipo_execucao").eq("ano", ano);
   const idDe = new Map((criadas ?? []).map((e) => [e.numero, e]));
   const porTipo = new Map<TipoExecucao, string[]>();
   for (const l of linhas) {
@@ -217,9 +218,8 @@ export async function montarExercicio(ano: number, vistas: { camaraId: string; d
     if (e1) console.error("[montarExercicio] instrumento", e1);
   }
 
-  // Impedimentos: só onde ainda não há um aberto, e nunca em emenda que já tem empenho ou pagamento (aí se registra na própria emenda).
-  const semExecucao = (n: number) => { const e = idDe.get(n); return !!e && !(Number(e.empenhado) > 0) && !(Number(e.pago) > 0); };
-  const impedidas = linhas.filter((l) => l.impedimento && semExecucao(l.numero));
+  // Impedimentos: só onde ainda não há um aberto.
+  const impedidas = linhas.filter((l) => l.impedimento && idDe.has(l.numero));
   let abertas = 0;
   if (impedidas.length) {
     const ids = impedidas.map((l) => idDe.get(l.numero)!.id);
