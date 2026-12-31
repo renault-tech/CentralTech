@@ -3096,3 +3096,28 @@ Planilha "Situação por emenda IPM 23-12-2026" (Drive), comparada linha a linha
   SÓ PROPÕE (`aplicarDefinicao`). Sem LOA: prazos com `estimativaDaLoa`, refeitos por `remarcarPrazos` (só os que ninguém ajustou); cota não confirmada vira a
   maior soma da planilha; emenda sem CNPJ, vereador ou unidade fica em `adiadas` e as outras entram. **Dado novo que depende de lei = um `item(...)` em
   `definicoesDoExercicio`, nunca um bloqueio.** O leitor foi calibrado com textos de exemplo: ajustar com as primeiras leis reais.
+
+## Portal das emendas — caminho do dinheiro, documentos fiéis e boletim refeito (31/12/2026)
+
+Substitui, no que divergir, as seções "Portal da Transparência refeito" (11/11) e "tela única" (15/12). Nada aqui publica o portal.
+- **Uma conta só**: `portal-montagem.ts` (puro) monta as linhas públicas e usa `estadoFinanceiro` do módulo. `LinhaPortal` já traz `aPagar`, `aEmpenhar` e
+  `naoUtilizado` (saldo registrado ou emenda encerrada por menos); **tela, CSV, e-mail e filtro só somam esses campos, nunca `valor - empenhado`**. "Paga" no
+  portal = nada a pagar nem a empenhar, então inclui as concluídas por menos (o módulo conta "Totalmente paga" só pelo valor cheio: a contagem difere, o valor
+  não). `portal-fidelidade.test.ts` guarda a regra (e confere um retrato real quando `PORTAL_RETRATO` aponta para um JSON).
+- **Documentos**: `documentosDaEmenda` (`portal-documentos.ts`) junta a cópia do Drive e os anexos antigos. Antes, 80 planos publicados apareciam como "ainda não
+  disponibilizado". `TIPOS_DRIVE_PORTAL` = tipos públicos menos `outro_publico`.
+- **Camadas**: `CaminhoDoDinheiro` (desenho indicado → a executar → empenhado → pago; em largura pequena vira barras) · grupos, pagamentos no ano e últimos
+  lançamentos · lista · detalhe (Resumo, Envolvidos, Dinheiro, Documentos) · documento. Clicar numa parte filtra (`?parte=`): o desenho continua inteiro e o
+  título passa a falar da parte. Vereadores sempre em ordem alfabética (nunca ranking entre eles). Pagamento sem data entra no total, não num mês.
+- **Ações**: baixar a lista filtrada (CSV no navegador, `portal-csv.ts`), copiar link, compartilhar e acompanhar uma emenda, imprimir (a lista do recorte ou a ficha
+  completa da emenda aberta: `.pt-so-impressao`). `generateMetadata` dá título próprio ao link de uma emenda.
+- **CSS** (`portal.css`) reescrito: as quebras de coluna olham a largura útil (`@container vista`), não a janela, para valer com a letra maior. Celular: abas e
+  filtros na barra de baixo, letra/tema/guia/dados em "⋯"; nada flutua sobre o conteúdo.
+- **Boletim** (migration `20261230010000`, aplicada em 31/12/2026): a pessoa escolhe todas, um vereador, uma secretaria ou uma emenda, e a frequência (no dia ou às
+  segundas). `registrar_novidades` guarda o que mudou por exercício e cada assinante recebe a partir da última novidade que viu (`ultima_novidade_id`): falha de
+  envio não perde nem repete. Primeira edição na confirmação; e-mail em HTML + texto, cancelamento em um clique (`List-Unsubscribe`, rota
+  `/api/transparencia/boletim/cancelar`; GET nunca cancela). Teste para o próprio e-mail em Emendas › Portal público (só administrador); exemplo público em
+  `/transparencia/emendas/boletim/exemplo`. Teto diário: `BOLETIM_LIMITE_DIARIO` (padrão 280).
+- `objetoResumido` não corta mais em "Dr." e tira o "conforme demanda…".
+- Verificado em Chromium com um retrato dos dados reais (1366, 1440, 1920, 2560, 1024 e 390 px; claro e escuro; letra 125%; impressão; teclado): sem rolagem
+  horizontal e sem deslocar ao filtrar. **Não testado**: envio real pela Brevo, tela lendo o banco e leitor de tela.

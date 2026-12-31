@@ -27,6 +27,10 @@ export async function enviarEmailBrevo(args: {
   destinatarioNome?: string;
   assunto: string;
   html: string;
+  /** Versão em texto puro (programas sem HTML e filtros de spam). */
+  texto?: string;
+  /** Cabeçalhos extras, ex.: `List-Unsubscribe`. */
+  cabecalhos?: Record<string, string>;
   /** Nome exibido como remetente; padrão: `BREVO_REMETENTE_NOME`. */
   remetenteNome?: string;
 }): Promise<{ ok: boolean; erro?: string }> {
@@ -51,6 +55,8 @@ export async function enviarEmailBrevo(args: {
         to: [{ email: args.destinatarioEmail, name: args.destinatarioNome ?? args.destinatarioEmail }],
         subject: args.assunto,
         htmlContent: args.html,
+        ...(args.texto ? { textContent: args.texto } : {}),
+        ...(args.cabecalhos ? { headers: args.cabecalhos } : {}),
       }),
     });
 

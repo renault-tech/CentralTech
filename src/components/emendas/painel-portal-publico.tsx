@@ -6,14 +6,14 @@ import { useRouter } from "next/navigation";
 import { AlertOctagon, AlertTriangle, Check, Copy, ExternalLink, Eye, Info, Mail, Radio } from "lucide-react";
 
 import { CLASSE_BOTAO, CLASSE_BOTAO_PERIGO, CLASSE_BOTAO_SECUNDARIO, Mensagem, TituloPagina } from "@/components/modulo/ui";
-import { publicarPortal, retirarPortal } from "@/lib/emendas/actions-portal";
+import { enviarBoletimDeTeste, publicarPortal, retirarPortal } from "@/lib/emendas/actions-portal";
 import { contarPorGravidade, type AlertaPortal, type Gravidade } from "@/lib/emendas/portal-verificacao";
 import { useDialogos } from "@/components/ui/dialogos";
 import { palavra, qtd } from "@/lib/plural";
 
 const ESTILO: Record<Gravidade, { nome: string; icone: typeof Info; classe: string; descricao: string }> = {
   critico: { nome: "Crítico", icone: AlertOctagon, classe: "border-red-200 bg-red-50 text-red-800", descricao: "Pode expor a Prefeitura ou os gestores. Resolva antes de publicar ou publique com ciência registrada." },
-  atencao: { nome: "Atenção", icone: AlertTriangle, classe: "border-amber-200 bg-amber-50 text-amber-900", descricao: "Item exigido pela IN TCE-MG 05/2025 ainda não informado. O portal mostra \"Não informado\"." },
+  atencao: { nome: "Atenção", icone: AlertTriangle, classe: "border-amber-200 bg-amber-50 text-amber-900", descricao: "Item exigido pela IN TCE-MG 05/2025 ainda não informado. O portal mostra “Ainda não informado”." },
   info: { nome: "Informativo", icone: Info, classe: "border-slate-200 bg-slate-50 text-slate-700", descricao: "O que ainda será exigido antes de empenhar e como o público verá certos casos; nada em atraso." },
 };
 
@@ -46,6 +46,8 @@ export function PainelPortalPublico({
   const [msg, setMsg] = React.useState<{ tipo: "erro" | "ok"; texto: string } | null>(null);
   const [pendente, iniciar] = React.useTransition();
   const [copiado, setCopiado] = React.useState<string | null>(null);
+  const [teste, setTeste] = React.useState<{ tipo: "erro" | "ok"; texto: string } | null>(null);
+  const [testando, testar] = React.useTransition();
   const n = contarPorGravidade(alertas);
   const publicado = !!publicadoEm;
   const link = `${urlPublica}?ano=${ano}`;
@@ -177,7 +179,22 @@ export function PainelPortalPublico({
               <p className="mt-1 text-sm text-slate-700">
                 <strong className="tabular-nums">{assinantes.confirmados}</strong> {palavra(assinantes.confirmados, "inscrição confirmada", "inscrições confirmadas")} · {assinantes.pendentes} aguardando confirmação
               </p>
-              <p className="mt-1 text-xs text-slate-500">Enviado uma vez por dia (8h20), só quando algo muda. Os e-mails não são mostrados aqui (LGPD).</p>
+              <p className="mt-1 text-xs text-slate-500">Sai às 8h20, só quando algo muda. Os e-mails não são mostrados aqui (LGPD).</p>
+              <div className="mt-3 flex flex-wrap items-center gap-2">
+                {podePublicar && (
+                  <button type="button" className={CLASSE_BOTAO_SECUNDARIO} disabled={testando} onClick={() => testar(async () => { const r = await enviarBoletimDeTeste({ ano }); setTeste(r.sucesso ? { tipo: "ok", texto: r.aviso ?? "Enviado." } : { tipo: "erro", texto: r.erro ?? "O envio falhou." }); })}>
+                    {testando ? "Enviando…" : "Enviar um teste para mim"}
+                  </button>
+                )}
+                <a href={`/transparencia/emendas/boletim/exemplo?ano=${ano}&previa=1`} target="_blank" rel="noopener" className="text-xs font-medium text-[var(--modulo-tinta)] hover:underline">
+                  Ver exemplo
+                </a>
+              </div>
+              {teste && (
+                <div className="mt-3">
+                  <Mensagem tipo={teste.tipo}>{teste.texto}</Mensagem>
+                </div>
+              )}
             </div>
           )}
         </section>

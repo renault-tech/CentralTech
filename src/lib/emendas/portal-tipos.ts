@@ -40,6 +40,12 @@ export type LinhaPortal = {
   empenhado: number;
   liquidado: number;
   pago: number;
+  /** Empenhado e ainda não pago. */
+  aPagar: number;
+  /** O que ainda falta empenhar, pela regra do módulo (saldo já registrado e emenda concluída não contam). */
+  aEmpenhar: number;
+  /** Parte do valor que não precisou ser gasta (a contratação saiu por menos). */
+  naoUtilizado: number;
   ultimoPagamento: string | null;
   /** Data(s) de disponibilização do recurso: empenhos, liquidações e pagamentos. */
   movimentos: MovimentoPortal[];
